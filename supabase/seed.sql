@@ -454,6 +454,188 @@ on conflict (slug) do update
     image_url = excluded.image_url,
     specifications = excluded.specifications;
 
+with flight_controller_category as (
+  insert into public.component_categories (slug, name, description)
+  values (
+    'flight-controller',
+    'Contrôleurs de vol',
+    'catégorie des contrôleurs de vol pour drones FPV'
+  )
+  on conflict (slug) do update
+    set
+      name = excluded.name,
+      description = excluded.description
+  returning id
+)
+insert into public.components (
+  category_id,
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+select
+  flight_controller_category.id,
+  flight_controller_data.brand,
+  flight_controller_data.model,
+  flight_controller_data.slug,
+  flight_controller_data.description,
+  flight_controller_data.image_url,
+  flight_controller_data.specifications
+from flight_controller_category
+cross join (
+  values
+    (
+      'ByFPV Demo',
+      'ByFPV Demo FC F405 16x16 2-4S',
+      'byfpv-demo-fc-f405-16x16-2-4s',
+      'Donnée fictive de démonstration pour tester le catalogue de contrôleurs de vol FPV.',
+      null::text,
+      '{
+        "controller_type": "Standalone FC",
+        "mcu": "F405",
+        "gyro": "MPU6000",
+        "uart_count": 3,
+        "motor_output_count": 4,
+        "min_battery_cells": 2,
+        "max_battery_cells": 4,
+        "mount_pattern_mm": "16x16",
+        "firmware": "Betaflight",
+        "has_osd": true,
+        "blackbox_storage_mb": 8,
+        "has_barometer": false,
+        "fc_weight_grams": 4.5
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo FC F405 20x20 3-6S',
+      'byfpv-demo-fc-f405-20x20-3-6s',
+      'Donnée fictive de démonstration pour tester le catalogue de contrôleurs de vol FPV.',
+      null::text,
+      '{
+        "controller_type": "Standalone FC",
+        "mcu": "F405",
+        "gyro": "ICM42688P",
+        "uart_count": 5,
+        "motor_output_count": 4,
+        "min_battery_cells": 3,
+        "max_battery_cells": 6,
+        "mount_pattern_mm": "20x20",
+        "firmware": "Betaflight",
+        "has_osd": true,
+        "blackbox_storage_mb": 16,
+        "has_barometer": false,
+        "fc_weight_grams": 6.5
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo FC F722 20x20 3-6S',
+      'byfpv-demo-fc-f722-20x20-3-6s',
+      'Donnée fictive de démonstration pour tester le catalogue de contrôleurs de vol FPV.',
+      null::text,
+      '{
+        "controller_type": "Standalone FC",
+        "mcu": "F722",
+        "gyro": "BMI270",
+        "uart_count": 6,
+        "motor_output_count": 4,
+        "min_battery_cells": 3,
+        "max_battery_cells": 6,
+        "mount_pattern_mm": "20x20",
+        "firmware": "Betaflight",
+        "has_osd": true,
+        "blackbox_storage_mb": 32,
+        "has_barometer": true,
+        "fc_weight_grams": 8
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo FC F405 30.5x30.5 3-6S',
+      'byfpv-demo-fc-f405-30-5x30-5-3-6s',
+      'Donnée fictive de démonstration pour tester le catalogue de contrôleurs de vol FPV.',
+      null::text,
+      '{
+        "controller_type": "Standalone FC",
+        "mcu": "F405",
+        "gyro": "MPU6000",
+        "uart_count": 5,
+        "motor_output_count": 4,
+        "min_battery_cells": 3,
+        "max_battery_cells": 6,
+        "mount_pattern_mm": "30.5x30.5",
+        "firmware": "Betaflight",
+        "has_osd": true,
+        "blackbox_storage_mb": 16,
+        "has_barometer": true,
+        "fc_weight_grams": 10
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo FC F722 30.5x30.5 4-6S',
+      'byfpv-demo-fc-f722-30-5x30-5-4-6s',
+      'Donnée fictive de démonstration pour tester le catalogue de contrôleurs de vol FPV.',
+      null::text,
+      '{
+        "controller_type": "Standalone FC",
+        "mcu": "F722",
+        "gyro": "ICM42688P",
+        "uart_count": 7,
+        "motor_output_count": 8,
+        "min_battery_cells": 4,
+        "max_battery_cells": 6,
+        "mount_pattern_mm": "30.5x30.5",
+        "firmware": "Betaflight",
+        "has_osd": true,
+        "blackbox_storage_mb": 32,
+        "has_barometer": true,
+        "fc_weight_grams": 11.5
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo FC H743 30.5x30.5 4-8S',
+      'byfpv-demo-fc-h743-30-5x30-5-4-8s',
+      'Donnée fictive de démonstration pour tester le catalogue de contrôleurs de vol FPV.',
+      null::text,
+      '{
+        "controller_type": "Standalone FC",
+        "mcu": "H743",
+        "gyro": "ICM42688P",
+        "uart_count": 8,
+        "motor_output_count": 8,
+        "min_battery_cells": 4,
+        "max_battery_cells": 8,
+        "mount_pattern_mm": "30.5x30.5",
+        "firmware": "Betaflight",
+        "has_osd": true,
+        "blackbox_storage_mb": 128,
+        "has_barometer": true,
+        "fc_weight_grams": 14
+      }'::jsonb
+    )
+) as flight_controller_data (
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+on conflict (slug) do update
+  set
+    category_id = excluded.category_id,
+    brand = excluded.brand,
+    model = excluded.model,
+    description = excluded.description,
+    image_url = excluded.image_url,
+    specifications = excluded.specifications;
+
 with motor_category as (
   insert into public.component_categories (slug, name, description)
   values (

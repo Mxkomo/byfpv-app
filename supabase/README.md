@@ -140,7 +140,8 @@ order by table_name::text, constraint_name;
 ## Données fictives de démonstration
 
 Le fichier `supabase/seed.sql` contient uniquement des données fictives pour
-initialiser les catégories `frame`, `propeller`, `motor`, `battery` et `esc` avec
+initialiser les catégories `frame`, `propeller`, `motor`, `battery`, `esc` et
+`flight-controller` avec
 quelques composants de démonstration. Ces données servent à tester le catalogue
 pendant le développement et ne doivent pas être considérées comme un catalogue
 commercial réel.
@@ -188,7 +189,14 @@ select
 from public.component_categories c
 left join public.components component
   on component.category_id = c.id
-where c.slug in ('battery', 'esc', 'frame', 'motor', 'propeller')
+where c.slug in (
+  'battery',
+  'esc',
+  'flight-controller',
+  'frame',
+  'motor',
+  'propeller'
+)
 group by c.slug
 order by c.slug;
 ```
@@ -197,6 +205,7 @@ Après application du seed complet, le résultat attendu est :
 
 - `battery` : 6 ;
 - `esc` : 6 ;
+- `flight-controller` : 6 ;
 - `frame` : 6 ;
 - `motor` : 6 ;
 - `propeller` : 6.
@@ -425,6 +434,68 @@ where slug like 'byfpv-demo-esc-%';
 
 delete from public.component_categories
 where slug = 'esc'
+  and not exists (
+    select 1
+    from public.components
+    where components.category_id = component_categories.id
+  );
+```
+
+## Catégorie flight-controller
+
+La catégorie `flight-controller` contient uniquement six contrôleurs de vol
+fictifs `ByFPV Demo`. Ils ne représentent pas des produits commerciaux et leurs
+slugs utilisent le préfixe `byfpv-demo-fc-`.
+
+Les spécifications techniques des contrôleurs de vol utilisent les champs
+suivants :
+
+- `controller_type` : type de contrôleur de vol ;
+- `mcu` : microcontrôleur ;
+- `gyro` : gyroscope ;
+- `uart_count` : nombre d'UART disponibles ;
+- `motor_output_count` : nombre de sorties moteur ;
+- `min_battery_cells` : nombre minimal de cellules batterie ;
+- `max_battery_cells` : nombre maximal de cellules batterie ;
+- `mount_pattern_mm` : motif de montage en millimètres ;
+- `firmware` : firmware prévu pour le contrôleur ;
+- `has_osd` : présence d'un OSD ;
+- `blackbox_storage_mb` : stockage blackbox en mégaoctets ;
+- `has_barometer` : présence d'un baromètre ;
+- `fc_weight_grams` : poids du contrôleur de vol en grammes.
+
+La règle interne `max_battery_cells >= min_battery_cells` permet de garder des
+données de démonstration cohérentes.
+
+Le champ `mount_pattern_mm` et `motor_output_count` serviront plus tard à
+vérifier la compatibilité avec un ESC. Les limites de cellules serviront plus
+tard à vérifier la compatibilité avec une batterie.
+
+Aucune compatibilité FC n'est encore implémentée. Les contrôleurs de vol ne
+sont pas encore affichés dans l'interface à cette étape.
+
+Lister les contrôleurs de vol fictifs :
+
+```sql
+select
+  slug,
+  brand,
+  model,
+  specifications
+from public.components
+where slug like 'byfpv-demo-fc-%'
+order by slug;
+```
+
+Supprimer uniquement les contrôleurs de vol fictifs, sans supprimer les autres
+catégories :
+
+```sql
+delete from public.components
+where slug like 'byfpv-demo-fc-%';
+
+delete from public.component_categories
+where slug = 'flight-controller'
   and not exists (
     select 1
     from public.components

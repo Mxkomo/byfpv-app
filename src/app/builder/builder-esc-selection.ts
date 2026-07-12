@@ -77,6 +77,7 @@ export function updateSelectionAfterBatteryChange(
     ...selection,
     batteryId,
     escId: "",
+    flightControllerId: "",
   };
 }
 

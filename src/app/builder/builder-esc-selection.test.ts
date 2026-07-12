@@ -98,6 +98,7 @@ describe("builder ESC integration", () => {
       "Moteur",
       "Batterie",
       "ESC",
+      "Contrôleur de vol",
     ]);
     expect(BUILDER_SELECTION_STEPS.indexOf("ESC")).toBe(
       BUILDER_SELECTION_STEPS.indexOf("Batterie") + 1,
@@ -194,12 +195,14 @@ describe("builder ESC integration", () => {
         motorId: "motor-1",
         batteryId: "battery-4s",
         escId: "esc-1",
+        flightControllerId: "fc-1",
       },
       "battery-6s",
     );
 
     expect(nextSelection.batteryId).toBe("battery-6s");
     expect(nextSelection.escId).toBe("");
+    expect(nextSelection.flightControllerId).toBe("");
   });
 
   it("réinitialise batterie et ESC quand le moteur change", () => {
@@ -210,6 +213,7 @@ describe("builder ESC integration", () => {
         motorId: "motor-1",
         batteryId: "battery-4s",
         escId: "esc-1",
+        flightControllerId: "fc-1",
       },
       "motor-2",
     );
@@ -217,6 +221,7 @@ describe("builder ESC integration", () => {
     expect(nextSelection.motorId).toBe("motor-2");
     expect(nextSelection.batteryId).toBe("");
     expect(nextSelection.escId).toBe("");
+    expect(nextSelection.flightControllerId).toBe("");
   });
 
   it("réinitialise aussi l'ESC quand une modification amont réinitialise le moteur", () => {
@@ -227,6 +232,7 @@ describe("builder ESC integration", () => {
         motorId: "motor-1",
         batteryId: "battery-4s",
         escId: "esc-1",
+        flightControllerId: "fc-1",
       },
       "frame-2",
     );
@@ -235,6 +241,7 @@ describe("builder ESC integration", () => {
     expect(nextSelection.motorId).toBe("");
     expect(nextSelection.batteryId).toBe("");
     expect(nextSelection.escId).toBe("");
+    expect(nextSelection.flightControllerId).toBe("");
   });
 
   it("affiche un état vide lorsqu'aucun ESC n'est compatible", () => {

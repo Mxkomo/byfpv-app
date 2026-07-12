@@ -3,13 +3,22 @@
 import { useState, type ReactNode } from "react";
 import type { CatalogBattery } from "@/features/catalog/battery-catalog";
 import type { CatalogEsc } from "@/features/catalog/esc-catalog";
+import type { CatalogFlightController } from "@/features/catalog/flight-controller-catalog";
 import type { CatalogFrame } from "@/features/catalog/frame-catalog";
 import type { CatalogMotor } from "@/features/catalog/motor-catalog";
 import type { CatalogPropeller } from "@/features/catalog/propeller-catalog";
 import {
+  checkBatteryFlightControllerCompatibility,
+  type BatteryFlightControllerCompatibilityResult,
+} from "@/features/compatibility/battery-flight-controller-compatibility";
+import {
   checkBatteryEscCompatibility,
   type BatteryEscCompatibilityResult,
 } from "@/features/compatibility/battery-esc-compatibility";
+import {
+  checkEscFlightControllerCompatibility,
+  type EscFlightControllerCompatibilityResult,
+} from "@/features/compatibility/esc-flight-controller-compatibility";
 import {
   checkFrameMotorCompatibility,
   type FrameMotorCompatibilityResult,
@@ -35,6 +44,11 @@ import {
   updateSelectionAfterPropellerChange,
 } from "./builder-battery-selection";
 import {
+  getFlightControllerStepState,
+  getFlightControllerSummaryValues,
+  updateSelectionAfterEscChange,
+} from "./builder-flight-controller-selection";
+import {
   getEscStepState,
   getEscSummaryValues,
   updateSelectionAfterBatteryChange,
@@ -46,6 +60,7 @@ type FrameMotorPropellerBuilderProps = {
   propellers: CatalogPropeller[];
   batteries: CatalogBattery[];
   escs: CatalogEsc[];
+  flightControllers: CatalogFlightController[];
 };
 
 type CompatibilityResult =
@@ -53,7 +68,9 @@ type CompatibilityResult =
   | FrameMotorCompatibilityResult
   | MotorPropellerCompatibilityResult
   | MotorBatteryCompatibilityResult
-  | BatteryEscCompatibilityResult;
+  | BatteryEscCompatibilityResult
+  | BatteryFlightControllerCompatibilityResult
+  | EscFlightControllerCompatibilityResult;
 
 type NamedCompatibilityResult = {
   name: string;
@@ -86,6 +103,18 @@ function formatEscDetails(esc: CatalogEsc) {
   const specifications = esc.specifications;
 
   return `${specifications.esc_type} · ${specifications.motor_output_count} sorties · ${specifications.continuous_current_amps} A continu / ${specifications.burst_current_amps} A burst · ${formatCellRange(specifications.min_battery_cells, specifications.max_battery_cells)} · ${specifications.mount_pattern_mm} mm · ${specifications.firmware} · ${specifications.power_connector_type} · ${specifications.esc_weight_grams} g`;
+}
+
+function formatBoolean(value: boolean) {
+  return value ? "Oui" : "Non";
+}
+
+function formatFlightControllerDetails(
+  flightController: CatalogFlightController,
+) {
+  const specifications = flightController.specifications;
+
+  return `${specifications.controller_type} · ${specifications.mcu} · ${specifications.gyro} · ${specifications.uart_count} UART · ${specifications.motor_output_count} sorties · ${formatCellRange(specifications.min_battery_cells, specifications.max_battery_cells)} · ${specifications.mount_pattern_mm} mm · ${specifications.firmware} · OSD ${formatBoolean(specifications.has_osd)} · Blackbox ${specifications.blackbox_storage_mb} Mo · Baromètre ${formatBoolean(specifications.has_barometer)} · ${specifications.fc_weight_grams} g`;
 }
 
 function EmptyNotice({ children }: { children: ReactNode }) {
@@ -236,6 +265,67 @@ function EscOptionCard({
         </span>
         <span className="text-xs font-semibold uppercase text-zinc-600">
           {isSelected ? "Sélectionné" : "Choisir cet ESC"}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function FlightControllerOptionCard({
+  flightController,
+  isSelected,
+  onSelect,
+}: {
+  flightController: CatalogFlightController;
+  isSelected: boolean;
+  onSelect: (flightControllerId: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(flightController.id)}
+      aria-pressed={isSelected}
+      className={`flex w-full flex-col overflow-hidden rounded-md border bg-white text-left shadow-sm outline-none transition-colors focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300 ${
+        isSelected ? "border-zinc-950" : "border-zinc-200 hover:border-zinc-400"
+      }`}
+    >
+      <span
+        className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
+        role={flightController.imageUrl ? "img" : undefined}
+        aria-label={
+          flightController.imageUrl
+            ? `Image du contrôleur de vol ${flightController.brand} ${flightController.model}`
+            : undefined
+        }
+        style={
+          flightController.imageUrl
+            ? { backgroundImage: `url(${flightController.imageUrl})` }
+            : {}
+        }
+      >
+        {flightController.imageUrl ? (
+          <span className="sr-only">
+            Image du contrôleur de vol {flightController.brand}{" "}
+            {flightController.model}
+          </span>
+        ) : (
+          "Image à venir"
+        )}
+      </span>
+      <span className="flex flex-col gap-3 p-4">
+        <span className="text-sm font-semibold text-zinc-500">
+          {flightController.brand}
+        </span>
+        <span className="text-base font-bold text-zinc-950">
+          {flightController.model}
+        </span>
+        <span className="text-sm leading-6 text-zinc-700">
+          {formatFlightControllerDetails(flightController)}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {isSelected
+            ? "Sélectionné"
+            : "Choisir ce contrôleur de vol"}
         </span>
       </span>
     </button>
@@ -429,6 +519,67 @@ function EscSummary({ esc }: { esc: CatalogEsc }) {
   );
 }
 
+function FlightControllerSummary({
+  flightController,
+}: {
+  flightController: CatalogFlightController;
+}) {
+  const summary = getFlightControllerSummaryValues(flightController);
+
+  return (
+    <section className="rounded-md border border-zinc-200 bg-white p-5">
+      <h2 className="text-lg font-bold tracking-normal text-zinc-950">
+        Contrôleur de vol sélectionné
+      </h2>
+      <p className="mt-2 text-sm font-semibold text-zinc-500">
+        {flightController.brand} — {summary.model}
+      </p>
+      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="font-medium text-zinc-500">MCU</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">{summary.mcu}</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Gyroscope</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.gyro}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">UART</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.uartCount}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Sorties moteur</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.motorOutputs}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Batterie</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.batteryRange}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Montage</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.mountPattern}
+          </dd>
+        </div>
+        <div className="sm:col-span-2">
+          <dt className="font-medium text-zinc-500">Firmware</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.firmware}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 function EmptySummary({ title }: { title: string }) {
   return (
     <section className="rounded-md border border-zinc-200 bg-white p-5">
@@ -475,6 +626,71 @@ function CompatibilityDetails({ result }: { result: CompatibilityResult }) {
           <dt className="font-medium text-zinc-500">Motifs frame</dt>
           <dd className="mt-1 font-semibold text-zinc-950">
             {formatList(result.frameMotorMountPatternsMm, "mm")}
+          </dd>
+        </div>
+      </>
+    );
+  }
+
+  if ("flightControllerMinBatteryCells" in result) {
+    return (
+      <>
+        <div>
+          <dt className="font-medium text-zinc-500">Batterie</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatCellCount(result.batteryCellCount)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Plage FC</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatCellRange(
+              result.flightControllerMinBatteryCells,
+              result.flightControllerMaxBatteryCells,
+            )}
+          </dd>
+        </div>
+      </>
+    );
+  }
+
+  if ("escMountPatternMm" in result) {
+    return (
+      <>
+        <div>
+          <dt className="font-medium text-zinc-500">Montage ESC</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.escMountPatternMm} mm
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Montage FC</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.flightControllerMountPatternMm} mm
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Sorties ESC</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.escMotorOutputCount}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Sorties FC</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.flightControllerMotorOutputCount}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Montage compatible</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatBoolean(result.mountPatternMatches)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Sorties suffisantes</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatBoolean(result.motorOutputCountFits)}
           </dd>
         </div>
       </>
@@ -600,12 +816,14 @@ function MissingSelections({
   selectedPropeller,
   selectedBattery,
   selectedEsc,
+  selectedFlightController,
 }: {
   selectedFrame: CatalogFrame | undefined;
   selectedMotor: CatalogMotor | undefined;
   selectedPropeller: CatalogPropeller | undefined;
   selectedBattery: CatalogBattery | undefined;
   selectedEsc: CatalogEsc | undefined;
+  selectedFlightController: CatalogFlightController | undefined;
 }) {
   const missing = [
     selectedFrame ? null : "une frame",
@@ -613,6 +831,7 @@ function MissingSelections({
     selectedMotor ? null : "un moteur",
     selectedBattery ? null : "une batterie compatible",
     selectedEsc ? null : "un ESC compatible",
+    selectedFlightController ? null : "un contrôleur de vol compatible",
   ].filter(Boolean);
 
   if (missing.length === 0) {
@@ -633,12 +852,15 @@ export function FrameMotorPropellerBuilder({
   propellers,
   batteries,
   escs,
+  flightControllers,
 }: FrameMotorPropellerBuilderProps) {
   const [selectedFrameId, setSelectedFrameId] = useState("");
   const [selectedPropellerId, setSelectedPropellerId] = useState("");
   const [selectedMotorId, setSelectedMotorId] = useState("");
   const [selectedBatteryId, setSelectedBatteryId] = useState("");
   const [selectedEscId, setSelectedEscId] = useState("");
+  const [selectedFlightControllerId, setSelectedFlightControllerId] =
+    useState("");
 
   const selectedFrame = frames.find((frame) => frame.id === selectedFrameId);
   const selectedPropeller = propellers.find(
@@ -657,6 +879,14 @@ export function FrameMotorPropellerBuilder({
     selectedEscId,
   });
   const selectedEsc = escStepState.selectedEsc;
+  const flightControllerStepState = getFlightControllerStepState({
+    selectedBattery,
+    selectedEsc,
+    flightControllers,
+    selectedFlightControllerId,
+  });
+  const selectedFlightController =
+    flightControllerStepState.selectedFlightController;
 
   const currentSelection = {
     frameId: selectedFrameId,
@@ -664,6 +894,7 @@ export function FrameMotorPropellerBuilder({
     motorId: selectedMotorId,
     batteryId: selectedBatteryId,
     escId: selectedEscId,
+    flightControllerId: selectedFlightControllerId,
   };
 
   const handleFrameChange = (frameId: string) => {
@@ -676,6 +907,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedMotorId(nextSelection.motorId);
     setSelectedBatteryId(nextSelection.batteryId);
     setSelectedEscId(nextSelection.escId);
+    setSelectedFlightControllerId(nextSelection.flightControllerId);
   };
 
   const handlePropellerChange = (propellerId: string) => {
@@ -688,6 +920,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedMotorId(nextSelection.motorId);
     setSelectedBatteryId(nextSelection.batteryId);
     setSelectedEscId(nextSelection.escId);
+    setSelectedFlightControllerId(nextSelection.flightControllerId);
   };
 
   const handleMotorChange = (motorId: string) => {
@@ -699,6 +932,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedMotorId(nextSelection.motorId);
     setSelectedBatteryId(nextSelection.batteryId);
     setSelectedEscId(nextSelection.escId);
+    setSelectedFlightControllerId(nextSelection.flightControllerId);
   };
 
   const handleBatterySelect = (batteryId: string) => {
@@ -709,6 +943,17 @@ export function FrameMotorPropellerBuilder({
 
     setSelectedBatteryId(nextSelection.batteryId);
     setSelectedEscId(nextSelection.escId);
+    setSelectedFlightControllerId(nextSelection.flightControllerId);
+  };
+
+  const handleEscSelect = (escId: string) => {
+    const nextSelection = updateSelectionAfterEscChange(
+      currentSelection,
+      escId,
+    );
+
+    setSelectedEscId(nextSelection.escId);
+    setSelectedFlightControllerId(nextSelection.flightControllerId);
   };
 
   const framePropellerResult =
@@ -744,6 +989,20 @@ export function FrameMotorPropellerBuilder({
       ? checkBatteryEscCompatibility(
           selectedBattery.specifications,
           selectedEsc.specifications,
+        )
+      : null;
+  const batteryFlightControllerResult =
+    selectedBattery && selectedFlightController
+      ? checkBatteryFlightControllerCompatibility(
+          selectedBattery.specifications,
+          selectedFlightController.specifications,
+        )
+      : null;
+  const escFlightControllerResult =
+    selectedEsc && selectedFlightController
+      ? checkEscFlightControllerCompatibility(
+          selectedEsc.specifications,
+          selectedFlightController.specifications,
         )
       : null;
 
@@ -784,6 +1043,20 @@ export function FrameMotorPropellerBuilder({
     });
   }
 
+  if (batteryFlightControllerResult) {
+    relationResults.push({
+      name: "Batterie - Contrôleur de vol",
+      result: batteryFlightControllerResult,
+    });
+  }
+
+  if (escFlightControllerResult) {
+    relationResults.push({
+      name: "ESC - Contrôleur de vol",
+      result: escFlightControllerResult,
+    });
+  }
+
   const hasFrames = frames.length > 0;
   const hasMotors = motors.length > 0;
   const hasPropellers = propellers.length > 0;
@@ -792,7 +1065,8 @@ export function FrameMotorPropellerBuilder({
       selectedMotor &&
       selectedPropeller &&
       selectedBattery &&
-      selectedEsc,
+      selectedEsc &&
+      selectedFlightController,
   );
 
   return (
@@ -802,9 +1076,9 @@ export function FrameMotorPropellerBuilder({
           Sélections
         </h2>
         <p className="mt-2 text-sm leading-6 text-zinc-700">
-          Choisis une frame, une hélice, un moteur, une batterie et un ESC. Le
-          résultat global compose uniquement les règles de compatibilité
-          existantes.
+          Choisis une frame, une hélice, un moteur, une batterie, un ESC et un
+          contrôleur de vol. Le résultat global compose uniquement les règles de
+          compatibilité existantes.
         </p>
 
         <div className="mt-6 grid gap-5">
@@ -907,9 +1181,33 @@ export function FrameMotorPropellerBuilder({
                     key={esc.id}
                     esc={esc}
                     isSelected={selectedEscId === esc.id}
-                    onSelect={setSelectedEscId}
+                    onSelect={handleEscSelect}
                   />
                 ))}
+              </div>
+            )}
+          </section>
+
+          <section>
+            <h3 className="text-sm font-semibold text-zinc-700">
+              {BUILDER_SELECTION_STEPS[5]}
+            </h3>
+            {flightControllerStepState.message ? (
+              <EmptyNotice>{flightControllerStepState.message}</EmptyNotice>
+            ) : (
+              <div className="mt-3 grid gap-3">
+                {flightControllerStepState.compatibleFlightControllers.map(
+                  (flightController) => (
+                    <FlightControllerOptionCard
+                      key={flightController.id}
+                      flightController={flightController}
+                      isSelected={
+                        selectedFlightControllerId === flightController.id
+                      }
+                      onSelect={setSelectedFlightControllerId}
+                    />
+                  ),
+                )}
               </div>
             )}
           </section>
@@ -947,10 +1245,11 @@ export function FrameMotorPropellerBuilder({
           selectedPropeller={selectedPropeller}
           selectedBattery={selectedBattery}
           selectedEsc={selectedEsc}
+          selectedFlightController={selectedFlightController}
         />
       </section>
 
-      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-5">
+      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-6">
         {selectedFrame ? (
           <FrameSummary frame={selectedFrame} />
         ) : (
@@ -979,6 +1278,14 @@ export function FrameMotorPropellerBuilder({
           <EscSummary esc={selectedEsc} />
         ) : (
           <EmptySummary title="ESC sélectionné" />
+        )}
+
+        {selectedFlightController ? (
+          <FlightControllerSummary
+            flightController={selectedFlightController}
+          />
+        ) : (
+          <EmptySummary title="Contrôleur de vol sélectionné" />
         )}
       </div>
     </div>

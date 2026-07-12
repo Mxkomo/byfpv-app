@@ -5,6 +5,10 @@ import {
   type CatalogBattery,
 } from "@/features/catalog/get-batteries";
 import { getEscs, type CatalogEsc } from "@/features/catalog/get-escs";
+import {
+  getFlightControllers,
+  type CatalogFlightController,
+} from "@/features/catalog/get-flight-controllers";
 import { getFrames, type CatalogFrame } from "@/features/catalog/get-frames";
 import { getMotors, type CatalogMotor } from "@/features/catalog/get-motors";
 import {
@@ -18,6 +22,10 @@ function formatList(values: string[] | number[], unit?: string) {
 
 function formatCount(count: number, singular: string, plural: string) {
   return `${count} ${count === 1 ? singular : plural}`;
+}
+
+function formatBoolean(value: boolean) {
+  return value ? "Oui" : "Non";
 }
 
 function CatalogImage({
@@ -467,20 +475,138 @@ function EscCard({ esc }: { esc: CatalogEsc }) {
   );
 }
 
+function FlightControllerCard({
+  flightController,
+}: {
+  flightController: CatalogFlightController;
+}) {
+  const specifications = flightController.specifications;
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
+      <CatalogImage
+        imageUrl={flightController.imageUrl}
+        label={`Image du contrôleur de vol ${flightController.brand} ${flightController.model}`}
+        emptyLabel="Image à venir"
+      />
+
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <header>
+          <p className="text-sm font-semibold text-zinc-500">
+            {flightController.brand}
+          </p>
+          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+            {flightController.model}
+          </h3>
+        </header>
+
+        <p className="text-sm leading-6 text-zinc-700">
+          {flightController.description ?? "Description à venir."}
+        </p>
+
+        <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-medium text-zinc-500">Type</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.controller_type}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">MCU</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.mcu}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Gyroscope</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.gyro}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">UART</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.uart_count}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Sorties moteur</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.motor_output_count}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Batterie</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.min_battery_cells}S-
+              {specifications.max_battery_cells}S
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Montage</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.mount_pattern_mm} mm
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Firmware</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.firmware}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">OSD</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatBoolean(specifications.has_osd)}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Blackbox</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.blackbox_storage_mb} Mo
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Baromètre</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatBoolean(specifications.has_barometer)}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Poids FC</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.fc_weight_grams} g
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+  );
+}
+
 export default async function ComponentsPage() {
-  const [frames, motors, propellers, batteries, escs] = await Promise.all([
+  const [
+    frames,
+    motors,
+    propellers,
+    batteries,
+    escs,
+    flightControllers,
+  ] = await Promise.all([
     getFrames(),
     getMotors(),
     getPropellers(),
     getBatteries(),
     getEscs(),
+    getFlightControllers(),
   ]);
   const componentCount =
     frames.length +
     motors.length +
     propellers.length +
     batteries.length +
-    escs.length;
+    escs.length +
+    flightControllers.length;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -497,9 +623,9 @@ export default async function ComponentsPage() {
             Composants disponibles
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
-            Consulte les frames, moteurs, hélices, batteries et ESC de
-            démonstration pour préparer une configuration de drone FPV
-            compatible.
+            Consulte les frames, moteurs, hélices, batteries, ESC et
+            contrôleurs de vol de démonstration pour préparer une configuration
+            de drone FPV compatible.
           </p>
           <p className="mt-4 text-sm font-semibold text-zinc-600">
             {formatCount(
@@ -588,6 +714,26 @@ export default async function ComponentsPage() {
         >
           {escs.map((esc) => (
             <EscCard key={esc.id} esc={esc} />
+          ))}
+        </CatalogSection>
+
+        <CatalogSection
+          title="Contrôleurs de vol"
+          description="Les contrôleurs de vol indiquent leur MCU, leur gyroscope, leurs sorties moteur, leur plage de batterie et leur format de montage."
+          countLabel={formatCount(
+            flightControllers.length,
+            "composant",
+            "composants",
+          )}
+          emptyTitle="Aucun contrôleur de vol disponible"
+          emptyDescription="La catégorie flight-controller existe, mais aucun composant n’est encore publié dans le catalogue."
+          isEmpty={flightControllers.length === 0}
+        >
+          {flightControllers.map((flightController) => (
+            <FlightControllerCard
+              key={flightController.id}
+              flightController={flightController}
+            />
           ))}
         </CatalogSection>
       </section>

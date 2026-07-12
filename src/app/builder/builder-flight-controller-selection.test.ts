@@ -1,0 +1,390 @@
+import { describe, expect, it } from "vitest";
+import type { CatalogBattery } from "@/features/catalog/battery-catalog";
+import type { CatalogEsc } from "@/features/catalog/esc-catalog";
+import type { CatalogFlightController } from "@/features/catalog/flight-controller-catalog";
+import {
+  BUILDER_SELECTION_STEPS,
+  updateSelectionAfterFrameChange,
+  updateSelectionAfterMotorChange,
+} from "./builder-battery-selection";
+import { updateSelectionAfterBatteryChange } from "./builder-esc-selection";
+import {
+  NO_COMPATIBLE_FLIGHT_CONTROLLER_MESSAGE,
+  SELECT_BATTERY_BEFORE_FLIGHT_CONTROLLER_MESSAGE,
+  SELECT_ESC_BEFORE_FLIGHT_CONTROLLER_MESSAGE,
+  getFlightControllerStepState,
+  getFlightControllerSummaryValues,
+  updateSelectionAfterEscChange,
+} from "./builder-flight-controller-selection";
+
+const createBattery = (
+  overrides: Partial<CatalogBattery["specifications"]> = {},
+): CatalogBattery => ({
+  id: "battery-4s",
+  brand: "ByFPV Demo",
+  model: "ByFPV Demo Battery 4S 1500mAh",
+  slug: "byfpv-demo-battery-4s-1500mah",
+  description: "Donnée fictive de démonstration.",
+  imageUrl: null,
+  specifications: {
+    chemistry: "LiPo",
+    cell_count: 4,
+    capacity_mah: 1500,
+    continuous_discharge_c: 100,
+    burst_discharge_c: 200,
+    connector_type: "XT60",
+    battery_weight_grams: 185,
+    ...overrides,
+  },
+});
+
+const createEsc = (
+  overrides: Partial<CatalogEsc["specifications"]> = {},
+): CatalogEsc => ({
+  id: "esc-20x20",
+  brand: "ByFPV Demo",
+  model: "ByFPV Demo ESC 45A 3-6S 20x20",
+  slug: "byfpv-demo-esc-45a-3-6s-20x20",
+  description: "Donnée fictive de démonstration.",
+  imageUrl: null,
+  specifications: {
+    esc_type: "4-in-1",
+    motor_output_count: 4,
+    continuous_current_amps: 45,
+    burst_current_amps: 55,
+    min_battery_cells: 3,
+    max_battery_cells: 6,
+    mount_pattern_mm: "20x20",
+    firmware: "AM32",
+    power_connector_type: "XT60",
+    esc_weight_grams: 14,
+    ...overrides,
+  },
+});
+
+const createFlightController = ({
+  id,
+  specifications,
+}: {
+  id: string;
+  specifications?: Partial<CatalogFlightController["specifications"]>;
+}): CatalogFlightController => ({
+  id,
+  brand: "ByFPV Demo",
+  model: `ByFPV Demo FC ${id}`,
+  slug: `byfpv-demo-fc-${id}`,
+  description: "Donnée fictive de démonstration.",
+  imageUrl: null,
+  specifications: {
+    controller_type: "Standalone FC",
+    mcu: "F405",
+    gyro: "ICM42688P",
+    uart_count: 5,
+    motor_output_count: 4,
+    min_battery_cells: 3,
+    max_battery_cells: 6,
+    mount_pattern_mm: "20x20",
+    firmware: "Betaflight",
+    has_osd: true,
+    blackbox_storage_mb: 16,
+    has_barometer: false,
+    fc_weight_grams: 6.5,
+    ...specifications,
+  },
+});
+
+const battery = createBattery();
+const esc = createEsc();
+const compatibleFlightController = createFlightController({
+  id: "compatible",
+});
+const batteryCompatibleEscIncompatibleFlightController =
+  createFlightController({
+    id: "mount-mismatch",
+    specifications: { mount_pattern_mm: "30.5x30.5" },
+  });
+const escCompatibleBatteryIncompatibleFlightController =
+  createFlightController({
+    id: "battery-mismatch",
+    specifications: { min_battery_cells: 5, max_battery_cells: 6 },
+  });
+
+describe("builder flight controller integration", () => {
+  it("transmet les FC à l'état de l'étape Contrôleur de vol", () => {
+    const state = getFlightControllerStepState({
+      selectedBattery: battery,
+      selectedEsc: esc,
+      flightControllers: [compatibleFlightController],
+      selectedFlightControllerId: "",
+    });
+
+    expect(state.compatibleFlightControllers).toEqual([
+      compatibleFlightController,
+    ]);
+  });
+
+  it("place l'étape Contrôleur de vol après ESC", () => {
+    expect(BUILDER_SELECTION_STEPS).toEqual([
+      "Frame",
+      "Hélice",
+      "Moteur",
+      "Batterie",
+      "ESC",
+      "Contrôleur de vol",
+    ]);
+    expect(BUILDER_SELECTION_STEPS.indexOf("Contrôleur de vol")).toBe(
+      BUILDER_SELECTION_STEPS.indexOf("ESC") + 1,
+    );
+  });
+
+  it("ne permet pas de choisir un FC sans batterie", () => {
+    const state = getFlightControllerStepState({
+      selectedBattery: undefined,
+      selectedEsc: esc,
+      flightControllers: [compatibleFlightController],
+      selectedFlightControllerId: compatibleFlightController.id,
+    });
+
+    expect(state.isDisabled).toBe(true);
+    expect(state.compatibleFlightControllers).toEqual([]);
+    expect(state.selectedFlightController).toBeUndefined();
+  });
+
+  it("ne permet pas de choisir un FC sans ESC", () => {
+    const state = getFlightControllerStepState({
+      selectedBattery: battery,
+      selectedEsc: undefined,
+      flightControllers: [compatibleFlightController],
+      selectedFlightControllerId: compatibleFlightController.id,
+    });
+
+    expect(state.isDisabled).toBe(true);
+    expect(state.compatibleFlightControllers).toEqual([]);
+    expect(state.selectedFlightController).toBeUndefined();
+  });
+
+  it("affiche le message sans batterie attendu", () => {
+    const state = getFlightControllerStepState({
+      selectedBattery: undefined,
+      selectedEsc: esc,
+      flightControllers: [compatibleFlightController],
+      selectedFlightControllerId: "",
+    });
+
+    expect(state.message).toBe(
+      SELECT_BATTERY_BEFORE_FLIGHT_CONTROLLER_MESSAGE,
+    );
+  });
+
+  it("affiche le message sans ESC attendu", () => {
+    const state = getFlightControllerStepState({
+      selectedBattery: battery,
+      selectedEsc: undefined,
+      flightControllers: [compatibleFlightController],
+      selectedFlightControllerId: "",
+    });
+
+    expect(state.message).toBe(SELECT_ESC_BEFORE_FLIGHT_CONTROLLER_MESSAGE);
+  });
+
+  it("propose uniquement les FC compatibles avec la batterie et l'ESC", () => {
+    const state = getFlightControllerStepState({
+      selectedBattery: battery,
+      selectedEsc: esc,
+      flightControllers: [
+        batteryCompatibleEscIncompatibleFlightController,
+        compatibleFlightController,
+        escCompatibleBatteryIncompatibleFlightController,
+      ],
+      selectedFlightControllerId: "",
+    });
+
+    expect(state.compatibleFlightControllers).toEqual([
+      compatibleFlightController,
+    ]);
+  });
+
+  it("exclut un FC compatible batterie mais incompatible ESC", () => {
+    const state = getFlightControllerStepState({
+      selectedBattery: battery,
+      selectedEsc: esc,
+      flightControllers: [
+        batteryCompatibleEscIncompatibleFlightController,
+        compatibleFlightController,
+      ],
+      selectedFlightControllerId: "",
+    });
+
+    expect(state.compatibleFlightControllers).not.toContain(
+      batteryCompatibleEscIncompatibleFlightController,
+    );
+  });
+
+  it("exclut un FC compatible ESC mais incompatible batterie", () => {
+    const state = getFlightControllerStepState({
+      selectedBattery: battery,
+      selectedEsc: esc,
+      flightControllers: [
+        escCompatibleBatteryIncompatibleFlightController,
+        compatibleFlightController,
+      ],
+      selectedFlightControllerId: "",
+    });
+
+    expect(state.compatibleFlightControllers).not.toContain(
+      escCompatibleBatteryIncompatibleFlightController,
+    );
+  });
+
+  it("propose un FC compatible avec les deux contraintes", () => {
+    const state = getFlightControllerStepState({
+      selectedBattery: battery,
+      selectedEsc: esc,
+      flightControllers: [compatibleFlightController],
+      selectedFlightControllerId: "",
+    });
+
+    expect(state.compatibleFlightControllers).toContain(
+      compatibleFlightController,
+    );
+  });
+
+  it("permet de sélectionner un FC compatible", () => {
+    const state = getFlightControllerStepState({
+      selectedBattery: battery,
+      selectedEsc: esc,
+      flightControllers: [compatibleFlightController],
+      selectedFlightControllerId: compatibleFlightController.id,
+    });
+
+    expect(state.selectedFlightController).toBe(compatibleFlightController);
+  });
+
+  it("expose le FC sélectionné pour le récapitulatif", () => {
+    expect(
+      getFlightControllerSummaryValues(compatibleFlightController),
+    ).toEqual({
+      model: "ByFPV Demo FC compatible",
+      mcu: "F405",
+      gyro: "ICM42688P",
+      uartCount: "5",
+      motorOutputs: "4",
+      batteryRange: "3S-6S",
+      mountPattern: "20x20 mm",
+      firmware: "Betaflight",
+    });
+  });
+
+  it("réinitialise le FC quand l'ESC change", () => {
+    const nextSelection = updateSelectionAfterEscChange(
+      {
+        frameId: "frame-1",
+        propellerId: "propeller-1",
+        motorId: "motor-1",
+        batteryId: "battery-4s",
+        escId: "esc-1",
+        flightControllerId: "fc-1",
+      },
+      "esc-2",
+    );
+
+    expect(nextSelection.escId).toBe("esc-2");
+    expect(nextSelection.flightControllerId).toBe("");
+  });
+
+  it("réinitialise ESC et FC quand la batterie change", () => {
+    const nextSelection = updateSelectionAfterBatteryChange(
+      {
+        frameId: "frame-1",
+        propellerId: "propeller-1",
+        motorId: "motor-1",
+        batteryId: "battery-4s",
+        escId: "esc-1",
+        flightControllerId: "fc-1",
+      },
+      "battery-6s",
+    );
+
+    expect(nextSelection.batteryId).toBe("battery-6s");
+    expect(nextSelection.escId).toBe("");
+    expect(nextSelection.flightControllerId).toBe("");
+  });
+
+  it("réinitialise batterie, ESC et FC quand le moteur change", () => {
+    const nextSelection = updateSelectionAfterMotorChange(
+      {
+        frameId: "frame-1",
+        propellerId: "propeller-1",
+        motorId: "motor-1",
+        batteryId: "battery-4s",
+        escId: "esc-1",
+        flightControllerId: "fc-1",
+      },
+      "motor-2",
+    );
+
+    expect(nextSelection.motorId).toBe("motor-2");
+    expect(nextSelection.batteryId).toBe("");
+    expect(nextSelection.escId).toBe("");
+    expect(nextSelection.flightControllerId).toBe("");
+  });
+
+  it("réinitialise tous les éléments en aval après une modification amont", () => {
+    const nextSelection = updateSelectionAfterFrameChange(
+      {
+        frameId: "frame-1",
+        propellerId: "propeller-1",
+        motorId: "motor-1",
+        batteryId: "battery-4s",
+        escId: "esc-1",
+        flightControllerId: "fc-1",
+      },
+      "frame-2",
+    );
+
+    expect(nextSelection.frameId).toBe("frame-2");
+    expect(nextSelection.motorId).toBe("");
+    expect(nextSelection.batteryId).toBe("");
+    expect(nextSelection.escId).toBe("");
+    expect(nextSelection.flightControllerId).toBe("");
+  });
+
+  it("affiche un état vide lorsqu'aucun FC n'est compatible", () => {
+    const state = getFlightControllerStepState({
+      selectedBattery: battery,
+      selectedEsc: esc,
+      flightControllers: [
+        batteryCompatibleEscIncompatibleFlightController,
+        escCompatibleBatteryIncompatibleFlightController,
+      ],
+      selectedFlightControllerId: "",
+    });
+
+    expect(state.compatibleFlightControllers).toEqual([]);
+    expect(state.message).toBe(NO_COMPATIBLE_FLIGHT_CONTROLLER_MESSAGE);
+  });
+
+  it("ne modifie pas les objets batterie, ESC et FC", () => {
+    const selectedBattery = createBattery();
+    const selectedEsc = createEsc();
+    const flightControllers = [
+      batteryCompatibleEscIncompatibleFlightController,
+      compatibleFlightController,
+      escCompatibleBatteryIncompatibleFlightController,
+    ];
+    const initialBattery = structuredClone(selectedBattery);
+    const initialEsc = structuredClone(selectedEsc);
+    const initialFlightControllers = structuredClone(flightControllers);
+
+    getFlightControllerStepState({
+      selectedBattery,
+      selectedEsc,
+      flightControllers,
+      selectedFlightControllerId: compatibleFlightController.id,
+    });
+
+    expect(selectedBattery).toEqual(initialBattery);
+    expect(selectedEsc).toEqual(initialEsc);
+    expect(flightControllers).toEqual(initialFlightControllers);
+  });
+});
