@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import type { CatalogBattery } from "@/features/catalog/battery-catalog";
 import type { CatalogFrame } from "@/features/catalog/frame-catalog";
 import type { CatalogMotor } from "@/features/catalog/motor-catalog";
 import type { CatalogPropeller } from "@/features/catalog/propeller-catalog";
@@ -13,20 +14,34 @@ import {
   type FramePropellerCompatibilityResult,
 } from "@/features/compatibility/frame-propeller-compatibility";
 import {
+  checkMotorBatteryCompatibility,
+  type MotorBatteryCompatibilityResult,
+} from "@/features/compatibility/motor-battery-compatibility";
+import {
   checkMotorPropellerCompatibility,
   type MotorPropellerCompatibilityResult,
 } from "@/features/compatibility/motor-propeller-compatibility";
+import {
+  BUILDER_SELECTION_STEPS,
+  getBatteryStepState,
+  getBatterySummaryValues,
+  updateSelectionAfterFrameChange,
+  updateSelectionAfterMotorChange,
+  updateSelectionAfterPropellerChange,
+} from "./builder-battery-selection";
 
 type FrameMotorPropellerBuilderProps = {
   frames: CatalogFrame[];
   motors: CatalogMotor[];
   propellers: CatalogPropeller[];
+  batteries: CatalogBattery[];
 };
 
 type CompatibilityResult =
   | FramePropellerCompatibilityResult
   | FrameMotorCompatibilityResult
-  | MotorPropellerCompatibilityResult;
+  | MotorPropellerCompatibilityResult
+  | MotorBatteryCompatibilityResult;
 
 type NamedCompatibilityResult = {
   name: string;
@@ -39,6 +54,16 @@ function formatOptionLabel(component: { brand: string; model: string }) {
 
 function formatList(values: string[] | number[], unit?: string) {
   return values.map((value) => `${value}${unit ? ` ${unit}` : ""}`).join(", ");
+}
+
+function formatCellCount(cellCount: number) {
+  return `${cellCount}S`;
+}
+
+function formatBatteryDetails(battery: CatalogBattery) {
+  const specifications = battery.specifications;
+
+  return `${specifications.chemistry} · ${formatCellCount(specifications.cell_count)} · ${specifications.capacity_mah} mAh · ${specifications.continuous_discharge_c}C/${specifications.burst_discharge_c}C · ${specifications.connector_type} · ${specifications.battery_weight_grams} g`;
 }
 
 function EmptyNotice({ children }: { children: ReactNode }) {
@@ -84,6 +109,64 @@ function SelectField({
         {children}
       </select>
     </div>
+  );
+}
+
+function BatteryOptionCard({
+  battery,
+  isSelected,
+  onSelect,
+}: {
+  battery: CatalogBattery;
+  isSelected: boolean;
+  onSelect: (batteryId: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(battery.id)}
+      aria-pressed={isSelected}
+      className={`flex w-full flex-col overflow-hidden rounded-md border bg-white text-left shadow-sm outline-none transition-colors focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300 ${
+        isSelected ? "border-zinc-950" : "border-zinc-200 hover:border-zinc-400"
+      }`}
+    >
+      <span
+        className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
+        role={battery.imageUrl ? "img" : undefined}
+        aria-label={
+          battery.imageUrl
+            ? `Image de la batterie ${battery.brand} ${battery.model}`
+            : undefined
+        }
+        style={
+          battery.imageUrl
+            ? { backgroundImage: `url(${battery.imageUrl})` }
+            : {}
+        }
+      >
+        {battery.imageUrl ? (
+          <span className="sr-only">
+            Image de la batterie {battery.brand} {battery.model}
+          </span>
+        ) : (
+          "Image à venir"
+        )}
+      </span>
+      <span className="flex flex-col gap-3 p-4">
+        <span className="text-sm font-semibold text-zinc-500">
+          {battery.brand}
+        </span>
+        <span className="text-base font-bold text-zinc-950">
+          {battery.model}
+        </span>
+        <span className="text-sm leading-6 text-zinc-700">
+          {formatBatteryDetails(battery)}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {isSelected ? "Sélectionnée" : "Choisir cette batterie"}
+        </span>
+      </span>
+    </button>
   );
 }
 
@@ -200,6 +283,41 @@ function PropellerSummary({ propeller }: { propeller: CatalogPropeller }) {
   );
 }
 
+function BatterySummary({ battery }: { battery: CatalogBattery }) {
+  const summary = getBatterySummaryValues(battery);
+
+  return (
+    <section className="rounded-md border border-zinc-200 bg-white p-5">
+      <h2 className="text-lg font-bold tracking-normal text-zinc-950">
+        Batterie sélectionnée
+      </h2>
+      <p className="mt-2 text-sm font-semibold text-zinc-500">
+        {battery.brand} — {summary.model}
+      </p>
+      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="font-medium text-zinc-500">Cellules</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.cellCount}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Capacité</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.capacity}
+          </dd>
+        </div>
+        <div className="sm:col-span-2">
+          <dt className="font-medium text-zinc-500">Connecteur</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.connector}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 function EmptySummary({ title }: { title: string }) {
   return (
     <section className="rounded-md border border-zinc-200 bg-white p-5">
@@ -246,6 +364,26 @@ function CompatibilityDetails({ result }: { result: CompatibilityResult }) {
           <dt className="font-medium text-zinc-500">Motifs frame</dt>
           <dd className="mt-1 font-semibold text-zinc-950">
             {formatList(result.frameMotorMountPatternsMm, "mm")}
+          </dd>
+        </div>
+      </>
+    );
+  }
+
+  if ("batteryCellCount" in result) {
+    return (
+      <>
+        <div>
+          <dt className="font-medium text-zinc-500">Batterie</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatCellCount(result.batteryCellCount)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Plage moteur</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatCellCount(result.motorMinBatteryCells)} à{" "}
+            {formatCellCount(result.motorMaxBatteryCells)}
           </dd>
         </div>
       </>
@@ -327,15 +465,18 @@ function MissingSelections({
   selectedFrame,
   selectedMotor,
   selectedPropeller,
+  selectedBattery,
 }: {
   selectedFrame: CatalogFrame | undefined;
   selectedMotor: CatalogMotor | undefined;
   selectedPropeller: CatalogPropeller | undefined;
+  selectedBattery: CatalogBattery | undefined;
 }) {
   const missing = [
     selectedFrame ? null : "une frame",
-    selectedMotor ? null : "un moteur",
     selectedPropeller ? null : "une hélice",
+    selectedMotor ? null : "un moteur",
+    selectedBattery ? null : "une batterie compatible",
   ].filter(Boolean);
 
   if (missing.length === 0) {
@@ -354,16 +495,63 @@ export function FrameMotorPropellerBuilder({
   frames,
   motors,
   propellers,
+  batteries,
 }: FrameMotorPropellerBuilderProps) {
   const [selectedFrameId, setSelectedFrameId] = useState("");
-  const [selectedMotorId, setSelectedMotorId] = useState("");
   const [selectedPropellerId, setSelectedPropellerId] = useState("");
+  const [selectedMotorId, setSelectedMotorId] = useState("");
+  const [selectedBatteryId, setSelectedBatteryId] = useState("");
 
   const selectedFrame = frames.find((frame) => frame.id === selectedFrameId);
-  const selectedMotor = motors.find((motor) => motor.id === selectedMotorId);
   const selectedPropeller = propellers.find(
     (propeller) => propeller.id === selectedPropellerId,
   );
+  const selectedMotor = motors.find((motor) => motor.id === selectedMotorId);
+  const batteryStepState = getBatteryStepState({
+    selectedMotor,
+    batteries,
+    selectedBatteryId,
+  });
+  const selectedBattery = batteryStepState.selectedBattery;
+
+  const currentSelection = {
+    frameId: selectedFrameId,
+    propellerId: selectedPropellerId,
+    motorId: selectedMotorId,
+    batteryId: selectedBatteryId,
+  };
+
+  const handleFrameChange = (frameId: string) => {
+    const nextSelection = updateSelectionAfterFrameChange(
+      currentSelection,
+      frameId,
+    );
+
+    setSelectedFrameId(nextSelection.frameId);
+    setSelectedMotorId(nextSelection.motorId);
+    setSelectedBatteryId(nextSelection.batteryId);
+  };
+
+  const handlePropellerChange = (propellerId: string) => {
+    const nextSelection = updateSelectionAfterPropellerChange(
+      currentSelection,
+      propellerId,
+    );
+
+    setSelectedPropellerId(nextSelection.propellerId);
+    setSelectedMotorId(nextSelection.motorId);
+    setSelectedBatteryId(nextSelection.batteryId);
+  };
+
+  const handleMotorChange = (motorId: string) => {
+    const nextSelection = updateSelectionAfterMotorChange(
+      currentSelection,
+      motorId,
+    );
+
+    setSelectedMotorId(nextSelection.motorId);
+    setSelectedBatteryId(nextSelection.batteryId);
+  };
 
   const framePropellerResult =
     selectedFrame && selectedPropeller
@@ -384,6 +572,13 @@ export function FrameMotorPropellerBuilder({
       ? checkMotorPropellerCompatibility(
           selectedMotor.specifications,
           selectedPropeller.specifications,
+        )
+      : null;
+  const motorBatteryResult =
+    selectedMotor && selectedBattery
+      ? checkMotorBatteryCompatibility(
+          selectedMotor.specifications,
+          selectedBattery.specifications,
         )
       : null;
 
@@ -410,11 +605,18 @@ export function FrameMotorPropellerBuilder({
     });
   }
 
+  if (motorBatteryResult) {
+    relationResults.push({
+      name: "Moteur - batterie",
+      result: motorBatteryResult,
+    });
+  }
+
   const hasFrames = frames.length > 0;
   const hasMotors = motors.length > 0;
   const hasPropellers = propellers.length > 0;
   const hasAllSelections = Boolean(
-    selectedFrame && selectedMotor && selectedPropeller,
+    selectedFrame && selectedMotor && selectedPropeller && selectedBattery,
   );
 
   return (
@@ -424,16 +626,16 @@ export function FrameMotorPropellerBuilder({
           Sélections
         </h2>
         <p className="mt-2 text-sm leading-6 text-zinc-700">
-          Choisis une frame, un moteur et une hélice. Le résultat global compose
-          uniquement les trois règles de compatibilité existantes.
+          Choisis une frame, une hélice, un moteur et une batterie. Le résultat
+          global compose uniquement les règles de compatibilité existantes.
         </p>
 
         <div className="mt-6 grid gap-5">
           <SelectField
             id="builder-frame-select"
-            label="Frame"
+            label={BUILDER_SELECTION_STEPS[0]}
             value={selectedFrameId}
-            onChange={setSelectedFrameId}
+            onChange={handleFrameChange}
             disabled={!hasFrames}
             placeholder="Choisir une frame"
             emptyLabel="Aucune frame disponible"
@@ -452,10 +654,32 @@ export function FrameMotorPropellerBuilder({
           ) : null}
 
           <SelectField
+            id="builder-propeller-select"
+            label={BUILDER_SELECTION_STEPS[1]}
+            value={selectedPropellerId}
+            onChange={handlePropellerChange}
+            disabled={!hasPropellers}
+            placeholder="Choisir une hélice"
+            emptyLabel="Aucune hélice disponible"
+          >
+            {propellers.map((propeller) => (
+              <option key={propeller.id} value={propeller.id}>
+                {formatOptionLabel(propeller)}
+              </option>
+            ))}
+          </SelectField>
+          {!hasPropellers ? (
+            <EmptyNotice>
+              La catégorie propeller existe, mais aucune hélice n’est disponible
+              pour le configurateur.
+            </EmptyNotice>
+          ) : null}
+
+          <SelectField
             id="builder-motor-select"
-            label="Moteur"
+            label={BUILDER_SELECTION_STEPS[2]}
             value={selectedMotorId}
-            onChange={setSelectedMotorId}
+            onChange={handleMotorChange}
             disabled={!hasMotors}
             placeholder="Choisir un moteur"
             emptyLabel="Aucun moteur disponible"
@@ -473,27 +697,25 @@ export function FrameMotorPropellerBuilder({
             </EmptyNotice>
           ) : null}
 
-          <SelectField
-            id="builder-propeller-select"
-            label="Hélice"
-            value={selectedPropellerId}
-            onChange={setSelectedPropellerId}
-            disabled={!hasPropellers}
-            placeholder="Choisir une hélice"
-            emptyLabel="Aucune hélice disponible"
-          >
-            {propellers.map((propeller) => (
-              <option key={propeller.id} value={propeller.id}>
-                {formatOptionLabel(propeller)}
-              </option>
-            ))}
-          </SelectField>
-          {!hasPropellers ? (
-            <EmptyNotice>
-              La catégorie propeller existe, mais aucune hélice n’est disponible
-              pour le configurateur.
-            </EmptyNotice>
-          ) : null}
+          <section>
+            <h3 className="text-sm font-semibold text-zinc-700">
+              {BUILDER_SELECTION_STEPS[3]}
+            </h3>
+            {batteryStepState.message ? (
+              <EmptyNotice>{batteryStepState.message}</EmptyNotice>
+            ) : (
+              <div className="mt-3 grid gap-3">
+                {batteryStepState.compatibleBatteries.map((battery) => (
+                  <BatteryOptionCard
+                    key={battery.id}
+                    battery={battery}
+                    isSelected={selectedBatteryId === battery.id}
+                    onSelect={setSelectedBatteryId}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       </section>
 
@@ -526,14 +748,21 @@ export function FrameMotorPropellerBuilder({
           selectedFrame={selectedFrame}
           selectedMotor={selectedMotor}
           selectedPropeller={selectedPropeller}
+          selectedBattery={selectedBattery}
         />
       </section>
 
-      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-3">
+      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-4">
         {selectedFrame ? (
           <FrameSummary frame={selectedFrame} />
         ) : (
           <EmptySummary title="Frame sélectionnée" />
+        )}
+
+        {selectedPropeller ? (
+          <PropellerSummary propeller={selectedPropeller} />
+        ) : (
+          <EmptySummary title="Hélice sélectionnée" />
         )}
 
         {selectedMotor ? (
@@ -542,10 +771,10 @@ export function FrameMotorPropellerBuilder({
           <EmptySummary title="Moteur sélectionné" />
         )}
 
-        {selectedPropeller ? (
-          <PropellerSummary propeller={selectedPropeller} />
+        {selectedBattery ? (
+          <BatterySummary battery={selectedBattery} />
         ) : (
-          <EmptySummary title="Hélice sélectionnée" />
+          <EmptySummary title="Batterie sélectionnée" />
         )}
       </div>
     </div>

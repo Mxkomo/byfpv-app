@@ -1,14 +1,16 @@
 import Link from "next/link";
+import { getBatteries } from "@/features/catalog/get-batteries";
 import { getFrames } from "@/features/catalog/get-frames";
 import { getMotors } from "@/features/catalog/get-motors";
 import { getPropellers } from "@/features/catalog/get-propellers";
 import { FrameMotorPropellerBuilder } from "./frame-motor-propeller-builder";
 
 export default async function BuilderPage() {
-  const [frames, motors, propellers] = await Promise.all([
+  const [frames, motors, propellers, batteries] = await Promise.all([
     getFrames(),
     getMotors(),
     getPropellers(),
+    getBatteries(),
   ]);
 
   return (
@@ -35,6 +37,7 @@ export default async function BuilderPage() {
           frames={frames}
           motors={motors}
           propellers={propellers}
+          batteries={batteries}
         />
 
         <Link

@@ -11,7 +11,7 @@ export default function ComponentsLoading() {
           <div className="mt-3 h-6 w-3/4 max-w-xl rounded-md bg-zinc-200" />
         </header>
 
-        {["Frames", "Moteurs", "Hélices"].map((section) => (
+        {["Frames", "Moteurs", "Hélices", "Batteries"].map((section) => (
           <section key={section} className="flex flex-col gap-5">
             <header className="flex flex-col gap-2">
               <div className="h-8 w-36 rounded-md bg-zinc-200" />

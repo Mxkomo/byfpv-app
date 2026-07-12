@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import {
+  getBatteries,
+  type CatalogBattery,
+} from "@/features/catalog/get-batteries";
 import { getFrames, type CatalogFrame } from "@/features/catalog/get-frames";
 import { getMotors, type CatalogMotor } from "@/features/catalog/get-motors";
 import {
@@ -303,13 +307,89 @@ function PropellerCard({ propeller }: { propeller: CatalogPropeller }) {
   );
 }
 
+function BatteryCard({ battery }: { battery: CatalogBattery }) {
+  const specifications = battery.specifications;
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
+      <CatalogImage
+        imageUrl={battery.imageUrl}
+        label={`Image de la batterie ${battery.brand} ${battery.model}`}
+        emptyLabel="Image à venir"
+      />
+
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <header>
+          <p className="text-sm font-semibold text-zinc-500">
+            {battery.brand}
+          </p>
+          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+            {battery.model}
+          </h3>
+        </header>
+
+        <p className="text-sm leading-6 text-zinc-700">
+          {battery.description ?? "Description à venir."}
+        </p>
+
+        <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-medium text-zinc-500">Chimie</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.chemistry}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Cellules</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.cell_count}S
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Capacité</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.capacity_mah} mAh
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Décharge continue</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.continuous_discharge_c}C
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Décharge burst</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.burst_discharge_c}C
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Connecteur</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.connector_type}
+            </dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="font-medium text-zinc-500">Poids batterie</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.battery_weight_grams} g
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+  );
+}
+
 export default async function ComponentsPage() {
-  const [frames, motors, propellers] = await Promise.all([
+  const [frames, motors, propellers, batteries] = await Promise.all([
     getFrames(),
     getMotors(),
     getPropellers(),
+    getBatteries(),
   ]);
-  const componentCount = frames.length + motors.length + propellers.length;
+  const componentCount =
+    frames.length + motors.length + propellers.length + batteries.length;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -326,8 +406,8 @@ export default async function ComponentsPage() {
             Composants disponibles
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
-            Consulte les frames, moteurs et hélices de démonstration pour
-            préparer une configuration de drone FPV compatible.
+            Consulte les frames, moteurs, hélices et batteries de démonstration
+            pour préparer une configuration de drone FPV compatible.
           </p>
           <p className="mt-4 text-sm font-semibold text-zinc-600">
             {formatCount(
@@ -386,6 +466,23 @@ export default async function ComponentsPage() {
         >
           {propellers.map((propeller) => (
             <PropellerCard key={propeller.id} propeller={propeller} />
+          ))}
+        </CatalogSection>
+
+        <CatalogSection
+          title="Batteries"
+          description="Les batteries indiquent leur chimie, leur nombre de cellules, leur capacité, leurs taux de décharge et leur connecteur."
+          countLabel={formatCount(
+            batteries.length,
+            "composant",
+            "composants",
+          )}
+          emptyTitle="Aucune batterie disponible"
+          emptyDescription="La catégorie battery existe, mais aucun composant n’est encore publié dans le catalogue."
+          isEmpty={batteries.length === 0}
+        >
+          {batteries.map((battery) => (
+            <BatteryCard key={battery.id} battery={battery} />
           ))}
         </CatalogSection>
       </section>
