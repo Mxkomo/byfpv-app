@@ -31,7 +31,7 @@ Puis remplace les valeurs fictives par les valeurs publiques de ton projet :
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your-key
 ```
 
 Ne publie jamais `.env.local`. N'utilise jamais la clé `service_role` dans
