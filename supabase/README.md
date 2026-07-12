@@ -140,9 +140,9 @@ order by table_name::text, constraint_name;
 ## Données fictives de démonstration
 
 Le fichier `supabase/seed.sql` contient uniquement des données fictives pour
-initialiser les catégories `frame`, `propeller` et `motor` avec quelques
-composants de démonstration. Ces données servent à tester le catalogue pendant
-le développement et ne doivent pas être considérées comme un catalogue
+initialiser les catégories `frame`, `propeller`, `motor` et `battery` avec
+quelques composants de démonstration. Ces données servent à tester le catalogue
+pendant le développement et ne doivent pas être considérées comme un catalogue
 commercial réel.
 
 Le seed est réexécutable. Il utilise `ON CONFLICT` pour mettre à jour la
@@ -188,13 +188,14 @@ select
 from public.component_categories c
 left join public.components component
   on component.category_id = c.id
-where c.slug in ('frame', 'propeller', 'motor')
+where c.slug in ('battery', 'frame', 'motor', 'propeller')
 group by c.slug
 order by c.slug;
 ```
 
 Après application du seed complet, le résultat attendu est :
 
+- `battery` : 6 ;
 - `frame` : 6 ;
 - `motor` : 6 ;
 - `propeller` : 6.
@@ -316,6 +317,58 @@ where slug like 'byfpv-demo-motor-%';
 
 delete from public.component_categories
 where slug = 'motor'
+  and not exists (
+    select 1
+    from public.components
+    where components.category_id = component_categories.id
+  );
+```
+
+## Catégorie battery
+
+La catégorie `battery` contient uniquement six batteries LiPo fictives
+`ByFPV Demo`. Elles ne représentent pas des produits commerciaux et leurs slugs
+utilisent le préfixe `byfpv-demo-battery-`.
+
+Les spécifications techniques des batteries utilisent les champs suivants :
+
+- `chemistry` : chimie de la batterie ;
+- `cell_count` : nombre de cellules ;
+- `capacity_mah` : capacité en milliampères-heures ;
+- `continuous_discharge_c` : taux de décharge continu ;
+- `burst_discharge_c` : taux de décharge en pointe ;
+- `connector_type` : type de connecteur ;
+- `battery_weight_grams` : poids de la batterie en grammes.
+
+La règle interne `burst_discharge_c >= continuous_discharge_c` permet de garder
+des données cohérentes. Le champ `cell_count` servira plus tard à comparer une
+batterie avec `min_battery_cells` et `max_battery_cells` d'un moteur.
+
+Aucune règle moteur-batterie n'est encore implémentée. Les batteries ne sont pas
+encore affichées dans l'interface à cette étape.
+
+Lister les batteries fictives :
+
+```sql
+select
+  slug,
+  brand,
+  model,
+  specifications
+from public.components
+where slug like 'byfpv-demo-battery-%'
+order by slug;
+```
+
+Supprimer uniquement les batteries fictives, sans supprimer les autres
+catégories :
+
+```sql
+delete from public.components
+where slug like 'byfpv-demo-battery-%';
+
+delete from public.component_categories
+where slug = 'battery'
   and not exists (
     select 1
     from public.components

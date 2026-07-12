@@ -144,6 +144,152 @@ on conflict (slug) do update
     image_url = excluded.image_url,
     specifications = excluded.specifications;
 
+with battery_category as (
+  insert into public.component_categories (slug, name, description)
+  values (
+    'battery',
+    'Batteries',
+    'catégorie des batteries LiPo pour drones FPV'
+  )
+  on conflict (slug) do update
+    set
+      name = excluded.name,
+      description = excluded.description
+  returning id
+)
+insert into public.components (
+  category_id,
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+select
+  battery_category.id,
+  battery_data.brand,
+  battery_data.model,
+  battery_data.slug,
+  battery_data.description,
+  battery_data.image_url,
+  battery_data.specifications
+from battery_category
+cross join (
+  values
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Battery 2S 850mAh',
+      'byfpv-demo-battery-2s-850mah',
+      'Donnée fictive de démonstration pour tester le catalogue de batteries LiPo FPV.',
+      null::text,
+      '{
+        "chemistry": "LiPo",
+        "cell_count": 2,
+        "capacity_mah": 850,
+        "continuous_discharge_c": 75,
+        "burst_discharge_c": 150,
+        "connector_type": "XT30",
+        "battery_weight_grams": 48
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Battery 3S 1100mAh',
+      'byfpv-demo-battery-3s-1100mah',
+      'Donnée fictive de démonstration pour tester le catalogue de batteries LiPo FPV.',
+      null::text,
+      '{
+        "chemistry": "LiPo",
+        "cell_count": 3,
+        "capacity_mah": 1100,
+        "continuous_discharge_c": 80,
+        "burst_discharge_c": 160,
+        "connector_type": "XT30",
+        "battery_weight_grams": 95
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Battery 4S 850mAh',
+      'byfpv-demo-battery-4s-850mah',
+      'Donnée fictive de démonstration pour tester le catalogue de batteries LiPo FPV.',
+      null::text,
+      '{
+        "chemistry": "LiPo",
+        "cell_count": 4,
+        "capacity_mah": 850,
+        "continuous_discharge_c": 95,
+        "burst_discharge_c": 190,
+        "connector_type": "XT30",
+        "battery_weight_grams": 102
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Battery 4S 1500mAh',
+      'byfpv-demo-battery-4s-1500mah',
+      'Donnée fictive de démonstration pour tester le catalogue de batteries LiPo FPV.',
+      null::text,
+      '{
+        "chemistry": "LiPo",
+        "cell_count": 4,
+        "capacity_mah": 1500,
+        "continuous_discharge_c": 100,
+        "burst_discharge_c": 200,
+        "connector_type": "XT60",
+        "battery_weight_grams": 185
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Battery 5S 1300mAh',
+      'byfpv-demo-battery-5s-1300mah',
+      'Donnée fictive de démonstration pour tester le catalogue de batteries LiPo FPV.',
+      null::text,
+      '{
+        "chemistry": "LiPo",
+        "cell_count": 5,
+        "capacity_mah": 1300,
+        "continuous_discharge_c": 100,
+        "burst_discharge_c": 200,
+        "connector_type": "XT60",
+        "battery_weight_grams": 205
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Battery 6S 1300mAh',
+      'byfpv-demo-battery-6s-1300mah',
+      'Donnée fictive de démonstration pour tester le catalogue de batteries LiPo FPV.',
+      null::text,
+      '{
+        "chemistry": "LiPo",
+        "cell_count": 6,
+        "capacity_mah": 1300,
+        "continuous_discharge_c": 120,
+        "burst_discharge_c": 240,
+        "connector_type": "XT60",
+        "battery_weight_grams": 225
+      }'::jsonb
+    )
+) as battery_data (
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+on conflict (slug) do update
+  set
+    category_id = excluded.category_id,
+    brand = excluded.brand,
+    model = excluded.model,
+    description = excluded.description,
+    image_url = excluded.image_url,
+    specifications = excluded.specifications;
+
 with motor_category as (
   insert into public.component_categories (slug, name, description)
   values (
