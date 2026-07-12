@@ -140,10 +140,10 @@ order by table_name::text, constraint_name;
 ## Données fictives de démonstration
 
 Le fichier `supabase/seed.sql` contient uniquement des données fictives pour
-initialiser les catégories `frame` et `propeller` avec quelques composants de
-démonstration. Ces données servent à tester le catalogue pendant le
-développement et ne doivent pas être considérées comme un catalogue commercial
-réel.
+initialiser les catégories `frame`, `propeller` et `motor` avec quelques
+composants de démonstration. Ces données servent à tester le catalogue pendant
+le développement et ne doivent pas être considérées comme un catalogue
+commercial réel.
 
 Le seed est réexécutable. Il utilise `ON CONFLICT` pour mettre à jour la
 catégorie et les composants de démonstration existants sans créer de doublons.
@@ -188,7 +188,7 @@ select
 from public.component_categories c
 left join public.components component
   on component.category_id = c.id
-where c.slug in ('frame', 'propeller')
+where c.slug in ('frame', 'propeller', 'motor')
 group by c.slug
 order by c.slug;
 ```
@@ -196,6 +196,7 @@ order by c.slug;
 Après application du seed complet, le résultat attendu est :
 
 - `frame` : 6 ;
+- `motor` : 6 ;
 - `propeller` : 6.
 
 Vérifier les slugs de démonstration :
@@ -263,6 +264,58 @@ where slug like 'byfpv-demo-propeller-%';
 
 delete from public.component_categories
 where slug = 'propeller'
+  and not exists (
+    select 1
+    from public.components
+    where components.category_id = component_categories.id
+  );
+```
+
+## Catégorie motor
+
+La catégorie `motor` contient uniquement six moteurs brushless fictifs
+`ByFPV Demo`. Ils ne représentent pas des produits commerciaux et leurs slugs
+utilisent le préfixe `byfpv-demo-motor-`.
+
+Les spécifications techniques des moteurs utilisent les champs suivants :
+
+- `stator_width_mm` : largeur du stator en millimètres ;
+- `stator_height_mm` : hauteur du stator en millimètres ;
+- `kv` : constante de vitesse du moteur ;
+- `mount_pattern_mm` : motif de montage du moteur en millimètres ;
+- `propeller_mount_type` : type de montage d'hélice compatible avec le moteur ;
+- `shaft_diameter_mm` : diamètre de l'axe en millimètres ;
+- `motor_weight_grams` : poids du moteur en grammes ;
+- `min_battery_cells` : nombre minimal de cellules batterie ;
+- `max_battery_cells` : nombre maximal de cellules batterie.
+
+Le champ `mount_pattern_mm` servira plus tard à comparer le moteur avec
+`motor_mount_patterns_mm` d'une frame. Le champ `propeller_mount_type` servira
+plus tard à comparer le moteur avec `mount_type` d'une hélice. Aucune règle
+frame-moteur ou moteur-hélice n'est encore implémentée.
+
+Lister les moteurs fictifs :
+
+```sql
+select
+  slug,
+  brand,
+  model,
+  specifications
+from public.components
+where slug like 'byfpv-demo-motor-%'
+order by slug;
+```
+
+Supprimer uniquement les moteurs fictifs, sans supprimer les frames ni les
+hélices :
+
+```sql
+delete from public.components
+where slug like 'byfpv-demo-motor-%';
+
+delete from public.component_categories
+where slug = 'motor'
   and not exists (
     select 1
     from public.components

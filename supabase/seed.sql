@@ -144,6 +144,164 @@ on conflict (slug) do update
     image_url = excluded.image_url,
     specifications = excluded.specifications;
 
+with motor_category as (
+  insert into public.component_categories (slug, name, description)
+  values (
+    'motor',
+    'Moteurs',
+    'catégorie des moteurs brushless pour drones FPV'
+  )
+  on conflict (slug) do update
+    set
+      name = excluded.name,
+      description = excluded.description
+  returning id
+)
+insert into public.components (
+  category_id,
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+select
+  motor_category.id,
+  motor_data.brand,
+  motor_data.model,
+  motor_data.slug,
+  motor_data.description,
+  motor_data.image_url,
+  motor_data.specifications
+from motor_category
+cross join (
+  values
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Motor 1404 3800KV',
+      'byfpv-demo-motor-1404-3800kv',
+      'Donnée fictive de démonstration pour tester le catalogue de moteurs FPV.',
+      null::text,
+      '{
+        "stator_width_mm": 14,
+        "stator_height_mm": 4,
+        "kv": 3800,
+        "mount_pattern_mm": "9x9",
+        "propeller_mount_type": "t-mount",
+        "shaft_diameter_mm": 1.5,
+        "motor_weight_grams": 9.2,
+        "min_battery_cells": 3,
+        "max_battery_cells": 4
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Motor 1505 3200KV',
+      'byfpv-demo-motor-1505-3200kv',
+      'Donnée fictive de démonstration pour tester le catalogue de moteurs FPV.',
+      null::text,
+      '{
+        "stator_width_mm": 15,
+        "stator_height_mm": 5,
+        "kv": 3200,
+        "mount_pattern_mm": "12x12",
+        "propeller_mount_type": "t-mount",
+        "shaft_diameter_mm": 1.5,
+        "motor_weight_grams": 13.8,
+        "min_battery_cells": 3,
+        "max_battery_cells": 4
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Motor 1804 2450KV',
+      'byfpv-demo-motor-1804-2450kv',
+      'Donnée fictive de démonstration pour tester le catalogue de moteurs FPV.',
+      null::text,
+      '{
+        "stator_width_mm": 18,
+        "stator_height_mm": 4,
+        "kv": 2450,
+        "mount_pattern_mm": "12x12",
+        "propeller_mount_type": "t-mount",
+        "shaft_diameter_mm": 1.5,
+        "motor_weight_grams": 16.5,
+        "min_battery_cells": 4,
+        "max_battery_cells": 6
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Motor 2205 2450KV',
+      'byfpv-demo-motor-2205-2450kv',
+      'Donnée fictive de démonstration pour tester le catalogue de moteurs FPV.',
+      null::text,
+      '{
+        "stator_width_mm": 22,
+        "stator_height_mm": 5,
+        "kv": 2450,
+        "mount_pattern_mm": "16x16",
+        "propeller_mount_type": "standard-shaft",
+        "shaft_diameter_mm": 5,
+        "motor_weight_grams": 28.5,
+        "min_battery_cells": 4,
+        "max_battery_cells": 6
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Motor 2207 1950KV',
+      'byfpv-demo-motor-2207-1950kv',
+      'Donnée fictive de démonstration pour tester le catalogue de moteurs FPV.',
+      null::text,
+      '{
+        "stator_width_mm": 22,
+        "stator_height_mm": 7,
+        "kv": 1950,
+        "mount_pattern_mm": "16x16",
+        "propeller_mount_type": "standard-shaft",
+        "shaft_diameter_mm": 5,
+        "motor_weight_grams": 33,
+        "min_battery_cells": 4,
+        "max_battery_cells": 6
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Motor 2507 1500KV',
+      'byfpv-demo-motor-2507-1500kv',
+      'Donnée fictive de démonstration pour tester le catalogue de moteurs FPV.',
+      null::text,
+      '{
+        "stator_width_mm": 25,
+        "stator_height_mm": 7,
+        "kv": 1500,
+        "mount_pattern_mm": "19x19",
+        "propeller_mount_type": "standard-shaft",
+        "shaft_diameter_mm": 5,
+        "motor_weight_grams": 42,
+        "min_battery_cells": 5,
+        "max_battery_cells": 6
+      }'::jsonb
+    )
+) as motor_data (
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+on conflict (slug) do update
+  set
+    category_id = excluded.category_id,
+    brand = excluded.brand,
+    model = excluded.model,
+    description = excluded.description,
+    image_url = excluded.image_url,
+    specifications = excluded.specifications;
+
 with propeller_category as (
   insert into public.component_categories (slug, name, description)
   values (
