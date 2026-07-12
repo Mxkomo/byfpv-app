@@ -1,12 +1,86 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { getFrames, type CatalogFrame } from "@/features/catalog/get-frames";
+import { getMotors, type CatalogMotor } from "@/features/catalog/get-motors";
+import {
+  getPropellers,
+  type CatalogPropeller,
+} from "@/features/catalog/get-propellers";
 
 function formatList(values: string[] | number[], unit?: string) {
   return values.map((value) => `${value}${unit ? ` ${unit}` : ""}`).join(", ");
 }
 
-function formatFrameCount(count: number) {
-  return `${count} ${count === 1 ? "frame disponible" : "frames disponibles"}`;
+function formatCount(count: number, singular: string, plural: string) {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
+function CatalogImage({
+  imageUrl,
+  label,
+  emptyLabel,
+}: {
+  imageUrl: string | null;
+  label: string;
+  emptyLabel: string;
+}) {
+  return (
+    <div
+      className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
+      role={imageUrl ? "img" : undefined}
+      aria-label={imageUrl ? label : undefined}
+      style={imageUrl ? { backgroundImage: `url(${imageUrl})` } : {}}
+    >
+      {imageUrl ? <span className="sr-only">{label}</span> : emptyLabel}
+    </div>
+  );
+}
+
+function CatalogSection({
+  title,
+  description,
+  countLabel,
+  emptyTitle,
+  emptyDescription,
+  isEmpty,
+  children,
+}: {
+  title: string;
+  description: string;
+  countLabel: string;
+  emptyTitle: string;
+  emptyDescription: string;
+  isEmpty: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-5">
+      <header className="flex flex-col gap-2">
+        <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+          {title}
+        </h2>
+        <p className="max-w-3xl text-base leading-7 text-zinc-700">
+          {description}
+        </p>
+        <p className="text-sm font-semibold text-zinc-600">{countLabel}</p>
+      </header>
+
+      {isEmpty ? (
+        <div className="rounded-md border border-zinc-200 bg-white p-6">
+          <h3 className="text-xl font-bold tracking-normal text-zinc-950">
+            {emptyTitle}
+          </h3>
+          <p className="mt-3 text-base leading-7 text-zinc-700">
+            {emptyDescription}
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {children}
+        </div>
+      )}
+    </section>
+  );
 }
 
 function FrameCard({ frame }: { frame: CatalogFrame }) {
@@ -14,29 +88,18 @@ function FrameCard({ frame }: { frame: CatalogFrame }) {
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
-      <div
-        className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
-        role={frame.imageUrl ? "img" : undefined}
-        aria-label={
-          frame.imageUrl ? `Frame ${frame.brand} ${frame.model}` : undefined
-        }
-        style={
-          frame.imageUrl ? { backgroundImage: `url(${frame.imageUrl})` } : {}
-        }
-      >
-        {frame.imageUrl ? (
-          <span className="sr-only">Image de la frame</span>
-        ) : (
-          "Image à venir"
-        )}
-      </div>
+      <CatalogImage
+        imageUrl={frame.imageUrl}
+        label={`Image de la frame ${frame.brand} ${frame.model}`}
+        emptyLabel="Image à venir"
+      />
 
       <div className="flex flex-1 flex-col gap-5 p-5">
         <header>
           <p className="text-sm font-semibold text-zinc-500">{frame.brand}</p>
-          <h2 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
             {frame.model}
-          </h2>
+          </h3>
         </header>
 
         <p className="text-sm leading-6 text-zinc-700">
@@ -92,12 +155,165 @@ function FrameCard({ frame }: { frame: CatalogFrame }) {
   );
 }
 
+function MotorCard({ motor }: { motor: CatalogMotor }) {
+  const specifications = motor.specifications;
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
+      <CatalogImage
+        imageUrl={motor.imageUrl}
+        label={`Image du moteur ${motor.brand} ${motor.model}`}
+        emptyLabel="Image à venir"
+      />
+
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <header>
+          <p className="text-sm font-semibold text-zinc-500">{motor.brand}</p>
+          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+            {motor.model}
+          </h3>
+        </header>
+
+        <p className="text-sm leading-6 text-zinc-700">
+          {motor.description ?? "Description à venir."}
+        </p>
+
+        <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-medium text-zinc-500">Stator</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.stator_width_mm} x{" "}
+              {specifications.stator_height_mm} mm
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">KV</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.kv} KV
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Montage frame</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.mount_pattern_mm} mm
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Montage hélice</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.propeller_mount_type}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Axe</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.shaft_diameter_mm} mm
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Poids moteur</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.motor_weight_grams} g
+            </dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="font-medium text-zinc-500">Batterie</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.min_battery_cells}S à{" "}
+              {specifications.max_battery_cells}S
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+  );
+}
+
+function PropellerCard({ propeller }: { propeller: CatalogPropeller }) {
+  const specifications = propeller.specifications;
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
+      <CatalogImage
+        imageUrl={propeller.imageUrl}
+        label={`Image de l'hélice ${propeller.brand} ${propeller.model}`}
+        emptyLabel="Image à venir"
+      />
+
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <header>
+          <p className="text-sm font-semibold text-zinc-500">
+            {propeller.brand}
+          </p>
+          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+            {propeller.model}
+          </h3>
+        </header>
+
+        <p className="text-sm leading-6 text-zinc-700">
+          {propeller.description ?? "Description à venir."}
+        </p>
+
+        <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-medium text-zinc-500">Diamètre</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.diameter_inches} pouces
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Pas</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.pitch_inches} pouces
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Pales</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.blade_count}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Trou d’axe</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.shaft_hole_mm} mm
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Moyeu</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.hub_thickness_mm} mm
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Matériau</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.material}
+            </dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="font-medium text-zinc-500">Type de montage</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.mount_type}
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+  );
+}
+
 export default async function ComponentsPage() {
-  const frames = await getFrames();
+  const [frames, motors, propellers] = await Promise.all([
+    getFrames(),
+    getMotors(),
+    getPropellers(),
+  ]);
+  const componentCount = frames.length + motors.length + propellers.length;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
-      <section className="mx-auto flex max-w-6xl flex-col gap-8">
+      <section className="mx-auto flex max-w-6xl flex-col gap-10">
         <Link href="/" className="text-sm font-medium text-zinc-600">
           Retour à l’accueil
         </Link>
@@ -107,34 +323,71 @@ export default async function ComponentsPage() {
             Catalogue FPV
           </p>
           <h1 className="text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
-            Frames disponibles
+            Composants disponibles
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
-            Consulte les premiers châssis de démonstration pour préparer une
-            configuration de drone FPV compatible.
+            Consulte les frames, moteurs et hélices de démonstration pour
+            préparer une configuration de drone FPV compatible.
           </p>
           <p className="mt-4 text-sm font-semibold text-zinc-600">
-            {formatFrameCount(frames.length)}
+            {formatCount(
+              componentCount,
+              "composant de démonstration",
+              "composants de démonstration",
+            )}
           </p>
         </header>
 
-        {frames.length === 0 ? (
-          <div className="rounded-md border border-zinc-200 bg-white p-6">
-            <h2 className="text-xl font-bold tracking-normal text-zinc-950">
-              Aucune frame disponible
-            </h2>
-            <p className="mt-3 text-base leading-7 text-zinc-700">
-              La catégorie frame existe, mais aucun composant n’est encore
-              publié dans le catalogue.
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {frames.map((frame) => (
-              <FrameCard key={frame.id} frame={frame} />
-            ))}
-          </div>
-        )}
+        <CatalogSection
+          title="Frames"
+          description="Les châssis définissent la taille maximale des hélices, les formats de montage moteur et les contraintes physiques principales."
+          countLabel={formatCount(
+            frames.length,
+            "composant",
+            "composants",
+          )}
+          emptyTitle="Aucune frame disponible"
+          emptyDescription="La catégorie frame existe, mais aucun composant n’est encore publié dans le catalogue."
+          isEmpty={frames.length === 0}
+        >
+          {frames.map((frame) => (
+            <FrameCard key={frame.id} frame={frame} />
+          ))}
+        </CatalogSection>
+
+        <CatalogSection
+          title="Moteurs"
+          description="Les moteurs indiquent leur motif de montage frame, leur type de montage d’hélice et leur plage de batterie."
+          countLabel={formatCount(
+            motors.length,
+            "composant",
+            "composants",
+          )}
+          emptyTitle="Aucun moteur disponible"
+          emptyDescription="La catégorie motor existe, mais aucun composant n’est encore publié dans le catalogue."
+          isEmpty={motors.length === 0}
+        >
+          {motors.map((motor) => (
+            <MotorCard key={motor.id} motor={motor} />
+          ))}
+        </CatalogSection>
+
+        <CatalogSection
+          title="Hélices"
+          description="Les hélices décrivent leur diamètre, leur pas, leur nombre de pales et leur type de montage."
+          countLabel={formatCount(
+            propellers.length,
+            "composant",
+            "composants",
+          )}
+          emptyTitle="Aucune hélice disponible"
+          emptyDescription="La catégorie propeller existe, mais aucun composant n’est encore publié dans le catalogue."
+          isEmpty={propellers.length === 0}
+        >
+          {propellers.map((propeller) => (
+            <PropellerCard key={propeller.id} propeller={propeller} />
+          ))}
+        </CatalogSection>
       </section>
     </main>
   );

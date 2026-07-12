@@ -16,7 +16,7 @@ export default function ComponentsError({
           Impossible de charger les composants
         </h1>
         <p className="text-lg leading-8 text-zinc-700">
-          Les frames du catalogue ne sont pas disponibles pour le moment.
+          Les composants du catalogue ne sont pas disponibles pour le moment.
           Réessaie dans quelques instants.
         </p>
         <button
