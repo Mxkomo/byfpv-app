@@ -1,18 +1,42 @@
 import Link from "next/link";
+import { getFrames } from "@/features/catalog/get-frames";
+import { getPropellers } from "@/features/catalog/get-propellers";
+import { FramePropellerBuilder } from "./frame-propeller-builder";
 
-export default function BuilderPage() {
+export default async function BuilderPage() {
+  const [frames, propellers] = await Promise.all([
+    getFrames(),
+    getPropellers(),
+  ]);
+
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
-      <section className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-3xl flex-col justify-center gap-5">
+      <section className="mx-auto flex max-w-6xl flex-col gap-8">
         <Link href="/" className="text-sm font-medium text-zinc-600">
           Retour à l’accueil
         </Link>
-        <h1 className="text-4xl font-bold tracking-normal text-zinc-950">
-          Configurateur
-        </h1>
-        <p className="text-lg leading-8 text-zinc-700">
-          Le configurateur de drone FPV est en construction.
-        </p>
+
+        <header className="max-w-3xl">
+          <p className="mb-4 text-sm font-semibold uppercase text-zinc-500">
+            Configurateur FPV
+          </p>
+          <h1 className="text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+            Vérifier une frame et une hélice
+          </h1>
+          <p className="mt-5 text-lg leading-8 text-zinc-700">
+            Sélectionne deux composants du catalogue de démonstration pour
+            vérifier la première règle de compatibilité disponible.
+          </p>
+        </header>
+
+        <FramePropellerBuilder frames={frames} propellers={propellers} />
+
+        <Link
+          href="/components"
+          className="text-sm font-medium text-zinc-600 underline-offset-4 hover:underline"
+        >
+          Voir le catalogue des frames
+        </Link>
       </section>
     </main>
   );
