@@ -140,9 +140,10 @@ order by table_name::text, constraint_name;
 ## Données fictives de démonstration
 
 Le fichier `supabase/seed.sql` contient uniquement des données fictives pour
-initialiser une catégorie `frame` et quelques frames de démonstration. Ces
-données servent à tester le catalogue pendant le développement et ne doivent pas
-être considérées comme un catalogue commercial réel.
+initialiser les catégories `frame` et `propeller` avec quelques composants de
+démonstration. Ces données servent à tester le catalogue pendant le
+développement et ne doivent pas être considérées comme un catalogue commercial
+réel.
 
 Le seed est réexécutable. Il utilise `ON CONFLICT` pour mettre à jour la
 catégorie et les composants de démonstration existants sans créer de doublons.
@@ -150,7 +151,7 @@ catégorie et les composants de démonstration existants sans créer de doublons
 Avant application, examiner le fichier :
 
 ```bash
-sed -n '1,240p' supabase/seed.sql
+cat supabase/seed.sql
 ```
 
 Pour appliquer le seed plus tard avec Supabase :
@@ -178,12 +179,64 @@ where c.slug = 'frame'
 group by c.slug;
 ```
 
+Vérifier le nombre de composants fictifs par catégorie de démonstration :
+
+```sql
+select
+  c.slug as category_slug,
+  count(component.id) as component_count
+from public.component_categories c
+left join public.components component
+  on component.category_id = c.id
+where c.slug in ('frame', 'propeller')
+group by c.slug
+order by c.slug;
+```
+
+Après application du seed complet, le résultat attendu est :
+
+- `frame` : 6 ;
+- `propeller` : 6.
+
 Vérifier les slugs de démonstration :
 
 ```sql
 select slug, brand, model
 from public.components
 where slug like 'byfpv-demo-frame-%'
+order by slug;
+```
+
+## Catégorie propeller
+
+La catégorie `propeller` contient uniquement six hélices fictives `ByFPV Demo`.
+Elles ne représentent pas des produits commerciaux et leurs slugs utilisent le
+préfixe `byfpv-demo-propeller-`.
+
+Les spécifications techniques des hélices utilisent les champs suivants :
+
+- `diameter_inches` : diamètre de l'hélice en pouces ;
+- `pitch_inches` : pas de l'hélice en pouces ;
+- `blade_count` : nombre de pales ;
+- `shaft_hole_mm` : diamètre du trou d'axe en millimètres ;
+- `hub_thickness_mm` : épaisseur du moyeu en millimètres ;
+- `material` : matériau fictif mais plausible ;
+- `mount_type` : type de montage.
+
+Le champ `diameter_inches` servira plus tard à comparer la taille de l'hélice
+avec `max_prop_size_inches` d'une frame. Aucune règle de compatibilité n'est
+encore implémentée dans cette étape.
+
+Lister les hélices fictives :
+
+```sql
+select
+  slug,
+  brand,
+  model,
+  specifications
+from public.components
+where slug like 'byfpv-demo-propeller-%'
 order by slug;
 ```
 
@@ -195,6 +248,21 @@ where slug like 'byfpv-demo-frame-%';
 
 delete from public.component_categories
 where slug = 'frame'
+  and not exists (
+    select 1
+    from public.components
+    where components.category_id = component_categories.id
+  );
+```
+
+Supprimer uniquement les hélices fictives, sans supprimer les frames :
+
+```sql
+delete from public.components
+where slug like 'byfpv-demo-propeller-%';
+
+delete from public.component_categories
+where slug = 'propeller'
   and not exists (
     select 1
     from public.components
