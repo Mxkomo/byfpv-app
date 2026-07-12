@@ -16,11 +16,29 @@ export default function BuilderLoading() {
             <div className="h-8 w-32 rounded-md bg-zinc-200" />
             <div className="mt-5 h-12 rounded-md bg-zinc-100" />
             <div className="mt-5 h-12 rounded-md bg-zinc-100" />
+            <div className="mt-5 h-12 rounded-md bg-zinc-100" />
           </div>
           <div className="rounded-md border border-zinc-200 bg-white p-5">
             <div className="h-8 w-28 rounded-md bg-zinc-200" />
             <div className="mt-5 h-20 rounded-md bg-zinc-100" />
+            <div className="mt-5 h-20 rounded-md bg-zinc-100" />
           </div>
+        </div>
+
+        <div className="grid gap-6 xl:grid-cols-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div
+              key={index}
+              className="rounded-md border border-zinc-200 bg-white p-5"
+            >
+              <div className="h-6 w-40 rounded-md bg-zinc-200" />
+              <div className="mt-4 h-4 w-32 rounded-md bg-zinc-100" />
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <div className="h-12 rounded-md bg-zinc-100" />
+                <div className="h-12 rounded-md bg-zinc-100" />
+              </div>
+            </div>
+          ))}
         </div>
       </section>
     </main>
