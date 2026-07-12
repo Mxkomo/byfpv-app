@@ -37,6 +37,13 @@ Les rôles `anon` et `authenticated` reçoivent uniquement le droit `SELECT` sur
 les deux tables. Les policies `SELECT` utilisent `USING (true)` pour autoriser
 la lecture publique avec RLS actif.
 
+Certains projets Supabase peuvent avoir des privilèges automatiques déjà
+accordés aux rôles publics. Un `GRANT SELECT` n'enlève pas les privilèges
+existants : il ajoute seulement `SELECT` si nécessaire. La migration corrective
+`restrict_catalog_public_privileges` révoque donc tous les privilèges de `anon`
+et `authenticated` sur les deux tables du catalogue, puis réaccorde uniquement
+`SELECT`.
+
 Aucune policy publique n'autorise `INSERT`, `UPDATE` ou `DELETE`. Les écritures
 seront réservées à une future interface d'administration.
 
@@ -111,6 +118,9 @@ where table_schema = 'public'
   and grantee in ('anon', 'authenticated')
 order by table_name, grantee, privilege_type;
 ```
+
+Le résultat attendu est exactement quatre lignes : un privilège `SELECT` pour
+`anon` et un privilège `SELECT` pour `authenticated` sur chacune des deux tables.
 
 Vérifier les contraintes principales :
 
