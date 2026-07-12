@@ -1,0 +1,138 @@
+# Supabase
+
+Ce dossier contient les migrations SQL du projet ByFPV.
+
+## Catalogue de composants
+
+La table `public.component_categories` représente les familles de composants FPV
+du catalogue, par exemple les catégories de moteurs, frames, contrôleurs de vol
+ou batteries. Elle stocke un `slug` stable, un nom lisible et une description
+optionnelle.
+
+La table `public.components` représente les composants FPV publiables dans le
+catalogue. Chaque composant appartient à une catégorie via `category_id`, possède
+une marque, un modèle, un `slug`, une description optionnelle, une URL d'image
+optionnelle et des spécifications techniques.
+
+Le champ `specifications` utilise `jsonb` pour stocker des attributs techniques
+qui varient selon les catégories de composants. Ce choix est volontairement
+temporaire : il permet de démarrer simplement le catalogue sans créer trop tôt
+des tables spécialisées pour chaque type de composant. La migration impose
+uniquement que `specifications` soit toujours un objet JSON.
+
+La clé étrangère `components.category_id` référence
+`component_categories.id` avec `ON DELETE RESTRICT`. Une catégorie contenant des
+composants ne peut donc pas être supprimée accidentellement.
+
+Les deux tables possèdent un champ `updated_at`. La fonction trigger
+`public.set_updated_at()` met ce champ à `now()` avant chaque modification de
+ligne.
+
+## Sécurité RLS
+
+Row Level Security est activé sur `public.component_categories` et
+`public.components`.
+
+Les rôles `anon` et `authenticated` reçoivent uniquement le droit `SELECT` sur
+les deux tables. Les policies `SELECT` utilisent `USING (true)` pour autoriser
+la lecture publique avec RLS actif.
+
+Certains projets Supabase peuvent avoir des privilèges automatiques déjà
+accordés aux rôles publics. Un `GRANT SELECT` n'enlève pas les privilèges
+existants : il ajoute seulement `SELECT` si nécessaire. La migration corrective
+`restrict_catalog_public_privileges` révoque donc tous les privilèges de `anon`
+et `authenticated` sur les deux tables du catalogue, puis réaccorde uniquement
+`SELECT`.
+
+Aucune policy publique n'autorise `INSERT`, `UPDATE` ou `DELETE`. Les écritures
+seront réservées à une future interface d'administration.
+
+Cette migration ne contient aucune donnée de démonstration, aucune catégorie et
+aucun composant.
+
+## Examiner la migration
+
+Avant application, relire le fichier SQL dans `supabase/migrations/` et vérifier
+dans cet ordre :
+
+- création de `component_categories` ;
+- création de `components` et de sa clé étrangère ;
+- contraintes `CHECK` ;
+- index ;
+- fonction et triggers `updated_at` ;
+- activation RLS ;
+- policies de lecture publique.
+
+## Application manuelle ultérieure
+
+Pour appliquer la migration plus tard avec Supabase :
+
+1. Ouvrir le fichier SQL de migration.
+2. Relire entièrement son contenu.
+3. Ouvrir le SQL Editor du projet Supabase.
+4. Coller le SQL.
+5. Exécuter la requête.
+6. Lancer les requêtes de vérification ci-dessous.
+
+Ne pas ajouter de clé, d'URL projet ou de valeur d'environnement dans ce dossier.
+
+## Requêtes de vérification
+
+Vérifier l'existence des tables :
+
+```sql
+select table_schema, table_name
+from information_schema.tables
+where table_schema = 'public'
+  and table_name in ('component_categories', 'components')
+order by table_name;
+```
+
+Vérifier que RLS est activé :
+
+```sql
+select schemaname, tablename, rowsecurity
+from pg_tables
+where schemaname = 'public'
+  and tablename in ('component_categories', 'components')
+order by tablename;
+```
+
+Lister les policies :
+
+```sql
+select schemaname, tablename, policyname, cmd, roles
+from pg_policies
+where schemaname = 'public'
+  and tablename in ('component_categories', 'components')
+order by tablename, policyname;
+```
+
+Vérifier les droits accordés aux rôles publics :
+
+```sql
+select grantee, table_schema, table_name, privilege_type
+from information_schema.role_table_grants
+where table_schema = 'public'
+  and table_name in ('component_categories', 'components')
+  and grantee in ('anon', 'authenticated')
+order by table_name, grantee, privilege_type;
+```
+
+Le résultat attendu est exactement quatre lignes : un privilège `SELECT` pour
+`anon` et un privilège `SELECT` pour `authenticated` sur chacune des deux tables.
+
+Vérifier les contraintes principales :
+
+```sql
+select
+  conrelid::regclass as table_name,
+  conname as constraint_name,
+  contype as constraint_type
+from pg_constraint
+where conrelid in (
+  'public.component_categories'::regclass,
+  'public.components'::regclass
+)
+order by table_name::text, constraint_name;
+```
