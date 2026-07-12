@@ -136,3 +136,71 @@ where conrelid in (
 )
 order by table_name::text, constraint_name;
 ```
+
+## Données fictives de démonstration
+
+Le fichier `supabase/seed.sql` contient uniquement des données fictives pour
+initialiser une catégorie `frame` et quelques frames de démonstration. Ces
+données servent à tester le catalogue pendant le développement et ne doivent pas
+être considérées comme un catalogue commercial réel.
+
+Le seed est réexécutable. Il utilise `ON CONFLICT` pour mettre à jour la
+catégorie et les composants de démonstration existants sans créer de doublons.
+
+Avant application, examiner le fichier :
+
+```bash
+sed -n '1,240p' supabase/seed.sql
+```
+
+Pour appliquer le seed plus tard avec Supabase :
+
+1. Ouvrir `supabase/seed.sql`.
+2. Relire entièrement son contenu.
+3. Ouvrir le SQL Editor du projet Supabase.
+4. Coller le SQL.
+5. Exécuter la requête.
+6. Lancer les requêtes de vérification ci-dessous.
+
+L'exécution dans le SQL Editor utilise le rôle administratif du projet. Cela ne
+remet pas en cause les droits publics des rôles `anon` et `authenticated`, qui
+restent limités à `SELECT`.
+
+Vérifier le nombre de composants pour la catégorie `frame` :
+
+```sql
+select
+  c.slug as category_slug,
+  count(component.id) as component_count
+from public.component_categories c
+left join public.components component on component.category_id = c.id
+where c.slug = 'frame'
+group by c.slug;
+```
+
+Vérifier les slugs de démonstration :
+
+```sql
+select slug, brand, model
+from public.components
+where slug like 'byfpv-demo-frame-%'
+order by slug;
+```
+
+Supprimer uniquement les données de démonstration si nécessaire :
+
+```sql
+delete from public.components
+where slug like 'byfpv-demo-frame-%';
+
+delete from public.component_categories
+where slug = 'frame'
+  and not exists (
+    select 1
+    from public.components
+    where components.category_id = component_categories.id
+  );
+```
+
+Ne pas ajouter de vraie clé, d'URL projet ou de valeur de `.env.local` dans ce
+fichier.

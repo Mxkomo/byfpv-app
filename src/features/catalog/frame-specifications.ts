@@ -1,0 +1,50 @@
+import { z } from "zod";
+
+const positiveNumber = (fieldName: string) =>
+  z
+    .number({
+      error: `${fieldName} doit être un nombre.`,
+    })
+    .positive(`${fieldName} doit être strictement positif.`);
+
+const nonEmptyText = (fieldName: string) =>
+  z
+    .string({
+      error: `${fieldName} doit être du texte.`,
+    })
+    .trim()
+    .min(1, `${fieldName} ne doit pas être vide.`);
+
+export const FrameSpecificationsSchema = z
+  .object({
+    wheelbase_mm: positiveNumber("wheelbase_mm"),
+    max_prop_size_inches: positiveNumber("max_prop_size_inches"),
+    motor_mount_patterns_mm: z
+      .array(nonEmptyText("motor_mount_patterns_mm"), {
+        error: "motor_mount_patterns_mm doit être un tableau.",
+      })
+      .nonempty("motor_mount_patterns_mm doit contenir au moins une valeur."),
+    stack_mount_patterns_mm: z
+      .array(nonEmptyText("stack_mount_patterns_mm"), {
+        error: "stack_mount_patterns_mm doit être un tableau.",
+      })
+      .nonempty("stack_mount_patterns_mm doit contenir au moins une valeur."),
+    camera_widths_mm: z
+      .array(positiveNumber("camera_widths_mm"), {
+        error: "camera_widths_mm doit être un tableau.",
+      })
+      .nonempty("camera_widths_mm doit contenir au moins une valeur."),
+    frame_weight_grams: positiveNumber("frame_weight_grams"),
+    frame_format: nonEmptyText("frame_format"),
+  })
+  .strict();
+
+export type FrameSpecifications = z.infer<typeof FrameSpecificationsSchema>;
+
+export function parseFrameSpecifications(input: unknown): FrameSpecifications {
+  return FrameSpecificationsSchema.parse(input);
+}
+
+export function safeParseFrameSpecifications(input: unknown) {
+  return FrameSpecificationsSchema.safeParse(input);
+}
