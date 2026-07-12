@@ -140,7 +140,7 @@ order by table_name::text, constraint_name;
 ## Données fictives de démonstration
 
 Le fichier `supabase/seed.sql` contient uniquement des données fictives pour
-initialiser les catégories `frame`, `propeller`, `motor` et `battery` avec
+initialiser les catégories `frame`, `propeller`, `motor`, `battery` et `esc` avec
 quelques composants de démonstration. Ces données servent à tester le catalogue
 pendant le développement et ne doivent pas être considérées comme un catalogue
 commercial réel.
@@ -188,7 +188,7 @@ select
 from public.component_categories c
 left join public.components component
   on component.category_id = c.id
-where c.slug in ('battery', 'frame', 'motor', 'propeller')
+where c.slug in ('battery', 'esc', 'frame', 'motor', 'propeller')
 group by c.slug
 order by c.slug;
 ```
@@ -196,6 +196,7 @@ order by c.slug;
 Après application du seed complet, le résultat attendu est :
 
 - `battery` : 6 ;
+- `esc` : 6 ;
 - `frame` : 6 ;
 - `motor` : 6 ;
 - `propeller` : 6.
@@ -369,6 +370,61 @@ where slug like 'byfpv-demo-battery-%';
 
 delete from public.component_categories
 where slug = 'battery'
+  and not exists (
+    select 1
+    from public.components
+    where components.category_id = component_categories.id
+  );
+```
+
+## Catégorie esc
+
+La catégorie `esc` contient uniquement six ESC 4-en-1 fictifs `ByFPV Demo`.
+Ils ne représentent pas des produits commerciaux et leurs slugs utilisent le
+préfixe `byfpv-demo-esc-`.
+
+Les spécifications techniques des ESC utilisent les champs suivants :
+
+- `esc_type` : type d'ESC, par exemple `4-in-1` ;
+- `motor_output_count` : nombre de sorties moteur ;
+- `continuous_current_amps` : courant continu maximal en ampères ;
+- `burst_current_amps` : courant en pointe maximal en ampères ;
+- `min_battery_cells` : nombre minimal de cellules batterie ;
+- `max_battery_cells` : nombre maximal de cellules batterie ;
+- `mount_pattern_mm` : motif de montage en millimètres ;
+- `firmware` : firmware prévu pour l'ESC ;
+- `power_connector_type` : type de connecteur d'alimentation ;
+- `esc_weight_grams` : poids de l'ESC en grammes.
+
+Les règles internes `burst_current_amps >= continuous_current_amps` et
+`max_battery_cells >= min_battery_cells` permettent de garder des données de
+démonstration cohérentes.
+
+Les limites de cellules serviront plus tard à comparer un ESC avec une batterie.
+Aucune compatibilité ESC n'est encore implémentée. Les ESC ne sont pas encore
+affichés dans l'interface à cette étape.
+
+Lister les ESC fictifs :
+
+```sql
+select
+  slug,
+  brand,
+  model,
+  specifications
+from public.components
+where slug like 'byfpv-demo-esc-%'
+order by slug;
+```
+
+Supprimer uniquement les ESC fictifs, sans supprimer les autres catégories :
+
+```sql
+delete from public.components
+where slug like 'byfpv-demo-esc-%';
+
+delete from public.component_categories
+where slug = 'esc'
   and not exists (
     select 1
     from public.components

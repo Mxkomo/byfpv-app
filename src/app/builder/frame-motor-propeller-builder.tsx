@@ -2,9 +2,14 @@
 
 import { useState, type ReactNode } from "react";
 import type { CatalogBattery } from "@/features/catalog/battery-catalog";
+import type { CatalogEsc } from "@/features/catalog/esc-catalog";
 import type { CatalogFrame } from "@/features/catalog/frame-catalog";
 import type { CatalogMotor } from "@/features/catalog/motor-catalog";
 import type { CatalogPropeller } from "@/features/catalog/propeller-catalog";
+import {
+  checkBatteryEscCompatibility,
+  type BatteryEscCompatibilityResult,
+} from "@/features/compatibility/battery-esc-compatibility";
 import {
   checkFrameMotorCompatibility,
   type FrameMotorCompatibilityResult,
@@ -29,19 +34,26 @@ import {
   updateSelectionAfterMotorChange,
   updateSelectionAfterPropellerChange,
 } from "./builder-battery-selection";
+import {
+  getEscStepState,
+  getEscSummaryValues,
+  updateSelectionAfterBatteryChange,
+} from "./builder-esc-selection";
 
 type FrameMotorPropellerBuilderProps = {
   frames: CatalogFrame[];
   motors: CatalogMotor[];
   propellers: CatalogPropeller[];
   batteries: CatalogBattery[];
+  escs: CatalogEsc[];
 };
 
 type CompatibilityResult =
   | FramePropellerCompatibilityResult
   | FrameMotorCompatibilityResult
   | MotorPropellerCompatibilityResult
-  | MotorBatteryCompatibilityResult;
+  | MotorBatteryCompatibilityResult
+  | BatteryEscCompatibilityResult;
 
 type NamedCompatibilityResult = {
   name: string;
@@ -64,6 +76,16 @@ function formatBatteryDetails(battery: CatalogBattery) {
   const specifications = battery.specifications;
 
   return `${specifications.chemistry} · ${formatCellCount(specifications.cell_count)} · ${specifications.capacity_mah} mAh · ${specifications.continuous_discharge_c}C/${specifications.burst_discharge_c}C · ${specifications.connector_type} · ${specifications.battery_weight_grams} g`;
+}
+
+function formatCellRange(minCellCount: number, maxCellCount: number) {
+  return `${formatCellCount(minCellCount)}-${formatCellCount(maxCellCount)}`;
+}
+
+function formatEscDetails(esc: CatalogEsc) {
+  const specifications = esc.specifications;
+
+  return `${specifications.esc_type} · ${specifications.motor_output_count} sorties · ${specifications.continuous_current_amps} A continu / ${specifications.burst_current_amps} A burst · ${formatCellRange(specifications.min_battery_cells, specifications.max_battery_cells)} · ${specifications.mount_pattern_mm} mm · ${specifications.firmware} · ${specifications.power_connector_type} · ${specifications.esc_weight_grams} g`;
 }
 
 function EmptyNotice({ children }: { children: ReactNode }) {
@@ -164,6 +186,56 @@ function BatteryOptionCard({
         </span>
         <span className="text-xs font-semibold uppercase text-zinc-600">
           {isSelected ? "Sélectionnée" : "Choisir cette batterie"}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function EscOptionCard({
+  esc,
+  isSelected,
+  onSelect,
+}: {
+  esc: CatalogEsc;
+  isSelected: boolean;
+  onSelect: (escId: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(esc.id)}
+      aria-pressed={isSelected}
+      className={`flex w-full flex-col overflow-hidden rounded-md border bg-white text-left shadow-sm outline-none transition-colors focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300 ${
+        isSelected ? "border-zinc-950" : "border-zinc-200 hover:border-zinc-400"
+      }`}
+    >
+      <span
+        className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
+        role={esc.imageUrl ? "img" : undefined}
+        aria-label={
+          esc.imageUrl ? `Image de l'ESC ${esc.brand} ${esc.model}` : undefined
+        }
+        style={esc.imageUrl ? { backgroundImage: `url(${esc.imageUrl})` } : {}}
+      >
+        {esc.imageUrl ? (
+          <span className="sr-only">
+            Image de l&apos;ESC {esc.brand} {esc.model}
+          </span>
+        ) : (
+          "Image à venir"
+        )}
+      </span>
+      <span className="flex flex-col gap-3 p-4">
+        <span className="text-sm font-semibold text-zinc-500">
+          {esc.brand}
+        </span>
+        <span className="text-base font-bold text-zinc-950">{esc.model}</span>
+        <span className="text-sm leading-6 text-zinc-700">
+          {formatEscDetails(esc)}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {isSelected ? "Sélectionné" : "Choisir cet ESC"}
         </span>
       </span>
     </button>
@@ -318,6 +390,45 @@ function BatterySummary({ battery }: { battery: CatalogBattery }) {
   );
 }
 
+function EscSummary({ esc }: { esc: CatalogEsc }) {
+  const summary = getEscSummaryValues(esc);
+
+  return (
+    <section className="rounded-md border border-zinc-200 bg-white p-5">
+      <h2 className="text-lg font-bold tracking-normal text-zinc-950">
+        ESC sélectionné
+      </h2>
+      <p className="mt-2 text-sm font-semibold text-zinc-500">
+        {esc.brand} — {summary.model}
+      </p>
+      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="font-medium text-zinc-500">Type</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">{summary.type}</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Courant</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.current}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Batterie</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.batteryRange}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Montage</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.mountPattern}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 function EmptySummary({ title }: { title: string }) {
   return (
     <section className="rounded-md border border-zinc-200 bg-white p-5">
@@ -370,7 +481,29 @@ function CompatibilityDetails({ result }: { result: CompatibilityResult }) {
     );
   }
 
-  if ("batteryCellCount" in result) {
+  if ("escMinBatteryCells" in result) {
+    return (
+      <>
+        <div>
+          <dt className="font-medium text-zinc-500">Batterie</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatCellCount(result.batteryCellCount)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Plage ESC</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatCellRange(
+              result.escMinBatteryCells,
+              result.escMaxBatteryCells,
+            )}
+          </dd>
+        </div>
+      </>
+    );
+  }
+
+  if ("motorMinBatteryCells" in result) {
     return (
       <>
         <div>
@@ -466,17 +599,20 @@ function MissingSelections({
   selectedMotor,
   selectedPropeller,
   selectedBattery,
+  selectedEsc,
 }: {
   selectedFrame: CatalogFrame | undefined;
   selectedMotor: CatalogMotor | undefined;
   selectedPropeller: CatalogPropeller | undefined;
   selectedBattery: CatalogBattery | undefined;
+  selectedEsc: CatalogEsc | undefined;
 }) {
   const missing = [
     selectedFrame ? null : "une frame",
     selectedPropeller ? null : "une hélice",
     selectedMotor ? null : "un moteur",
     selectedBattery ? null : "une batterie compatible",
+    selectedEsc ? null : "un ESC compatible",
   ].filter(Boolean);
 
   if (missing.length === 0) {
@@ -496,11 +632,13 @@ export function FrameMotorPropellerBuilder({
   motors,
   propellers,
   batteries,
+  escs,
 }: FrameMotorPropellerBuilderProps) {
   const [selectedFrameId, setSelectedFrameId] = useState("");
   const [selectedPropellerId, setSelectedPropellerId] = useState("");
   const [selectedMotorId, setSelectedMotorId] = useState("");
   const [selectedBatteryId, setSelectedBatteryId] = useState("");
+  const [selectedEscId, setSelectedEscId] = useState("");
 
   const selectedFrame = frames.find((frame) => frame.id === selectedFrameId);
   const selectedPropeller = propellers.find(
@@ -513,12 +651,19 @@ export function FrameMotorPropellerBuilder({
     selectedBatteryId,
   });
   const selectedBattery = batteryStepState.selectedBattery;
+  const escStepState = getEscStepState({
+    selectedBattery,
+    escs,
+    selectedEscId,
+  });
+  const selectedEsc = escStepState.selectedEsc;
 
   const currentSelection = {
     frameId: selectedFrameId,
     propellerId: selectedPropellerId,
     motorId: selectedMotorId,
     batteryId: selectedBatteryId,
+    escId: selectedEscId,
   };
 
   const handleFrameChange = (frameId: string) => {
@@ -530,6 +675,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedFrameId(nextSelection.frameId);
     setSelectedMotorId(nextSelection.motorId);
     setSelectedBatteryId(nextSelection.batteryId);
+    setSelectedEscId(nextSelection.escId);
   };
 
   const handlePropellerChange = (propellerId: string) => {
@@ -541,6 +687,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedPropellerId(nextSelection.propellerId);
     setSelectedMotorId(nextSelection.motorId);
     setSelectedBatteryId(nextSelection.batteryId);
+    setSelectedEscId(nextSelection.escId);
   };
 
   const handleMotorChange = (motorId: string) => {
@@ -551,6 +698,17 @@ export function FrameMotorPropellerBuilder({
 
     setSelectedMotorId(nextSelection.motorId);
     setSelectedBatteryId(nextSelection.batteryId);
+    setSelectedEscId(nextSelection.escId);
+  };
+
+  const handleBatterySelect = (batteryId: string) => {
+    const nextSelection = updateSelectionAfterBatteryChange(
+      currentSelection,
+      batteryId,
+    );
+
+    setSelectedBatteryId(nextSelection.batteryId);
+    setSelectedEscId(nextSelection.escId);
   };
 
   const framePropellerResult =
@@ -579,6 +737,13 @@ export function FrameMotorPropellerBuilder({
       ? checkMotorBatteryCompatibility(
           selectedMotor.specifications,
           selectedBattery.specifications,
+        )
+      : null;
+  const batteryEscResult =
+    selectedBattery && selectedEsc
+      ? checkBatteryEscCompatibility(
+          selectedBattery.specifications,
+          selectedEsc.specifications,
         )
       : null;
 
@@ -612,11 +777,22 @@ export function FrameMotorPropellerBuilder({
     });
   }
 
+  if (batteryEscResult) {
+    relationResults.push({
+      name: "Batterie - ESC",
+      result: batteryEscResult,
+    });
+  }
+
   const hasFrames = frames.length > 0;
   const hasMotors = motors.length > 0;
   const hasPropellers = propellers.length > 0;
   const hasAllSelections = Boolean(
-    selectedFrame && selectedMotor && selectedPropeller && selectedBattery,
+    selectedFrame &&
+      selectedMotor &&
+      selectedPropeller &&
+      selectedBattery &&
+      selectedEsc,
   );
 
   return (
@@ -626,8 +802,9 @@ export function FrameMotorPropellerBuilder({
           Sélections
         </h2>
         <p className="mt-2 text-sm leading-6 text-zinc-700">
-          Choisis une frame, une hélice, un moteur et une batterie. Le résultat
-          global compose uniquement les règles de compatibilité existantes.
+          Choisis une frame, une hélice, un moteur, une batterie et un ESC. Le
+          résultat global compose uniquement les règles de compatibilité
+          existantes.
         </p>
 
         <div className="mt-6 grid gap-5">
@@ -710,7 +887,27 @@ export function FrameMotorPropellerBuilder({
                     key={battery.id}
                     battery={battery}
                     isSelected={selectedBatteryId === battery.id}
-                    onSelect={setSelectedBatteryId}
+                    onSelect={handleBatterySelect}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section>
+            <h3 className="text-sm font-semibold text-zinc-700">
+              {BUILDER_SELECTION_STEPS[4]}
+            </h3>
+            {escStepState.message ? (
+              <EmptyNotice>{escStepState.message}</EmptyNotice>
+            ) : (
+              <div className="mt-3 grid gap-3">
+                {escStepState.compatibleEscs.map((esc) => (
+                  <EscOptionCard
+                    key={esc.id}
+                    esc={esc}
+                    isSelected={selectedEscId === esc.id}
+                    onSelect={setSelectedEscId}
                   />
                 ))}
               </div>
@@ -749,10 +946,11 @@ export function FrameMotorPropellerBuilder({
           selectedMotor={selectedMotor}
           selectedPropeller={selectedPropeller}
           selectedBattery={selectedBattery}
+          selectedEsc={selectedEsc}
         />
       </section>
 
-      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-4">
+      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-5">
         {selectedFrame ? (
           <FrameSummary frame={selectedFrame} />
         ) : (
@@ -775,6 +973,12 @@ export function FrameMotorPropellerBuilder({
           <BatterySummary battery={selectedBattery} />
         ) : (
           <EmptySummary title="Batterie sélectionnée" />
+        )}
+
+        {selectedEsc ? (
+          <EscSummary esc={selectedEsc} />
+        ) : (
+          <EmptySummary title="ESC sélectionné" />
         )}
       </div>
     </div>

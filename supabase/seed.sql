@@ -290,6 +290,170 @@ on conflict (slug) do update
     image_url = excluded.image_url,
     specifications = excluded.specifications;
 
+with esc_category as (
+  insert into public.component_categories (slug, name, description)
+  values (
+    'esc',
+    'ESC',
+    'catégorie des contrôleurs électroniques de vitesse pour drones FPV'
+  )
+  on conflict (slug) do update
+    set
+      name = excluded.name,
+      description = excluded.description
+  returning id
+)
+insert into public.components (
+  category_id,
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+select
+  esc_category.id,
+  esc_data.brand,
+  esc_data.model,
+  esc_data.slug,
+  esc_data.description,
+  esc_data.image_url,
+  esc_data.specifications
+from esc_category
+cross join (
+  values
+    (
+      'ByFPV Demo',
+      'ByFPV Demo ESC 20A 2-4S 16x16',
+      'byfpv-demo-esc-20a-2-4s-16x16',
+      'Donnée fictive de démonstration pour tester le catalogue d’ESC FPV.',
+      null::text,
+      '{
+        "esc_type": "4-in-1",
+        "motor_output_count": 4,
+        "continuous_current_amps": 20,
+        "burst_current_amps": 25,
+        "min_battery_cells": 2,
+        "max_battery_cells": 4,
+        "mount_pattern_mm": "16x16",
+        "firmware": "AM32",
+        "power_connector_type": "XT30",
+        "esc_weight_grams": 8
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo ESC 35A 3-6S 20x20',
+      'byfpv-demo-esc-35a-3-6s-20x20',
+      'Donnée fictive de démonstration pour tester le catalogue d’ESC FPV.',
+      null::text,
+      '{
+        "esc_type": "4-in-1",
+        "motor_output_count": 4,
+        "continuous_current_amps": 35,
+        "burst_current_amps": 45,
+        "min_battery_cells": 3,
+        "max_battery_cells": 6,
+        "mount_pattern_mm": "20x20",
+        "firmware": "AM32",
+        "power_connector_type": "XT60",
+        "esc_weight_grams": 12
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo ESC 45A 3-6S 20x20',
+      'byfpv-demo-esc-45a-3-6s-20x20',
+      'Donnée fictive de démonstration pour tester le catalogue d’ESC FPV.',
+      null::text,
+      '{
+        "esc_type": "4-in-1",
+        "motor_output_count": 4,
+        "continuous_current_amps": 45,
+        "burst_current_amps": 55,
+        "min_battery_cells": 3,
+        "max_battery_cells": 6,
+        "mount_pattern_mm": "20x20",
+        "firmware": "AM32",
+        "power_connector_type": "XT60",
+        "esc_weight_grams": 14
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo ESC 50A 3-6S 30.5x30.5',
+      'byfpv-demo-esc-50a-3-6s-30-5x30-5',
+      'Donnée fictive de démonstration pour tester le catalogue d’ESC FPV.',
+      null::text,
+      '{
+        "esc_type": "4-in-1",
+        "motor_output_count": 4,
+        "continuous_current_amps": 50,
+        "burst_current_amps": 60,
+        "min_battery_cells": 3,
+        "max_battery_cells": 6,
+        "mount_pattern_mm": "30.5x30.5",
+        "firmware": "AM32",
+        "power_connector_type": "XT60",
+        "esc_weight_grams": 17
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo ESC 60A 4-6S 30.5x30.5',
+      'byfpv-demo-esc-60a-4-6s-30-5x30-5',
+      'Donnée fictive de démonstration pour tester le catalogue d’ESC FPV.',
+      null::text,
+      '{
+        "esc_type": "4-in-1",
+        "motor_output_count": 4,
+        "continuous_current_amps": 60,
+        "burst_current_amps": 70,
+        "min_battery_cells": 4,
+        "max_battery_cells": 6,
+        "mount_pattern_mm": "30.5x30.5",
+        "firmware": "AM32",
+        "power_connector_type": "XT60",
+        "esc_weight_grams": 20
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo ESC 65A 4-8S 30.5x30.5',
+      'byfpv-demo-esc-65a-4-8s-30-5x30-5',
+      'Donnée fictive de démonstration pour tester le catalogue d’ESC FPV.',
+      null::text,
+      '{
+        "esc_type": "4-in-1",
+        "motor_output_count": 4,
+        "continuous_current_amps": 65,
+        "burst_current_amps": 80,
+        "min_battery_cells": 4,
+        "max_battery_cells": 8,
+        "mount_pattern_mm": "30.5x30.5",
+        "firmware": "AM32",
+        "power_connector_type": "XT60",
+        "esc_weight_grams": 22
+      }'::jsonb
+    )
+) as esc_data (
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+on conflict (slug) do update
+  set
+    category_id = excluded.category_id,
+    brand = excluded.brand,
+    model = excluded.model,
+    description = excluded.description,
+    image_url = excluded.image_url,
+    specifications = excluded.specifications;
+
 with motor_category as (
   insert into public.component_categories (slug, name, description)
   values (

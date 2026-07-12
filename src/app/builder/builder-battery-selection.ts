@@ -7,6 +7,7 @@ export const BUILDER_SELECTION_STEPS = [
   "Hélice",
   "Moteur",
   "Batterie",
+  "ESC",
 ] as const;
 
 export const SELECT_MOTOR_BEFORE_BATTERY_MESSAGE =
@@ -20,6 +21,7 @@ export type BuilderSelectionIds = {
   propellerId: string;
   motorId: string;
   batteryId: string;
+  escId: string;
 };
 
 type BatteryStepState = {
@@ -94,6 +96,7 @@ export function updateSelectionAfterFrameChange(
     frameId,
     motorId: "",
     batteryId: "",
+    escId: "",
   };
 }
 
@@ -106,6 +109,7 @@ export function updateSelectionAfterPropellerChange(
     propellerId,
     motorId: "",
     batteryId: "",
+    escId: "",
   };
 }
 
@@ -117,6 +121,7 @@ export function updateSelectionAfterMotorChange(
     ...selection,
     motorId,
     batteryId: "",
+    escId: "",
   };
 }
 

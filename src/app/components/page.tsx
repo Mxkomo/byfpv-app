@@ -4,6 +4,7 @@ import {
   getBatteries,
   type CatalogBattery,
 } from "@/features/catalog/get-batteries";
+import { getEscs, type CatalogEsc } from "@/features/catalog/get-escs";
 import { getFrames, type CatalogFrame } from "@/features/catalog/get-frames";
 import { getMotors, type CatalogMotor } from "@/features/catalog/get-motors";
 import {
@@ -381,15 +382,105 @@ function BatteryCard({ battery }: { battery: CatalogBattery }) {
   );
 }
 
+function EscCard({ esc }: { esc: CatalogEsc }) {
+  const specifications = esc.specifications;
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
+      <CatalogImage
+        imageUrl={esc.imageUrl}
+        label={`Image de l'ESC ${esc.brand} ${esc.model}`}
+        emptyLabel="Image à venir"
+      />
+
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <header>
+          <p className="text-sm font-semibold text-zinc-500">{esc.brand}</p>
+          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+            {esc.model}
+          </h3>
+        </header>
+
+        <p className="text-sm leading-6 text-zinc-700">
+          {esc.description ?? "Description à venir."}
+        </p>
+
+        <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-medium text-zinc-500">Type</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.esc_type}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Sorties moteur</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.motor_output_count}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Courant continu</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.continuous_current_amps} A
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Courant burst</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.burst_current_amps} A
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Batterie</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.min_battery_cells}S-
+              {specifications.max_battery_cells}S
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Montage</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.mount_pattern_mm} mm
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Firmware</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.firmware}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Connecteur alim.</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.power_connector_type}
+            </dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="font-medium text-zinc-500">Poids ESC</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.esc_weight_grams} g
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+  );
+}
+
 export default async function ComponentsPage() {
-  const [frames, motors, propellers, batteries] = await Promise.all([
+  const [frames, motors, propellers, batteries, escs] = await Promise.all([
     getFrames(),
     getMotors(),
     getPropellers(),
     getBatteries(),
+    getEscs(),
   ]);
   const componentCount =
-    frames.length + motors.length + propellers.length + batteries.length;
+    frames.length +
+    motors.length +
+    propellers.length +
+    batteries.length +
+    escs.length;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -406,8 +497,9 @@ export default async function ComponentsPage() {
             Composants disponibles
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
-            Consulte les frames, moteurs, hélices et batteries de démonstration
-            pour préparer une configuration de drone FPV compatible.
+            Consulte les frames, moteurs, hélices, batteries et ESC de
+            démonstration pour préparer une configuration de drone FPV
+            compatible.
           </p>
           <p className="mt-4 text-sm font-semibold text-zinc-600">
             {formatCount(
@@ -483,6 +575,19 @@ export default async function ComponentsPage() {
         >
           {batteries.map((battery) => (
             <BatteryCard key={battery.id} battery={battery} />
+          ))}
+        </CatalogSection>
+
+        <CatalogSection
+          title="ESC"
+          description="Les ESC indiquent leur type, leur courant accepté, leur plage de batterie, leur motif de montage et leur connecteur d’alimentation."
+          countLabel={formatCount(escs.length, "composant", "composants")}
+          emptyTitle="Aucun ESC disponible"
+          emptyDescription="La catégorie esc existe, mais aucun composant n’est encore publié dans le catalogue."
+          isEmpty={escs.length === 0}
+        >
+          {escs.map((esc) => (
+            <EscCard key={esc.id} esc={esc} />
           ))}
         </CatalogSection>
       </section>

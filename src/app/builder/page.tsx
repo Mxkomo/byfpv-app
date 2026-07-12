@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { getBatteries } from "@/features/catalog/get-batteries";
+import { getEscs } from "@/features/catalog/get-escs";
 import { getFrames } from "@/features/catalog/get-frames";
 import { getMotors } from "@/features/catalog/get-motors";
 import { getPropellers } from "@/features/catalog/get-propellers";
 import { FrameMotorPropellerBuilder } from "./frame-motor-propeller-builder";
 
 export default async function BuilderPage() {
-  const [frames, motors, propellers, batteries] = await Promise.all([
+  const [frames, motors, propellers, batteries, escs] = await Promise.all([
     getFrames(),
     getMotors(),
     getPropellers(),
     getBatteries(),
+    getEscs(),
   ]);
 
   return (
@@ -25,10 +27,10 @@ export default async function BuilderPage() {
             Configurateur FPV
           </p>
           <h1 className="text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
-            Vérifier une frame, un moteur et une hélice
+            Vérifier une frame, une hélice, un moteur, une batterie et un ESC
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
-            Sélectionne trois composants du catalogue de démonstration pour
+            Sélectionne cinq composants du catalogue de démonstration pour
             composer les vérifications de compatibilité disponibles.
           </p>
         </header>
@@ -38,6 +40,7 @@ export default async function BuilderPage() {
           motors={motors}
           propellers={propellers}
           batteries={batteries}
+          escs={escs}
         />
 
         <Link
