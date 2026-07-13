@@ -18,6 +18,9 @@ import {
 } from "../builder-selection-share";
 import type { BuilderCatalogs } from "../load-builder-catalogs";
 import { useSanitizedBuilderSelection } from "../use-sanitized-builder-selection";
+import { useBuilderShareCopy } from "../use-builder-share-copy";
+import { useSavedBuilderConfigurations } from "../saved-builder-configurations-provider";
+import { getSavedBuilderConfigurationNameValidationError } from "../saved-builder-configurations";
 
 function formatNullablePrice(priceCents: number | null) {
   return priceCents === null ? "Prix inconnu" : formatComponentPrice(priceCents);
@@ -72,12 +75,13 @@ export function BuilderResultPage({ catalogs }: { catalogs: BuilderCatalogs }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
+  const { saveBuild, isHydrated: areSavedBuildsHydrated } =
+    useSavedBuilderConfigurations();
   const { selection: localSelection, isReady } =
     useSanitizedBuilderSelection(catalogs);
-  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "manual">(
-    "idle",
-  );
-  const [manualShareUrl, setManualShareUrl] = useState("");
+  const { copyStatus, manualShareUrl, copyShareUrl } = useBuilderShareCopy();
+  const [saveName, setSaveName] = useState("");
+  const [saveStatus, setSaveStatus] = useState("");
 
   if (!isReady) {
     return (
@@ -126,20 +130,7 @@ export function BuilderResultPage({ catalogs }: { catalogs: BuilderCatalogs }) {
       return;
     }
 
-    const shareUrl = new URL(sharePath, window.location.origin).toString();
-
-    try {
-      if (!navigator.clipboard) {
-        throw new Error("Clipboard API unavailable");
-      }
-
-      await navigator.clipboard.writeText(shareUrl);
-      setManualShareUrl("");
-      setCopyStatus("copied");
-    } catch {
-      setManualShareUrl(shareUrl);
-      setCopyStatus("manual");
-    }
+    await copyShareUrl(sharePath);
   };
 
   const handleImportSharedSelection = () => {
@@ -149,6 +140,31 @@ export function BuilderResultPage({ catalogs }: { catalogs: BuilderCatalogs }) {
 
     setSelection(sharedResolution.sharedSelection);
     router.push("/builder");
+  };
+
+  const handleSaveBuild = () => {
+    if (!areSavedBuildsHydrated) {
+      setSaveStatus("Restauration des configurations enregistrées…");
+      return;
+    }
+
+    const validationError =
+      getSavedBuilderConfigurationNameValidationError(saveName);
+
+    if (validationError) {
+      setSaveStatus(validationError);
+      return;
+    }
+
+    const result = saveBuild(saveName, selection);
+
+    if (result.ok) {
+      setSaveName("");
+      setSaveStatus("Configuration enregistrée.");
+      return;
+    }
+
+    setSaveStatus(result.error);
   };
 
   return (
@@ -241,6 +257,64 @@ export function BuilderResultPage({ catalogs }: { catalogs: BuilderCatalogs }) {
               aria-label="Lien de partage à copier manuellement"
             />
           ) : null}
+        </section>
+
+        <section className="rounded-md border border-zinc-200 bg-white p-5">
+          <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+            Enregistrer cette configuration
+          </h2>
+          {!areSavedBuildsHydrated ? (
+            <p
+              aria-live="polite"
+              className="mt-3 text-sm font-semibold leading-6 text-zinc-700"
+            >
+              Restauration des configurations enregistrées…
+            </p>
+          ) : null}
+          <div className="mt-4 max-w-xl">
+            <label
+              htmlFor="saved-build-name"
+              className="text-sm font-semibold text-zinc-700"
+            >
+              Nom de la configuration
+            </label>
+            <input
+              id="saved-build-name"
+              value={saveName}
+              disabled={!areSavedBuildsHydrated}
+              aria-invalid={saveStatus.startsWith("Le nom") ? true : undefined}
+              aria-describedby={
+                saveStatus.startsWith("Le nom") ? "saved-build-name-status" : undefined
+              }
+              onChange={(event) => {
+                setSaveName(event.target.value);
+                if (saveStatus) setSaveStatus("");
+              }}
+              className="mt-2 min-h-12 w-full rounded-md border border-zinc-300 px-4 py-2 text-base text-zinc-950 outline-none focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={!areSavedBuildsHydrated || !canShareBuilderSelection(selection)}
+            onClick={handleSaveBuild}
+            className="mt-4 inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none transition-colors hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500"
+          >
+            Enregistrer
+          </button>
+          <p
+            id="saved-build-name-status"
+            role={saveStatus.startsWith("Le nom") ? "alert" : undefined}
+            aria-live="polite"
+            className="mt-3 text-sm font-semibold text-zinc-800"
+          >
+            {saveStatus}
+          </p>
+          <Link
+            href="/builder/saved"
+            className="mt-3 inline-flex text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+          >
+            Voir les configurations enregistrées
+          </Link>
         </section>
 
         {result.status === "incomplete" ? (

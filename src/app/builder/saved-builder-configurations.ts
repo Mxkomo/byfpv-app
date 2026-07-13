@@ -1,0 +1,448 @@
+import type { BuilderSelectionIds } from "./builder-battery-selection";
+import { parseBuilderSelectionPayload } from "./builder-selection-payload";
+import { sanitizeBuilderSelectionIds } from "./builder-selection-sanitizer";
+import {
+  areBuilderSelectionIdsEqual,
+  createEmptyBuilderSelectionIds,
+  isBuilderSelectionEmpty,
+} from "./builder-selection-state";
+import type { BuilderSelectionStorage } from "./builder-selection-persistence";
+import type { BuilderCatalogs } from "./load-builder-catalogs";
+
+export const BYFPV_SAVED_BUILDS_STORAGE_KEY =
+  "byfpv.builder.saved-builds.v1";
+
+export const MAX_SAVED_BUILDER_CONFIGURATIONS = 30;
+const MAX_SAVED_BUILD_ID_LENGTH = 100;
+const MAX_SAVED_BUILD_NAME_LENGTH = 80;
+const SAVED_BUILDS_STORAGE_VERSION = 1;
+
+const SAVED_BUILDS_ROOT_KEYS = ["version", "builds"] as const;
+const SAVED_BUILD_KEYS = [
+  "id",
+  "name",
+  "createdAt",
+  "updatedAt",
+  "selection",
+] as const;
+
+export type SavedBuilderConfiguration = {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  selection: BuilderSelectionIds;
+};
+
+export type SavedBuilderConfigurationResolution = {
+  build: SavedBuilderConfiguration;
+  sanitizedSelection: BuilderSelectionIds;
+  isPartiallySanitized: boolean;
+  isUnavailable: boolean;
+};
+
+export type AddSavedBuilderConfigurationResult =
+  | { ok: true; builds: SavedBuilderConfiguration[] }
+  | { ok: false; error: string };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function hasExactKeys(
+  value: Record<string, unknown>,
+  expectedKeys: readonly string[],
+) {
+  const actualKeys = Object.keys(value);
+
+  return (
+    actualKeys.length === expectedKeys.length &&
+    expectedKeys.every((key) => Object.hasOwn(value, key))
+  );
+}
+
+function isValidIsoDate(value: string) {
+  const timestamp = Date.parse(value);
+
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === value;
+}
+
+function isValidSavedBuildId(id: string) {
+  return id.trim() !== "" && id.length <= MAX_SAVED_BUILD_ID_LENGTH;
+}
+
+function normalizeBuildName(name: string) {
+  const trimmedName = name.trim();
+
+  return trimmedName.length >= 1 && trimmedName.length <= MAX_SAVED_BUILD_NAME_LENGTH
+    ? trimmedName
+    : null;
+}
+
+export function getSavedBuilderConfigurationNameValidationError(name: string) {
+  const trimmedName = name.trim();
+
+  if (trimmedName.length === 0) {
+    return "Le nom de la configuration est obligatoire.";
+  }
+
+  if (trimmedName.length > MAX_SAVED_BUILD_NAME_LENGTH) {
+    return "Le nom de la configuration doit contenir au maximum 80 caractères.";
+  }
+
+  return null;
+}
+
+export function validateSavedBuilderConfigurationName(name: string) {
+  return normalizeBuildName(name) !== null;
+}
+
+export function isSavedBuilderConfigurationsLimitReached(
+  builds: SavedBuilderConfiguration[],
+) {
+  return builds.length >= MAX_SAVED_BUILDER_CONFIGURATIONS;
+}
+
+function parseSelection(value: unknown): BuilderSelectionIds | null {
+  try {
+    return parseBuilderSelectionPayload(
+      JSON.stringify({
+        version: 1,
+        selection: value,
+      }),
+    );
+  } catch {
+    return null;
+  }
+}
+
+function validateSavedBuilderConfiguration(
+  value: unknown,
+): SavedBuilderConfiguration | null {
+  if (!isRecord(value) || !hasExactKeys(value, SAVED_BUILD_KEYS)) {
+    return null;
+  }
+
+  const { id, name, createdAt, updatedAt, selection } = value;
+
+  if (
+    typeof id !== "string" ||
+    !isValidSavedBuildId(id) ||
+    typeof name !== "string" ||
+    typeof createdAt !== "string" ||
+    typeof updatedAt !== "string" ||
+    !isValidIsoDate(createdAt) ||
+    !isValidIsoDate(updatedAt) ||
+    Date.parse(updatedAt) < Date.parse(createdAt)
+  ) {
+    return null;
+  }
+
+  const normalizedName = normalizeBuildName(name);
+  const parsedSelection = parseSelection(selection);
+
+  if (!normalizedName || !parsedSelection) {
+    return null;
+  }
+
+  return {
+    id,
+    name: normalizedName,
+    createdAt,
+    updatedAt,
+    selection: { ...parsedSelection },
+  };
+}
+
+function validateSavedBuilderConfigurationList(
+  builds: unknown[],
+): SavedBuilderConfiguration[] | null {
+  if (builds.length > MAX_SAVED_BUILDER_CONFIGURATIONS) {
+    return null;
+  }
+
+  const seenIds = new Set<string>();
+  const validatedBuilds: SavedBuilderConfiguration[] = [];
+
+  for (const item of builds) {
+    const build = validateSavedBuilderConfiguration(item);
+
+    if (!build || seenIds.has(build.id)) {
+      return null;
+    }
+
+    seenIds.add(build.id);
+    validatedBuilds.push(build);
+  }
+
+  return validatedBuilds;
+}
+
+export function parseSavedBuilderConfigurations(
+  value: string | null,
+): SavedBuilderConfiguration[] | null {
+  if (value === null) {
+    return [];
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(value);
+
+    if (
+      !isRecord(parsed) ||
+      !hasExactKeys(parsed, SAVED_BUILDS_ROOT_KEYS) ||
+      parsed.version !== SAVED_BUILDS_STORAGE_VERSION ||
+      !Array.isArray(parsed.builds)
+    ) {
+      return null;
+    }
+
+    const builds = validateSavedBuilderConfigurationList(parsed.builds);
+
+    return builds ? sortSavedBuilderConfigurations(builds) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function serializeSavedBuilderConfigurations(
+  builds: SavedBuilderConfiguration[],
+): string | null {
+  if (builds.length === 0) {
+    return null;
+  }
+
+  const validatedBuilds = validateSavedBuilderConfigurationList(builds);
+
+  if (!validatedBuilds) {
+    return null;
+  }
+
+  return JSON.stringify({
+    version: SAVED_BUILDS_STORAGE_VERSION,
+    builds: sortSavedBuilderConfigurations(validatedBuilds),
+  });
+}
+
+export function readSavedBuilderConfigurations(
+  storage: BuilderSelectionStorage,
+): SavedBuilderConfiguration[] {
+  let value: string | null;
+
+  try {
+    value = storage.getItem(BYFPV_SAVED_BUILDS_STORAGE_KEY);
+  } catch {
+    return [];
+  }
+
+  const parsed = parseSavedBuilderConfigurations(value);
+
+  if (parsed === null) {
+    removeSavedBuilderConfigurations(storage);
+    return [];
+  }
+
+  return parsed;
+}
+
+export function writeSavedBuilderConfigurations(
+  storage: BuilderSelectionStorage,
+  builds: SavedBuilderConfiguration[],
+) {
+  try {
+    if (builds.length === 0) {
+      storage.removeItem(BYFPV_SAVED_BUILDS_STORAGE_KEY);
+      return;
+    }
+
+    const serialized = serializeSavedBuilderConfigurations(builds);
+
+    if (serialized === null) {
+      return;
+    }
+
+    storage.setItem(BYFPV_SAVED_BUILDS_STORAGE_KEY, serialized);
+  } catch {
+    // Keep the in-memory library usable even when storage is unavailable.
+  }
+}
+
+export function removeSavedBuilderConfigurations(storage: BuilderSelectionStorage) {
+  try {
+    storage.removeItem(BYFPV_SAVED_BUILDS_STORAGE_KEY);
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+export function sortSavedBuilderConfigurations(
+  builds: SavedBuilderConfiguration[],
+) {
+  return [...builds].sort(
+    (first, second) =>
+      Date.parse(second.updatedAt) - Date.parse(first.updatedAt),
+  );
+}
+
+export function findSavedBuilderConfigurationById(
+  builds: SavedBuilderConfiguration[],
+  id: string,
+) {
+  return builds.find((build) => build.id === id);
+}
+
+export function addSavedBuilderConfiguration({
+  builds,
+  name,
+  selection,
+  generateId,
+  now,
+}: {
+  builds: SavedBuilderConfiguration[];
+  name: string;
+  selection: BuilderSelectionIds;
+  generateId: () => string;
+  now: () => string;
+}): AddSavedBuilderConfigurationResult {
+  const normalizedName = normalizeBuildName(name);
+  const generatedId = generateId();
+  const timestamp = now();
+  const currentBuilds = validateSavedBuilderConfigurationList(builds);
+
+  if (
+    !normalizedName ||
+    !currentBuilds ||
+    !isValidSavedBuildId(generatedId) ||
+    !isValidIsoDate(timestamp) ||
+    isBuilderSelectionEmpty(selection) ||
+    currentBuilds.length >= MAX_SAVED_BUILDER_CONFIGURATIONS ||
+    currentBuilds.some((build) => build.id === generatedId)
+  ) {
+    return { ok: false, error: "Configuration invalide." };
+  }
+
+  const nextBuild: SavedBuilderConfiguration = {
+    id: generatedId,
+    name: normalizedName,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    selection: { ...selection },
+  };
+  const validatedBuild = validateSavedBuilderConfiguration(nextBuild);
+
+  if (!validatedBuild) {
+    return { ok: false, error: "Configuration invalide." };
+  }
+
+  return {
+    ok: true,
+    builds: sortSavedBuilderConfigurations([validatedBuild, ...currentBuilds]),
+  };
+}
+
+export function renameSavedBuilderConfiguration({
+  builds,
+  id,
+  name,
+  now,
+}: {
+  builds: SavedBuilderConfiguration[];
+  id: string;
+  name: string;
+  now: () => string;
+}) {
+  const normalizedName = normalizeBuildName(name);
+  const currentBuilds = validateSavedBuilderConfigurationList(builds);
+  const targetBuild = currentBuilds?.find((build) => build.id === id);
+
+  if (!normalizedName || !currentBuilds || !targetBuild) {
+    return builds;
+  }
+
+  const timestamp = now();
+
+  if (
+    !isValidIsoDate(timestamp) ||
+    Date.parse(timestamp) < Date.parse(targetBuild.createdAt)
+  ) {
+    return builds;
+  }
+
+  return sortSavedBuilderConfigurations(
+    currentBuilds.map((build) =>
+      build.id === id
+        ? { ...build, name: normalizedName, updatedAt: timestamp }
+        : build,
+    ),
+  );
+}
+
+export function deleteSavedBuilderConfiguration(
+  builds: SavedBuilderConfiguration[],
+  id: string,
+) {
+  return builds.filter((build) => build.id !== id);
+}
+
+export function replaceSavedBuilderConfigurationSelection({
+  builds,
+  id,
+  selection,
+  now,
+}: {
+  builds: SavedBuilderConfiguration[];
+  id: string;
+  selection: BuilderSelectionIds;
+  now: () => string;
+}) {
+  const currentBuilds = validateSavedBuilderConfigurationList(builds);
+  const targetBuild = currentBuilds?.find((build) => build.id === id);
+
+  if (!currentBuilds || !targetBuild || isBuilderSelectionEmpty(selection)) {
+    return builds;
+  }
+
+  const timestamp = now();
+
+  if (
+    !isValidIsoDate(timestamp) ||
+    Date.parse(timestamp) < Date.parse(targetBuild.createdAt)
+  ) {
+    return builds;
+  }
+
+  const parsedSelection = parseSelection(selection);
+
+  if (!parsedSelection) {
+    return builds;
+  }
+
+  return sortSavedBuilderConfigurations(
+    currentBuilds.map((build) =>
+      build.id === id
+        ? { ...build, selection: { ...parsedSelection }, updatedAt: timestamp }
+        : build,
+    ),
+  );
+}
+
+export function resolveSavedBuilderConfiguration(
+  build: SavedBuilderConfiguration,
+  catalogs: BuilderCatalogs,
+): SavedBuilderConfigurationResolution {
+  const sanitizedSelection = sanitizeBuilderSelectionIds(build.selection, catalogs);
+
+  return {
+    build,
+    sanitizedSelection,
+    isPartiallySanitized: !areBuilderSelectionIdsEqual(
+      build.selection,
+      sanitizedSelection,
+    ),
+    isUnavailable: isBuilderSelectionEmpty(sanitizedSelection),
+  };
+}
+
+export function createEmptySavedBuilderConfigurationSelection() {
+  return createEmptyBuilderSelectionIds();
+}

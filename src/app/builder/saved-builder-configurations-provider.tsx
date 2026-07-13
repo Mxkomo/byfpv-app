@@ -1,0 +1,223 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import type { BuilderSelectionIds } from "./builder-battery-selection";
+import type { BuilderSelectionStorage } from "./builder-selection-persistence";
+import {
+  addSavedBuilderConfiguration,
+  deleteSavedBuilderConfiguration,
+  readSavedBuilderConfigurations,
+  renameSavedBuilderConfiguration,
+  replaceSavedBuilderConfigurationSelection,
+  validateSavedBuilderConfigurationName,
+  writeSavedBuilderConfigurations,
+  type SavedBuilderConfiguration,
+} from "./saved-builder-configurations";
+import { isBuilderSelectionEmpty } from "./builder-selection-state";
+
+type SavedBuilderConfigurationActionResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+type SavedBuilderConfigurationsContextValue = {
+  builds: SavedBuilderConfiguration[];
+  isHydrated: boolean;
+  saveBuild: (
+    name: string,
+    selection: BuilderSelectionIds,
+  ) => SavedBuilderConfigurationActionResult;
+  renameBuild: (id: string, name: string) => SavedBuilderConfigurationActionResult;
+  deleteBuild: (id: string) => void;
+  replaceBuild: (
+    id: string,
+    selection: BuilderSelectionIds,
+  ) => SavedBuilderConfigurationActionResult;
+};
+
+const SavedBuilderConfigurationsContext =
+  createContext<SavedBuilderConfigurationsContextValue | null>(null);
+
+let fallbackSavedBuildIdCounter = 0;
+
+function getBrowserStorage(): BuilderSelectionStorage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function createId() {
+  try {
+    return crypto.randomUUID();
+  } catch {
+    fallbackSavedBuildIdCounter += 1;
+    return `saved-${Date.now()}-${fallbackSavedBuildIdCounter}`;
+  }
+}
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+export function SavedBuilderConfigurationsProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const [builds, setBuilds] = useState<SavedBuilderConfiguration[]>([]);
+  const [isHydrated, setIsHydrated] = useState(false);
+  const buildsRef = useRef<SavedBuilderConfiguration[]>([]);
+
+  const commitBuilds = useCallback((nextBuilds: SavedBuilderConfiguration[]) => {
+    buildsRef.current = nextBuilds;
+    setBuilds(nextBuilds);
+  }, []);
+
+  useEffect(() => {
+    let isActive = true;
+
+    queueMicrotask(() => {
+      if (!isActive) {
+        return;
+      }
+
+      const storage = getBrowserStorage();
+      commitBuilds(storage ? readSavedBuilderConfigurations(storage) : []);
+      setIsHydrated(true);
+    });
+
+    return () => {
+      isActive = false;
+    };
+  }, [commitBuilds]);
+
+  useEffect(() => {
+    if (!isHydrated) {
+      return;
+    }
+
+    const storage = getBrowserStorage();
+
+    if (storage) {
+      writeSavedBuilderConfigurations(storage, builds);
+    }
+  }, [builds, isHydrated]);
+
+  const saveBuild = useCallback(
+    (name: string, selection: BuilderSelectionIds) => {
+      if (!isHydrated) {
+        return { ok: false, error: "Restauration en cours." } as const;
+      }
+
+      if (!validateSavedBuilderConfigurationName(name)) {
+        return { ok: false, error: "Nom invalide." } as const;
+      }
+
+      if (isBuilderSelectionEmpty(selection)) {
+        return { ok: false, error: "La configuration est vide." } as const;
+      }
+
+      const currentBuilds = buildsRef.current;
+      const result = addSavedBuilderConfiguration({
+        builds: currentBuilds,
+        name,
+        selection,
+        generateId: createId,
+        now: nowIso,
+      });
+
+      if (!result.ok && currentBuilds.length >= 30) {
+        return {
+          ok: false,
+          error: "La limite de 30 configurations enregistrées est atteinte.",
+        } as const;
+      }
+
+      if (!result.ok) {
+        return { ok: false, error: result.error } as const;
+      }
+
+      commitBuilds(result.builds);
+
+      return { ok: true } as const;
+    },
+    [commitBuilds, isHydrated],
+  );
+
+  const renameBuild = useCallback((id: string, name: string) => {
+    if (!validateSavedBuilderConfigurationName(name)) {
+      return { ok: false, error: "Nom invalide." } as const;
+    }
+
+    commitBuilds(
+      renameSavedBuilderConfiguration({
+        builds: buildsRef.current,
+        id,
+        name,
+        now: nowIso,
+      }),
+    );
+
+    return { ok: true } as const;
+  }, [commitBuilds]);
+
+  const deleteBuild = useCallback((id: string) => {
+    commitBuilds(deleteSavedBuilderConfiguration(buildsRef.current, id));
+  }, [commitBuilds]);
+
+  const replaceBuild = useCallback(
+    (id: string, selection: BuilderSelectionIds) => {
+      if (isBuilderSelectionEmpty(selection)) {
+        return { ok: false, error: "La configuration est vide." } as const;
+      }
+
+      commitBuilds(
+        replaceSavedBuilderConfigurationSelection({
+          builds: buildsRef.current,
+          id,
+          selection,
+          now: nowIso,
+        }),
+      );
+
+      return { ok: true } as const;
+    },
+    [commitBuilds],
+  );
+
+  return (
+    <SavedBuilderConfigurationsContext.Provider
+      value={{
+        builds,
+        isHydrated,
+        saveBuild,
+        renameBuild,
+        deleteBuild,
+        replaceBuild,
+      }}
+    >
+      {children}
+    </SavedBuilderConfigurationsContext.Provider>
+  );
+}
+
+export function useSavedBuilderConfigurations() {
+  const context = useContext(SavedBuilderConfigurationsContext);
+
+  if (!context) {
+    throw new Error(
+      "useSavedBuilderConfigurations doit être utilisé dans SavedBuilderConfigurationsProvider.",
+    );
+  }
+
+  return context;
+}
