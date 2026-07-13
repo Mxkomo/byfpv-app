@@ -37,6 +37,7 @@ import {
 } from "@/features/compatibility/motor-propeller-compatibility";
 import {
   BUILDER_SELECTION_STEPS,
+  type BatteryBuilderOption,
   getBatteryStepState,
   getBatterySummaryValues,
   updateSelectionAfterFrameChange,
@@ -44,11 +45,13 @@ import {
   updateSelectionAfterPropellerChange,
 } from "./builder-battery-selection";
 import {
+  type FlightControllerBuilderOption,
   getFlightControllerStepState,
   getFlightControllerSummaryValues,
   updateSelectionAfterEscChange,
 } from "./builder-flight-controller-selection";
 import {
+  type EscBuilderOption,
   getEscStepState,
   getEscSummaryValues,
   updateSelectionAfterBatteryChange,
@@ -164,22 +167,32 @@ function SelectField({
 }
 
 function BatteryOptionCard({
-  battery,
+  option,
   isSelected,
   onSelect,
 }: {
-  battery: CatalogBattery;
+  option: BatteryBuilderOption;
   isSelected: boolean;
   onSelect: (batteryId: string) => void;
 }) {
+  const { battery, compatibility, isCompatible } = option;
+  const status = isCompatible ? "Compatible" : "Incompatible";
+
   return (
     <button
       type="button"
-      onClick={() => onSelect(battery.id)}
-      aria-pressed={isSelected}
+      disabled={!isCompatible}
+      onClick={() => {
+        if (isCompatible) {
+          onSelect(battery.id);
+        }
+      }}
+      aria-pressed={isCompatible ? isSelected : undefined}
       className={`flex w-full flex-col overflow-hidden rounded-md border bg-white text-left shadow-sm outline-none transition-colors focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300 ${
-        isSelected ? "border-zinc-950" : "border-zinc-200 hover:border-zinc-400"
-      }`}
+        isSelected && isCompatible
+          ? "border-zinc-950"
+          : "border-zinc-200 hover:border-zinc-400"
+      } disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-75 disabled:hover:border-zinc-200`}
     >
       <span
         className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
@@ -214,7 +227,17 @@ function BatteryOptionCard({
           {formatBatteryDetails(battery)}
         </span>
         <span className="text-xs font-semibold uppercase text-zinc-600">
-          {isSelected ? "Sélectionnée" : "Choisir cette batterie"}
+          {status}
+        </span>
+        <span className="text-sm leading-6 text-zinc-700">
+          {compatibility.message}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {isSelected
+            ? "Sélectionnée"
+            : isCompatible
+              ? "Choisir cette batterie"
+              : "Non sélectionnable"}
         </span>
       </span>
     </button>
@@ -222,22 +245,32 @@ function BatteryOptionCard({
 }
 
 function EscOptionCard({
-  esc,
+  option,
   isSelected,
   onSelect,
 }: {
-  esc: CatalogEsc;
+  option: EscBuilderOption;
   isSelected: boolean;
   onSelect: (escId: string) => void;
 }) {
+  const { esc, compatibility, isCompatible } = option;
+  const status = isCompatible ? "Compatible" : "Incompatible";
+
   return (
     <button
       type="button"
-      onClick={() => onSelect(esc.id)}
-      aria-pressed={isSelected}
+      disabled={!isCompatible}
+      onClick={() => {
+        if (isCompatible) {
+          onSelect(esc.id);
+        }
+      }}
+      aria-pressed={isCompatible ? isSelected : undefined}
       className={`flex w-full flex-col overflow-hidden rounded-md border bg-white text-left shadow-sm outline-none transition-colors focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300 ${
-        isSelected ? "border-zinc-950" : "border-zinc-200 hover:border-zinc-400"
-      }`}
+        isSelected && isCompatible
+          ? "border-zinc-950"
+          : "border-zinc-200 hover:border-zinc-400"
+      } disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-75 disabled:hover:border-zinc-200`}
     >
       <span
         className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
@@ -264,7 +297,17 @@ function EscOptionCard({
           {formatEscDetails(esc)}
         </span>
         <span className="text-xs font-semibold uppercase text-zinc-600">
-          {isSelected ? "Sélectionné" : "Choisir cet ESC"}
+          {status}
+        </span>
+        <span className="text-sm leading-6 text-zinc-700">
+          {compatibility.message}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {isSelected
+            ? "Sélectionné"
+            : isCompatible
+              ? "Choisir cet ESC"
+              : "Non sélectionnable"}
         </span>
       </span>
     </button>
@@ -272,22 +315,41 @@ function EscOptionCard({
 }
 
 function FlightControllerOptionCard({
-  flightController,
+  option,
   isSelected,
   onSelect,
 }: {
-  flightController: CatalogFlightController;
+  option: FlightControllerBuilderOption;
   isSelected: boolean;
   onSelect: (flightControllerId: string) => void;
 }) {
+  const {
+    flightController,
+    batteryCompatibility,
+    escCompatibility,
+    incompatibilityMessages,
+    isCompatible,
+  } = option;
+  const status = isCompatible ? "Compatible" : "Incompatible";
+  const messages = isCompatible
+    ? [batteryCompatibility.message, escCompatibility.message]
+    : incompatibilityMessages;
+
   return (
     <button
       type="button"
-      onClick={() => onSelect(flightController.id)}
-      aria-pressed={isSelected}
+      disabled={!isCompatible}
+      onClick={() => {
+        if (isCompatible) {
+          onSelect(flightController.id);
+        }
+      }}
+      aria-pressed={isCompatible ? isSelected : undefined}
       className={`flex w-full flex-col overflow-hidden rounded-md border bg-white text-left shadow-sm outline-none transition-colors focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300 ${
-        isSelected ? "border-zinc-950" : "border-zinc-200 hover:border-zinc-400"
-      }`}
+        isSelected && isCompatible
+          ? "border-zinc-950"
+          : "border-zinc-200 hover:border-zinc-400"
+      } disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-75 disabled:hover:border-zinc-200`}
     >
       <span
         className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
@@ -323,9 +385,21 @@ function FlightControllerOptionCard({
           {formatFlightControllerDetails(flightController)}
         </span>
         <span className="text-xs font-semibold uppercase text-zinc-600">
+          {status}
+        </span>
+        <span className="space-y-1 text-sm leading-6 text-zinc-700">
+          {messages.map((message) => (
+            <span key={message} className="block">
+              {message}
+            </span>
+          ))}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
           {isSelected
             ? "Sélectionné"
-            : "Choisir ce contrôleur de vol"}
+            : isCompatible
+              ? "Choisir ce contrôleur de vol"
+              : "Non sélectionnable"}
         </span>
       </span>
     </button>
@@ -1154,18 +1228,22 @@ export function FrameMotorPropellerBuilder({
             </h3>
             {batteryStepState.message ? (
               <EmptyNotice>{batteryStepState.message}</EmptyNotice>
-            ) : (
+            ) : null}
+            {batteryStepState.batteryOptions.length > 0 ? (
               <div className="mt-3 grid gap-3">
-                {batteryStepState.compatibleBatteries.map((battery) => (
+                {batteryStepState.batteryOptions.map((option) => (
                   <BatteryOptionCard
-                    key={battery.id}
-                    battery={battery}
-                    isSelected={selectedBatteryId === battery.id}
+                    key={option.battery.id}
+                    option={option}
+                    isSelected={
+                      selectedBatteryId === option.battery.id &&
+                      option.isCompatible
+                    }
                     onSelect={handleBatterySelect}
                   />
                 ))}
               </div>
-            )}
+            ) : null}
           </section>
 
           <section>
@@ -1174,18 +1252,22 @@ export function FrameMotorPropellerBuilder({
             </h3>
             {escStepState.message ? (
               <EmptyNotice>{escStepState.message}</EmptyNotice>
-            ) : (
+            ) : null}
+            {escStepState.escOptions.length > 0 ? (
               <div className="mt-3 grid gap-3">
-                {escStepState.compatibleEscs.map((esc) => (
+                {escStepState.escOptions.map((option) => (
                   <EscOptionCard
-                    key={esc.id}
-                    esc={esc}
-                    isSelected={selectedEscId === esc.id}
+                    key={option.esc.id}
+                    option={option}
+                    isSelected={
+                      selectedEscId === option.esc.id &&
+                      option.isCompatible
+                    }
                     onSelect={handleEscSelect}
                   />
                 ))}
               </div>
-            )}
+            ) : null}
           </section>
 
           <section>
@@ -1194,22 +1276,24 @@ export function FrameMotorPropellerBuilder({
             </h3>
             {flightControllerStepState.message ? (
               <EmptyNotice>{flightControllerStepState.message}</EmptyNotice>
-            ) : (
+            ) : null}
+            {flightControllerStepState.flightControllerOptions.length > 0 ? (
               <div className="mt-3 grid gap-3">
-                {flightControllerStepState.compatibleFlightControllers.map(
-                  (flightController) => (
+                {flightControllerStepState.flightControllerOptions.map(
+                  (option) => (
                     <FlightControllerOptionCard
-                      key={flightController.id}
-                      flightController={flightController}
+                      key={option.flightController.id}
+                      option={option}
                       isSelected={
-                        selectedFlightControllerId === flightController.id
+                        selectedFlightControllerId ===
+                          option.flightController.id && option.isCompatible
                       }
                       onSelect={setSelectedFlightControllerId}
                     />
                   ),
                 )}
               </div>
-            )}
+            ) : null}
           </section>
         </div>
       </section>

@@ -70,7 +70,9 @@ describe("builder battery integration", () => {
       selectedBatteryId: "",
     });
 
-    expect(state.compatibleBatteries).toEqual([inRangeBattery]);
+    expect(state.batteryOptions.map((option) => option.battery)).toEqual([
+      inRangeBattery,
+    ]);
   });
 
   it("place l'étape Batterie après le moteur", () => {
@@ -95,6 +97,7 @@ describe("builder battery integration", () => {
     });
 
     expect(state.isDisabled).toBe(true);
+    expect(state.batteryOptions).toEqual([]);
     expect(state.compatibleBatteries).toEqual([]);
     expect(state.selectedBattery).toBeUndefined();
   });
@@ -109,44 +112,61 @@ describe("builder battery integration", () => {
     expect(state.message).toBe(SELECT_MOTOR_BEFORE_BATTERY_MESSAGE);
   });
 
-  it("propose uniquement les batteries compatibles avec le moteur", () => {
+  it("conserve toutes les batteries et identifie les compatibles avec le moteur", () => {
     const state = getBatteryStepState({
       selectedMotor: createMotor(),
       batteries: [belowRangeBattery, inRangeBattery, aboveRangeBattery],
       selectedBatteryId: "",
     });
 
+    expect(state.batteryOptions.map((option) => option.battery)).toEqual([
+      belowRangeBattery,
+      inRangeBattery,
+      aboveRangeBattery,
+    ]);
     expect(state.compatibleBatteries).toEqual([inRangeBattery]);
   });
 
-  it("ne propose pas une batterie sous la plage du moteur", () => {
+  it("désactive une batterie sous la plage du moteur", () => {
     const state = getBatteryStepState({
       selectedMotor: createMotor(),
       batteries: [belowRangeBattery, inRangeBattery],
       selectedBatteryId: "",
     });
 
-    expect(state.compatibleBatteries).not.toContain(belowRangeBattery);
+    const option = state.batteryOptions.find(
+      ({ battery }) => battery.id === belowRangeBattery.id,
+    );
+
+    expect(option?.compatibility.compatible).toBe(false);
+    expect(option?.isDisabled).toBe(true);
   });
 
-  it("propose une batterie dans la plage du moteur", () => {
+  it("active une batterie dans la plage du moteur", () => {
     const state = getBatteryStepState({
       selectedMotor: createMotor(),
       batteries: [inRangeBattery],
       selectedBatteryId: "",
     });
 
-    expect(state.compatibleBatteries).toContain(inRangeBattery);
+    expect(state.batteryOptions[0]?.battery).toBe(inRangeBattery);
+    expect(state.batteryOptions[0]?.isCompatible).toBe(true);
+    expect(state.batteryOptions[0]?.isDisabled).toBe(false);
   });
 
-  it("ne propose pas une batterie au-dessus de la plage du moteur", () => {
+  it("désactive une batterie au-dessus de la plage du moteur", () => {
     const state = getBatteryStepState({
       selectedMotor: createMotor(),
       batteries: [inRangeBattery, aboveRangeBattery],
       selectedBatteryId: "",
     });
 
-    expect(state.compatibleBatteries).not.toContain(aboveRangeBattery);
+    const option = state.batteryOptions.find(
+      ({ battery }) => battery.id === aboveRangeBattery.id,
+    );
+
+    expect(option?.compatibility.compatible).toBe(false);
+    expect(option?.isDisabled).toBe(true);
   });
 
   it("permet de sélectionner une batterie compatible", () => {
@@ -214,6 +234,10 @@ describe("builder battery integration", () => {
       selectedBatteryId: "",
     });
 
+    expect(state.batteryOptions.map((option) => option.battery)).toEqual([
+      belowRangeBattery,
+      inRangeBattery,
+    ]);
     expect(state.compatibleBatteries).toEqual([]);
     expect(state.message).toBe(NO_COMPATIBLE_BATTERY_MESSAGE);
   });

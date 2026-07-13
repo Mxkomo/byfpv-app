@@ -1,6 +1,9 @@
 import type { CatalogBattery } from "../../features/catalog/battery-catalog";
 import type { CatalogEsc } from "../../features/catalog/esc-catalog";
-import { checkBatteryEscCompatibility } from "../../features/compatibility/battery-esc-compatibility";
+import {
+  checkBatteryEscCompatibility,
+  type BatteryEscCompatibilityResult,
+} from "../../features/compatibility/battery-esc-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 
 export const SELECT_BATTERY_BEFORE_ESC_MESSAGE =
@@ -12,8 +15,16 @@ export const NO_COMPATIBLE_ESC_MESSAGE =
 type EscStepState = {
   isDisabled: boolean;
   message: string | null;
+  escOptions: EscBuilderOption[];
   compatibleEscs: CatalogEsc[];
   selectedEsc: CatalogEsc | undefined;
+};
+
+export type EscBuilderOption = {
+  esc: CatalogEsc;
+  compatibility: BatteryEscCompatibilityResult;
+  isCompatible: boolean;
+  isDisabled: boolean;
 };
 
 function formatCellCount(cellCount: number) {
@@ -28,16 +39,33 @@ export function getCompatibleEscsForBattery(
   battery: CatalogBattery | undefined,
   escs: CatalogEsc[],
 ): CatalogEsc[] {
+  return getEscBuilderOptions(battery, escs)
+    .filter((option) => option.isCompatible)
+    .map((option) => option.esc);
+}
+
+export function getEscBuilderOptions(
+  battery: CatalogBattery | undefined,
+  escs: CatalogEsc[],
+): EscBuilderOption[] {
   if (!battery) {
     return [];
   }
 
-  return escs.filter((esc) =>
-    checkBatteryEscCompatibility(
+  return escs.map((esc) => {
+    const compatibility = checkBatteryEscCompatibility(
       battery.specifications,
       esc.specifications,
-    ).compatible,
-  );
+    );
+    const isCompatible = compatibility.compatible;
+
+    return {
+      esc,
+      compatibility,
+      isCompatible,
+      isDisabled: !isCompatible,
+    };
+  });
 }
 
 export function getEscStepState({
@@ -53,19 +81,26 @@ export function getEscStepState({
     return {
       isDisabled: true,
       message: SELECT_BATTERY_BEFORE_ESC_MESSAGE,
+      escOptions: [],
       compatibleEscs: [],
       selectedEsc: undefined,
     };
   }
 
-  const compatibleEscs = getCompatibleEscsForBattery(selectedBattery, escs);
+  const escOptions = getEscBuilderOptions(selectedBattery, escs);
+  const compatibleEscs = escOptions
+    .filter((option) => option.isCompatible)
+    .map((option) => option.esc);
 
   return {
     isDisabled: false,
     message:
       compatibleEscs.length === 0 ? NO_COMPATIBLE_ESC_MESSAGE : null,
+    escOptions,
     compatibleEscs,
-    selectedEsc: compatibleEscs.find((esc) => esc.id === selectedEscId),
+    selectedEsc: escOptions.find(
+      (option) => option.isCompatible && option.esc.id === selectedEscId,
+    )?.esc,
   };
 }
 

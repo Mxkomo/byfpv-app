@@ -118,7 +118,11 @@ describe("builder flight controller integration", () => {
       selectedFlightControllerId: "",
     });
 
-    expect(state.compatibleFlightControllers).toEqual([
+    expect(
+      state.flightControllerOptions.map(
+        (option) => option.flightController,
+      ),
+    ).toEqual([
       compatibleFlightController,
     ]);
   });
@@ -146,6 +150,7 @@ describe("builder flight controller integration", () => {
     });
 
     expect(state.isDisabled).toBe(true);
+    expect(state.flightControllerOptions).toEqual([]);
     expect(state.compatibleFlightControllers).toEqual([]);
     expect(state.selectedFlightController).toBeUndefined();
   });
@@ -159,6 +164,7 @@ describe("builder flight controller integration", () => {
     });
 
     expect(state.isDisabled).toBe(true);
+    expect(state.flightControllerOptions).toEqual([]);
     expect(state.compatibleFlightControllers).toEqual([]);
     expect(state.selectedFlightController).toBeUndefined();
   });
@@ -187,7 +193,7 @@ describe("builder flight controller integration", () => {
     expect(state.message).toBe(SELECT_ESC_BEFORE_FLIGHT_CONTROLLER_MESSAGE);
   });
 
-  it("propose uniquement les FC compatibles avec la batterie et l'ESC", () => {
+  it("conserve tous les FC et identifie les compatibles avec la batterie et l'ESC", () => {
     const state = getFlightControllerStepState({
       selectedBattery: battery,
       selectedEsc: esc,
@@ -199,12 +205,21 @@ describe("builder flight controller integration", () => {
       selectedFlightControllerId: "",
     });
 
+    expect(
+      state.flightControllerOptions.map(
+        (option) => option.flightController,
+      ),
+    ).toEqual([
+      batteryCompatibleEscIncompatibleFlightController,
+      compatibleFlightController,
+      escCompatibleBatteryIncompatibleFlightController,
+    ]);
     expect(state.compatibleFlightControllers).toEqual([
       compatibleFlightController,
     ]);
   });
 
-  it("exclut un FC compatible batterie mais incompatible ESC", () => {
+  it("désactive un FC compatible batterie mais incompatible ESC", () => {
     const state = getFlightControllerStepState({
       selectedBattery: battery,
       selectedEsc: esc,
@@ -215,12 +230,18 @@ describe("builder flight controller integration", () => {
       selectedFlightControllerId: "",
     });
 
-    expect(state.compatibleFlightControllers).not.toContain(
-      batteryCompatibleEscIncompatibleFlightController,
+    const option = state.flightControllerOptions.find(
+      ({ flightController }) =>
+        flightController.id ===
+        batteryCompatibleEscIncompatibleFlightController.id,
     );
+
+    expect(option?.batteryCompatibility.compatible).toBe(true);
+    expect(option?.escCompatibility.compatible).toBe(false);
+    expect(option?.isDisabled).toBe(true);
   });
 
-  it("exclut un FC compatible ESC mais incompatible batterie", () => {
+  it("désactive un FC compatible ESC mais incompatible batterie", () => {
     const state = getFlightControllerStepState({
       selectedBattery: battery,
       selectedEsc: esc,
@@ -231,12 +252,18 @@ describe("builder flight controller integration", () => {
       selectedFlightControllerId: "",
     });
 
-    expect(state.compatibleFlightControllers).not.toContain(
-      escCompatibleBatteryIncompatibleFlightController,
+    const option = state.flightControllerOptions.find(
+      ({ flightController }) =>
+        flightController.id ===
+        escCompatibleBatteryIncompatibleFlightController.id,
     );
+
+    expect(option?.batteryCompatibility.compatible).toBe(false);
+    expect(option?.escCompatibility.compatible).toBe(true);
+    expect(option?.isDisabled).toBe(true);
   });
 
-  it("propose un FC compatible avec les deux contraintes", () => {
+  it("active un FC compatible avec les deux contraintes", () => {
     const state = getFlightControllerStepState({
       selectedBattery: battery,
       selectedEsc: esc,
@@ -244,9 +271,11 @@ describe("builder flight controller integration", () => {
       selectedFlightControllerId: "",
     });
 
-    expect(state.compatibleFlightControllers).toContain(
+    expect(state.flightControllerOptions[0]?.flightController).toBe(
       compatibleFlightController,
     );
+    expect(state.flightControllerOptions[0]?.isCompatible).toBe(true);
+    expect(state.flightControllerOptions[0]?.isDisabled).toBe(false);
   });
 
   it("permet de sélectionner un FC compatible", () => {
@@ -360,6 +389,14 @@ describe("builder flight controller integration", () => {
       selectedFlightControllerId: "",
     });
 
+    expect(
+      state.flightControllerOptions.map(
+        (option) => option.flightController,
+      ),
+    ).toEqual([
+      batteryCompatibleEscIncompatibleFlightController,
+      escCompatibleBatteryIncompatibleFlightController,
+    ]);
     expect(state.compatibleFlightControllers).toEqual([]);
     expect(state.message).toBe(NO_COMPATIBLE_FLIGHT_CONTROLLER_MESSAGE);
   });

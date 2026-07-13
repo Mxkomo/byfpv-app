@@ -1,8 +1,14 @@
 import type { CatalogBattery } from "../../features/catalog/battery-catalog";
 import type { CatalogEsc } from "../../features/catalog/esc-catalog";
 import type { CatalogFlightController } from "../../features/catalog/flight-controller-catalog";
-import { checkBatteryFlightControllerCompatibility } from "../../features/compatibility/battery-flight-controller-compatibility";
-import { checkEscFlightControllerCompatibility } from "../../features/compatibility/esc-flight-controller-compatibility";
+import {
+  checkBatteryFlightControllerCompatibility,
+  type BatteryFlightControllerCompatibilityResult,
+} from "../../features/compatibility/battery-flight-controller-compatibility";
+import {
+  checkEscFlightControllerCompatibility,
+  type EscFlightControllerCompatibilityResult,
+} from "../../features/compatibility/esc-flight-controller-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 
 export const SELECT_BATTERY_BEFORE_FLIGHT_CONTROLLER_MESSAGE =
@@ -17,8 +23,18 @@ export const NO_COMPATIBLE_FLIGHT_CONTROLLER_MESSAGE =
 type FlightControllerStepState = {
   isDisabled: boolean;
   message: string | null;
+  flightControllerOptions: FlightControllerBuilderOption[];
   compatibleFlightControllers: CatalogFlightController[];
   selectedFlightController: CatalogFlightController | undefined;
+};
+
+export type FlightControllerBuilderOption = {
+  flightController: CatalogFlightController;
+  batteryCompatibility: BatteryFlightControllerCompatibilityResult;
+  escCompatibility: EscFlightControllerCompatibilityResult;
+  isCompatible: boolean;
+  isDisabled: boolean;
+  incompatibilityMessages: string[];
 };
 
 function formatCellCount(cellCount: number) {
@@ -38,11 +54,29 @@ export function getCompatibleFlightControllers({
   selectedEsc: CatalogEsc | undefined;
   flightControllers: CatalogFlightController[];
 }): CatalogFlightController[] {
+  return getFlightControllerBuilderOptions({
+    selectedBattery,
+    selectedEsc,
+    flightControllers,
+  })
+    .filter((option) => option.isCompatible)
+    .map((option) => option.flightController);
+}
+
+export function getFlightControllerBuilderOptions({
+  selectedBattery,
+  selectedEsc,
+  flightControllers,
+}: {
+  selectedBattery: CatalogBattery | undefined;
+  selectedEsc: CatalogEsc | undefined;
+  flightControllers: CatalogFlightController[];
+}): FlightControllerBuilderOption[] {
   if (!selectedBattery || !selectedEsc) {
     return [];
   }
 
-  return flightControllers.filter((flightController) => {
+  return flightControllers.map((flightController) => {
     const batteryResult = checkBatteryFlightControllerCompatibility(
       selectedBattery.specifications,
       flightController.specifications,
@@ -51,8 +85,20 @@ export function getCompatibleFlightControllers({
       selectedEsc.specifications,
       flightController.specifications,
     );
+    const isCompatible = batteryResult.compatible && escResult.compatible;
+    const incompatibilityMessages = [
+      batteryResult.compatible ? null : batteryResult.message,
+      escResult.compatible ? null : escResult.message,
+    ].filter((message): message is string => Boolean(message));
 
-    return batteryResult.compatible && escResult.compatible;
+    return {
+      flightController,
+      batteryCompatibility: batteryResult,
+      escCompatibility: escResult,
+      isCompatible,
+      isDisabled: !isCompatible,
+      incompatibilityMessages,
+    };
   });
 }
 
@@ -71,6 +117,7 @@ export function getFlightControllerStepState({
     return {
       isDisabled: true,
       message: SELECT_BATTERY_BEFORE_FLIGHT_CONTROLLER_MESSAGE,
+      flightControllerOptions: [],
       compatibleFlightControllers: [],
       selectedFlightController: undefined,
     };
@@ -80,16 +127,20 @@ export function getFlightControllerStepState({
     return {
       isDisabled: true,
       message: SELECT_ESC_BEFORE_FLIGHT_CONTROLLER_MESSAGE,
+      flightControllerOptions: [],
       compatibleFlightControllers: [],
       selectedFlightController: undefined,
     };
   }
 
-  const compatibleFlightControllers = getCompatibleFlightControllers({
+  const flightControllerOptions = getFlightControllerBuilderOptions({
     selectedBattery,
     selectedEsc,
     flightControllers,
   });
+  const compatibleFlightControllers = flightControllerOptions
+    .filter((option) => option.isCompatible)
+    .map((option) => option.flightController);
 
   return {
     isDisabled: false,
@@ -97,11 +148,13 @@ export function getFlightControllerStepState({
       compatibleFlightControllers.length === 0
         ? NO_COMPATIBLE_FLIGHT_CONTROLLER_MESSAGE
         : null,
+    flightControllerOptions,
     compatibleFlightControllers,
-    selectedFlightController: compatibleFlightControllers.find(
-      (flightController) =>
-        flightController.id === selectedFlightControllerId,
-    ),
+    selectedFlightController: flightControllerOptions.find(
+      (option) =>
+        option.isCompatible &&
+        option.flightController.id === selectedFlightControllerId,
+    )?.flightController,
   };
 }
 

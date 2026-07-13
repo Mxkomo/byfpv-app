@@ -1,6 +1,9 @@
 import type { CatalogBattery } from "../../features/catalog/battery-catalog";
 import type { CatalogMotor } from "../../features/catalog/motor-catalog";
-import { checkMotorBatteryCompatibility } from "../../features/compatibility/motor-battery-compatibility";
+import {
+  checkMotorBatteryCompatibility,
+  type MotorBatteryCompatibilityResult,
+} from "../../features/compatibility/motor-battery-compatibility";
 
 export const BUILDER_SELECTION_STEPS = [
   "Frame",
@@ -29,8 +32,16 @@ export type BuilderSelectionIds = {
 type BatteryStepState = {
   isDisabled: boolean;
   message: string | null;
+  batteryOptions: BatteryBuilderOption[];
   compatibleBatteries: CatalogBattery[];
   selectedBattery: CatalogBattery | undefined;
+};
+
+export type BatteryBuilderOption = {
+  battery: CatalogBattery;
+  compatibility: MotorBatteryCompatibilityResult;
+  isCompatible: boolean;
+  isDisabled: boolean;
 };
 
 function formatCellCount(cellCount: number) {
@@ -41,16 +52,33 @@ export function getCompatibleBatteriesForMotor(
   motor: CatalogMotor | undefined,
   batteries: CatalogBattery[],
 ): CatalogBattery[] {
+  return getBatteryBuilderOptions(motor, batteries)
+    .filter((option) => option.isCompatible)
+    .map((option) => option.battery);
+}
+
+export function getBatteryBuilderOptions(
+  motor: CatalogMotor | undefined,
+  batteries: CatalogBattery[],
+): BatteryBuilderOption[] {
   if (!motor) {
     return [];
   }
 
-  return batteries.filter((battery) =>
-    checkMotorBatteryCompatibility(
+  return batteries.map((battery) => {
+    const compatibility = checkMotorBatteryCompatibility(
       motor.specifications,
       battery.specifications,
-    ).compatible,
-  );
+    );
+    const isCompatible = compatibility.compatible;
+
+    return {
+      battery,
+      compatibility,
+      isCompatible,
+      isDisabled: !isCompatible,
+    };
+  });
 }
 
 export function getBatteryStepState({
@@ -66,15 +94,19 @@ export function getBatteryStepState({
     return {
       isDisabled: true,
       message: SELECT_MOTOR_BEFORE_BATTERY_MESSAGE,
+      batteryOptions: [],
       compatibleBatteries: [],
       selectedBattery: undefined,
     };
   }
 
-  const compatibleBatteries = getCompatibleBatteriesForMotor(
+  const batteryOptions = getBatteryBuilderOptions(
     selectedMotor,
     batteries,
   );
+  const compatibleBatteries = batteryOptions
+    .filter((option) => option.isCompatible)
+    .map((option) => option.battery);
 
   return {
     isDisabled: false,
@@ -82,10 +114,12 @@ export function getBatteryStepState({
       compatibleBatteries.length === 0
         ? NO_COMPATIBLE_BATTERY_MESSAGE
         : null,
+    batteryOptions,
     compatibleBatteries,
-    selectedBattery: compatibleBatteries.find(
-      (battery) => battery.id === selectedBatteryId,
-    ),
+    selectedBattery: batteryOptions.find(
+      (option) =>
+        option.isCompatible && option.battery.id === selectedBatteryId,
+    )?.battery,
   };
 }
 

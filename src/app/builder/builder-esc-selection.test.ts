@@ -88,7 +88,9 @@ describe("builder ESC integration", () => {
       selectedEscId: "",
     });
 
-    expect(state.compatibleEscs).toEqual([compatibleEsc]);
+    expect(state.escOptions.map((option) => option.esc)).toEqual([
+      compatibleEsc,
+    ]);
   });
 
   it("place l'étape ESC après Batterie", () => {
@@ -113,6 +115,7 @@ describe("builder ESC integration", () => {
     });
 
     expect(state.isDisabled).toBe(true);
+    expect(state.escOptions).toEqual([]);
     expect(state.compatibleEscs).toEqual([]);
     expect(state.selectedEsc).toBeUndefined();
   });
@@ -127,44 +130,61 @@ describe("builder ESC integration", () => {
     expect(state.message).toBe(SELECT_BATTERY_BEFORE_ESC_MESSAGE);
   });
 
-  it("propose uniquement les ESC compatibles avec la batterie", () => {
+  it("conserve tous les ESC et identifie les compatibles avec la batterie", () => {
     const state = getEscStepState({
       selectedBattery: createBattery({ cell_count: 4 }),
       escs: [aboveBatteryRangeEsc, compatibleEsc, belowBatteryRangeEsc],
       selectedEscId: "",
     });
 
+    expect(state.escOptions.map((option) => option.esc)).toEqual([
+      aboveBatteryRangeEsc,
+      compatibleEsc,
+      belowBatteryRangeEsc,
+    ]);
     expect(state.compatibleEscs).toEqual([compatibleEsc]);
   });
 
-  it("ne propose pas un ESC dont la plage est au-dessus de la batterie", () => {
+  it("désactive un ESC dont la plage est au-dessus de la batterie", () => {
     const state = getEscStepState({
       selectedBattery: createBattery({ cell_count: 4 }),
       escs: [aboveBatteryRangeEsc, compatibleEsc],
       selectedEscId: "",
     });
 
-    expect(state.compatibleEscs).not.toContain(aboveBatteryRangeEsc);
+    const option = state.escOptions.find(
+      ({ esc }) => esc.id === aboveBatteryRangeEsc.id,
+    );
+
+    expect(option?.compatibility.compatible).toBe(false);
+    expect(option?.isDisabled).toBe(true);
   });
 
-  it("propose un ESC dont la plage contient la batterie", () => {
+  it("active un ESC dont la plage contient la batterie", () => {
     const state = getEscStepState({
       selectedBattery: createBattery({ cell_count: 4 }),
       escs: [compatibleEsc],
       selectedEscId: "",
     });
 
-    expect(state.compatibleEscs).toContain(compatibleEsc);
+    expect(state.escOptions[0]?.esc).toBe(compatibleEsc);
+    expect(state.escOptions[0]?.isCompatible).toBe(true);
+    expect(state.escOptions[0]?.isDisabled).toBe(false);
   });
 
-  it("ne propose pas un ESC dont la plage est en dessous de la batterie", () => {
+  it("désactive un ESC dont la plage est en dessous de la batterie", () => {
     const state = getEscStepState({
       selectedBattery: createBattery({ cell_count: 4 }),
       escs: [compatibleEsc, belowBatteryRangeEsc],
       selectedEscId: "",
     });
 
-    expect(state.compatibleEscs).not.toContain(belowBatteryRangeEsc);
+    const option = state.escOptions.find(
+      ({ esc }) => esc.id === belowBatteryRangeEsc.id,
+    );
+
+    expect(option?.compatibility.compatible).toBe(false);
+    expect(option?.isDisabled).toBe(true);
   });
 
   it("permet de sélectionner un ESC compatible", () => {
@@ -251,6 +271,10 @@ describe("builder ESC integration", () => {
       selectedEscId: "",
     });
 
+    expect(state.escOptions.map((option) => option.esc)).toEqual([
+      aboveBatteryRangeEsc,
+      belowBatteryRangeEsc,
+    ]);
     expect(state.compatibleEscs).toEqual([]);
     expect(state.message).toBe(NO_COMPATIBLE_ESC_MESSAGE);
   });
