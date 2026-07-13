@@ -25,6 +25,7 @@ const videoTransmitter: CatalogVideoTransmitter = {
   slug: "byfpv-demo-vtx-micro-analog-600",
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     transmitter_type: "Standalone VTX",
     video_system: "Analog",
@@ -49,6 +50,7 @@ const fpvCamera: CatalogFpvCamera = {
   slug: "byfpv-demo-camera-nano-analog-1200",
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     camera_type: "FPV camera",
     video_system: "Analog",
@@ -81,6 +83,7 @@ const createVideoAntenna = ({
   slug: `byfpv-demo-antenna-${id}`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     antenna_type: "Omnidirectional",
     frequency_band: frequencyBand,

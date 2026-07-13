@@ -1,0 +1,663 @@
+import { describe, expect, it } from "vitest";
+import type { BuilderSelectionIds } from "../../app/builder/builder-battery-selection";
+import { createEmptyBuilderSelectionIds } from "../../app/builder/builder-selection-state";
+import { getBuilderDashboardResultCardState } from "../../app/builder/builder-dashboard-state";
+import type { BuilderCatalogs } from "../../app/builder/load-builder-catalogs";
+import {
+  BUILDER_RESULT_QUANTITIES,
+  formatBuilderWeight,
+  getBuilderResult,
+} from "./builder-result";
+import { formatComponentPrice } from "./format-component-price";
+
+const frame = {
+  id: "frame-good",
+  brand: "ByFPV Demo",
+  model: "Frame",
+  slug: "frame-good",
+  description: "Demo",
+  imageUrl: null,
+  priceCents: 3999,
+  specifications: {
+    wheelbase_mm: 225,
+    max_prop_size_inches: 5,
+    motor_mount_patterns_mm: ["16x16"],
+    stack_mount_patterns_mm: ["20x20"],
+    camera_widths_mm: [19],
+    frame_weight_grams: 118,
+    frame_format: "freestyle-x",
+  },
+};
+
+const propeller = {
+  id: "prop-good",
+  brand: "ByFPV Demo",
+  model: "Propeller",
+  slug: "prop-good",
+  description: "Demo",
+  imageUrl: null,
+  priceCents: 449,
+  specifications: {
+    diameter_inches: 5,
+    pitch_inches: 4.3,
+    blade_count: 3,
+    shaft_hole_mm: 5,
+    hub_thickness_mm: 6.2,
+    material: "polycarbonate",
+    mount_type: "standard-shaft",
+    propeller_weight_grams: 4.8,
+  },
+};
+
+const incompatiblePropeller = {
+  ...propeller,
+  id: "prop-bad",
+  model: "Propeller incompatible",
+  specifications: {
+    ...propeller.specifications,
+    diameter_inches: 6,
+  },
+};
+
+const motor = {
+  id: "motor-good",
+  brand: "ByFPV Demo",
+  model: "Motor",
+  slug: "motor-good",
+  description: "Demo",
+  imageUrl: null,
+  priceCents: 1599,
+  specifications: {
+    stator_width_mm: 22,
+    stator_height_mm: 7,
+    kv: 1950,
+    mount_pattern_mm: "16x16",
+    propeller_mount_type: "standard-shaft",
+    shaft_diameter_mm: 5,
+    motor_weight_grams: 33,
+    min_battery_cells: 4,
+    max_battery_cells: 6,
+  },
+};
+
+const battery = {
+  id: "battery-good",
+  brand: "ByFPV Demo",
+  model: "Battery",
+  slug: "battery-good",
+  description: "Demo",
+  imageUrl: null,
+  priceCents: 2799,
+  specifications: {
+    chemistry: "LiPo",
+    cell_count: 4,
+    capacity_mah: 1500,
+    continuous_discharge_c: 100,
+    burst_discharge_c: 200,
+    connector_type: "XT60",
+    battery_weight_grams: 185,
+  },
+};
+
+const esc = {
+  id: "esc-good",
+  brand: "ByFPV Demo",
+  model: "ESC",
+  slug: "esc-good",
+  description: "Demo",
+  imageUrl: null,
+  priceCents: 4999,
+  specifications: {
+    esc_type: "4-in-1",
+    motor_output_count: 4,
+    continuous_current_amps: 45,
+    burst_current_amps: 55,
+    min_battery_cells: 3,
+    max_battery_cells: 6,
+    mount_pattern_mm: "20x20",
+    firmware: "AM32",
+    power_connector_type: "XT60",
+    esc_weight_grams: 14,
+  },
+};
+
+const flightController = {
+  id: "fc-good",
+  brand: "ByFPV Demo",
+  model: "FC",
+  slug: "fc-good",
+  description: "Demo",
+  imageUrl: null,
+  priceCents: 3999,
+  specifications: {
+    controller_type: "Standalone FC",
+    mcu: "F405",
+    gyro: "ICM42688P",
+    uart_count: 5,
+    motor_output_count: 4,
+    min_battery_cells: 3,
+    max_battery_cells: 6,
+    mount_pattern_mm: "20x20",
+    firmware: "Betaflight",
+    has_osd: true,
+    blackbox_storage_mb: 16,
+    has_barometer: false,
+    fc_weight_grams: 6.5,
+  },
+};
+
+const radioReceiver = {
+  id: "rx-good",
+  brand: "ByFPV Demo",
+  model: "RX",
+  slug: "rx-good",
+  description: "Demo",
+  imageUrl: null,
+  priceCents: 1799,
+  specifications: {
+    receiver_type: "Serial receiver",
+    radio_protocol: "ByLink",
+    frequency_band: "2.4 GHz",
+    fc_connection: "UART",
+    uart_count_required: 1,
+    telemetry_supported: true,
+    diversity_type: "True diversity",
+    antenna_count: 2,
+    min_input_voltage_volts: 4.5,
+    max_input_voltage_volts: 5.5,
+    failsafe_supported: true,
+    receiver_weight_grams: 2,
+  },
+};
+
+const videoTransmitter = {
+  id: "vtx-good",
+  brand: "ByFPV Demo",
+  model: "VTX",
+  slug: "vtx-good",
+  description: "Demo",
+  imageUrl: null,
+  priceCents: 2499,
+  specifications: {
+    transmitter_type: "Standalone VTX",
+    video_system: "Analog",
+    frequency_band: "5.8 GHz",
+    channel_count: 8,
+    min_battery_cells: 2,
+    max_battery_cells: 6,
+    max_output_power_mw: 200,
+    fc_connection: "UART",
+    uart_count_required: 1,
+    antenna_connector: "U.FL",
+    pit_mode_supported: true,
+    microphone_supported: false,
+    vtx_weight_grams: 4.5,
+  },
+};
+
+const gpsModule = {
+  id: "gps-good",
+  brand: "ByFPV Demo",
+  model: "GPS",
+  slug: "gps-good",
+  description: "Demo",
+  imageUrl: null,
+  priceCents: 1299,
+  specifications: {
+    module_type: "GPS",
+    fc_connection: "UART",
+    uart_count_required: 1,
+    supported_constellations: "GPS+GLONASS",
+    update_rate_hz: 5,
+    position_accuracy_meters: 2.5,
+    cold_start_time_seconds: 30,
+    hot_start_time_seconds: 2,
+    min_input_voltage_volts: 4.5,
+    max_input_voltage_volts: 5.5,
+    compass_supported: false,
+    antenna_type: "Ceramic patch",
+    gps_weight_grams: 4,
+  },
+};
+
+const buzzer = {
+  id: "buzzer-good",
+  brand: "ByFPV Demo",
+  model: "Buzzer",
+  slug: "buzzer-good",
+  description: "Demo",
+  imageUrl: null,
+  priceCents: 999,
+  specifications: {
+    buzzer_type: "Autonomous lost model buzzer",
+    power_source: "Main battery with backup cell",
+    min_battery_cells: 2,
+    max_battery_cells: 6,
+    control_interface: "Flight controller buzzer pad",
+    self_powered: true,
+    backup_battery_capacity_mah: 20,
+    backup_runtime_minutes: 20,
+    sound_level_db: 85,
+    lost_model_alarm_supported: true,
+    low_voltage_alarm_supported: true,
+    mounting_style: "Adhesive pad",
+    buzzer_weight_grams: 2.5,
+  },
+};
+
+const fpvCamera = {
+  id: "camera-good",
+  brand: "ByFPV Demo",
+  model: "Camera",
+  slug: "camera-good",
+  description: "Demo",
+  imageUrl: null,
+  priceCents: 2499,
+  specifications: {
+    camera_type: "FPV camera",
+    video_system: "Analog",
+    sensor_type: "CMOS",
+    aspect_ratio: "4:3",
+    video_resolution: "1200 TVL",
+    frame_rate_fps: 60,
+    field_of_view_degrees: 160,
+    min_input_voltage_volts: 5,
+    max_input_voltage_volts: 36,
+    camera_format: "Nano",
+    camera_width_mm: 14,
+    low_light_supported: true,
+    camera_weight_grams: 3.5,
+  },
+};
+
+const videoAntenna = {
+  id: "antenna-good",
+  brand: "ByFPV Demo",
+  model: "Antenna",
+  slug: "antenna-good",
+  description: "Demo",
+  imageUrl: null,
+  priceCents: 1299,
+  specifications: {
+    antenna_type: "Omnidirectional",
+    frequency_band: "5.8 GHz",
+    polarization: "RHCP",
+    connector_type: "U.FL",
+    gain_dbi: 2,
+    impedance_ohms: 50,
+    vswr: 1.4,
+    max_input_power_watts: 2,
+    cable_length_mm: 50,
+    antenna_length_mm: 35,
+    mounting_style: "Stubby",
+    weather_resistant: false,
+    antenna_weight_grams: 1.8,
+  },
+};
+
+const catalogs = {
+  frames: [frame],
+  propellers: [propeller, incompatiblePropeller],
+  motors: [motor],
+  batteries: [battery],
+  escs: [esc],
+  flightControllers: [flightController],
+  radioReceivers: [radioReceiver],
+  videoTransmitters: [videoTransmitter],
+  gpsModules: [gpsModule],
+  buzzers: [buzzer],
+  fpvCameras: [fpvCamera],
+  videoAntennas: [videoAntenna],
+} satisfies BuilderCatalogs;
+
+const completeSelection: BuilderSelectionIds = {
+  frameId: frame.id,
+  propellerId: propeller.id,
+  motorId: motor.id,
+  batteryId: battery.id,
+  escId: esc.id,
+  flightControllerId: flightController.id,
+  radioReceiverId: radioReceiver.id,
+  videoTransmitterId: videoTransmitter.id,
+  gpsModuleId: gpsModule.id,
+  buzzerId: buzzer.id,
+  fpvCameraId: fpvCamera.id,
+  videoAntennaId: videoAntenna.id,
+};
+
+function getCompleteResult() {
+  return getBuilderResult(completeSelection, catalogs);
+}
+
+describe("builder result completeness", () => {
+  it("marque une sélection vide comme incomplète", () => {
+    expect(
+      getBuilderResult(createEmptyBuilderSelectionIds(), catalogs).status,
+    ).toBe("incomplete");
+  });
+
+  it("liste les douze composants manquants dans l'ordre du builder", () => {
+    expect(
+      getBuilderResult(createEmptyBuilderSelectionIds(), catalogs)
+        .missingComponents,
+    ).toEqual([
+      "une frame",
+      "une hélice",
+      "un moteur",
+      "une batterie compatible",
+      "un ESC compatible",
+      "un contrôleur de vol compatible",
+      "un récepteur radio compatible",
+      "un émetteur vidéo compatible",
+      "un module GPS compatible",
+      "un buzzer compatible",
+      "une caméra FPV compatible",
+      "une antenne vidéo compatible",
+    ]);
+  });
+
+  it("traite un ID introuvable comme un composant manquant", () => {
+    const result = getBuilderResult(
+      { ...completeSelection, frameId: "missing-frame" },
+      catalogs,
+    );
+
+    expect(result.status).toBe("incomplete");
+    expect(result.missingComponents).toContain("une frame");
+  });
+
+  it("ne déclare jamais une configuration incomplète compatible", () => {
+    expect(
+      getBuilderResult(createEmptyBuilderSelectionIds(), catalogs).status,
+    ).not.toBe("compatible");
+  });
+
+  it("marque une configuration complète et valide comme compatible", () => {
+    expect(getCompleteResult().status).toBe("compatible");
+  });
+
+  it("marque une configuration complète avec un échec comme incompatible", () => {
+    const result = getBuilderResult(
+      { ...completeSelection, propellerId: incompatiblePropeller.id },
+      catalogs,
+    );
+
+    expect(result.status).toBe("incompatible");
+  });
+
+  it("résout les douze composants sélectionnés", () => {
+    expect(Object.values(getCompleteResult().resolvedComponents)).not.toContain(
+      undefined,
+    );
+  });
+
+  it("expose la carte Résultat incomplète avec son lien", () => {
+    const state = getBuilderDashboardResultCardState({
+      selection: createEmptyBuilderSelectionIds(),
+      catalogs,
+    });
+
+    expect(state).toMatchObject({
+      title: "Résultat",
+      status: "incomplete",
+      statusLabel: "Configuration incomplète",
+      missingComponentCount: 12,
+      href: "/builder/result",
+    });
+  });
+
+  it("expose la carte Résultat compatible avec son lien", () => {
+    const state = getBuilderDashboardResultCardState({
+      selection: completeSelection,
+      catalogs,
+    });
+
+    expect(state.statusLabel).toBe("Compatible");
+    expect(state.href).toBe("/builder/result");
+  });
+
+  it("expose la carte Résultat incompatible avec son lien", () => {
+    const state = getBuilderDashboardResultCardState({
+      selection: { ...completeSelection, propellerId: incompatiblePropeller.id },
+      catalogs,
+    });
+
+    expect(state.statusLabel).toBe("Incompatible");
+    expect(state.href).toBe("/builder/result");
+  });
+
+  it("n'exécute aucun contrôle de compatibilité pour une configuration incomplète", () => {
+    expect(
+      getBuilderResult(createEmptyBuilderSelectionIds(), catalogs)
+        .compatibilityChecks,
+    ).toEqual([]);
+  });
+
+  it("ne transforme pas Résultat en treizième ligne de composant", () => {
+    expect(getCompleteResult().lines).toHaveLength(12);
+  });
+});
+
+describe("builder result quantities, prices and weights", () => {
+  it("déclare les quantités du quadricoptère", () => {
+    expect(BUILDER_RESULT_QUANTITIES).toMatchObject({
+      propeller: 4,
+      motor: 4,
+      frame: 1,
+      battery: 1,
+    });
+  });
+
+  it("produit douze lignes détaillées complètes", () => {
+    expect(getCompleteResult().lines).toHaveLength(12);
+  });
+
+  it("utilise quatre hélices", () => {
+    expect(
+      getCompleteResult().lines.find((line) => line.slug === "propeller")
+        ?.quantity,
+    ).toBe(4);
+  });
+
+  it("utilise quatre moteurs", () => {
+    expect(
+      getCompleteResult().lines.find((line) => line.slug === "motor")
+        ?.quantity,
+    ).toBe(4);
+  });
+
+  it("utilise un exemplaire pour les dix autres catégories", () => {
+    expect(
+      getCompleteResult()
+        .lines.filter(
+          (line) => line.slug !== "propeller" && line.slug !== "motor",
+        )
+        .every((line) => line.quantity === 1),
+    ).toBe(true);
+  });
+
+  it("conserve la catégorie, la marque et le modèle dans les lignes", () => {
+    expect(getCompleteResult().lines[0]).toMatchObject({
+      category: "Frame",
+      brand: "ByFPV Demo",
+      model: "Frame",
+    });
+  });
+
+  it("calcule le sous-total prix des hélices", () => {
+    const line = getCompleteResult().lines.find(
+      (candidate) => candidate.slug === "propeller",
+    );
+
+    expect(line?.subtotalPriceCents).toBe(1796);
+  });
+
+  it("calcule le sous-total prix des moteurs", () => {
+    const line = getCompleteResult().lines.find(
+      (candidate) => candidate.slug === "motor",
+    );
+
+    expect(line?.subtotalPriceCents).toBe(6396);
+  });
+
+  it("calcule le prix total lorsque tous les prix sont connus", () => {
+    expect(getCompleteResult().price.totalCents).toBe(34382);
+  });
+
+  it("conserve le sous-total connu identique au total quand aucun prix ne manque", () => {
+    expect(getCompleteResult().price.knownSubtotalCents).toBe(34382);
+  });
+
+  it("calcule le poids total du quadricoptère", () => {
+    expect(getCompleteResult().weight.totalGrams).toBeCloseTo(493);
+  });
+
+  it("calcule le sous-total poids des hélices", () => {
+    const line = getCompleteResult().lines.find(
+      (candidate) => candidate.slug === "propeller",
+    );
+
+    expect(line?.subtotalWeightGrams).toBeCloseTo(19.2);
+  });
+});
+
+const canonicalChecks = [
+  ["frame-propeller", "Frame - Hélice"],
+  ["frame-motor", "Frame - Moteur"],
+  ["motor-propeller", "Moteur - Hélice"],
+  ["motor-battery", "Moteur - Batterie"],
+  ["battery-esc", "Batterie - ESC"],
+  ["battery-flight-controller", "Batterie - Contrôleur de vol"],
+  ["esc-flight-controller", "ESC - Contrôleur de vol"],
+  ["flight-controller-radio-receiver", "Contrôleur de vol - Récepteur radio"],
+  ["battery-video-transmitter", "Batterie - Émetteur vidéo"],
+  [
+    "flight-controller-radio-receiver-video-transmitter",
+    "Contrôleur de vol - Récepteur radio - Émetteur vidéo",
+  ],
+  [
+    "flight-controller-radio-receiver-video-transmitter-gps-module",
+    "Contrôleur de vol - Récepteur radio - Émetteur vidéo - Module GPS",
+  ],
+  ["battery-buzzer", "Batterie - Buzzer"],
+  ["video-transmitter-fpv-camera", "Émetteur vidéo - Caméra FPV"],
+  ["video-transmitter-video-antenna", "Émetteur vidéo - Antenne vidéo"],
+] as const;
+
+describe("builder result compatibility checks", () => {
+  it.each(canonicalChecks)(
+    "expose le contrôle canonique %s",
+    (id, label) => {
+      const check = getCompleteResult().compatibilityChecks.find(
+        (candidate) => candidate.id === id,
+      );
+
+      expect(check).toMatchObject({
+        id,
+        label,
+        compatible: true,
+        reasons: [],
+      });
+    },
+  );
+
+  it("expose les raisons d'un contrôle incompatible", () => {
+    const result = getBuilderResult(
+      { ...completeSelection, propellerId: incompatiblePropeller.id },
+      catalogs,
+    );
+    const check = result.compatibilityChecks.find(
+      (candidate) => candidate.id === "frame-propeller",
+    );
+
+    expect(check?.compatible).toBe(false);
+    expect(check?.reasons.length).toBeGreaterThan(0);
+  });
+
+  it("n'ajoute pas les contrôles directs FC-VTX ou FC-GPS", () => {
+    expect(getCompleteResult().compatibilityChecks.map((check) => check.id)).not
+      .toEqual(
+        expect.arrayContaining([
+          "flight-controller-video-transmitter",
+          "flight-controller-gps-module",
+        ]),
+      );
+  });
+});
+
+describe("builder result nulls, formatting, order and purity", () => {
+  it("retourne un prix total null si un prix est inconnu", () => {
+    const catalogsWithUnknownPropellerPrice = {
+      ...catalogs,
+      propellers: [{ ...propeller, priceCents: null }],
+    };
+
+    expect(
+      getBuilderResult(completeSelection, catalogsWithUnknownPropellerPrice)
+        .price.totalCents,
+    ).toBeNull();
+  });
+
+  it("conserve le sous-total des prix connus quand un prix est inconnu", () => {
+    const catalogsWithUnknownPropellerPrice = {
+      ...catalogs,
+      propellers: [{ ...propeller, priceCents: null }],
+    };
+
+    expect(
+      getBuilderResult(completeSelection, catalogsWithUnknownPropellerPrice)
+        .price.knownSubtotalCents,
+    ).toBe(32586);
+  });
+
+  it("liste les catégories dont le prix est inconnu", () => {
+    const catalogsWithUnknownPropellerPrice = {
+      ...catalogs,
+      propellers: [{ ...propeller, priceCents: null }],
+    };
+
+    expect(
+      getBuilderResult(completeSelection, catalogsWithUnknownPropellerPrice)
+        .price.unknownPriceCategories,
+    ).toEqual(["Hélice"]);
+  });
+
+  it("formate un prix inconnu sans le convertir en zéro", () => {
+    expect(formatComponentPrice(null)).toBe("Prix inconnu");
+  });
+
+  it("formate les petits poids en grammes", () => {
+    expect(formatBuilderWeight(493)).toBe("493 g");
+  });
+
+  it("formate les poids à partir de 1000 g en kilogrammes", () => {
+    expect(formatBuilderWeight(1500)).toBe("1.50 kg");
+  });
+
+  it("conserve l'ordre des lignes du builder", () => {
+    expect(getCompleteResult().lines.map((line) => line.slug)).toEqual([
+      "frame",
+      "propeller",
+      "motor",
+      "battery",
+      "esc",
+      "flight-controller",
+      "radio-receiver",
+      "video-transmitter",
+      "gps-module",
+      "buzzer",
+      "fpv-camera",
+      "video-antenna",
+    ]);
+  });
+
+  it("ne mute ni la sélection ni les catalogues", () => {
+    const selectionSnapshot = structuredClone(completeSelection);
+    const catalogsSnapshot = structuredClone(catalogs);
+
+    getCompleteResult();
+
+    expect(completeSelection).toEqual(selectionSnapshot);
+    expect(catalogs).toEqual(catalogsSnapshot);
+  });
+});

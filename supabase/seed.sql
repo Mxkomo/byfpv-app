@@ -18,6 +18,7 @@ insert into public.components (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 select
@@ -27,6 +28,7 @@ select
   frame_data.slug,
   frame_data.description,
   frame_data.image_url,
+  frame_data.price_cents,
   frame_data.specifications
 from frame_category
 cross join (
@@ -37,6 +39,7 @@ cross join (
       'byfpv-demo-frame-5',
       'Donnée fictive de démonstration pour tester le catalogue de frames FPV.',
       null::text,
+      3999,
       '{
         "wheelbase_mm": 225,
         "max_prop_size_inches": 5,
@@ -53,6 +56,7 @@ cross join (
       'byfpv-demo-frame-compact',
       'Donnée fictive de démonstration pour tester le catalogue de frames FPV.',
       null::text,
+      4499,
       '{
         "wheelbase_mm": 185,
         "max_prop_size_inches": 3.5,
@@ -69,6 +73,7 @@ cross join (
       'byfpv-demo-frame-freestyle',
       'Donnée fictive de démonstration pour tester le catalogue de frames FPV.',
       null::text,
+      4999,
       '{
         "wheelbase_mm": 230,
         "max_prop_size_inches": 5.1,
@@ -85,6 +90,7 @@ cross join (
       'byfpv-demo-frame-lightweight',
       'Donnée fictive de démonstration pour tester le catalogue de frames FPV.',
       null::text,
+      5499,
       '{
         "wheelbase_mm": 210,
         "max_prop_size_inches": 5,
@@ -101,6 +107,7 @@ cross join (
       'byfpv-demo-frame-long-range',
       'Donnée fictive de démonstration pour tester le catalogue de frames FPV.',
       null::text,
+      5999,
       '{
         "wheelbase_mm": 255,
         "max_prop_size_inches": 6,
@@ -117,6 +124,7 @@ cross join (
       'byfpv-demo-frame-cinematic',
       'Donnée fictive de démonstration pour tester le catalogue de frames FPV.',
       null::text,
+      6499,
       '{
         "wheelbase_mm": 250,
         "max_prop_size_inches": 5,
@@ -133,6 +141,7 @@ cross join (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 on conflict (slug) do update
@@ -142,6 +151,7 @@ on conflict (slug) do update
     model = excluded.model,
     description = excluded.description,
     image_url = excluded.image_url,
+    price_cents = excluded.price_cents,
     specifications = excluded.specifications;
 
 with buzzer_category as (
@@ -164,6 +174,7 @@ insert into public.components (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 select
@@ -173,6 +184,7 @@ select
   buzzer_data.slug,
   buzzer_data.description,
   buzzer_data.image_url,
+  buzzer_data.price_cents,
   buzzer_data.specifications
 from buzzer_category
 cross join (
@@ -183,6 +195,7 @@ cross join (
       'byfpv-demo-buzzer-nano-backup-2-4s',
       'Donnée fictive de démonstration pour tester le catalogue de buzzers autonomes FPV.',
       null::text,
+      999,
       '{
         "buzzer_type": "Autonomous lost model buzzer",
         "power_source": "Main battery with backup cell",
@@ -205,6 +218,7 @@ cross join (
       'byfpv-demo-buzzer-micro-backup-2-6s',
       'Donnée fictive de démonstration pour tester le catalogue de buzzers autonomes FPV.',
       null::text,
+      1199,
       '{
         "buzzer_type": "Autonomous lost model buzzer",
         "power_source": "Main battery with backup cell",
@@ -227,6 +241,7 @@ cross join (
       'byfpv-demo-buzzer-finder-pro-3-6s',
       'Donnée fictive de démonstration pour tester le catalogue de buzzers autonomes FPV.',
       null::text,
+      1399,
       '{
         "buzzer_type": "Autonomous lost model buzzer",
         "power_source": "Main battery with backup cell",
@@ -249,6 +264,7 @@ cross join (
       'byfpv-demo-buzzer-long-range-4-8s',
       'Donnée fictive de démonstration pour tester le catalogue de buzzers autonomes FPV.',
       null::text,
+      1599,
       '{
         "buzzer_type": "Long range autonomous buzzer",
         "power_source": "Main battery with backup cell",
@@ -271,6 +287,7 @@ cross join (
       'byfpv-demo-buzzer-lightweight-1-2s',
       'Donnée fictive de démonstration pour tester le catalogue de buzzers autonomes FPV.',
       null::text,
+      1799,
       '{
         "buzzer_type": "Lightweight autonomous buzzer",
         "power_source": "Main battery with backup cell",
@@ -293,6 +310,7 @@ cross join (
       'byfpv-demo-buzzer-dual-alarm-2-8s',
       'Donnée fictive de démonstration pour tester le catalogue de buzzers autonomes FPV.',
       null::text,
+      1999,
       '{
         "buzzer_type": "Dual alarm autonomous buzzer",
         "power_source": "Main battery with backup cell",
@@ -315,6 +333,7 @@ cross join (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 on conflict (slug) do update
@@ -324,6 +343,7 @@ on conflict (slug) do update
     model = excluded.model,
     description = excluded.description,
     image_url = excluded.image_url,
+    price_cents = excluded.price_cents,
     specifications = excluded.specifications;
 
 with video_antenna_category as (
@@ -346,6 +366,7 @@ insert into public.components (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 select
@@ -355,6 +376,7 @@ select
   video_antenna_data.slug,
   video_antenna_data.description,
   video_antenna_data.image_url,
+  video_antenna_data.price_cents,
   video_antenna_data.specifications
 from video_antenna_category
 cross join (
@@ -365,6 +387,7 @@ cross join (
       'byfpv-demo-antenna-nano-linear-5-8-ufl',
       'Donnée fictive de démonstration pour tester le catalogue d’antennes vidéo FPV.',
       null::text,
+      1299,
       '{
         "antenna_type": "Omnidirectional",
         "frequency_band": "5.8 GHz",
@@ -387,6 +410,7 @@ cross join (
       'byfpv-demo-antenna-stubby-rhcp-5-8-ufl',
       'Donnée fictive de démonstration pour tester le catalogue d’antennes vidéo FPV.',
       null::text,
+      1499,
       '{
         "antenna_type": "Omnidirectional",
         "frequency_band": "5.8 GHz",
@@ -409,6 +433,7 @@ cross join (
       'byfpv-demo-antenna-micro-rhcp-5-8-mmcx',
       'Donnée fictive de démonstration pour tester le catalogue d’antennes vidéo FPV.',
       null::text,
+      1699,
       '{
         "antenna_type": "Omnidirectional",
         "frequency_band": "5.8 GHz",
@@ -431,6 +456,7 @@ cross join (
       'byfpv-demo-antenna-long-range-lhcp-5-8-mmcx',
       'Donnée fictive de démonstration pour tester le catalogue d’antennes vidéo FPV.',
       null::text,
+      1899,
       '{
         "antenna_type": "Omnidirectional",
         "frequency_band": "5.8 GHz",
@@ -453,6 +479,7 @@ cross join (
       'byfpv-demo-antenna-omni-rhcp-5-8-sma',
       'Donnée fictive de démonstration pour tester le catalogue d’antennes vidéo FPV.',
       null::text,
+      2199,
       '{
         "antenna_type": "Omnidirectional",
         "frequency_band": "5.8 GHz",
@@ -475,6 +502,7 @@ cross join (
       'byfpv-demo-antenna-long-range-linear-1-3-sma',
       'Donnée fictive de démonstration pour tester le catalogue d’antennes vidéo FPV.',
       null::text,
+      2499,
       '{
         "antenna_type": "Omnidirectional",
         "frequency_band": "1.3 GHz",
@@ -497,6 +525,7 @@ cross join (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 on conflict (slug) do update
@@ -506,6 +535,7 @@ on conflict (slug) do update
     model = excluded.model,
     description = excluded.description,
     image_url = excluded.image_url,
+    price_cents = excluded.price_cents,
     specifications = excluded.specifications;
 
 with gps_module_category as (
@@ -528,6 +558,7 @@ insert into public.components (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 select
@@ -537,6 +568,7 @@ select
   gps_module_data.slug,
   gps_module_data.description,
   gps_module_data.image_url,
+  gps_module_data.price_cents,
   gps_module_data.specifications
 from gps_module_category
 cross join (
@@ -547,6 +579,7 @@ cross join (
       'byfpv-demo-gps-nano-5hz',
       'Donnée fictive de démonstration pour tester le catalogue de modules GPS FPV.',
       null::text,
+      1299,
       '{
         "module_type": "GPS",
         "fc_connection": "UART",
@@ -569,6 +602,7 @@ cross join (
       'byfpv-demo-gps-micro-10hz',
       'Donnée fictive de démonstration pour tester le catalogue de modules GPS FPV.',
       null::text,
+      1499,
       '{
         "module_type": "GPS",
         "fc_connection": "UART",
@@ -591,6 +625,7 @@ cross join (
       'byfpv-demo-gps-compass-10hz',
       'Donnée fictive de démonstration pour tester le catalogue de modules GPS FPV.',
       null::text,
+      1699,
       '{
         "module_type": "GPS with compass",
         "fc_connection": "UART",
@@ -613,6 +648,7 @@ cross join (
       'byfpv-demo-gps-long-range-10hz',
       'Donnée fictive de démonstration pour tester le catalogue de modules GPS FPV.',
       null::text,
+      1899,
       '{
         "module_type": "GPS",
         "fc_connection": "UART",
@@ -635,6 +671,7 @@ cross join (
       'byfpv-demo-gps-rescue-dual-uart-20hz',
       'Donnée fictive de démonstration pour tester le catalogue de modules GPS FPV.',
       null::text,
+      2199,
       '{
         "module_type": "GPS rescue module",
         "fc_connection": "UART",
@@ -657,6 +694,7 @@ cross join (
       'byfpv-demo-gps-lightweight-1s-5hz',
       'Donnée fictive de démonstration pour tester le catalogue de modules GPS FPV.',
       null::text,
+      2499,
       '{
         "module_type": "GPS",
         "fc_connection": "UART",
@@ -679,6 +717,7 @@ cross join (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 on conflict (slug) do update
@@ -688,6 +727,7 @@ on conflict (slug) do update
     model = excluded.model,
     description = excluded.description,
     image_url = excluded.image_url,
+    price_cents = excluded.price_cents,
     specifications = excluded.specifications;
 
 with radio_receiver_category as (
@@ -710,6 +750,7 @@ insert into public.components (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 select
@@ -719,6 +760,7 @@ select
   radio_receiver_data.slug,
   radio_receiver_data.description,
   radio_receiver_data.image_url,
+  radio_receiver_data.price_cents,
   radio_receiver_data.specifications
 from radio_receiver_category
 cross join (
@@ -729,6 +771,7 @@ cross join (
       'byfpv-demo-rx-micro-2-4-single',
       'Donnée fictive de démonstration pour tester le catalogue de récepteurs radio FPV.',
       null::text,
+      1499,
       '{
         "receiver_type": "Serial receiver",
         "radio_protocol": "ByLink 2.4",
@@ -750,6 +793,7 @@ cross join (
       'byfpv-demo-rx-nano-2-4-diversity',
       'Donnée fictive de démonstration pour tester le catalogue de récepteurs radio FPV.',
       null::text,
+      1799,
       '{
         "receiver_type": "Serial receiver",
         "radio_protocol": "ByLink 2.4",
@@ -771,6 +815,7 @@ cross join (
       'byfpv-demo-rx-long-range-868',
       'Donnée fictive de démonstration pour tester le catalogue de récepteurs radio FPV.',
       null::text,
+      1999,
       '{
         "receiver_type": "Serial receiver",
         "radio_protocol": "ByLink LR",
@@ -792,6 +837,7 @@ cross join (
       'byfpv-demo-rx-long-range-915-diversity',
       'Donnée fictive de démonstration pour tester le catalogue de récepteurs radio FPV.',
       null::text,
+      2299,
       '{
         "receiver_type": "Serial receiver",
         "radio_protocol": "ByLink LR",
@@ -813,6 +859,7 @@ cross join (
       'byfpv-demo-rx-twin-2-4',
       'Donnée fictive de démonstration pour tester le catalogue de récepteurs radio FPV.',
       null::text,
+      2499,
       '{
         "receiver_type": "Serial receiver",
         "radio_protocol": "ByLink Twin",
@@ -834,6 +881,7 @@ cross join (
       'byfpv-demo-rx-hybrid-2-4-915',
       'Donnée fictive de démonstration pour tester le catalogue de récepteurs radio FPV.',
       null::text,
+      2799,
       '{
         "receiver_type": "Serial receiver",
         "radio_protocol": "ByLink Hybrid",
@@ -855,6 +903,7 @@ cross join (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 on conflict (slug) do update
@@ -864,6 +913,7 @@ on conflict (slug) do update
     model = excluded.model,
     description = excluded.description,
     image_url = excluded.image_url,
+    price_cents = excluded.price_cents,
     specifications = excluded.specifications;
 
 with video_transmitter_category as (
@@ -886,6 +936,7 @@ insert into public.components (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 select
@@ -895,6 +946,7 @@ select
   video_transmitter_data.slug,
   video_transmitter_data.description,
   video_transmitter_data.image_url,
+  video_transmitter_data.price_cents,
   video_transmitter_data.specifications
 from video_transmitter_category
 cross join (
@@ -905,6 +957,7 @@ cross join (
       'byfpv-demo-vtx-nano-analog-200',
       'Donnée fictive de démonstration pour tester le catalogue d’émetteurs vidéo FPV.',
       null::text,
+      2499,
       '{
         "transmitter_type": "Standalone VTX",
         "video_system": "Analog",
@@ -927,6 +980,7 @@ cross join (
       'byfpv-demo-vtx-micro-analog-600',
       'Donnée fictive de démonstration pour tester le catalogue d’émetteurs vidéo FPV.',
       null::text,
+      2999,
       '{
         "transmitter_type": "Standalone VTX",
         "video_system": "Analog",
@@ -949,6 +1003,7 @@ cross join (
       'byfpv-demo-vtx-long-range-analog-1000',
       'Donnée fictive de démonstration pour tester le catalogue d’émetteurs vidéo FPV.',
       null::text,
+      3499,
       '{
         "transmitter_type": "Standalone VTX",
         "video_system": "Analog",
@@ -971,6 +1026,7 @@ cross join (
       'byfpv-demo-vtx-pro-analog-1600',
       'Donnée fictive de démonstration pour tester le catalogue d’émetteurs vidéo FPV.',
       null::text,
+      3999,
       '{
         "transmitter_type": "Standalone VTX",
         "video_system": "Analog",
@@ -993,6 +1049,7 @@ cross join (
       'byfpv-demo-vtx-compact-digital-700',
       'Donnée fictive de démonstration pour tester le catalogue d’émetteurs vidéo FPV.',
       null::text,
+      4499,
       '{
         "transmitter_type": "Standalone VTX",
         "video_system": "Digital",
@@ -1015,6 +1072,7 @@ cross join (
       'byfpv-demo-vtx-pro-digital-1200',
       'Donnée fictive de démonstration pour tester le catalogue d’émetteurs vidéo FPV.',
       null::text,
+      4999,
       '{
         "transmitter_type": "Standalone VTX",
         "video_system": "Digital",
@@ -1037,6 +1095,7 @@ cross join (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 on conflict (slug) do update
@@ -1046,6 +1105,7 @@ on conflict (slug) do update
     model = excluded.model,
     description = excluded.description,
     image_url = excluded.image_url,
+    price_cents = excluded.price_cents,
     specifications = excluded.specifications;
 
 with fpv_camera_category as (
@@ -1068,6 +1128,7 @@ insert into public.components (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 select
@@ -1077,6 +1138,7 @@ select
   fpv_camera_data.slug,
   fpv_camera_data.description,
   fpv_camera_data.image_url,
+  fpv_camera_data.price_cents,
   fpv_camera_data.specifications
 from fpv_camera_category
 cross join (
@@ -1087,6 +1149,7 @@ cross join (
       'byfpv-demo-camera-nano-analog-1200',
       'Donnée fictive de démonstration pour tester le catalogue de caméras FPV.',
       null::text,
+      2499,
       '{
         "camera_type": "FPV camera",
         "video_system": "Analog",
@@ -1109,6 +1172,7 @@ cross join (
       'byfpv-demo-camera-micro-analog-1500',
       'Donnée fictive de démonstration pour tester le catalogue de caméras FPV.',
       null::text,
+      2999,
       '{
         "camera_type": "FPV camera",
         "video_system": "Analog",
@@ -1131,6 +1195,7 @@ cross join (
       'byfpv-demo-camera-low-light-analog-1000',
       'Donnée fictive de démonstration pour tester le catalogue de caméras FPV.',
       null::text,
+      3499,
       '{
         "camera_type": "FPV camera",
         "video_system": "Analog",
@@ -1153,6 +1218,7 @@ cross join (
       'byfpv-demo-camera-nano-digital-720p',
       'Donnée fictive de démonstration pour tester le catalogue de caméras FPV.',
       null::text,
+      3999,
       '{
         "camera_type": "FPV camera",
         "video_system": "Digital",
@@ -1175,6 +1241,7 @@ cross join (
       'byfpv-demo-camera-micro-digital-1080p',
       'Donnée fictive de démonstration pour tester le catalogue de caméras FPV.',
       null::text,
+      4499,
       '{
         "camera_type": "FPV camera",
         "video_system": "Digital",
@@ -1197,6 +1264,7 @@ cross join (
       'byfpv-demo-camera-pro-digital-1080p120',
       'Donnée fictive de démonstration pour tester le catalogue de caméras FPV.',
       null::text,
+      4999,
       '{
         "camera_type": "FPV camera",
         "video_system": "Digital",
@@ -1219,6 +1287,7 @@ cross join (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 on conflict (slug) do update
@@ -1228,6 +1297,7 @@ on conflict (slug) do update
     model = excluded.model,
     description = excluded.description,
     image_url = excluded.image_url,
+    price_cents = excluded.price_cents,
     specifications = excluded.specifications;
 
 with battery_category as (
@@ -1250,6 +1320,7 @@ insert into public.components (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 select
@@ -1259,6 +1330,7 @@ select
   battery_data.slug,
   battery_data.description,
   battery_data.image_url,
+  battery_data.price_cents,
   battery_data.specifications
 from battery_category
 cross join (
@@ -1269,6 +1341,7 @@ cross join (
       'byfpv-demo-battery-2s-850mah',
       'Donnée fictive de démonstration pour tester le catalogue de batteries LiPo FPV.',
       null::text,
+      1999,
       '{
         "chemistry": "LiPo",
         "cell_count": 2,
@@ -1285,6 +1358,7 @@ cross join (
       'byfpv-demo-battery-3s-1100mah',
       'Donnée fictive de démonstration pour tester le catalogue de batteries LiPo FPV.',
       null::text,
+      2299,
       '{
         "chemistry": "LiPo",
         "cell_count": 3,
@@ -1301,6 +1375,7 @@ cross join (
       'byfpv-demo-battery-4s-850mah',
       'Donnée fictive de démonstration pour tester le catalogue de batteries LiPo FPV.',
       null::text,
+      2499,
       '{
         "chemistry": "LiPo",
         "cell_count": 4,
@@ -1317,6 +1392,7 @@ cross join (
       'byfpv-demo-battery-4s-1500mah',
       'Donnée fictive de démonstration pour tester le catalogue de batteries LiPo FPV.',
       null::text,
+      2799,
       '{
         "chemistry": "LiPo",
         "cell_count": 4,
@@ -1333,6 +1409,7 @@ cross join (
       'byfpv-demo-battery-5s-1300mah',
       'Donnée fictive de démonstration pour tester le catalogue de batteries LiPo FPV.',
       null::text,
+      3199,
       '{
         "chemistry": "LiPo",
         "cell_count": 5,
@@ -1349,6 +1426,7 @@ cross join (
       'byfpv-demo-battery-6s-1300mah',
       'Donnée fictive de démonstration pour tester le catalogue de batteries LiPo FPV.',
       null::text,
+      3599,
       '{
         "chemistry": "LiPo",
         "cell_count": 6,
@@ -1365,6 +1443,7 @@ cross join (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 on conflict (slug) do update
@@ -1374,6 +1453,7 @@ on conflict (slug) do update
     model = excluded.model,
     description = excluded.description,
     image_url = excluded.image_url,
+    price_cents = excluded.price_cents,
     specifications = excluded.specifications;
 
 with esc_category as (
@@ -1396,6 +1476,7 @@ insert into public.components (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 select
@@ -1405,6 +1486,7 @@ select
   esc_data.slug,
   esc_data.description,
   esc_data.image_url,
+  esc_data.price_cents,
   esc_data.specifications
 from esc_category
 cross join (
@@ -1415,6 +1497,7 @@ cross join (
       'byfpv-demo-esc-20a-2-4s-16x16',
       'Donnée fictive de démonstration pour tester le catalogue d’ESC FPV.',
       null::text,
+      3999,
       '{
         "esc_type": "4-in-1",
         "motor_output_count": 4,
@@ -1434,6 +1517,7 @@ cross join (
       'byfpv-demo-esc-35a-3-6s-20x20',
       'Donnée fictive de démonstration pour tester le catalogue d’ESC FPV.',
       null::text,
+      4499,
       '{
         "esc_type": "4-in-1",
         "motor_output_count": 4,
@@ -1453,6 +1537,7 @@ cross join (
       'byfpv-demo-esc-45a-3-6s-20x20',
       'Donnée fictive de démonstration pour tester le catalogue d’ESC FPV.',
       null::text,
+      4999,
       '{
         "esc_type": "4-in-1",
         "motor_output_count": 4,
@@ -1472,6 +1557,7 @@ cross join (
       'byfpv-demo-esc-50a-3-6s-30-5x30-5',
       'Donnée fictive de démonstration pour tester le catalogue d’ESC FPV.',
       null::text,
+      5499,
       '{
         "esc_type": "4-in-1",
         "motor_output_count": 4,
@@ -1491,6 +1577,7 @@ cross join (
       'byfpv-demo-esc-60a-4-6s-30-5x30-5',
       'Donnée fictive de démonstration pour tester le catalogue d’ESC FPV.',
       null::text,
+      5999,
       '{
         "esc_type": "4-in-1",
         "motor_output_count": 4,
@@ -1510,6 +1597,7 @@ cross join (
       'byfpv-demo-esc-65a-4-8s-30-5x30-5',
       'Donnée fictive de démonstration pour tester le catalogue d’ESC FPV.',
       null::text,
+      6499,
       '{
         "esc_type": "4-in-1",
         "motor_output_count": 4,
@@ -1529,6 +1617,7 @@ cross join (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 on conflict (slug) do update
@@ -1538,6 +1627,7 @@ on conflict (slug) do update
     model = excluded.model,
     description = excluded.description,
     image_url = excluded.image_url,
+    price_cents = excluded.price_cents,
     specifications = excluded.specifications;
 
 with flight_controller_category as (
@@ -1560,6 +1650,7 @@ insert into public.components (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 select
@@ -1569,6 +1660,7 @@ select
   flight_controller_data.slug,
   flight_controller_data.description,
   flight_controller_data.image_url,
+  flight_controller_data.price_cents,
   flight_controller_data.specifications
 from flight_controller_category
 cross join (
@@ -1579,6 +1671,7 @@ cross join (
       'byfpv-demo-fc-f405-16x16-2-4s',
       'Donnée fictive de démonstration pour tester le catalogue de contrôleurs de vol FPV.',
       null::text,
+      3499,
       '{
         "controller_type": "Standalone FC",
         "mcu": "F405",
@@ -1601,6 +1694,7 @@ cross join (
       'byfpv-demo-fc-f405-20x20-3-6s',
       'Donnée fictive de démonstration pour tester le catalogue de contrôleurs de vol FPV.',
       null::text,
+      3999,
       '{
         "controller_type": "Standalone FC",
         "mcu": "F405",
@@ -1623,6 +1717,7 @@ cross join (
       'byfpv-demo-fc-f722-20x20-3-6s',
       'Donnée fictive de démonstration pour tester le catalogue de contrôleurs de vol FPV.',
       null::text,
+      4499,
       '{
         "controller_type": "Standalone FC",
         "mcu": "F722",
@@ -1645,6 +1740,7 @@ cross join (
       'byfpv-demo-fc-f405-30-5x30-5-3-6s',
       'Donnée fictive de démonstration pour tester le catalogue de contrôleurs de vol FPV.',
       null::text,
+      4999,
       '{
         "controller_type": "Standalone FC",
         "mcu": "F405",
@@ -1667,6 +1763,7 @@ cross join (
       'byfpv-demo-fc-f722-30-5x30-5-4-6s',
       'Donnée fictive de démonstration pour tester le catalogue de contrôleurs de vol FPV.',
       null::text,
+      5499,
       '{
         "controller_type": "Standalone FC",
         "mcu": "F722",
@@ -1689,6 +1786,7 @@ cross join (
       'byfpv-demo-fc-h743-30-5x30-5-4-8s',
       'Donnée fictive de démonstration pour tester le catalogue de contrôleurs de vol FPV.',
       null::text,
+      5999,
       '{
         "controller_type": "Standalone FC",
         "mcu": "H743",
@@ -1711,6 +1809,7 @@ cross join (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 on conflict (slug) do update
@@ -1720,6 +1819,7 @@ on conflict (slug) do update
     model = excluded.model,
     description = excluded.description,
     image_url = excluded.image_url,
+    price_cents = excluded.price_cents,
     specifications = excluded.specifications;
 
 with motor_category as (
@@ -1742,6 +1842,7 @@ insert into public.components (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 select
@@ -1751,6 +1852,7 @@ select
   motor_data.slug,
   motor_data.description,
   motor_data.image_url,
+  motor_data.price_cents,
   motor_data.specifications
 from motor_category
 cross join (
@@ -1761,6 +1863,7 @@ cross join (
       'byfpv-demo-motor-1404-3800kv',
       'Donnée fictive de démonstration pour tester le catalogue de moteurs FPV.',
       null::text,
+      1299,
       '{
         "stator_width_mm": 14,
         "stator_height_mm": 4,
@@ -1779,6 +1882,7 @@ cross join (
       'byfpv-demo-motor-1505-3200kv',
       'Donnée fictive de démonstration pour tester le catalogue de moteurs FPV.',
       null::text,
+      1399,
       '{
         "stator_width_mm": 15,
         "stator_height_mm": 5,
@@ -1797,6 +1901,7 @@ cross join (
       'byfpv-demo-motor-1804-2450kv',
       'Donnée fictive de démonstration pour tester le catalogue de moteurs FPV.',
       null::text,
+      1499,
       '{
         "stator_width_mm": 18,
         "stator_height_mm": 4,
@@ -1815,6 +1920,7 @@ cross join (
       'byfpv-demo-motor-2205-2450kv',
       'Donnée fictive de démonstration pour tester le catalogue de moteurs FPV.',
       null::text,
+      1599,
       '{
         "stator_width_mm": 22,
         "stator_height_mm": 5,
@@ -1833,6 +1939,7 @@ cross join (
       'byfpv-demo-motor-2207-1950kv',
       'Donnée fictive de démonstration pour tester le catalogue de moteurs FPV.',
       null::text,
+      1699,
       '{
         "stator_width_mm": 22,
         "stator_height_mm": 7,
@@ -1851,6 +1958,7 @@ cross join (
       'byfpv-demo-motor-2507-1500kv',
       'Donnée fictive de démonstration pour tester le catalogue de moteurs FPV.',
       null::text,
+      1799,
       '{
         "stator_width_mm": 25,
         "stator_height_mm": 7,
@@ -1869,6 +1977,7 @@ cross join (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 on conflict (slug) do update
@@ -1878,6 +1987,7 @@ on conflict (slug) do update
     model = excluded.model,
     description = excluded.description,
     image_url = excluded.image_url,
+    price_cents = excluded.price_cents,
     specifications = excluded.specifications;
 
 with propeller_category as (
@@ -1900,6 +2010,7 @@ insert into public.components (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 select
@@ -1909,6 +2020,7 @@ select
   propeller_data.slug,
   propeller_data.description,
   propeller_data.image_url,
+  propeller_data.price_cents,
   propeller_data.specifications
 from propeller_category
 cross join (
@@ -1919,6 +2031,7 @@ cross join (
       'byfpv-demo-propeller-3-inch',
       'Donnée fictive de démonstration pour tester le catalogue d’hélices FPV.',
       null::text,
+      299,
       '{
         "diameter_inches": 3,
         "pitch_inches": 2.8,
@@ -1926,7 +2039,8 @@ cross join (
         "shaft_hole_mm": 1.5,
         "hub_thickness_mm": 5,
         "material": "polycarbonate",
-        "mount_type": "t-mount"
+        "mount_type": "t-mount",
+        "propeller_weight_grams": 4.2
       }'::jsonb
     ),
     (
@@ -1935,6 +2049,7 @@ cross join (
       'byfpv-demo-propeller-3-5-inch',
       'Donnée fictive de démonstration pour tester le catalogue d’hélices FPV.',
       null::text,
+      349,
       '{
         "diameter_inches": 3.5,
         "pitch_inches": 2.9,
@@ -1942,7 +2057,8 @@ cross join (
         "shaft_hole_mm": 1.5,
         "hub_thickness_mm": 5.2,
         "material": "polycarbonate",
-        "mount_type": "t-mount"
+        "mount_type": "t-mount",
+        "propeller_weight_grams": 4.4
       }'::jsonb
     ),
     (
@@ -1951,6 +2067,7 @@ cross join (
       'byfpv-demo-propeller-4-inch',
       'Donnée fictive de démonstration pour tester le catalogue d’hélices FPV.',
       null::text,
+      399,
       '{
         "diameter_inches": 4,
         "pitch_inches": 3.2,
@@ -1958,7 +2075,8 @@ cross join (
         "shaft_hole_mm": 1.5,
         "hub_thickness_mm": 5.4,
         "material": "polycarbonate",
-        "mount_type": "t-mount"
+        "mount_type": "t-mount",
+        "propeller_weight_grams": 4.6
       }'::jsonb
     ),
     (
@@ -1967,6 +2085,7 @@ cross join (
       'byfpv-demo-propeller-5-inch-balanced',
       'Donnée fictive de démonstration pour tester le catalogue d’hélices FPV.',
       null::text,
+      449,
       '{
         "diameter_inches": 5,
         "pitch_inches": 3.8,
@@ -1974,7 +2093,8 @@ cross join (
         "shaft_hole_mm": 5,
         "hub_thickness_mm": 6.8,
         "material": "polycarbonate",
-        "mount_type": "standard-shaft"
+        "mount_type": "standard-shaft",
+        "propeller_weight_grams": 4.8
       }'::jsonb
     ),
     (
@@ -1983,6 +2103,7 @@ cross join (
       'byfpv-demo-propeller-5-inch-aggressive',
       'Donnée fictive de démonstration pour tester le catalogue d’hélices FPV.',
       null::text,
+      499,
       '{
         "diameter_inches": 5,
         "pitch_inches": 4.6,
@@ -1990,7 +2111,8 @@ cross join (
         "shaft_hole_mm": 5,
         "hub_thickness_mm": 7,
         "material": "polycarbonate",
-        "mount_type": "standard-shaft"
+        "mount_type": "standard-shaft",
+        "propeller_weight_grams": 5.0
       }'::jsonb
     ),
     (
@@ -1999,6 +2121,7 @@ cross join (
       'byfpv-demo-propeller-6-inch-long-range',
       'Donnée fictive de démonstration pour tester le catalogue d’hélices FPV.',
       null::text,
+      549,
       '{
         "diameter_inches": 6,
         "pitch_inches": 3.5,
@@ -2006,7 +2129,8 @@ cross join (
         "shaft_hole_mm": 5,
         "hub_thickness_mm": 7.4,
         "material": "polycarbonate",
-        "mount_type": "standard-shaft"
+        "mount_type": "standard-shaft",
+        "propeller_weight_grams": 5.2
       }'::jsonb
     )
 ) as propeller_data (
@@ -2015,6 +2139,7 @@ cross join (
   slug,
   description,
   image_url,
+  price_cents,
   specifications
 )
 on conflict (slug) do update
@@ -2024,4 +2149,5 @@ on conflict (slug) do update
     model = excluded.model,
     description = excluded.description,
     image_url = excluded.image_url,
+    price_cents = excluded.price_cents,
     specifications = excluded.specifications;

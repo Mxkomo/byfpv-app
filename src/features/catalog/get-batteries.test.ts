@@ -26,6 +26,7 @@ function createBatteryRow(
     slug: "byfpv-demo-battery-4s-1500mah",
     description: "Donnee fictive de demonstration.",
     image_url: null,
+    price_cents: null,
     specifications: validSpecifications,
     ...overrides,
   };

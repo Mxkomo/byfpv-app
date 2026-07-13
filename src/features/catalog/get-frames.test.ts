@@ -24,6 +24,7 @@ const createFrameRow = (
   slug: "byfpv-demo-frame-5",
   description: "Donnée fictive de démonstration.",
   image_url: null,
+  price_cents: null,
   specifications: validSpecifications,
   ...overrides,
 });
@@ -39,6 +40,7 @@ describe("mapFrameRows", () => {
       slug: "byfpv-demo-frame-5",
       description: "Donnée fictive de démonstration.",
       imageUrl: null,
+      priceCents: null,
       specifications: validSpecifications,
     });
   });
@@ -95,6 +97,7 @@ describe("mapFrameRows", () => {
       "id",
       "imageUrl",
       "model",
+      "priceCents",
       "slug",
       "specifications",
     ]);

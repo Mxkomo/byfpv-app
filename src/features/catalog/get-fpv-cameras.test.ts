@@ -32,6 +32,7 @@ function createFpvCameraRow(
     slug: "byfpv-demo-camera-nano-analog-1200",
     description: "Donnee fictive de demonstration.",
     image_url: null,
+    price_cents: null,
     specifications: validSpecifications,
     ...overrides,
   };

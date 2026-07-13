@@ -1,0 +1,1269 @@
+import type { CatalogBattery } from "@/features/catalog/battery-catalog";
+import type { CatalogBuzzer } from "@/features/catalog/buzzer-catalog";
+import type { CatalogEsc } from "@/features/catalog/esc-catalog";
+import type { CatalogFlightController } from "@/features/catalog/flight-controller-catalog";
+import type { CatalogFrame } from "@/features/catalog/frame-catalog";
+import type { CatalogFpvCamera } from "@/features/catalog/fpv-camera-catalog";
+import type { CatalogGpsModule } from "@/features/catalog/gps-module-catalog";
+import type { CatalogMotor } from "@/features/catalog/motor-catalog";
+import type { CatalogPropeller } from "@/features/catalog/propeller-catalog";
+import type { CatalogRadioReceiver } from "@/features/catalog/radio-receiver-catalog";
+import type { CatalogVideoAntenna } from "@/features/catalog/video-antenna-catalog";
+import type { CatalogVideoTransmitter } from "@/features/catalog/video-transmitter-catalog";
+import {
+  getBuilderComponentRoute,
+  type BuilderComponentRouteConfig,
+  type BuilderComponentRouteSlug,
+} from "../../features/builder/builder-component-routes";
+import { checkFrameMotorCompatibility } from "../../features/compatibility/frame-motor-compatibility";
+import { checkFramePropellerCompatibility } from "../../features/compatibility/frame-propeller-compatibility";
+import { checkMotorPropellerCompatibility } from "../../features/compatibility/motor-propeller-compatibility";
+import {
+  getBatteryStepState,
+  updateSelectionAfterFrameChange,
+  updateSelectionAfterMotorChange,
+  updateSelectionAfterPropellerChange,
+  type BuilderSelectionIds,
+} from "./builder-battery-selection";
+import {
+  getBuzzerStepState,
+  updateSelectionAfterBuzzerChange,
+} from "./builder-buzzer-selection";
+import {
+  getEscStepState,
+  updateSelectionAfterBatteryChange,
+} from "./builder-esc-selection";
+import {
+  getFlightControllerStepState,
+  updateSelectionAfterEscChange,
+} from "./builder-flight-controller-selection";
+import {
+  getFpvCameraStepState,
+  updateSelectionAfterFpvCameraChange,
+} from "./builder-fpv-camera-selection";
+import {
+  getGpsModuleStepState,
+  updateSelectionAfterGpsModuleChange,
+} from "./builder-gps-module-selection";
+import type { BuilderCatalogs } from "./load-builder-catalogs";
+import {
+  getRadioReceiverStepState,
+  updateSelectionAfterFlightControllerChange,
+} from "./builder-radio-receiver-selection";
+import {
+  getVideoAntennaStepState,
+  updateSelectionAfterVideoAntennaChange,
+} from "./builder-video-antenna-selection";
+import {
+  getVideoTransmitterStepState,
+  updateSelectionAfterRadioReceiverChange,
+  updateSelectionAfterVideoTransmitterChange,
+} from "./builder-video-transmitter-selection";
+
+export type BuilderCatalogComponent =
+  | CatalogFrame
+  | CatalogPropeller
+  | CatalogMotor
+  | CatalogBattery
+  | CatalogEsc
+  | CatalogFlightController
+  | CatalogRadioReceiver
+  | CatalogVideoTransmitter
+  | CatalogGpsModule
+  | CatalogBuzzer
+  | CatalogFpvCamera
+  | CatalogVideoAntenna;
+
+export type SelectedBuilderComponents = {
+  frame: CatalogFrame | undefined;
+  propeller: CatalogPropeller | undefined;
+  motor: CatalogMotor | undefined;
+  battery: CatalogBattery | undefined;
+  esc: CatalogEsc | undefined;
+  flightController: CatalogFlightController | undefined;
+  radioReceiver: CatalogRadioReceiver | undefined;
+  videoTransmitter: CatalogVideoTransmitter | undefined;
+  gpsModule: CatalogGpsModule | undefined;
+  buzzer: CatalogBuzzer | undefined;
+  fpvCamera: CatalogFpvCamera | undefined;
+  videoAntenna: CatalogVideoAntenna | undefined;
+};
+
+export type SelectionPageOption = {
+  component: BuilderCatalogComponent;
+  isCompatible: boolean;
+  isDisabled: boolean;
+  isSelected: boolean;
+  compatibilityMessages: string[];
+  incompatibilityMessages: string[];
+  primaryDetails: { label: string; value: string }[];
+  secondaryDetails: { label: string; value: string }[];
+};
+
+export type SelectionPageState = {
+  route: BuilderComponentRouteConfig;
+  title: string;
+  description: string;
+  searchPlaceholder: string;
+  emptySearchMessage: string;
+  isDisabled: boolean;
+  message: string | null;
+  options: SelectionPageOption[];
+};
+
+const GENERIC_SEARCH_PLACEHOLDER = "Rechercher un composant";
+const GENERIC_EMPTY_SEARCH_MESSAGE =
+  "Aucun composant ne correspond à cette recherche";
+
+const SELECTION_PAGE_TITLES = {
+  frame: "Choisir une frame",
+  propeller: "Choisir une hélice",
+  motor: "Choisir un moteur",
+  battery: "Choisir une batterie",
+  esc: "Choisir un ESC",
+  "flight-controller": "Choisir un contrôleur de vol",
+  "radio-receiver": "Choisir un récepteur radio",
+  "video-transmitter": "Choisir un émetteur vidéo",
+  "gps-module": "Choisir un module GPS",
+  buzzer: "Choisir un buzzer",
+  "fpv-camera": "Choisir une caméra FPV",
+  "video-antenna": "Choisir une antenne vidéo",
+} as const satisfies Record<BuilderComponentRouteSlug, string>;
+
+function formatCellRange(minCellCount: number, maxCellCount: number) {
+  return `${minCellCount}–${maxCellCount}S`;
+}
+
+function formatVoltageRange(minVolts: number, maxVolts: number) {
+  return `${minVolts}–${maxVolts} V`;
+}
+
+function formatBoolean(value: boolean) {
+  return value ? "Oui" : "Non";
+}
+
+function componentMatchesSearch(
+  component: BuilderCatalogComponent,
+  searchQuery: string,
+) {
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase("fr-FR");
+
+  if (normalizedQuery === "") {
+    return true;
+  }
+
+  return (
+    component.brand.toLocaleLowerCase("fr-FR").includes(normalizedQuery) ||
+    component.model.toLocaleLowerCase("fr-FR").includes(normalizedQuery)
+  );
+}
+
+export function filterSelectionOptionsBySearch(
+  options: SelectionPageOption[],
+  searchQuery: string,
+): SelectionPageOption[] {
+  return options.filter((option) =>
+    componentMatchesSearch(option.component, searchQuery),
+  );
+}
+
+function compatibleMessages(messages: string[]) {
+  return messages.length > 0 ? messages : ["Compatible"];
+}
+
+function optionForComponent({
+  component,
+  isCompatible,
+  isSelected,
+  compatibilityMessages,
+  incompatibilityMessages,
+  primaryDetails,
+  secondaryDetails,
+}: {
+  component: BuilderCatalogComponent;
+  isCompatible: boolean;
+  isSelected: boolean;
+  compatibilityMessages: string[];
+  incompatibilityMessages: string[];
+  primaryDetails: { label: string; value: string }[];
+  secondaryDetails: { label: string; value: string }[];
+}): SelectionPageOption {
+  return {
+    component,
+    isCompatible,
+    isDisabled: !isCompatible,
+    isSelected,
+    compatibilityMessages: compatibleMessages(compatibilityMessages),
+    incompatibilityMessages,
+    primaryDetails,
+    secondaryDetails,
+  };
+}
+
+function getDisabledPrerequisiteOptions({
+  slug,
+  catalogs,
+  message,
+}: {
+  slug: BuilderComponentRouteSlug;
+  catalogs: BuilderCatalogs;
+  message: string;
+}): SelectionPageOption[] {
+  return getCatalogComponentForRoute(slug, catalogs).map((component) =>
+    optionForComponent({
+      component,
+      isCompatible: false,
+      isSelected: false,
+      compatibilityMessages: [],
+      incompatibilityMessages: [message],
+      primaryDetails: getFallbackPrimaryDetails(slug, component),
+      secondaryDetails: [],
+    }),
+  );
+}
+
+function getFallbackPrimaryDetails(
+  slug: BuilderComponentRouteSlug,
+  component: BuilderCatalogComponent,
+) {
+  switch (slug) {
+    case "frame": {
+      const frame = component as CatalogFrame;
+
+      return [
+        { label: "Taille", value: `${frame.specifications.wheelbase_mm} mm` },
+        {
+          label: "Hélice max",
+          value: `${frame.specifications.max_prop_size_inches} pouces`,
+        },
+        { label: "Format", value: frame.specifications.frame_format },
+      ];
+    }
+    case "propeller": {
+      const propeller = component as CatalogPropeller;
+
+      return [
+        {
+          label: "Diamètre",
+          value: `${propeller.specifications.diameter_inches} pouces`,
+        },
+        { label: "Pas", value: `${propeller.specifications.pitch_inches} pouces` },
+        { label: "Pales", value: String(propeller.specifications.blade_count) },
+      ];
+    }
+    case "motor": {
+      const motor = component as CatalogMotor;
+
+      return [
+        {
+          label: "Stator",
+          value:
+            `${motor.specifications.stator_width_mm}x` +
+            `${motor.specifications.stator_height_mm} mm`,
+        },
+        { label: "KV", value: `${motor.specifications.kv} KV` },
+        { label: "Montage", value: `${motor.specifications.mount_pattern_mm} mm` },
+      ];
+    }
+    case "battery": {
+      const battery = component as CatalogBattery;
+
+      return [
+        { label: "Cellules", value: `${battery.specifications.cell_count}S` },
+        { label: "Capacité", value: `${battery.specifications.capacity_mah} mAh` },
+        { label: "Connecteur", value: battery.specifications.connector_type },
+      ];
+    }
+    case "esc": {
+      const esc = component as CatalogEsc;
+
+      return [
+        { label: "Type", value: esc.specifications.esc_type },
+        { label: "Courant", value: `${esc.specifications.continuous_current_amps} A` },
+        {
+          label: "Plage batterie",
+          value: formatCellRange(
+            esc.specifications.min_battery_cells,
+            esc.specifications.max_battery_cells,
+          ),
+        },
+      ];
+    }
+    case "flight-controller": {
+      const flightController = component as CatalogFlightController;
+
+      return [
+        { label: "MCU", value: flightController.specifications.mcu },
+        { label: "UART", value: String(flightController.specifications.uart_count) },
+        {
+          label: "Montage",
+          value: `${flightController.specifications.mount_pattern_mm} mm`,
+        },
+      ];
+    }
+    case "radio-receiver": {
+      const radioReceiver = component as CatalogRadioReceiver;
+
+      return [
+        { label: "Protocole", value: radioReceiver.specifications.radio_protocol },
+        { label: "Fréquence", value: radioReceiver.specifications.frequency_band },
+        { label: "Connexion FC", value: radioReceiver.specifications.fc_connection },
+      ];
+    }
+    case "video-transmitter": {
+      const videoTransmitter = component as CatalogVideoTransmitter;
+
+      return [
+        { label: "Système", value: videoTransmitter.specifications.video_system },
+        { label: "Fréquence", value: videoTransmitter.specifications.frequency_band },
+        {
+          label: "Puissance",
+          value: `${videoTransmitter.specifications.max_output_power_mw} mW`,
+        },
+      ];
+    }
+    case "gps-module": {
+      const gpsModule = component as CatalogGpsModule;
+
+      return [
+        { label: "Type", value: gpsModule.specifications.module_type },
+        { label: "Connexion FC", value: gpsModule.specifications.fc_connection },
+        {
+          label: "UART requis",
+          value: `${gpsModule.specifications.uart_count_required} UART`,
+        },
+      ];
+    }
+    case "buzzer": {
+      const buzzer = component as CatalogBuzzer;
+
+      return [
+        { label: "Type", value: buzzer.specifications.buzzer_type },
+        {
+          label: "Plage cellules",
+          value: formatCellRange(
+            buzzer.specifications.min_battery_cells,
+            buzzer.specifications.max_battery_cells,
+          ),
+        },
+        { label: "Niveau sonore", value: `${buzzer.specifications.sound_level_db} dB` },
+      ];
+    }
+    case "fpv-camera": {
+      const fpvCamera = component as CatalogFpvCamera;
+
+      return [
+        { label: "Système", value: fpvCamera.specifications.video_system },
+        { label: "Capteur", value: fpvCamera.specifications.sensor_type },
+        { label: "Résolution", value: fpvCamera.specifications.video_resolution },
+      ];
+    }
+    case "video-antenna": {
+      const videoAntenna = component as CatalogVideoAntenna;
+
+      return [
+        { label: "Fréquence", value: videoAntenna.specifications.frequency_band },
+        { label: "Connecteur", value: videoAntenna.specifications.connector_type },
+        { label: "Polarisation", value: videoAntenna.specifications.polarization },
+      ];
+    }
+  }
+}
+
+export function getPropellerSelectionOptions({
+  selectedFrame,
+  propellers,
+  selectedPropellerId,
+}: {
+  selectedFrame: CatalogFrame | undefined;
+  propellers: CatalogPropeller[];
+  selectedPropellerId: string;
+}): SelectionPageOption[] {
+  if (!selectedFrame) {
+    return [];
+  }
+
+  return propellers.map((propeller) => {
+    const compatibility = checkFramePropellerCompatibility(
+      selectedFrame.specifications,
+      propeller.specifications,
+    );
+
+    return optionForComponent({
+      component: propeller,
+      isCompatible: compatibility.compatible,
+      isSelected:
+        compatibility.compatible && propeller.id === selectedPropellerId,
+      compatibilityMessages: [compatibility.message],
+      incompatibilityMessages: compatibility.compatible
+        ? []
+        : [compatibility.message],
+      primaryDetails: [
+        {
+          label: "Diamètre",
+          value: `${propeller.specifications.diameter_inches} pouces`,
+        },
+        {
+          label: "Pas",
+          value: `${propeller.specifications.pitch_inches} pouces`,
+        },
+        {
+          label: "Pales",
+          value: String(propeller.specifications.blade_count),
+        },
+      ],
+      secondaryDetails: [
+        { label: "Montage", value: propeller.specifications.mount_type },
+        {
+          label: "Trou d’axe",
+          value: `${propeller.specifications.shaft_hole_mm} mm`,
+        },
+        {
+          label: "Matériau",
+          value: propeller.specifications.material,
+        },
+      ],
+    });
+  });
+}
+
+export function getMotorSelectionOptions({
+  selectedFrame,
+  selectedPropeller,
+  motors,
+  selectedMotorId,
+}: {
+  selectedFrame: CatalogFrame | undefined;
+  selectedPropeller: CatalogPropeller | undefined;
+  motors: CatalogMotor[];
+  selectedMotorId: string;
+}): SelectionPageOption[] {
+  if (!selectedFrame || !selectedPropeller) {
+    return [];
+  }
+
+  return motors.map((motor) => {
+    const frameCompatibility = checkFrameMotorCompatibility(
+      selectedFrame.specifications,
+      motor.specifications,
+    );
+    const propellerCompatibility = checkMotorPropellerCompatibility(
+      motor.specifications,
+      selectedPropeller.specifications,
+    );
+    const isCompatible =
+      frameCompatibility.compatible && propellerCompatibility.compatible;
+    const incompatibilityMessages = [
+      frameCompatibility.compatible ? null : frameCompatibility.message,
+      propellerCompatibility.compatible ? null : propellerCompatibility.message,
+    ].filter((message): message is string => Boolean(message));
+
+    return optionForComponent({
+      component: motor,
+      isCompatible,
+      isSelected: isCompatible && motor.id === selectedMotorId,
+      compatibilityMessages: [
+        frameCompatibility.message,
+        propellerCompatibility.message,
+      ],
+      incompatibilityMessages,
+      primaryDetails: [
+        {
+          label: "Stator",
+          value: `${motor.specifications.stator_width_mm}x${motor.specifications.stator_height_mm} mm`,
+        },
+        { label: "KV", value: `${motor.specifications.kv} KV` },
+        { label: "Montage", value: `${motor.specifications.mount_pattern_mm} mm` },
+      ],
+      secondaryDetails: [
+        {
+          label: "Montage hélice",
+          value: motor.specifications.propeller_mount_type,
+        },
+        {
+          label: "Plage batterie",
+          value: formatCellRange(
+            motor.specifications.min_battery_cells,
+            motor.specifications.max_battery_cells,
+          ),
+        },
+        { label: "Poids", value: `${motor.specifications.motor_weight_grams} g` },
+      ],
+    });
+  });
+}
+
+function getBatteryOptions(
+  selectedMotor: CatalogMotor | undefined,
+  batteries: CatalogBattery[],
+  selectedBatteryId: string,
+) {
+  return getBatteryStepState({
+    selectedMotor,
+    batteries,
+    selectedBatteryId,
+  }).batteryOptions.map((option) =>
+    optionForComponent({
+      component: option.battery,
+      isCompatible: option.isCompatible,
+      isSelected: option.isCompatible && option.battery.id === selectedBatteryId,
+      compatibilityMessages: [option.compatibility.message],
+      incompatibilityMessages: option.isCompatible
+        ? []
+        : [option.compatibility.message],
+      primaryDetails: [
+        { label: "Cellules", value: `${option.battery.specifications.cell_count}S` },
+        {
+          label: "Capacité",
+          value: `${option.battery.specifications.capacity_mah} mAh`,
+        },
+        { label: "Connecteur", value: option.battery.specifications.connector_type },
+      ],
+      secondaryDetails: [
+        { label: "Chimie", value: option.battery.specifications.chemistry },
+        {
+          label: "Décharge",
+          value:
+            `${option.battery.specifications.continuous_discharge_c}C continu / ` +
+            `${option.battery.specifications.burst_discharge_c}C burst`,
+        },
+        {
+          label: "Poids",
+          value: `${option.battery.specifications.battery_weight_grams} g`,
+        },
+      ],
+    }),
+  );
+}
+
+function getEscOptions(
+  selectedBattery: CatalogBattery | undefined,
+  escs: CatalogEsc[],
+  selectedEscId: string,
+) {
+  return getEscStepState({
+    selectedBattery,
+    escs,
+    selectedEscId,
+  }).escOptions.map((option) =>
+    optionForComponent({
+      component: option.esc,
+      isCompatible: option.isCompatible,
+      isSelected: option.isCompatible && option.esc.id === selectedEscId,
+      compatibilityMessages: [option.compatibility.message],
+      incompatibilityMessages: option.isCompatible
+        ? []
+        : [option.compatibility.message],
+      primaryDetails: [
+        { label: "Type", value: option.esc.specifications.esc_type },
+        {
+          label: "Courant",
+          value: `${option.esc.specifications.continuous_current_amps} A`,
+        },
+        {
+          label: "Plage batterie",
+          value: formatCellRange(
+            option.esc.specifications.min_battery_cells,
+            option.esc.specifications.max_battery_cells,
+          ),
+        },
+      ],
+      secondaryDetails: [
+        { label: "Montage", value: `${option.esc.specifications.mount_pattern_mm} mm` },
+        { label: "Firmware", value: option.esc.specifications.firmware },
+        { label: "Poids", value: `${option.esc.specifications.esc_weight_grams} g` },
+      ],
+    }),
+  );
+}
+
+function getFlightControllerOptions({
+  selectedBattery,
+  selectedEsc,
+  flightControllers,
+  selectedFlightControllerId,
+}: {
+  selectedBattery: CatalogBattery | undefined;
+  selectedEsc: CatalogEsc | undefined;
+  flightControllers: CatalogFlightController[];
+  selectedFlightControllerId: string;
+}) {
+  return getFlightControllerStepState({
+    selectedBattery,
+    selectedEsc,
+    flightControllers,
+    selectedFlightControllerId,
+  }).flightControllerOptions.map((option) =>
+    optionForComponent({
+      component: option.flightController,
+      isCompatible: option.isCompatible,
+      isSelected:
+        option.isCompatible &&
+        option.flightController.id === selectedFlightControllerId,
+      compatibilityMessages: [
+        option.batteryCompatibility.message,
+        option.escCompatibility.message,
+      ],
+      incompatibilityMessages: option.incompatibilityMessages,
+      primaryDetails: [
+        { label: "MCU", value: option.flightController.specifications.mcu },
+        {
+          label: "UART",
+          value: String(option.flightController.specifications.uart_count),
+        },
+        {
+          label: "Montage",
+          value: `${option.flightController.specifications.mount_pattern_mm} mm`,
+        },
+      ],
+      secondaryDetails: [
+        { label: "Gyro", value: option.flightController.specifications.gyro },
+        {
+          label: "Sorties moteur",
+          value: String(option.flightController.specifications.motor_output_count),
+        },
+        {
+          label: "Firmware",
+          value: option.flightController.specifications.firmware,
+        },
+      ],
+    }),
+  );
+}
+
+function getRadioReceiverOptions(
+  selectedFlightController: CatalogFlightController | undefined,
+  radioReceivers: CatalogRadioReceiver[],
+  selectedRadioReceiverId: string,
+) {
+  return getRadioReceiverStepState({
+    selectedFlightController,
+    radioReceivers,
+    selectedRadioReceiverId,
+  }).radioReceiverOptions.map((option) =>
+    optionForComponent({
+      component: option.radioReceiver,
+      isCompatible: option.isCompatible,
+      isSelected:
+        option.isCompatible && option.radioReceiver.id === selectedRadioReceiverId,
+      compatibilityMessages: [option.compatibility.message],
+      incompatibilityMessages: option.isCompatible
+        ? []
+        : [option.compatibility.message],
+      primaryDetails: [
+        { label: "Protocole", value: option.radioReceiver.specifications.radio_protocol },
+        { label: "Fréquence", value: option.radioReceiver.specifications.frequency_band },
+        { label: "Connexion FC", value: option.radioReceiver.specifications.fc_connection },
+      ],
+      secondaryDetails: [
+        {
+          label: "UART requis",
+          value: String(option.radioReceiver.specifications.uart_count_required),
+        },
+        { label: "Diversité", value: option.radioReceiver.specifications.diversity_type },
+        {
+          label: "Tension",
+          value: formatVoltageRange(
+            option.radioReceiver.specifications.min_input_voltage_volts,
+            option.radioReceiver.specifications.max_input_voltage_volts,
+          ),
+        },
+      ],
+    }),
+  );
+}
+
+function getVideoTransmitterOptions({
+  selectedBattery,
+  selectedFlightController,
+  selectedRadioReceiver,
+  videoTransmitters,
+  selectedVideoTransmitterId,
+}: {
+  selectedBattery: CatalogBattery | undefined;
+  selectedFlightController: CatalogFlightController | undefined;
+  selectedRadioReceiver: CatalogRadioReceiver | undefined;
+  videoTransmitters: CatalogVideoTransmitter[];
+  selectedVideoTransmitterId: string;
+}) {
+  return getVideoTransmitterStepState({
+    selectedBattery,
+    selectedFlightController,
+    selectedRadioReceiver,
+    videoTransmitters,
+    selectedVideoTransmitterId,
+  }).videoTransmitterOptions.map((option) =>
+    optionForComponent({
+      component: option.videoTransmitter,
+      isCompatible: option.isCompatible,
+      isSelected:
+        option.isCompatible &&
+        option.videoTransmitter.id === selectedVideoTransmitterId,
+      compatibilityMessages: [
+        option.batteryCompatibility.message,
+        option.uartBudgetCompatibility.message,
+      ],
+      incompatibilityMessages: option.incompatibilityMessages,
+      primaryDetails: [
+        { label: "Système", value: option.videoTransmitter.specifications.video_system },
+        { label: "Fréquence", value: option.videoTransmitter.specifications.frequency_band },
+        {
+          label: "Puissance",
+          value: `${option.videoTransmitter.specifications.max_output_power_mw} mW`,
+        },
+      ],
+      secondaryDetails: [
+        {
+          label: "Plage batterie",
+          value: formatCellRange(
+            option.videoTransmitter.specifications.min_battery_cells,
+            option.videoTransmitter.specifications.max_battery_cells,
+          ),
+        },
+        {
+          label: "UART requis",
+          value: String(option.videoTransmitter.specifications.uart_count_required),
+        },
+        {
+          label: "Connecteur antenne",
+          value: option.videoTransmitter.specifications.antenna_connector,
+        },
+      ],
+    }),
+  );
+}
+
+function getGpsOptions({
+  selectedFlightController,
+  selectedRadioReceiver,
+  selectedVideoTransmitter,
+  gpsModules,
+  selectedGpsModuleId,
+}: {
+  selectedFlightController: CatalogFlightController | undefined;
+  selectedRadioReceiver: CatalogRadioReceiver | undefined;
+  selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
+  gpsModules: CatalogGpsModule[];
+  selectedGpsModuleId: string;
+}) {
+  return getGpsModuleStepState({
+    selectedFlightController,
+    selectedRadioReceiver,
+    selectedVideoTransmitter,
+    gpsModules,
+    selectedGpsModuleId,
+  }).gpsModuleOptions.map((option) =>
+    optionForComponent({
+      component: option.gpsModule,
+      isCompatible: option.isCompatible,
+      isSelected: option.isCompatible && option.gpsModule.id === selectedGpsModuleId,
+      compatibilityMessages: [option.compatibility.message],
+      incompatibilityMessages: option.incompatibilityMessages,
+      primaryDetails: [
+        { label: "Type", value: option.gpsModule.specifications.module_type },
+        { label: "Connexion FC", value: option.gpsModule.specifications.fc_connection },
+        {
+          label: "UART requis",
+          value: `${option.gpsModule.specifications.uart_count_required} UART`,
+        },
+      ],
+      secondaryDetails: [
+        {
+          label: "Constellations",
+          value: option.gpsModule.specifications.supported_constellations,
+        },
+        {
+          label: "Fréquence",
+          value: `${option.gpsModule.specifications.update_rate_hz} Hz`,
+        },
+        { label: "Poids", value: `${option.gpsModule.specifications.gps_weight_grams} g` },
+      ],
+    }),
+  );
+}
+
+function getBuzzerOptions(
+  selectedBattery: CatalogBattery | undefined,
+  buzzers: CatalogBuzzer[],
+  selectedBuzzerId: string,
+) {
+  return getBuzzerStepState({
+    selectedBattery,
+    buzzers,
+    selectedBuzzerId,
+  }).buzzerOptions.map((option) =>
+    optionForComponent({
+      component: option.buzzer,
+      isCompatible: option.isCompatible,
+      isSelected: option.isCompatible && option.buzzer.id === selectedBuzzerId,
+      compatibilityMessages: [option.compatibility.message],
+      incompatibilityMessages: option.incompatibilityMessages,
+      primaryDetails: [
+        { label: "Type", value: option.buzzer.specifications.buzzer_type },
+        {
+          label: "Plage cellules",
+          value: formatCellRange(
+            option.buzzer.specifications.min_battery_cells,
+            option.buzzer.specifications.max_battery_cells,
+          ),
+        },
+        { label: "Niveau sonore", value: `${option.buzzer.specifications.sound_level_db} dB` },
+      ],
+      secondaryDetails: [
+        { label: "Interface", value: option.buzzer.specifications.control_interface },
+        {
+          label: "Autonome",
+          value: formatBoolean(option.buzzer.specifications.self_powered),
+        },
+        { label: "Poids", value: `${option.buzzer.specifications.buzzer_weight_grams} g` },
+      ],
+    }),
+  );
+}
+
+function getFpvCameraOptions(
+  selectedVideoTransmitter: CatalogVideoTransmitter | undefined,
+  fpvCameras: CatalogFpvCamera[],
+  selectedFpvCameraId: string,
+) {
+  return getFpvCameraStepState({
+    selectedVideoTransmitter,
+    fpvCameras,
+    selectedFpvCameraId,
+  }).fpvCameraOptions.map((option) =>
+    optionForComponent({
+      component: option.fpvCamera,
+      isCompatible: option.isCompatible,
+      isSelected:
+        option.isCompatible && option.fpvCamera.id === selectedFpvCameraId,
+      compatibilityMessages: [option.compatibility.message],
+      incompatibilityMessages: option.incompatibilityMessages,
+      primaryDetails: [
+        { label: "Système", value: option.fpvCamera.specifications.video_system },
+        { label: "Capteur", value: option.fpvCamera.specifications.sensor_type },
+        { label: "Résolution", value: option.fpvCamera.specifications.video_resolution },
+      ],
+      secondaryDetails: [
+        {
+          label: "Format",
+          value: option.fpvCamera.specifications.camera_format,
+        },
+        {
+          label: "Champ de vision",
+          value: `${option.fpvCamera.specifications.field_of_view_degrees}°`,
+        },
+        { label: "Poids", value: `${option.fpvCamera.specifications.camera_weight_grams} g` },
+      ],
+    }),
+  );
+}
+
+function getVideoAntennaOptions(
+  selectedVideoTransmitter: CatalogVideoTransmitter | undefined,
+  videoAntennas: CatalogVideoAntenna[],
+  selectedVideoAntennaId: string,
+) {
+  return getVideoAntennaStepState({
+    selectedVideoTransmitter,
+    videoAntennas,
+    selectedVideoAntennaId,
+  }).videoAntennaOptions.map((option) =>
+    optionForComponent({
+      component: option.videoAntenna,
+      isCompatible: option.isCompatible,
+      isSelected:
+        option.isCompatible &&
+        option.videoAntenna.id === selectedVideoAntennaId,
+      compatibilityMessages: [option.compatibility.message],
+      incompatibilityMessages: option.incompatibilityMessages,
+      primaryDetails: [
+        { label: "Fréquence", value: option.videoAntenna.specifications.frequency_band },
+        { label: "Connecteur", value: option.videoAntenna.specifications.connector_type },
+        { label: "Polarisation", value: option.videoAntenna.specifications.polarization },
+      ],
+      secondaryDetails: [
+        { label: "Gain", value: `${option.videoAntenna.specifications.gain_dbi} dBi` },
+        { label: "VSWR", value: String(option.videoAntenna.specifications.vswr) },
+        { label: "Poids", value: `${option.videoAntenna.specifications.antenna_weight_grams} g` },
+      ],
+    }),
+  );
+}
+
+export function getSelectedBuilderComponents(
+  selection: BuilderSelectionIds,
+  catalogs: BuilderCatalogs,
+): SelectedBuilderComponents {
+  const frame = catalogs.frames.find((item) => item.id === selection.frameId);
+  const propeller = getPropellerSelectionOptions({
+    selectedFrame: frame,
+    propellers: catalogs.propellers,
+    selectedPropellerId: selection.propellerId,
+  }).find((option) => option.isSelected)?.component as
+    | CatalogPropeller
+    | undefined;
+  const motor = getMotorSelectionOptions({
+    selectedFrame: frame,
+    selectedPropeller: propeller,
+    motors: catalogs.motors,
+    selectedMotorId: selection.motorId,
+  }).find((option) => option.isSelected)?.component as CatalogMotor | undefined;
+  const battery = getBatteryStepState({
+    selectedMotor: motor,
+    batteries: catalogs.batteries,
+    selectedBatteryId: selection.batteryId,
+  }).selectedBattery;
+  const esc = getEscStepState({
+    selectedBattery: battery,
+    escs: catalogs.escs,
+    selectedEscId: selection.escId,
+  }).selectedEsc;
+  const flightController = getFlightControllerStepState({
+    selectedBattery: battery,
+    selectedEsc: esc,
+    flightControllers: catalogs.flightControllers,
+    selectedFlightControllerId: selection.flightControllerId,
+  }).selectedFlightController;
+  const radioReceiver = getRadioReceiverStepState({
+    selectedFlightController: flightController,
+    radioReceivers: catalogs.radioReceivers,
+    selectedRadioReceiverId: selection.radioReceiverId,
+  }).selectedRadioReceiver;
+  const videoTransmitter = getVideoTransmitterStepState({
+    selectedBattery: battery,
+    selectedFlightController: flightController,
+    selectedRadioReceiver: radioReceiver,
+    videoTransmitters: catalogs.videoTransmitters,
+    selectedVideoTransmitterId: selection.videoTransmitterId,
+  }).selectedVideoTransmitter;
+  const gpsModule = getGpsModuleStepState({
+    selectedFlightController: flightController,
+    selectedRadioReceiver: radioReceiver,
+    selectedVideoTransmitter: videoTransmitter,
+    gpsModules: catalogs.gpsModules,
+    selectedGpsModuleId: selection.gpsModuleId,
+  }).selectedGpsModule;
+  const buzzer = getBuzzerStepState({
+    selectedBattery: battery,
+    buzzers: catalogs.buzzers,
+    selectedBuzzerId: selection.buzzerId,
+  }).selectedBuzzer;
+  const fpvCamera = getFpvCameraStepState({
+    selectedVideoTransmitter: videoTransmitter,
+    fpvCameras: catalogs.fpvCameras,
+    selectedFpvCameraId: selection.fpvCameraId,
+  }).selectedFpvCamera;
+  const videoAntenna = getVideoAntennaStepState({
+    selectedVideoTransmitter: videoTransmitter,
+    videoAntennas: catalogs.videoAntennas,
+    selectedVideoAntennaId: selection.videoAntennaId,
+  }).selectedVideoAntenna;
+
+  return {
+    frame,
+    propeller,
+    motor,
+    battery,
+    esc,
+    flightController,
+    radioReceiver,
+    videoTransmitter,
+    gpsModule,
+    buzzer,
+    fpvCamera,
+    videoAntenna,
+  };
+}
+
+export function getMissingPrerequisiteMessage(
+  slug: BuilderComponentRouteSlug,
+  selected: SelectedBuilderComponents,
+): string | null {
+  switch (slug) {
+    case "frame":
+      return null;
+    case "propeller":
+      return selected.frame ? null : "Sélectionne d’abord une frame.";
+    case "motor":
+      if (!selected.frame) return "Sélectionne d’abord une frame.";
+      return selected.propeller ? null : "Sélectionne d’abord une hélice.";
+    case "battery":
+      return selected.motor ? null : "Sélectionne d’abord un moteur.";
+    case "esc":
+      return selected.battery ? null : "Sélectionne d’abord une batterie.";
+    case "flight-controller":
+      if (!selected.battery) return "Sélectionne d’abord une batterie.";
+      return selected.esc ? null : "Sélectionne d’abord un ESC.";
+    case "radio-receiver":
+      return selected.flightController
+        ? null
+        : "Sélectionne d’abord un contrôleur de vol.";
+    case "video-transmitter":
+      if (!selected.battery) return "Sélectionne d’abord une batterie.";
+      if (!selected.flightController) {
+        return "Sélectionne d’abord un contrôleur de vol.";
+      }
+      return selected.radioReceiver
+        ? null
+        : "Sélectionne d’abord un récepteur radio.";
+    case "gps-module":
+      if (!selected.flightController) {
+        return "Sélectionne d’abord un contrôleur de vol.";
+      }
+      if (!selected.radioReceiver) {
+        return "Sélectionne d’abord un récepteur radio.";
+      }
+      return selected.videoTransmitter
+        ? null
+        : "Sélectionne d’abord un émetteur vidéo.";
+    case "buzzer":
+      return selected.battery ? null : "Sélectionne d’abord une batterie.";
+    case "fpv-camera":
+    case "video-antenna":
+      return selected.videoTransmitter
+        ? null
+        : "Sélectionne d’abord un émetteur vidéo.";
+  }
+}
+
+export function getCatalogComponentForRoute(
+  slug: BuilderComponentRouteSlug,
+  catalogs: BuilderCatalogs,
+): BuilderCatalogComponent[] {
+  switch (slug) {
+    case "frame":
+      return catalogs.frames;
+    case "propeller":
+      return catalogs.propellers;
+    case "motor":
+      return catalogs.motors;
+    case "battery":
+      return catalogs.batteries;
+    case "esc":
+      return catalogs.escs;
+    case "flight-controller":
+      return catalogs.flightControllers;
+    case "radio-receiver":
+      return catalogs.radioReceivers;
+    case "video-transmitter":
+      return catalogs.videoTransmitters;
+    case "gps-module":
+      return catalogs.gpsModules;
+    case "buzzer":
+      return catalogs.buzzers;
+    case "fpv-camera":
+      return catalogs.fpvCameras;
+    case "video-antenna":
+      return catalogs.videoAntennas;
+  }
+}
+
+export function getSelectedComponentForRoute(
+  slug: BuilderComponentRouteSlug,
+  selected: SelectedBuilderComponents,
+): BuilderCatalogComponent | undefined {
+  switch (slug) {
+    case "frame":
+      return selected.frame;
+    case "propeller":
+      return selected.propeller;
+    case "motor":
+      return selected.motor;
+    case "battery":
+      return selected.battery;
+    case "esc":
+      return selected.esc;
+    case "flight-controller":
+      return selected.flightController;
+    case "radio-receiver":
+      return selected.radioReceiver;
+    case "video-transmitter":
+      return selected.videoTransmitter;
+    case "gps-module":
+      return selected.gpsModule;
+    case "buzzer":
+      return selected.buzzer;
+    case "fpv-camera":
+      return selected.fpvCamera;
+    case "video-antenna":
+      return selected.videoAntenna;
+  }
+}
+
+export function getSelectionPageState({
+  slug,
+  selection,
+  catalogs,
+}: {
+  slug: BuilderComponentRouteSlug;
+  selection: BuilderSelectionIds;
+  catalogs: BuilderCatalogs;
+}): SelectionPageState {
+  const route = getBuilderComponentRoute(slug);
+
+  if (!route) {
+    throw new Error(`Route builder inconnue: ${slug}`);
+  }
+
+  const selected = getSelectedBuilderComponents(selection, catalogs);
+  const missingPrerequisiteMessage = getMissingPrerequisiteMessage(slug, selected);
+  const disabledState = {
+    route,
+    title: SELECTION_PAGE_TITLES[slug],
+    description:
+      "Sélectionne un composant du catalogue. La sélection applique les cascades existantes.",
+    searchPlaceholder:
+      slug === "frame" ? "Rechercher une frame" : GENERIC_SEARCH_PLACEHOLDER,
+    emptySearchMessage:
+      slug === "frame"
+        ? "Aucune frame ne correspond à cette recherche"
+        : GENERIC_EMPTY_SEARCH_MESSAGE,
+  };
+
+  if (missingPrerequisiteMessage) {
+    return {
+      ...disabledState,
+      isDisabled: true,
+      message: missingPrerequisiteMessage,
+      options: getDisabledPrerequisiteOptions({
+        slug,
+        catalogs,
+        message: missingPrerequisiteMessage,
+      }),
+    };
+  }
+
+  const options = (() => {
+    switch (slug) {
+      case "frame":
+        return catalogs.frames.map((frame) =>
+          optionForComponent({
+            component: frame,
+            isCompatible: true,
+            isSelected: frame.id === selection.frameId,
+            compatibilityMessages: ["Compatible"],
+            incompatibilityMessages: [],
+            primaryDetails: [
+              { label: "Taille", value: `${frame.specifications.wheelbase_mm} mm` },
+              {
+                label: "Hélice max",
+                value: `${frame.specifications.max_prop_size_inches} pouces`,
+              },
+              { label: "Format", value: frame.specifications.frame_format },
+            ],
+            secondaryDetails: [
+              {
+                label: "Montage moteur",
+                value: frame.specifications.motor_mount_patterns_mm.join(", "),
+              },
+              {
+                label: "Montage stack",
+                value: frame.specifications.stack_mount_patterns_mm.join(", "),
+              },
+              { label: "Poids", value: `${frame.specifications.frame_weight_grams} g` },
+            ],
+          }),
+        );
+      case "propeller":
+        return getPropellerSelectionOptions({
+          selectedFrame: selected.frame,
+          propellers: catalogs.propellers,
+          selectedPropellerId: selection.propellerId,
+        });
+      case "motor":
+        return getMotorSelectionOptions({
+          selectedFrame: selected.frame,
+          selectedPropeller: selected.propeller,
+          motors: catalogs.motors,
+          selectedMotorId: selection.motorId,
+        });
+      case "battery":
+        return getBatteryOptions(selected.motor, catalogs.batteries, selection.batteryId);
+      case "esc":
+        return getEscOptions(selected.battery, catalogs.escs, selection.escId);
+      case "flight-controller":
+        return getFlightControllerOptions({
+          selectedBattery: selected.battery,
+          selectedEsc: selected.esc,
+          flightControllers: catalogs.flightControllers,
+          selectedFlightControllerId: selection.flightControllerId,
+        });
+      case "radio-receiver":
+        return getRadioReceiverOptions(
+          selected.flightController,
+          catalogs.radioReceivers,
+          selection.radioReceiverId,
+        );
+      case "video-transmitter":
+        return getVideoTransmitterOptions({
+          selectedBattery: selected.battery,
+          selectedFlightController: selected.flightController,
+          selectedRadioReceiver: selected.radioReceiver,
+          videoTransmitters: catalogs.videoTransmitters,
+          selectedVideoTransmitterId: selection.videoTransmitterId,
+        });
+      case "gps-module":
+        return getGpsOptions({
+          selectedFlightController: selected.flightController,
+          selectedRadioReceiver: selected.radioReceiver,
+          selectedVideoTransmitter: selected.videoTransmitter,
+          gpsModules: catalogs.gpsModules,
+          selectedGpsModuleId: selection.gpsModuleId,
+        });
+      case "buzzer":
+        return getBuzzerOptions(selected.battery, catalogs.buzzers, selection.buzzerId);
+      case "fpv-camera":
+        return getFpvCameraOptions(
+          selected.videoTransmitter,
+          catalogs.fpvCameras,
+          selection.fpvCameraId,
+        );
+      case "video-antenna":
+        return getVideoAntennaOptions(
+          selected.videoTransmitter,
+          catalogs.videoAntennas,
+          selection.videoAntennaId,
+        );
+    }
+  })();
+
+  return {
+    ...disabledState,
+    isDisabled: false,
+    message: null,
+    options,
+  };
+}
+
+export function applyBuilderSelectionChange(
+  selection: BuilderSelectionIds,
+  slug: BuilderComponentRouteSlug,
+  componentId: string,
+): BuilderSelectionIds {
+  switch (slug) {
+    case "frame":
+      return updateSelectionAfterFrameChange(selection, componentId);
+    case "propeller":
+      return updateSelectionAfterPropellerChange(selection, componentId);
+    case "motor":
+      return updateSelectionAfterMotorChange(selection, componentId);
+    case "battery":
+      return updateSelectionAfterBatteryChange(selection, componentId);
+    case "esc":
+      return updateSelectionAfterEscChange(selection, componentId);
+    case "flight-controller":
+      return updateSelectionAfterFlightControllerChange(selection, componentId);
+    case "radio-receiver":
+      return updateSelectionAfterRadioReceiverChange(selection, componentId);
+    case "video-transmitter":
+      return updateSelectionAfterVideoTransmitterChange(selection, componentId);
+    case "gps-module":
+      return updateSelectionAfterGpsModuleChange(selection, componentId);
+    case "buzzer":
+      return updateSelectionAfterBuzzerChange(selection, componentId);
+    case "fpv-camera":
+      return updateSelectionAfterFpvCameraChange(selection, componentId);
+    case "video-antenna":
+      return updateSelectionAfterVideoAntennaChange(selection, componentId);
+  }
+}

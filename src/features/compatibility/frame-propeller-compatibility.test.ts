@@ -29,6 +29,7 @@ const createPropellerSpecifications = (
   hub_thickness_mm: 6.8,
   material: "polycarbonate",
   mount_type: "standard-shaft",
+  propeller_weight_grams: 4.8,
   ...overrides,
 });
 

@@ -11,6 +11,7 @@ export type CatalogPropeller = {
   slug: string;
   description: string | null;
   imageUrl: string | null;
+  priceCents: number | null;
   specifications: PropellerSpecifications;
 };
 
@@ -21,6 +22,7 @@ export type ComponentPropellerRow = {
   slug: string;
   description: string | null;
   image_url: string | null;
+  price_cents: number | null;
   specifications: unknown;
 };
 
@@ -54,6 +56,7 @@ export function mapPropellerRow(row: ComponentPropellerRow): CatalogPropeller {
     slug: row.slug,
     description: row.description,
     imageUrl: row.image_url,
+    priceCents: row.price_cents,
     specifications: parsedSpecifications.data,
   };
 }

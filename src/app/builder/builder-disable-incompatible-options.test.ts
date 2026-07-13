@@ -16,6 +16,7 @@ const createMotor = (
   slug: "byfpv-demo-motor-2207-1950kv",
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     stator_width_mm: 22,
     stator_height_mm: 7,
@@ -43,6 +44,7 @@ const createBattery = ({
   slug: `byfpv-demo-battery-${cellCount}s-1300mah`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     chemistry: "LiPo",
     cell_count: cellCount,
@@ -73,6 +75,7 @@ const createEsc = ({
   slug: `byfpv-demo-esc-${id}`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     esc_type: "4-in-1",
     motor_output_count: motorOutputCount,
@@ -106,6 +109,7 @@ const createFlightController = ({
   slug: `byfpv-demo-fc-${id}`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     controller_type: "Standalone FC",
     mcu: "F405",

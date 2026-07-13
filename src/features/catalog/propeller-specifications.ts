@@ -5,6 +5,7 @@ const positiveNumber = (fieldName: string) =>
     .number({
       error: `${fieldName} doit être un nombre.`,
     })
+    .finite(`${fieldName} doit être un nombre fini.`)
     .positive(`${fieldName} doit être strictement positif.`);
 
 const positiveInteger = (fieldName: string) =>
@@ -32,6 +33,7 @@ export const PropellerSpecificationsSchema = z
     hub_thickness_mm: positiveNumber("hub_thickness_mm"),
     material: nonEmptyText("material"),
     mount_type: nonEmptyText("mount_type"),
+    propeller_weight_grams: positiveNumber("propeller_weight_grams"),
   })
   .strict();
 

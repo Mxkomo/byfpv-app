@@ -20,6 +20,7 @@ const createMotor = (
   slug: "byfpv-demo-motor-2207-1950kv",
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     stator_width_mm: 22,
     stator_height_mm: 7,
@@ -47,6 +48,7 @@ const createBattery = ({
   slug: `byfpv-demo-battery-${cellCount}s-1300mah`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     chemistry: "LiPo",
     cell_count: cellCount,

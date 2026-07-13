@@ -11,6 +11,7 @@ export type CatalogRadioReceiver = {
   slug: string;
   description: string | null;
   imageUrl: string | null;
+  priceCents: number | null;
   specifications: RadioReceiverSpecifications;
 };
 
@@ -21,6 +22,7 @@ export type ComponentRadioReceiverRow = {
   slug: string;
   description: string | null;
   image_url: string | null;
+  price_cents: number | null;
   specifications: unknown;
 };
 
@@ -56,6 +58,7 @@ export function mapRadioReceiverRow(
     slug: row.slug,
     description: row.description,
     imageUrl: row.image_url,
+    priceCents: row.price_cents,
     specifications: parsedSpecifications.data,
   };
 }

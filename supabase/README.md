@@ -12,13 +12,23 @@ optionnelle.
 La table `public.components` représente les composants FPV publiables dans le
 catalogue. Chaque composant appartient à une catégorie via `category_id`, possède
 une marque, un modèle, un `slug`, une description optionnelle, une URL d'image
-optionnelle et des spécifications techniques.
+optionnelle, un prix optionnel et des spécifications techniques.
+
+Le champ `price_cents` est un entier nullable exprimé en centimes. La devise
+d'affichage prévue par l'application est l'EUR. Une valeur `null` signifie
+qu'aucun prix n'est connu pour le composant. La contrainte
+`components_price_cents_nonnegative_check` interdit les valeurs négatives tout
+en conservant la possibilité de laisser le prix inconnu.
 
 Le champ `specifications` utilise `jsonb` pour stocker des attributs techniques
 qui varient selon les catégories de composants. Ce choix est volontairement
 temporaire : il permet de démarrer simplement le catalogue sans créer trop tôt
 des tables spécialisées pour chaque type de composant. La migration impose
 uniquement que `specifications` soit toujours un objet JSON.
+
+Le prix ne fait pas partie des spécifications techniques et ne participe à
+aucune règle de compatibilité. Le résultat prix du builder n'est pas encore
+implémenté.
 
 La clé étrangère `components.category_id` référence
 `component_categories.id` avec `ON DELETE RESTRICT`. Une catégorie contenant des
@@ -147,8 +157,16 @@ démonstration. Ces données servent à tester le catalogue pendant le
 développement et ne doivent pas être considérées comme un catalogue commercial
 réel.
 
+Les prix `price_cents` du seed sont des montants fictifs de démonstration en
+centimes d'euro. Ils ne représentent aucun prix marchand réel.
+
 Le seed est réexécutable. Il utilise `ON CONFLICT` pour mettre à jour la
 catégorie et les composants de démonstration existants sans créer de doublons.
+
+Les frontières catalogue applicatives exposent ce prix sous la forme
+`priceCents: number | null` à côté des métadonnées génériques du composant. Elles
+ne convertissent pas ce montant en euros, ne le formatent pas et ne remplacent
+pas `null` par zéro.
 
 Avant application, examiner le fichier :
 
@@ -246,7 +264,11 @@ Les spécifications techniques des hélices utilisent les champs suivants :
 - `shaft_hole_mm` : diamètre du trou d'axe en millimètres ;
 - `hub_thickness_mm` : épaisseur du moyeu en millimètres ;
 - `material` : matériau fictif mais plausible ;
-- `mount_type` : type de montage.
+- `mount_type` : type de montage ;
+- `propeller_weight_grams` : poids d'une hélice en grammes.
+
+Le poids des hélices est exprimé pour une seule hélice. Le résultat du builder
+utilise quatre hélices pour représenter un quadricoptère.
 
 Le champ `diameter_inches` servira plus tard à comparer la taille de l'hélice
 avec `max_prop_size_inches` d'une frame. Aucune règle de compatibilité n'est

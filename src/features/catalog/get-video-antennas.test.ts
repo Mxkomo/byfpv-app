@@ -32,6 +32,7 @@ function createVideoAntennaRow(
     slug: "byfpv-demo-antenna-micro-rhcp-5-8-mmcx",
     description: "Donnee fictive de demonstration.",
     image_url: null,
+    price_cents: null,
     specifications: validSpecifications,
     ...overrides,
   };

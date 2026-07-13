@@ -49,7 +49,7 @@ export async function getFpvCameras(): Promise<CatalogFpvCamera[]> {
 
   const { data: components, error: componentsError } = await supabase
     .from("components")
-    .select("id, brand, model, slug, description, image_url, specifications")
+    .select("id, brand, model, slug, description, image_url, price_cents, specifications")
     .eq("category_id", category.id)
     .order("model", { ascending: true });
 

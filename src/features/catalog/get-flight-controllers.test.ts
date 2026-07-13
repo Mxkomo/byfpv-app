@@ -32,6 +32,7 @@ function createFlightControllerRow(
     slug: "byfpv-demo-fc-f405-20x20-3-6s",
     description: "Donnee fictive de demonstration.",
     image_url: null,
+    price_cents: null,
     specifications: validSpecifications,
     ...overrides,
   };

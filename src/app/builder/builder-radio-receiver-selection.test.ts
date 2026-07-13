@@ -22,6 +22,7 @@ const createFlightController = (
   slug: "byfpv-demo-fc-f405-20x20-3-6s",
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     controller_type: "Standalone FC",
     mcu: "F405",
@@ -53,6 +54,7 @@ const createRadioReceiver = ({
   slug: `byfpv-demo-rx-${id}`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     receiver_type: "Serial receiver",
     radio_protocol: "ByLink 2.4",

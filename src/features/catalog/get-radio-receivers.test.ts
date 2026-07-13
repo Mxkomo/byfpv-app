@@ -31,6 +31,7 @@ function createRadioReceiverRow(
     slug: "byfpv-demo-rx-nano-2-4-diversity",
     description: "Donnee fictive de demonstration.",
     image_url: null,
+    price_cents: null,
     specifications: validSpecifications,
     ...overrides,
   };

@@ -1,0 +1,189 @@
+"use client";
+
+import Link from "next/link";
+import {
+  formatBuilderWeight,
+  getBuilderResult,
+  type BuilderResultComponentLine,
+} from "../../../features/builder/builder-result";
+import { formatComponentPrice } from "../../../features/builder/format-component-price";
+import { useBuilderSelection } from "../builder-selection-provider";
+import type { BuilderCatalogs } from "../load-builder-catalogs";
+
+function formatNullablePrice(priceCents: number | null) {
+  return priceCents === null ? "Prix inconnu" : formatComponentPrice(priceCents);
+}
+
+function ResultLineCard({ line }: { line: BuilderResultComponentLine }) {
+  return (
+    <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
+      <header>
+        <p className="text-sm font-semibold text-zinc-500">{line.category}</p>
+        <h3 className="mt-1 break-words text-lg font-bold tracking-normal text-zinc-950">
+          {line.brand} — {line.model}
+        </h3>
+      </header>
+      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="font-medium text-zinc-500">Quantité</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {line.quantity}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Prix unitaire</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatNullablePrice(line.unitPriceCents)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Sous-total prix</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatNullablePrice(line.subtotalPriceCents)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Poids unitaire</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatBuilderWeight(line.unitWeightGrams)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Sous-total poids</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatBuilderWeight(line.subtotalWeightGrams)}
+          </dd>
+        </div>
+      </dl>
+    </article>
+  );
+}
+
+export function BuilderResultPage({ catalogs }: { catalogs: BuilderCatalogs }) {
+  const { selection } = useBuilderSelection();
+  const result = getBuilderResult(selection, catalogs);
+  const statusLabel =
+    result.status === "incomplete"
+      ? "Configuration incomplète"
+      : result.status === "compatible"
+        ? "Compatible"
+        : "Incompatible";
+
+  return (
+    <main className="min-h-screen px-6 py-10 sm:px-10">
+      <section className="mx-auto flex max-w-6xl flex-col gap-8">
+        <header className="max-w-3xl">
+          <Link
+            href="/builder"
+            className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+          >
+            Retour à la configuration
+          </Link>
+          <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+            Résultat
+          </h1>
+          <p className="mt-5 text-lg leading-8 text-zinc-700">
+            Estimation pour un quadricoptère : quatre moteurs et quatre
+            hélices.
+          </p>
+        </header>
+
+        {result.status === "incomplete" ? (
+          <section className="rounded-md border border-zinc-200 bg-white p-5">
+            <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+              Configuration incomplète
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-zinc-700">
+              Termine les sélections suivantes avant de lire un verdict global.
+            </p>
+            <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-zinc-700">
+              {result.missingComponents.map((component) => (
+                <li key={component}>{component}</li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <>
+            <section className="grid gap-4 lg:grid-cols-3">
+              <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
+                <h2 className="text-xl font-bold tracking-normal text-zinc-950">
+                  Compatibilité
+                </h2>
+                <p className="mt-3 text-sm font-semibold text-zinc-800">
+                  {statusLabel}
+                </p>
+              </article>
+              <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
+                <h2 className="text-xl font-bold tracking-normal text-zinc-950">
+                  Poids total
+                </h2>
+                <p className="mt-3 text-sm font-semibold text-zinc-800">
+                  {formatBuilderWeight(result.weight.totalGrams)}
+                </p>
+              </article>
+              <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
+                <h2 className="text-xl font-bold tracking-normal text-zinc-950">
+                  Prix total estimé
+                </h2>
+                <p className="mt-3 text-sm font-semibold text-zinc-800">
+                  {formatNullablePrice(result.price.totalCents)}
+                </p>
+                <p className="mt-2 text-sm leading-6 text-zinc-600">
+                  Prix fictifs de démonstration. Sous-total des prix connus :{" "}
+                  {formatComponentPrice(result.price.knownSubtotalCents)}.
+                </p>
+                {result.price.unknownPriceCategories.length > 0 ? (
+                  <p className="mt-2 text-sm leading-6 text-zinc-600">
+                    Prix inconnu :{" "}
+                    {result.price.unknownPriceCategories.join(", ")}.
+                  </p>
+                ) : null}
+              </article>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+                Contrôles de compatibilité
+              </h2>
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                {result.compatibilityChecks.map((check) => (
+                  <article
+                    key={check.id}
+                    className="min-w-0 rounded-md border border-zinc-200 bg-white p-5"
+                  >
+                    <h3 className="break-words text-lg font-bold tracking-normal text-zinc-950">
+                      {check.label}
+                    </h3>
+                    <p className="mt-2 text-sm font-semibold text-zinc-800">
+                      {check.compatible ? "Compatible" : "Incompatible"}
+                    </p>
+                    {check.reasons.length > 0 ? (
+                      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-zinc-700">
+                        {check.reasons.map((reason) => (
+                          <li key={reason} className="break-words">
+                            {reason}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+                Détail des composants
+              </h2>
+              <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {result.lines.map((line) => (
+                  <ResultLineCard key={line.slug} line={line} />
+                ))}
+              </div>
+            </section>
+          </>
+        )}
+      </section>
+    </main>
+  );
+}

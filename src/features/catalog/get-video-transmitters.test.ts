@@ -32,6 +32,7 @@ function createVideoTransmitterRow(
     slug: "byfpv-demo-vtx-nano-analog-200",
     description: "Donnee fictive de demonstration.",
     image_url: null,
+    price_cents: null,
     specifications: validSpecifications,
     ...overrides,
   };

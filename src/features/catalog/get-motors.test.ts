@@ -28,6 +28,7 @@ function createMotorRow(
     slug: "byfpv-demo-motor-2207-1950kv",
     description: "Donnee fictive de demonstration.",
     image_url: null,
+    price_cents: null,
     specifications: validSpecifications,
     ...overrides,
   };

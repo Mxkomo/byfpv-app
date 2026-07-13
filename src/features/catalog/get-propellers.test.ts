@@ -14,6 +14,7 @@ const validSpecifications = {
   hub_thickness_mm: 6.2,
   material: "polycarbonate",
   mount_type: "standard-shaft",
+  propeller_weight_grams: 4.8,
 };
 
 function createPropellerRow(
@@ -26,6 +27,7 @@ function createPropellerRow(
     slug: "byfpv-demo-propeller-5-inch-balanced",
     description: "Donnee fictive de demonstration.",
     image_url: null,
+    price_cents: null,
     specifications: validSpecifications,
     ...overrides,
   };

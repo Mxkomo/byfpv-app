@@ -1,0 +1,248 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { formatComponentPrice } from "../../../features/builder/format-component-price";
+import type { BuilderComponentRouteSlug } from "@/features/builder/builder-component-routes";
+import {
+  applyBuilderSelectionChange,
+  filterSelectionOptionsBySearch,
+  getSelectionPageState,
+  type SelectionPageOption,
+} from "../builder-selection-adapters";
+import { useBuilderSelection } from "../builder-selection-provider";
+import type { BuilderCatalogs } from "../load-builder-catalogs";
+
+function ComponentImage({ option }: { option: SelectionPageOption }) {
+  const component = option.component;
+
+  return (
+    <div
+      className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
+      role={component.imageUrl ? "img" : undefined}
+      aria-label={
+        component.imageUrl
+          ? `Image de ${component.brand} ${component.model}`
+          : undefined
+      }
+      style={
+        component.imageUrl
+          ? { backgroundImage: `url(${component.imageUrl})` }
+          : {}
+      }
+    >
+      {component.imageUrl ? (
+        <span className="sr-only">
+          Image de {component.brand} {component.model}
+        </span>
+      ) : (
+        "Image à venir"
+      )}
+    </div>
+  );
+}
+
+function DetailList({
+  details,
+}: {
+  details: { label: string; value: string }[];
+}) {
+  return (
+    <dl className="grid gap-3 text-sm sm:grid-cols-2">
+      {details.map((detail) => (
+        <div key={detail.label} className="min-w-0">
+          <dt className="font-medium text-zinc-500">{detail.label}</dt>
+          <dd className="mt-1 break-words font-semibold text-zinc-950">
+            {detail.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function ComponentCard({
+  option,
+  onSelect,
+}: {
+  option: SelectionPageOption;
+  onSelect: (componentId: string) => void;
+}) {
+  const component = option.component;
+  const status = option.isCompatible ? "Compatible" : "Incompatible";
+  const buttonLabel = option.isSelected
+    ? "Sélectionné"
+    : option.isCompatible
+      ? "Choisir"
+      : "Incompatible";
+  const messages = option.isCompatible
+    ? option.compatibilityMessages
+    : option.incompatibilityMessages;
+
+  return (
+    <article className="min-w-0 overflow-hidden rounded-md border border-zinc-200 bg-white shadow-sm">
+      <ComponentImage option={option} />
+
+      <div className="flex flex-col gap-4 p-5">
+        <header className="min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="break-words text-sm font-semibold text-zinc-500">
+                {component.brand}
+              </p>
+              <h2 className="mt-1 break-words text-xl font-bold tracking-normal text-zinc-950">
+                {component.model}
+              </h2>
+            </div>
+            <p className="rounded-md bg-zinc-100 px-2 py-1 text-xs font-semibold text-zinc-700">
+              {status}
+            </p>
+          </div>
+          <p className="mt-2 text-sm font-semibold text-zinc-800">
+            {formatComponentPrice(component.priceCents)}
+          </p>
+          {component.description ? (
+            <p className="mt-3 break-words text-sm leading-6 text-zinc-700">
+              {component.description}
+            </p>
+          ) : null}
+        </header>
+
+        <DetailList details={option.primaryDetails} />
+
+        {messages.length > 0 ? (
+          <ul className="space-y-2 text-sm leading-6 text-zinc-700">
+            {messages.map((message) => (
+              <li key={message} className="break-words">
+                {message}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {option.secondaryDetails.length > 0 ? (
+          <details className="rounded-md border border-zinc-200 p-3 text-sm">
+            <summary className="cursor-pointer font-semibold text-zinc-800">
+              Voir les détails
+            </summary>
+            <div className="mt-3">
+              <DetailList details={option.secondaryDetails} />
+            </div>
+          </details>
+        ) : null}
+
+        <button
+          type="button"
+          disabled={!option.isCompatible}
+          aria-pressed={option.isSelected}
+          onClick={() => onSelect(component.id)}
+          className={`min-h-11 rounded-md border px-4 py-2 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500 ${
+            option.isSelected
+              ? "border-zinc-950 bg-zinc-950 text-white"
+              : "border-zinc-950 text-zinc-950 hover:bg-zinc-950 hover:text-white"
+          }`}
+        >
+          {buttonLabel}
+        </button>
+      </div>
+    </article>
+  );
+}
+
+export function ComponentSelectionPage({
+  componentType,
+  catalogs,
+}: {
+  componentType: BuilderComponentRouteSlug;
+  catalogs: BuilderCatalogs;
+}) {
+  const router = useRouter();
+  const { selection, setSelection } = useBuilderSelection();
+  const [searchQuery, setSearchQuery] = useState("");
+  const pageState = getSelectionPageState({
+    slug: componentType,
+    selection,
+    catalogs,
+  });
+  const visibleOptions = filterSelectionOptionsBySearch(
+    pageState.options,
+    searchQuery,
+  );
+
+  const handleSelect = (componentId: string) => {
+    const nextSelection = applyBuilderSelectionChange(
+      selection,
+      componentType,
+      componentId,
+    );
+
+    setSelection(nextSelection);
+    router.push("/builder");
+  };
+
+  return (
+    <main className="min-h-screen px-6 py-10 sm:px-10">
+      <section className="mx-auto flex max-w-6xl flex-col gap-8">
+        <header className="max-w-3xl">
+          <Link
+            href="/builder"
+            className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+          >
+            Retour à la configuration
+          </Link>
+          <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+            {pageState.title}
+          </h1>
+          <p className="mt-5 text-lg leading-8 text-zinc-700">
+            {pageState.description}
+          </p>
+          <p className="mt-3 text-sm font-semibold text-zinc-600">
+            {visibleOptions.length} option
+            {visibleOptions.length > 1 ? "s" : ""} visible
+            {visibleOptions.length > 1 ? "s" : ""}
+          </p>
+        </header>
+
+        {pageState.message ? (
+          <p className="rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700">
+            {pageState.message}
+          </p>
+        ) : null}
+
+        <div>
+          <label
+            htmlFor="builder-component-search"
+            className="text-sm font-semibold text-zinc-700"
+          >
+            Recherche
+          </label>
+          <input
+            id="builder-component-search"
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={pageState.searchPlaceholder}
+            className="mt-2 min-h-12 w-full rounded-md border border-zinc-300 px-4 py-2 text-base text-zinc-950 outline-none focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300"
+          />
+        </div>
+
+        {visibleOptions.length === 0 ? (
+          <p className="rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold text-zinc-700">
+            {pageState.emptySearchMessage}
+          </p>
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {visibleOptions.map((option) => (
+              <ComponentCard
+                key={option.component.id}
+                option={option}
+                onSelect={handleSelect}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

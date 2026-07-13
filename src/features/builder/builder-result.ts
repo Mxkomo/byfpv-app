@@ -1,0 +1,607 @@
+import type { BuilderSelectionIds } from "../../app/builder/builder-battery-selection";
+import type { CatalogBattery } from "../catalog/battery-catalog";
+import type { CatalogBuzzer } from "../catalog/buzzer-catalog";
+import type { CatalogEsc } from "../catalog/esc-catalog";
+import type { CatalogFlightController } from "../catalog/flight-controller-catalog";
+import type { CatalogFrame } from "../catalog/frame-catalog";
+import type { CatalogFpvCamera } from "../catalog/fpv-camera-catalog";
+import type { CatalogGpsModule } from "../catalog/gps-module-catalog";
+import type { CatalogMotor } from "../catalog/motor-catalog";
+import type { CatalogPropeller } from "../catalog/propeller-catalog";
+import type { CatalogRadioReceiver } from "../catalog/radio-receiver-catalog";
+import type { CatalogVideoAntenna } from "../catalog/video-antenna-catalog";
+import type { CatalogVideoTransmitter } from "../catalog/video-transmitter-catalog";
+import { checkBatteryBuzzerCompatibility } from "../compatibility/battery-buzzer-compatibility";
+import { checkBatteryEscCompatibility } from "../compatibility/battery-esc-compatibility";
+import { checkBatteryFlightControllerCompatibility } from "../compatibility/battery-flight-controller-compatibility";
+import { checkBatteryVideoTransmitterCompatibility } from "../compatibility/battery-video-transmitter-compatibility";
+import { checkEscFlightControllerCompatibility } from "../compatibility/esc-flight-controller-compatibility";
+import { checkFlightControllerRadioReceiverCompatibility } from "../compatibility/flight-controller-radio-receiver-compatibility";
+import { checkFlightControllerRadioReceiverVideoTransmitterCompatibility } from "../compatibility/flight-controller-radio-receiver-video-transmitter-compatibility";
+import { checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility } from "../compatibility/flight-controller-radio-receiver-video-transmitter-gps-module-compatibility";
+import { checkFrameMotorCompatibility } from "../compatibility/frame-motor-compatibility";
+import { checkFramePropellerCompatibility } from "../compatibility/frame-propeller-compatibility";
+import { checkMotorBatteryCompatibility } from "../compatibility/motor-battery-compatibility";
+import { checkMotorPropellerCompatibility } from "../compatibility/motor-propeller-compatibility";
+import { checkVideoTransmitterFpvCameraCompatibility } from "../compatibility/video-transmitter-fpv-camera-compatibility";
+import { checkVideoTransmitterVideoAntennaCompatibility } from "../compatibility/video-transmitter-video-antenna-compatibility";
+
+export type BuilderResultCatalogs = {
+  frames: CatalogFrame[];
+  propellers: CatalogPropeller[];
+  motors: CatalogMotor[];
+  batteries: CatalogBattery[];
+  escs: CatalogEsc[];
+  flightControllers: CatalogFlightController[];
+  radioReceivers: CatalogRadioReceiver[];
+  videoTransmitters: CatalogVideoTransmitter[];
+  gpsModules: CatalogGpsModule[];
+  buzzers: CatalogBuzzer[];
+  fpvCameras: CatalogFpvCamera[];
+  videoAntennas: CatalogVideoAntenna[];
+};
+
+export type BuilderResultStatus = "incomplete" | "compatible" | "incompatible";
+
+export type BuilderResultComponentSlug =
+  | "frame"
+  | "propeller"
+  | "motor"
+  | "battery"
+  | "esc"
+  | "flight-controller"
+  | "radio-receiver"
+  | "video-transmitter"
+  | "gps-module"
+  | "buzzer"
+  | "fpv-camera"
+  | "video-antenna";
+
+export type BuilderResultComponentLine = {
+  slug: BuilderResultComponentSlug;
+  category: string;
+  brand: string;
+  model: string;
+  quantity: number;
+  unitPriceCents: number | null;
+  subtotalPriceCents: number | null;
+  unitWeightGrams: number;
+  subtotalWeightGrams: number;
+};
+
+export type BuilderResultCompatibilityCheck = {
+  id: string;
+  label: string;
+  compatible: boolean;
+  reasons: string[];
+};
+
+export type BuilderResultResolvedComponents = {
+  frame: CatalogFrame | undefined;
+  propeller: CatalogPropeller | undefined;
+  motor: CatalogMotor | undefined;
+  battery: CatalogBattery | undefined;
+  esc: CatalogEsc | undefined;
+  flightController: CatalogFlightController | undefined;
+  radioReceiver: CatalogRadioReceiver | undefined;
+  videoTransmitter: CatalogVideoTransmitter | undefined;
+  gpsModule: CatalogGpsModule | undefined;
+  buzzer: CatalogBuzzer | undefined;
+  fpvCamera: CatalogFpvCamera | undefined;
+  videoAntenna: CatalogVideoAntenna | undefined;
+};
+
+type CompleteBuilderResultResolvedComponents = {
+  frame: CatalogFrame;
+  propeller: CatalogPropeller;
+  motor: CatalogMotor;
+  battery: CatalogBattery;
+  esc: CatalogEsc;
+  flightController: CatalogFlightController;
+  radioReceiver: CatalogRadioReceiver;
+  videoTransmitter: CatalogVideoTransmitter;
+  gpsModule: CatalogGpsModule;
+  buzzer: CatalogBuzzer;
+  fpvCamera: CatalogFpvCamera;
+  videoAntenna: CatalogVideoAntenna;
+};
+
+export type BuilderResultPriceSummary = {
+  totalCents: number | null;
+  knownSubtotalCents: number;
+  unknownPriceCategories: string[];
+};
+
+export type BuilderResultWeightSummary = {
+  totalGrams: number;
+};
+
+export type BuilderResult = {
+  status: BuilderResultStatus;
+  missingComponents: string[];
+  resolvedComponents: BuilderResultResolvedComponents;
+  lines: BuilderResultComponentLine[];
+  compatibilityChecks: BuilderResultCompatibilityCheck[];
+  price: BuilderResultPriceSummary;
+  weight: BuilderResultWeightSummary;
+};
+
+export const BUILDER_RESULT_QUANTITIES = {
+  frame: 1,
+  propeller: 4,
+  motor: 4,
+  battery: 1,
+  esc: 1,
+  "flight-controller": 1,
+  "radio-receiver": 1,
+  "video-transmitter": 1,
+  "gps-module": 1,
+  buzzer: 1,
+  "fpv-camera": 1,
+  "video-antenna": 1,
+} as const satisfies Record<BuilderResultComponentSlug, number>;
+
+const RESULT_COMPONENT_ORDER = [
+  {
+    slug: "frame",
+    title: "Frame",
+    missingLabel: "une frame",
+    selectionKey: "frameId",
+    catalogKey: "frames",
+    componentKey: "frame",
+  },
+  {
+    slug: "propeller",
+    title: "Hélice",
+    missingLabel: "une hélice",
+    selectionKey: "propellerId",
+    catalogKey: "propellers",
+    componentKey: "propeller",
+  },
+  {
+    slug: "motor",
+    title: "Moteur",
+    missingLabel: "un moteur",
+    selectionKey: "motorId",
+    catalogKey: "motors",
+    componentKey: "motor",
+  },
+  {
+    slug: "battery",
+    title: "Batterie",
+    missingLabel: "une batterie compatible",
+    selectionKey: "batteryId",
+    catalogKey: "batteries",
+    componentKey: "battery",
+  },
+  {
+    slug: "esc",
+    title: "ESC",
+    missingLabel: "un ESC compatible",
+    selectionKey: "escId",
+    catalogKey: "escs",
+    componentKey: "esc",
+  },
+  {
+    slug: "flight-controller",
+    title: "Contrôleur de vol",
+    missingLabel: "un contrôleur de vol compatible",
+    selectionKey: "flightControllerId",
+    catalogKey: "flightControllers",
+    componentKey: "flightController",
+  },
+  {
+    slug: "radio-receiver",
+    title: "Récepteur radio",
+    missingLabel: "un récepteur radio compatible",
+    selectionKey: "radioReceiverId",
+    catalogKey: "radioReceivers",
+    componentKey: "radioReceiver",
+  },
+  {
+    slug: "video-transmitter",
+    title: "Émetteur vidéo",
+    missingLabel: "un émetteur vidéo compatible",
+    selectionKey: "videoTransmitterId",
+    catalogKey: "videoTransmitters",
+    componentKey: "videoTransmitter",
+  },
+  {
+    slug: "gps-module",
+    title: "Module GPS",
+    missingLabel: "un module GPS compatible",
+    selectionKey: "gpsModuleId",
+    catalogKey: "gpsModules",
+    componentKey: "gpsModule",
+  },
+  {
+    slug: "buzzer",
+    title: "Buzzer",
+    missingLabel: "un buzzer compatible",
+    selectionKey: "buzzerId",
+    catalogKey: "buzzers",
+    componentKey: "buzzer",
+  },
+  {
+    slug: "fpv-camera",
+    title: "Caméra FPV",
+    missingLabel: "une caméra FPV compatible",
+    selectionKey: "fpvCameraId",
+    catalogKey: "fpvCameras",
+    componentKey: "fpvCamera",
+  },
+  {
+    slug: "video-antenna",
+    title: "Antenne vidéo",
+    missingLabel: "une antenne vidéo compatible",
+    selectionKey: "videoAntennaId",
+    catalogKey: "videoAntennas",
+    componentKey: "videoAntenna",
+  },
+] as const;
+
+type ResultComponentConfig = (typeof RESULT_COMPONENT_ORDER)[number];
+
+type CatalogComponent =
+  | CatalogFrame
+  | CatalogPropeller
+  | CatalogMotor
+  | CatalogBattery
+  | CatalogEsc
+  | CatalogFlightController
+  | CatalogRadioReceiver
+  | CatalogVideoTransmitter
+  | CatalogGpsModule
+  | CatalogBuzzer
+  | CatalogFpvCamera
+  | CatalogVideoAntenna;
+
+function findById<T extends CatalogComponent>(items: T[], id: string) {
+  return id === "" ? undefined : items.find((item) => item.id === id);
+}
+
+function getResolvedComponents(
+  selection: BuilderSelectionIds,
+  catalogs: BuilderResultCatalogs,
+): BuilderResultResolvedComponents {
+  return {
+    frame: findById(catalogs.frames, selection.frameId),
+    propeller: findById(catalogs.propellers, selection.propellerId),
+    motor: findById(catalogs.motors, selection.motorId),
+    battery: findById(catalogs.batteries, selection.batteryId),
+    esc: findById(catalogs.escs, selection.escId),
+    flightController: findById(
+      catalogs.flightControllers,
+      selection.flightControllerId,
+    ),
+    radioReceiver: findById(catalogs.radioReceivers, selection.radioReceiverId),
+    videoTransmitter: findById(
+      catalogs.videoTransmitters,
+      selection.videoTransmitterId,
+    ),
+    gpsModule: findById(catalogs.gpsModules, selection.gpsModuleId),
+    buzzer: findById(catalogs.buzzers, selection.buzzerId),
+    fpvCamera: findById(catalogs.fpvCameras, selection.fpvCameraId),
+    videoAntenna: findById(catalogs.videoAntennas, selection.videoAntennaId),
+  };
+}
+
+function getComponentFromResolved(
+  config: ResultComponentConfig,
+  resolvedComponents: BuilderResultResolvedComponents,
+) {
+  return resolvedComponents[config.componentKey];
+}
+
+function getMissingComponents(
+  resolvedComponents: BuilderResultResolvedComponents,
+) {
+  const missingComponents: string[] = [];
+
+  for (const config of RESULT_COMPONENT_ORDER) {
+    if (!getComponentFromResolved(config, resolvedComponents)) {
+      missingComponents.push(config.missingLabel);
+    }
+  }
+
+  return missingComponents;
+}
+
+function getUnitWeightGrams(
+  slug: BuilderResultComponentSlug,
+  component: CatalogComponent,
+) {
+  switch (slug) {
+    case "frame":
+      return (component as CatalogFrame).specifications.frame_weight_grams;
+    case "propeller":
+      return (component as CatalogPropeller).specifications
+        .propeller_weight_grams;
+    case "motor":
+      return (component as CatalogMotor).specifications.motor_weight_grams;
+    case "battery":
+      return (component as CatalogBattery).specifications.battery_weight_grams;
+    case "esc":
+      return (component as CatalogEsc).specifications.esc_weight_grams;
+    case "flight-controller":
+      return (component as CatalogFlightController).specifications
+        .fc_weight_grams;
+    case "radio-receiver":
+      return (component as CatalogRadioReceiver).specifications
+        .receiver_weight_grams;
+    case "video-transmitter":
+      return (component as CatalogVideoTransmitter).specifications
+        .vtx_weight_grams;
+    case "gps-module":
+      return (component as CatalogGpsModule).specifications.gps_weight_grams;
+    case "buzzer":
+      return (component as CatalogBuzzer).specifications.buzzer_weight_grams;
+    case "fpv-camera":
+      return (component as CatalogFpvCamera).specifications.camera_weight_grams;
+    case "video-antenna":
+      return (component as CatalogVideoAntenna).specifications
+        .antenna_weight_grams;
+  }
+}
+
+function getResultLines(
+  resolvedComponents: BuilderResultResolvedComponents,
+): BuilderResultComponentLine[] {
+  return RESULT_COMPONENT_ORDER.flatMap((config) => {
+    const component = getComponentFromResolved(config, resolvedComponents);
+
+    if (!component) {
+      return [];
+    }
+
+    const quantity = BUILDER_RESULT_QUANTITIES[config.slug];
+    const unitWeightGrams = getUnitWeightGrams(config.slug, component);
+
+    return [
+      {
+        slug: config.slug,
+        category: config.title,
+        brand: component.brand,
+        model: component.model,
+        quantity,
+        unitPriceCents: component.priceCents,
+        subtotalPriceCents:
+          component.priceCents === null ? null : component.priceCents * quantity,
+        unitWeightGrams,
+        subtotalWeightGrams: unitWeightGrams * quantity,
+      },
+    ];
+  });
+}
+
+function getPriceSummary(
+  lines: BuilderResultComponentLine[],
+): BuilderResultPriceSummary {
+  const unknownPriceCategories = lines
+    .filter((line) => line.unitPriceCents === null)
+    .map((line) => line.category);
+  const knownSubtotalCents = lines.reduce(
+    (total, line) => total + (line.subtotalPriceCents ?? 0),
+    0,
+  );
+
+  return {
+    totalCents:
+      unknownPriceCategories.length === 0 ? knownSubtotalCents : null,
+    knownSubtotalCents,
+    unknownPriceCategories,
+  };
+}
+
+function getWeightSummary(
+  lines: BuilderResultComponentLine[],
+): BuilderResultWeightSummary {
+  return {
+    totalGrams: lines.reduce(
+      (total, line) => total + line.subtotalWeightGrams,
+      0,
+    ),
+  };
+}
+
+function getReasons(result: { compatible: boolean; message: string }) {
+  if (result.compatible) {
+    return [];
+  }
+
+  if (
+    "incompatibilityMessages" in result &&
+    Array.isArray(result.incompatibilityMessages)
+  ) {
+    return result.incompatibilityMessages;
+  }
+
+  return [result.message];
+}
+
+function buildCheck(
+  id: string,
+  label: string,
+  result: { compatible: boolean; message: string },
+): BuilderResultCompatibilityCheck {
+  return {
+    id,
+    label,
+    compatible: result.compatible,
+    reasons: getReasons(result),
+  };
+}
+
+function getCompatibilityChecks(
+  components: CompleteBuilderResultResolvedComponents,
+): BuilderResultCompatibilityCheck[] {
+  return [
+    buildCheck(
+      "frame-propeller",
+      "Frame - Hélice",
+      checkFramePropellerCompatibility(
+        components.frame.specifications,
+        components.propeller.specifications,
+      ),
+    ),
+    buildCheck(
+      "frame-motor",
+      "Frame - Moteur",
+      checkFrameMotorCompatibility(
+        components.frame.specifications,
+        components.motor.specifications,
+      ),
+    ),
+    buildCheck(
+      "motor-propeller",
+      "Moteur - Hélice",
+      checkMotorPropellerCompatibility(
+        components.motor.specifications,
+        components.propeller.specifications,
+      ),
+    ),
+    buildCheck(
+      "motor-battery",
+      "Moteur - Batterie",
+      checkMotorBatteryCompatibility(
+        components.motor.specifications,
+        components.battery.specifications,
+      ),
+    ),
+    buildCheck(
+      "battery-esc",
+      "Batterie - ESC",
+      checkBatteryEscCompatibility(
+        components.battery.specifications,
+        components.esc.specifications,
+      ),
+    ),
+    buildCheck(
+      "battery-flight-controller",
+      "Batterie - Contrôleur de vol",
+      checkBatteryFlightControllerCompatibility(
+        components.battery.specifications,
+        components.flightController.specifications,
+      ),
+    ),
+    buildCheck(
+      "esc-flight-controller",
+      "ESC - Contrôleur de vol",
+      checkEscFlightControllerCompatibility(
+        components.esc.specifications,
+        components.flightController.specifications,
+      ),
+    ),
+    buildCheck(
+      "flight-controller-radio-receiver",
+      "Contrôleur de vol - Récepteur radio",
+      checkFlightControllerRadioReceiverCompatibility(
+        components.flightController.specifications,
+        components.radioReceiver.specifications,
+      ),
+    ),
+    buildCheck(
+      "battery-video-transmitter",
+      "Batterie - Émetteur vidéo",
+      checkBatteryVideoTransmitterCompatibility(
+        components.battery.specifications,
+        components.videoTransmitter.specifications,
+      ),
+    ),
+    buildCheck(
+      "flight-controller-radio-receiver-video-transmitter",
+      "Contrôleur de vol - Récepteur radio - Émetteur vidéo",
+      checkFlightControllerRadioReceiverVideoTransmitterCompatibility(
+        components.flightController.specifications,
+        components.radioReceiver.specifications,
+        components.videoTransmitter.specifications,
+      ),
+    ),
+    buildCheck(
+      "flight-controller-radio-receiver-video-transmitter-gps-module",
+      "Contrôleur de vol - Récepteur radio - Émetteur vidéo - Module GPS",
+      checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility(
+        components.flightController.specifications,
+        components.radioReceiver.specifications,
+        components.videoTransmitter.specifications,
+        components.gpsModule.specifications,
+      ),
+    ),
+    buildCheck(
+      "battery-buzzer",
+      "Batterie - Buzzer",
+      checkBatteryBuzzerCompatibility(
+        components.battery.specifications,
+        components.buzzer.specifications,
+      ),
+    ),
+    buildCheck(
+      "video-transmitter-fpv-camera",
+      "Émetteur vidéo - Caméra FPV",
+      checkVideoTransmitterFpvCameraCompatibility(
+        components.videoTransmitter.specifications,
+        components.fpvCamera.specifications,
+      ),
+    ),
+    buildCheck(
+      "video-transmitter-video-antenna",
+      "Émetteur vidéo - Antenne vidéo",
+      checkVideoTransmitterVideoAntennaCompatibility(
+        components.videoTransmitter.specifications,
+        components.videoAntenna.specifications,
+      ),
+    ),
+  ];
+}
+
+function hasAllComponents(
+  components: BuilderResultResolvedComponents,
+): components is CompleteBuilderResultResolvedComponents {
+  return RESULT_COMPONENT_ORDER.every((config) =>
+    Boolean(getComponentFromResolved(config, components)),
+  );
+}
+
+export function formatBuilderWeight(weightGrams: number) {
+  if (weightGrams >= 1000) {
+    return `${(weightGrams / 1000).toFixed(2)} kg`;
+  }
+
+  return `${Number.isInteger(weightGrams) ? weightGrams : weightGrams.toFixed(1)} g`;
+}
+
+export function getBuilderResult(
+  selection: BuilderSelectionIds,
+  catalogs: BuilderResultCatalogs,
+): BuilderResult {
+  const resolvedComponents = getResolvedComponents(selection, catalogs);
+  const missingComponents = getMissingComponents(resolvedComponents);
+  const lines = getResultLines(resolvedComponents);
+  const price = getPriceSummary(lines);
+  const weight = getWeightSummary(lines);
+
+  if (!hasAllComponents(resolvedComponents)) {
+    return {
+      status: "incomplete",
+      missingComponents,
+      resolvedComponents,
+      lines,
+      compatibilityChecks: [],
+      price,
+      weight,
+    };
+  }
+
+  const compatibilityChecks = getCompatibilityChecks(resolvedComponents);
+  const isCompatible = compatibilityChecks.every((check) => check.compatible);
+
+  return {
+    status: isCompatible ? "compatible" : "incompatible",
+    missingComponents: [],
+    resolvedComponents,
+    lines,
+    compatibilityChecks,
+    price,
+    weight,
+  };
+}

@@ -34,6 +34,7 @@ const createBattery = (cellCount: number): CatalogBattery => ({
   slug: `byfpv-demo-battery-${cellCount}s`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     chemistry: "LiPo",
     cell_count: cellCount,
@@ -62,6 +63,7 @@ const createBuzzer = ({
   slug: `byfpv-demo-buzzer-${id}`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     buzzer_type: "Autonomous lost model buzzer",
     power_source: "Main battery with backup cell",

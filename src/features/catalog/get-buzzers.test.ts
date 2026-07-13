@@ -32,6 +32,7 @@ function createBuzzerRow(
     slug: "byfpv-demo-buzzer-nano-backup-2-4s",
     description: "Donnee fictive de demonstration.",
     image_url: null,
+    price_cents: null,
     specifications: validSpecifications,
     ...overrides,
   };

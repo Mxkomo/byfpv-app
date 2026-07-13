@@ -11,6 +11,7 @@ export type CatalogEsc = {
   slug: string;
   description: string | null;
   imageUrl: string | null;
+  priceCents: number | null;
   specifications: EscSpecifications;
 };
 
@@ -21,6 +22,7 @@ export type ComponentEscRow = {
   slug: string;
   description: string | null;
   image_url: string | null;
+  price_cents: number | null;
   specifications: unknown;
 };
 
@@ -54,6 +56,7 @@ export function mapEscRow(row: ComponentEscRow): CatalogEsc {
     slug: row.slug,
     description: row.description,
     imageUrl: row.image_url,
+    priceCents: row.price_cents,
     specifications: parsedSpecifications.data,
   };
 }

@@ -27,6 +27,7 @@ function createEscRow(overrides: Partial<ComponentEscRow> = {}): ComponentEscRow
     slug: "byfpv-demo-esc-45a-3-6s-20x20",
     description: "Donnee fictive de demonstration.",
     image_url: null,
+    price_cents: null,
     specifications: validSpecifications,
     ...overrides,
   };

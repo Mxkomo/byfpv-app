@@ -31,6 +31,7 @@ const createFlightController = (uartCount: number): CatalogFlightController => (
   slug: `byfpv-demo-fc-${uartCount}-uart`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     controller_type: "Standalone FC",
     mcu: "F405",
@@ -57,6 +58,7 @@ const createRadioReceiver = (
   slug: `byfpv-demo-rx-${uartCountRequired}-uart`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     receiver_type: "Serial receiver",
     radio_protocol: "ByLink 2.4",
@@ -82,6 +84,7 @@ const createVideoTransmitter = (
   slug: `byfpv-demo-vtx-${uartCountRequired}-uart`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     transmitter_type: "Standalone VTX",
     video_system: "Analog",
@@ -112,6 +115,7 @@ const createGpsModule = ({
   slug: `byfpv-demo-gps-${id}`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     module_type: "GPS",
     fc_connection: "UART",

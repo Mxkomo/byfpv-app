@@ -23,6 +23,7 @@ const createVideoTransmitter = (
   slug: `byfpv-demo-vtx-${videoSystem.toLowerCase()}`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     transmitter_type: "Standalone VTX",
     video_system: videoSystem,
@@ -53,6 +54,7 @@ const createFpvCamera = ({
   slug: `byfpv-demo-camera-${id}`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     camera_type: "FPV camera",
     video_system: videoSystem,

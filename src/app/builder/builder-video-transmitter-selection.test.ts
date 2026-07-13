@@ -24,6 +24,7 @@ const createBattery = (
   slug: "byfpv-demo-battery-4s-1500mah",
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     chemistry: "LiPo",
     cell_count: 4,
@@ -45,6 +46,7 @@ const createFlightController = (
   slug: "byfpv-demo-fc-f405-20x20-3-6s",
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     controller_type: "Standalone FC",
     mcu: "F405",
@@ -72,6 +74,7 @@ const createRadioReceiver = (
   slug: "byfpv-demo-rx-micro-2-4-single",
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     receiver_type: "Serial receiver",
     radio_protocol: "ByLink 2.4",
@@ -106,6 +109,7 @@ const createVideoTransmitter = ({
   slug: `byfpv-demo-vtx-${id}`,
   description: "Donnée fictive de démonstration.",
   imageUrl: null,
+  priceCents: null,
   specifications: {
     transmitter_type: "Standalone VTX",
     video_system: "Analog",
