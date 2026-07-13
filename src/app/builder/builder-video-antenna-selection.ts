@@ -4,6 +4,7 @@ import {
   checkVideoTransmitterVideoAntennaCompatibility,
   type VideoTransmitterVideoAntennaCompatibilityResult,
 } from "../../features/compatibility/video-transmitter-video-antenna-compatibility";
+import type { BuilderSelectionIds } from "./builder-battery-selection";
 
 export const SELECT_VIDEO_TRANSMITTER_BEFORE_VIDEO_ANTENNA_MESSAGE =
   "Sélectionne d’abord un émetteur vidéo pour afficher les antennes vidéo compatibles.";
@@ -124,5 +125,15 @@ export function getVideoAntennaSummaryValues(
       ? "Oui"
       : "Non",
     weight: `${videoAntenna.specifications.antenna_weight_grams} g`,
+  };
+}
+
+export function updateSelectionAfterVideoAntennaChange(
+  selection: BuilderSelectionIds,
+  videoAntennaId: string,
+): BuilderSelectionIds {
+  return {
+    ...selection,
+    videoAntennaId,
   };
 }

@@ -20,6 +20,7 @@ export default function ComponentsLoading() {
           "Contrôleurs de vol",
           "Récepteurs radio",
           "Émetteurs vidéo",
+          "Modules GPS",
           "Caméras FPV",
           "Antennes vidéo",
         ].map((section) => (

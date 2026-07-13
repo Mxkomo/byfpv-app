@@ -141,10 +141,10 @@ order by table_name::text, constraint_name;
 
 Le fichier `supabase/seed.sql` contient uniquement des données fictives pour
 initialiser les catégories `frame`, `propeller`, `motor`, `battery`, `esc`,
-`flight-controller`, `radio-receiver`, `video-transmitter`, `fpv-camera` et
-`video-antenna` avec quelques composants de démonstration. Ces données servent
-à tester le catalogue pendant le développement et ne doivent pas être
-considérées comme un catalogue commercial réel.
+`flight-controller`, `radio-receiver`, `video-transmitter`, `fpv-camera`,
+`video-antenna` et `gps-module` avec quelques composants de démonstration. Ces
+données servent à tester le catalogue pendant le développement et ne doivent
+pas être considérées comme un catalogue commercial réel.
 
 Le seed est réexécutable. Il utilise `ON CONFLICT` pour mettre à jour la
 catégorie et les composants de démonstration existants sans créer de doublons.
@@ -195,6 +195,7 @@ where c.slug in (
   'flight-controller',
   'fpv-camera',
   'frame',
+  'gps-module',
   'motor',
   'propeller',
   'radio-receiver',
@@ -212,6 +213,7 @@ Après application du seed complet, le résultat attendu est :
 - `flight-controller` : 6 ;
 - `fpv-camera` : 6 ;
 - `frame` : 6 ;
+- `gps-module` : 6 ;
 - `motor` : 6 ;
 - `propeller` : 6 ;
 - `radio-receiver` : 6 ;
@@ -475,12 +477,17 @@ suivants :
 La règle interne `max_battery_cells >= min_battery_cells` permet de garder des
 données de démonstration cohérentes.
 
-Le champ `mount_pattern_mm` et `motor_output_count` serviront plus tard à
-vérifier la compatibilité avec un ESC. Les limites de cellules serviront plus
-tard à vérifier la compatibilité avec une batterie.
+Le champ `mount_pattern_mm` et `motor_output_count` participent à la
+compatibilité avec un ESC. Les limites de cellules participent à la
+compatibilité avec une batterie.
 
-Aucune compatibilité FC n'est encore implémentée. Les contrôleurs de vol ne
-sont pas encore affichés dans l'interface à cette étape.
+Le champ `uart_count` participe aux règles directes FC-récepteur, FC-VTX et
+FC-GPS, ainsi qu'aux règles agrégées de budget UART FC-récepteur-VTX et
+FC-récepteur-VTX-GPS. Ces règles utilisent des codes métier structurés ; leurs
+messages ne servent jamais d'identifiants logiques. Dans le builder, le
+résultat agrégé FC-récepteur-VTX-GPS remplace le résultat FC-récepteur-VTX
+lorsqu'un module GPS compatible est sélectionné, sans dupliquer la règle
+directe FC-GPS dans les résultats.
 
 Lister les contrôleurs de vol fictifs :
 
@@ -504,6 +511,99 @@ where slug like 'byfpv-demo-fc-%';
 
 delete from public.component_categories
 where slug = 'flight-controller'
+  and not exists (
+    select 1
+    from public.components
+    where components.category_id = component_categories.id
+  );
+```
+
+## Catégorie gps-module
+
+La catégorie `gps-module` contient uniquement six modules GPS fictifs
+`ByFPV Demo`. Ils ne représentent pas des produits commerciaux et leurs slugs
+utilisent le préfixe `byfpv-demo-gps-`.
+
+Les spécifications techniques des modules GPS utilisent les champs suivants :
+
+- `module_type` : type de module GPS ;
+- `fc_connection` : interface de connexion au contrôleur de vol ;
+- `uart_count_required` : nombre d'UART nécessaires ;
+- `supported_constellations` : constellations prises en charge ;
+- `update_rate_hz` : fréquence de mise à jour en hertz ;
+- `position_accuracy_meters` : précision de position en mètres ;
+- `cold_start_time_seconds` : durée de démarrage à froid en secondes ;
+- `hot_start_time_seconds` : durée de démarrage à chaud en secondes ;
+- `min_input_voltage_volts` : tension d'entrée minimale en volts ;
+- `max_input_voltage_volts` : tension d'entrée maximale en volts ;
+- `compass_supported` : présence d'un compas ;
+- `antenna_type` : type d'antenne GPS ;
+- `gps_weight_grams` : poids du module GPS en grammes.
+
+La règle interne
+`max_input_voltage_volts >= min_input_voltage_volts` permet de garder des
+données de démonstration cohérentes.
+
+Le champ `uart_count_required` participe à la compatibilité avec le contrôleur
+de vol. Le champ `fc_connection` vaut actuellement `UART` pour les six
+fixtures. Le compas reste descriptif tant qu'aucun bus I2C ou autre liaison de
+compas n'est modélisé. Les constellations, la précision, les temps de
+démarrage, la fréquence de mise à jour, la plage de tension et le type
+d'antenne restent descriptifs.
+
+Les compatibilités GPS maintenant implémentées sont :
+
+1. Règle directe FC-GPS :
+
+```text
+flightController.uart_count >= gpsModule.uart_count_required
+```
+
+2. Règle agrégée UART :
+
+```text
+flightController.uart_count >=
+  radioReceiver.uart_count_required +
+  videoTransmitter.uart_count_required +
+  gpsModule.uart_count_required
+```
+
+Les comparaisons sont numériques et inclusives : une égalité exacte est
+compatible. Le restant UART retourné par les règles peut être positif, nul ou
+négatif. Les règles utilisent des codes métier structurés et aucun message ne
+sert d'identifiant logique.
+
+La nouvelle règle agrégée complète, sans les remplacer, les règles existantes
+FC-récepteur, FC-VTX, FC-récepteur-VTX et FC-GPS. Le builder utilise la règle
+agrégée à quatre composants afin d'éviter des résultats UART contradictoires ou
+dupliqués : lorsqu'un module GPS compatible est sélectionné, le résultat UART à
+quatre composants remplace le résultat à trois composants. La règle directe
+FC-GPS reste implémentée dans le domaine métier, mais elle n'est pas dupliquée
+dans les résultats du builder. Les modules GPS sont affichés dans `/components`
+et intégrés au builder. Les autres propriétés GPS restent descriptives.
+
+Lister les modules GPS fictifs :
+
+```sql
+select
+  slug,
+  brand,
+  model,
+  specifications
+from public.components
+where slug like 'byfpv-demo-gps-%'
+order by slug;
+```
+
+Supprimer uniquement les modules GPS fictifs, sans supprimer les autres
+catégories :
+
+```sql
+delete from public.components
+where slug like 'byfpv-demo-gps-%';
+
+delete from public.component_categories
+where slug = 'gps-module'
   and not exists (
     select 1
     from public.components
@@ -537,14 +637,13 @@ La règle interne
 `max_input_voltage_volts >= min_input_voltage_volts` permet de garder des
 données de démonstration cohérentes.
 
-Le champ `uart_count_required` servira plus tard à comparer le récepteur au
-nombre d'UART du contrôleur de vol. Le champ `fc_connection` servira plus tard
-à vérifier l'interface de connexion au contrôleur de vol. Les champs
-`radio_protocol` et `frequency_band` serviront plus tard à vérifier la
-compatibilité avec un émetteur radio.
-
-Aucune compatibilité récepteur n'est encore implémentée. Les récepteurs radio ne
-sont pas encore affichés dans l'interface à cette étape.
+Le champ `uart_count_required` participe à la compatibilité directe
+FC-récepteur et aux règles agrégées de budget UART FC-récepteur-VTX et
+FC-récepteur-VTX-GPS. Le champ `fc_connection` reste descriptif dans ces règles.
+Les champs `radio_protocol` et `frequency_band` serviront plus tard à vérifier
+la compatibilité avec un émetteur radio. Dans le builder, la règle agrégée
+FC-récepteur-VTX-GPS est utilisée pour le module GPS et remplace le résultat
+UART FC-récepteur-VTX lorsqu'un GPS compatible est sélectionné.
 
 Lister les récepteurs radio fictifs :
 
@@ -610,9 +709,12 @@ Les compatibilités VTX déjà implémentées sont :
 3. Budget UART cumulé FC-récepteur-VTX :
    `flightController.uart_count >= radioReceiver.uart_count_required +
    videoTransmitter.uart_count_required`.
-4. VTX-caméra FPV : `videoTransmitter.video_system ===
+4. Budget UART cumulé FC-récepteur-VTX-GPS :
+   `flightController.uart_count >= radioReceiver.uart_count_required +
+   videoTransmitter.uart_count_required + gpsModule.uart_count_required`.
+5. VTX-caméra FPV : `videoTransmitter.video_system ===
    fpvCamera.video_system`.
-5. VTX-antenne vidéo :
+6. VTX-antenne vidéo :
    `videoTransmitter.frequency_band === videoAntenna.frequency_band` et
    `videoTransmitter.antenna_connector === videoAntenna.connector_type`.
 
@@ -622,15 +724,18 @@ récepteur nécessitant 2 UART et directement avec un VTX nécessitant 2 UART.
 Mais la consommation totale est alors de 4 UART, ce qui rend la configuration
 globale incompatible avec ce contrôleur de vol.
 
-Le projet ne modélise toujours pas l'affectation à des ports UART nommés et ne
-prend pas encore en compte les futurs périphériques. La règle VTX-caméra FPV
-vérifie uniquement le système vidéo et elle est utilisée par le builder. Elle ne
-vérifie pas la résolution, le frame rate, le ratio d'image, la plage de tension,
-la fixation mécanique ou une compatibilité frame-caméra. La règle VTX-antenne
-vidéo vérifie uniquement la bande de fréquence et le connecteur d'antenne ; elle
-est utilisée par le builder et peut exposer deux raisons lors d'une double
-incompatibilité. Les VTX sont affichés dans `/components` et intégrés au
-builder.
+Le projet ne modélise toujours pas l'affectation à des ports UART nommés. La
+règle à quatre composants ajoute le GPS au budget UART cumulé et complète, sans
+les remplacer, les règles FC-récepteur, FC-VTX, FC-récepteur-VTX et FC-GPS. Le
+builder utilise ce résultat à quatre composants lorsqu'un module GPS compatible
+est sélectionné et n'affiche alors plus le résultat UART à trois composants. La
+règle VTX-caméra FPV vérifie uniquement le système vidéo et elle est utilisée
+par le builder. Elle ne vérifie pas la résolution, le frame rate, le ratio
+d'image, la plage de tension, la fixation mécanique ou une compatibilité
+frame-caméra. La règle VTX-antenne vidéo vérifie uniquement la bande de
+fréquence et le connecteur d'antenne ; elle est utilisée par le builder et peut
+exposer deux raisons lors d'une double incompatibilité. Les VTX sont affichés
+dans `/components` et intégrés au builder.
 
 Lister les VTX fictifs :
 

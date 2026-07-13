@@ -317,6 +317,7 @@ describe("builder video antenna integration", () => {
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
+        gpsModuleId: "gps-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -324,6 +325,7 @@ describe("builder video antenna integration", () => {
     );
 
     expect(nextSelection.videoTransmitterId).toBe("vtx-2");
+    expect(nextSelection.gpsModuleId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
     expect(nextSelection.videoAntennaId).toBe("");
   });
@@ -339,6 +341,7 @@ describe("builder video antenna integration", () => {
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
+        gpsModuleId: "gps-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -346,6 +349,7 @@ describe("builder video antenna integration", () => {
     );
 
     expect(nextSelection.videoTransmitterId).toBe("");
+    expect(nextSelection.gpsModuleId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
     expect(nextSelection.videoAntennaId).toBe("");
   });
@@ -361,6 +365,7 @@ describe("builder video antenna integration", () => {
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
+        gpsModuleId: "gps-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -368,6 +373,7 @@ describe("builder video antenna integration", () => {
     );
 
     expect(nextSelection.fpvCameraId).toBe("camera-2");
+    expect(nextSelection.gpsModuleId).toBe("gps-1");
     expect(nextSelection.videoAntennaId).toBe("antenna-1");
   });
 
@@ -381,6 +387,7 @@ describe("builder video antenna integration", () => {
       selectedFlightController: { id: "fc-1" },
       selectedRadioReceiver: { id: "rx-1" },
       selectedVideoTransmitter: videoTransmitter,
+      selectedGpsModule: { id: "gps-1" },
       selectedFpvCamera: fpvCamera,
     };
     const incompleteConfiguration = getBuilderConfigurationCompleteness({

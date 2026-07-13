@@ -14,6 +14,7 @@ export const BUILDER_SELECTION_STEPS = [
   "Contrôleur de vol",
   "Récepteur radio",
   "Émetteur vidéo",
+  "Module GPS",
   "Caméra FPV",
   "Antenne vidéo",
 ] as const;
@@ -33,6 +34,7 @@ export type BuilderSelectionIds = {
   flightControllerId: string;
   radioReceiverId: string;
   videoTransmitterId: string;
+  gpsModuleId: string;
   fpvCameraId: string;
   videoAntennaId: string;
 };
@@ -46,6 +48,7 @@ export type BuilderConfigurationCompletenessInput = {
   selectedFlightController: unknown | null | undefined;
   selectedRadioReceiver: unknown | null | undefined;
   selectedVideoTransmitter: unknown | null | undefined;
+  selectedGpsModule: unknown | null | undefined;
   selectedFpvCamera: unknown | null | undefined;
   selectedVideoAntenna: unknown | null | undefined;
 };
@@ -64,6 +67,7 @@ export function getBuilderConfigurationCompleteness({
   selectedFlightController,
   selectedRadioReceiver,
   selectedVideoTransmitter,
+  selectedGpsModule,
   selectedFpvCamera,
   selectedVideoAntenna,
 }: BuilderConfigurationCompletenessInput): BuilderConfigurationCompleteness {
@@ -76,6 +80,7 @@ export function getBuilderConfigurationCompleteness({
     selectedFlightController ? null : "un contrôleur de vol compatible",
     selectedRadioReceiver ? null : "un récepteur radio compatible",
     selectedVideoTransmitter ? null : "un émetteur vidéo compatible",
+    selectedGpsModule ? null : "un module GPS compatible",
     selectedFpvCamera ? null : "une caméra FPV compatible",
     selectedVideoAntenna ? null : "une antenne vidéo compatible",
   ].filter((value): value is string => value !== null);
@@ -193,6 +198,7 @@ export function updateSelectionAfterFrameChange(
     flightControllerId: "",
     radioReceiverId: "",
     videoTransmitterId: "",
+    gpsModuleId: "",
     fpvCameraId: "",
     videoAntennaId: "",
   };
@@ -211,6 +217,7 @@ export function updateSelectionAfterPropellerChange(
     flightControllerId: "",
     radioReceiverId: "",
     videoTransmitterId: "",
+    gpsModuleId: "",
     fpvCameraId: "",
     videoAntennaId: "",
   };
@@ -228,6 +235,7 @@ export function updateSelectionAfterMotorChange(
     flightControllerId: "",
     radioReceiverId: "",
     videoTransmitterId: "",
+    gpsModuleId: "",
     fpvCameraId: "",
     videoAntennaId: "",
   };

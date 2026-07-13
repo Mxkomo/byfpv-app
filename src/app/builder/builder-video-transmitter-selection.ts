@@ -167,6 +167,7 @@ export function updateSelectionAfterRadioReceiverChange(
     ...selection,
     radioReceiverId,
     videoTransmitterId: "",
+    gpsModuleId: "",
     fpvCameraId: "",
     videoAntennaId: "",
   };
@@ -179,6 +180,7 @@ export function updateSelectionAfterVideoTransmitterChange(
   return {
     ...selection,
     videoTransmitterId,
+    gpsModuleId: "",
     fpvCameraId: "",
     videoAntennaId: "",
   };

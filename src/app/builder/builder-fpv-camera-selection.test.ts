@@ -105,9 +105,9 @@ function getOption(id: string) {
 }
 
 describe("builder FPV camera integration", () => {
-  it("place l'étape Caméra FPV après Émetteur vidéo", () => {
+  it("place l'étape Caméra FPV après Module GPS", () => {
     expect(BUILDER_SELECTION_STEPS.indexOf("Caméra FPV")).toBe(
-      BUILDER_SELECTION_STEPS.indexOf("Émetteur vidéo") + 1,
+      BUILDER_SELECTION_STEPS.indexOf("Module GPS") + 1,
     );
   });
 
@@ -254,6 +254,7 @@ describe("builder FPV camera integration", () => {
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
+        gpsModuleId: "gps-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -261,6 +262,7 @@ describe("builder FPV camera integration", () => {
     );
 
     expect(nextSelection.videoTransmitterId).toBe("vtx-2");
+    expect(nextSelection.gpsModuleId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
     expect(nextSelection.videoAntennaId).toBe("");
   });
@@ -276,6 +278,7 @@ describe("builder FPV camera integration", () => {
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
+        gpsModuleId: "gps-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -284,6 +287,7 @@ describe("builder FPV camera integration", () => {
 
     expect(nextSelection.frameId).toBe("frame-2");
     expect(nextSelection.videoTransmitterId).toBe("");
+    expect(nextSelection.gpsModuleId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
     expect(nextSelection.videoAntennaId).toBe("");
   });
@@ -298,6 +302,7 @@ describe("builder FPV camera integration", () => {
       selectedFlightController: { id: "fc-1" },
       selectedRadioReceiver: { id: "rx-1" },
       selectedVideoTransmitter: analogVideoTransmitter,
+      selectedGpsModule: { id: "gps-1" },
       selectedVideoAntenna: { id: "antenna-1" },
     };
     const incompleteConfiguration = getBuilderConfigurationCompleteness({

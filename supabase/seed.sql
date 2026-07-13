@@ -326,6 +326,188 @@ on conflict (slug) do update
     image_url = excluded.image_url,
     specifications = excluded.specifications;
 
+with gps_module_category as (
+  insert into public.component_categories (slug, name, description)
+  values (
+    'gps-module',
+    'Modules GPS',
+    'catégorie des modules GPS pour drones FPV'
+  )
+  on conflict (slug) do update
+    set
+      name = excluded.name,
+      description = excluded.description
+  returning id
+)
+insert into public.components (
+  category_id,
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+select
+  gps_module_category.id,
+  gps_module_data.brand,
+  gps_module_data.model,
+  gps_module_data.slug,
+  gps_module_data.description,
+  gps_module_data.image_url,
+  gps_module_data.specifications
+from gps_module_category
+cross join (
+  values
+    (
+      'ByFPV Demo',
+      'ByFPV Demo GPS Nano 5 Hz',
+      'byfpv-demo-gps-nano-5hz',
+      'Donnée fictive de démonstration pour tester le catalogue de modules GPS FPV.',
+      null::text,
+      '{
+        "module_type": "GPS",
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "supported_constellations": "GPS+GLONASS",
+        "update_rate_hz": 5,
+        "position_accuracy_meters": 2.5,
+        "cold_start_time_seconds": 30,
+        "hot_start_time_seconds": 2,
+        "min_input_voltage_volts": 4.5,
+        "max_input_voltage_volts": 5.5,
+        "compass_supported": false,
+        "antenna_type": "Ceramic patch",
+        "gps_weight_grams": 4
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo GPS Micro 10 Hz',
+      'byfpv-demo-gps-micro-10hz',
+      'Donnée fictive de démonstration pour tester le catalogue de modules GPS FPV.',
+      null::text,
+      '{
+        "module_type": "GPS",
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "supported_constellations": "GPS+GLONASS+Galileo",
+        "update_rate_hz": 10,
+        "position_accuracy_meters": 2,
+        "cold_start_time_seconds": 28,
+        "hot_start_time_seconds": 1,
+        "min_input_voltage_volts": 4.5,
+        "max_input_voltage_volts": 5.5,
+        "compass_supported": false,
+        "antenna_type": "Ceramic patch",
+        "gps_weight_grams": 6
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo GPS Compass 10 Hz',
+      'byfpv-demo-gps-compass-10hz',
+      'Donnée fictive de démonstration pour tester le catalogue de modules GPS FPV.',
+      null::text,
+      '{
+        "module_type": "GPS with compass",
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "supported_constellations": "GPS+GLONASS+Galileo",
+        "update_rate_hz": 10,
+        "position_accuracy_meters": 2,
+        "cold_start_time_seconds": 27,
+        "hot_start_time_seconds": 1,
+        "min_input_voltage_volts": 4.5,
+        "max_input_voltage_volts": 5.5,
+        "compass_supported": true,
+        "antenna_type": "Ceramic patch",
+        "gps_weight_grams": 8
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo GPS Long Range 10 Hz',
+      'byfpv-demo-gps-long-range-10hz',
+      'Donnée fictive de démonstration pour tester le catalogue de modules GPS FPV.',
+      null::text,
+      '{
+        "module_type": "GPS",
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "supported_constellations": "GPS+GLONASS+Galileo+BeiDou",
+        "update_rate_hz": 10,
+        "position_accuracy_meters": 1.5,
+        "cold_start_time_seconds": 25,
+        "hot_start_time_seconds": 1,
+        "min_input_voltage_volts": 4.5,
+        "max_input_voltage_volts": 5.5,
+        "compass_supported": false,
+        "antenna_type": "Amplified ceramic patch",
+        "gps_weight_grams": 9.5
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo GPS Rescue Dual UART 20 Hz',
+      'byfpv-demo-gps-rescue-dual-uart-20hz',
+      'Donnée fictive de démonstration pour tester le catalogue de modules GPS FPV.',
+      null::text,
+      '{
+        "module_type": "GPS rescue module",
+        "fc_connection": "UART",
+        "uart_count_required": 2,
+        "supported_constellations": "GPS+GLONASS+Galileo+BeiDou",
+        "update_rate_hz": 20,
+        "position_accuracy_meters": 1,
+        "cold_start_time_seconds": 20,
+        "hot_start_time_seconds": 1,
+        "min_input_voltage_volts": 4.5,
+        "max_input_voltage_volts": 5.5,
+        "compass_supported": true,
+        "antenna_type": "Amplified ceramic patch",
+        "gps_weight_grams": 11
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo GPS Lightweight 1S 5 Hz',
+      'byfpv-demo-gps-lightweight-1s-5hz',
+      'Donnée fictive de démonstration pour tester le catalogue de modules GPS FPV.',
+      null::text,
+      '{
+        "module_type": "GPS",
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "supported_constellations": "GPS+BeiDou",
+        "update_rate_hz": 5,
+        "position_accuracy_meters": 3,
+        "cold_start_time_seconds": 35,
+        "hot_start_time_seconds": 3,
+        "min_input_voltage_volts": 3.3,
+        "max_input_voltage_volts": 5.5,
+        "compass_supported": false,
+        "antenna_type": "Flexible patch",
+        "gps_weight_grams": 2.8
+      }'::jsonb
+    )
+) as gps_module_data (
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+on conflict (slug) do update
+  set
+    category_id = excluded.category_id,
+    brand = excluded.brand,
+    model = excluded.model,
+    description = excluded.description,
+    image_url = excluded.image_url,
+    specifications = excluded.specifications;
+
 with radio_receiver_category as (
   insert into public.component_categories (slug, name, description)
   values (

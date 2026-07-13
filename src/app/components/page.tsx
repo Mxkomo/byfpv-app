@@ -13,6 +13,10 @@ import {
   getFpvCameras,
   type CatalogFpvCamera,
 } from "@/features/catalog/get-fpv-cameras";
+import {
+  getGpsModules,
+  type CatalogGpsModule,
+} from "@/features/catalog/get-gps-modules";
 import { getFrames, type CatalogFrame } from "@/features/catalog/get-frames";
 import { getMotors, type CatalogMotor } from "@/features/catalog/get-motors";
 import {
@@ -46,6 +50,10 @@ function formatBoolean(value: boolean) {
 
 function formatVoltageRange(minVolts: number, maxVolts: number) {
   return `${minVolts}-${maxVolts} V`;
+}
+
+function formatGpsVoltageRange(minVolts: number, maxVolts: number) {
+  return `${minVolts}–${maxVolts} V`;
 }
 
 function CatalogImage({
@@ -818,6 +826,113 @@ function VideoTransmitterCard({
   );
 }
 
+function GpsModuleCard({ gpsModule }: { gpsModule: CatalogGpsModule }) {
+  const specifications = gpsModule.specifications;
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
+      <CatalogImage
+        imageUrl={gpsModule.imageUrl}
+        label={`Image du module GPS ${gpsModule.brand} ${gpsModule.model}`}
+        emptyLabel="Image à venir"
+      />
+
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <header>
+          <p className="text-sm font-semibold text-zinc-500">
+            {gpsModule.brand}
+          </p>
+          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+            {gpsModule.model}
+          </h3>
+        </header>
+
+        <p className="text-sm leading-6 text-zinc-700">
+          {gpsModule.description ?? "Description à venir."}
+        </p>
+
+        <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-medium text-zinc-500">Type</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.module_type}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Connexion FC</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.fc_connection}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">UART requis</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.uart_count_required} UART
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Constellations</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.supported_constellations}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Mise à jour</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.update_rate_hz} Hz
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Précision</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.position_accuracy_meters} m
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Démarrage à froid</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.cold_start_time_seconds} s
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Démarrage à chaud</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.hot_start_time_seconds} s
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Tension</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatGpsVoltageRange(
+                specifications.min_input_voltage_volts,
+                specifications.max_input_voltage_volts,
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Compas</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatBoolean(specifications.compass_supported)}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Antenne GPS</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.antenna_type}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Poids GPS</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.gps_weight_grams} g
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+  );
+}
+
 function FpvCameraCard({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
   const specifications = fpvCamera.specifications;
 
@@ -1051,6 +1166,7 @@ export default async function ComponentsPage() {
     flightControllers,
     radioReceivers,
     videoTransmitters,
+    gpsModules,
     fpvCameras,
     videoAntennas,
   ] = await Promise.all([
@@ -1062,6 +1178,7 @@ export default async function ComponentsPage() {
     getFlightControllers(),
     getRadioReceivers(),
     getVideoTransmitters(),
+    getGpsModules(),
     getFpvCameras(),
     getVideoAntennas(),
   ]);
@@ -1074,6 +1191,7 @@ export default async function ComponentsPage() {
     flightControllers.length +
     radioReceivers.length +
     videoTransmitters.length +
+    gpsModules.length +
     fpvCameras.length +
     videoAntennas.length;
 
@@ -1093,9 +1211,9 @@ export default async function ComponentsPage() {
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
             Consulte les frames, moteurs, hélices, batteries, ESC, contrôleurs
-            de vol, récepteurs radio, émetteurs vidéo, caméras FPV et antennes
-            vidéo de démonstration pour préparer une configuration de drone
-            FPV compatible.
+            de vol, récepteurs radio, émetteurs vidéo, modules GPS, caméras
+            FPV et antennes vidéo de démonstration pour préparer une
+            configuration de drone FPV compatible.
           </p>
           <p className="mt-4 text-sm font-semibold text-zinc-600">
             {formatCount(
@@ -1244,6 +1362,23 @@ export default async function ComponentsPage() {
               key={videoTransmitter.id}
               videoTransmitter={videoTransmitter}
             />
+          ))}
+        </CatalogSection>
+
+        <CatalogSection
+          title="Modules GPS"
+          description="Les modules GPS indiquent leur connexion au contrôleur de vol, leurs besoins en UART, leurs constellations et leurs caractéristiques de réception."
+          countLabel={formatCount(
+            gpsModules.length,
+            "composant",
+            "composants",
+          )}
+          emptyTitle="Aucun module GPS disponible"
+          emptyDescription="La catégorie gps-module existe, mais aucun composant n’est encore publié dans le catalogue."
+          isEmpty={gpsModules.length === 0}
+        >
+          {gpsModules.map((gpsModule) => (
+            <GpsModuleCard key={gpsModule.id} gpsModule={gpsModule} />
           ))}
         </CatalogSection>
 

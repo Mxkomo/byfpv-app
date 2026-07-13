@@ -168,6 +168,7 @@ export function updateSelectionAfterEscChange(
     flightControllerId: "",
     radioReceiverId: "",
     videoTransmitterId: "",
+    gpsModuleId: "",
     fpvCameraId: "",
     videoAntennaId: "",
   };

@@ -4,6 +4,7 @@ import { getEscs } from "@/features/catalog/get-escs";
 import { getFlightControllers } from "@/features/catalog/get-flight-controllers";
 import { getFpvCameras } from "@/features/catalog/get-fpv-cameras";
 import { getFrames } from "@/features/catalog/get-frames";
+import { getGpsModules } from "@/features/catalog/get-gps-modules";
 import { getMotors } from "@/features/catalog/get-motors";
 import { getPropellers } from "@/features/catalog/get-propellers";
 import { getRadioReceivers } from "@/features/catalog/get-radio-receivers";
@@ -21,6 +22,7 @@ export default async function BuilderPage() {
     flightControllers,
     radioReceivers,
     videoTransmitters,
+    gpsModules,
     fpvCameras,
     videoAntennas,
   ] = await Promise.all([
@@ -32,6 +34,7 @@ export default async function BuilderPage() {
     getFlightControllers(),
     getRadioReceivers(),
     getVideoTransmitters(),
+    getGpsModules(),
     getFpvCameras(),
     getVideoAntennas(),
   ]);
@@ -50,10 +53,10 @@ export default async function BuilderPage() {
           <h1 className="text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
             Vérifier une frame, une hélice, un moteur, une batterie, un ESC et
             un contrôleur de vol avec un récepteur radio, un émetteur vidéo et
-            une caméra FPV, puis une antenne vidéo
+            un module GPS, puis une caméra FPV et une antenne vidéo
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
-            Sélectionne dix composants du catalogue de démonstration pour
+            Sélectionne onze composants du catalogue de démonstration pour
             composer les vérifications de compatibilité disponibles.
           </p>
         </header>
@@ -67,6 +70,7 @@ export default async function BuilderPage() {
           flightControllers={flightControllers}
           radioReceivers={radioReceivers}
           videoTransmitters={videoTransmitters}
+          gpsModules={gpsModules}
           fpvCameras={fpvCameras}
           videoAntennas={videoAntennas}
         />

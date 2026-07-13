@@ -412,6 +412,7 @@ describe("builder video transmitter integration", () => {
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
+        gpsModuleId: "gps-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -425,9 +426,11 @@ describe("builder video transmitter integration", () => {
 
     expect(afterRadioReceiverChange.radioReceiverId).toBe("rx-2");
     expect(afterRadioReceiverChange.videoTransmitterId).toBe("");
+    expect(afterRadioReceiverChange.gpsModuleId).toBe("");
     expect(afterRadioReceiverChange.fpvCameraId).toBe("");
     expect(afterRadioReceiverChange.videoAntennaId).toBe("");
     expect(afterUpstreamChange.videoTransmitterId).toBe("");
+    expect(afterUpstreamChange.gpsModuleId).toBe("");
     expect(afterUpstreamChange.fpvCameraId).toBe("");
     expect(afterUpstreamChange.videoAntennaId).toBe("");
     expect(state.videoTransmitterOptions.map((option) => option.videoTransmitter)).toEqual(
