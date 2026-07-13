@@ -5,6 +5,7 @@ import { getFlightControllers } from "@/features/catalog/get-flight-controllers"
 import { getFrames } from "@/features/catalog/get-frames";
 import { getMotors } from "@/features/catalog/get-motors";
 import { getPropellers } from "@/features/catalog/get-propellers";
+import { getRadioReceivers } from "@/features/catalog/get-radio-receivers";
 import { FrameMotorPropellerBuilder } from "./frame-motor-propeller-builder";
 
 export default async function BuilderPage() {
@@ -15,6 +16,7 @@ export default async function BuilderPage() {
     batteries,
     escs,
     flightControllers,
+    radioReceivers,
   ] = await Promise.all([
     getFrames(),
     getMotors(),
@@ -22,6 +24,7 @@ export default async function BuilderPage() {
     getBatteries(),
     getEscs(),
     getFlightControllers(),
+    getRadioReceivers(),
   ]);
 
   return (
@@ -37,10 +40,10 @@ export default async function BuilderPage() {
           </p>
           <h1 className="text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
             Vérifier une frame, une hélice, un moteur, une batterie, un ESC et
-            un contrôleur de vol
+            un contrôleur de vol avec un récepteur radio
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
-            Sélectionne six composants du catalogue de démonstration pour
+            Sélectionne sept composants du catalogue de démonstration pour
             composer les vérifications de compatibilité disponibles.
           </p>
         </header>
@@ -52,6 +55,7 @@ export default async function BuilderPage() {
           batteries={batteries}
           escs={escs}
           flightControllers={flightControllers}
+          radioReceivers={radioReceivers}
         />
 
         <Link

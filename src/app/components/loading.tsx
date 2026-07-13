@@ -18,6 +18,7 @@ export default function ComponentsLoading() {
           "Batteries",
           "ESC",
           "Contrôleurs de vol",
+          "Récepteurs radio",
         ].map((section) => (
           <section key={section} className="flex flex-col gap-5">
             <header className="flex flex-col gap-2">

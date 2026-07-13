@@ -12,6 +12,7 @@ export const BUILDER_SELECTION_STEPS = [
   "Batterie",
   "ESC",
   "Contrôleur de vol",
+  "Récepteur radio",
 ] as const;
 
 export const SELECT_MOTOR_BEFORE_BATTERY_MESSAGE =
@@ -27,6 +28,7 @@ export type BuilderSelectionIds = {
   batteryId: string;
   escId: string;
   flightControllerId: string;
+  radioReceiverId: string;
 };
 
 type BatteryStepState = {
@@ -134,6 +136,7 @@ export function updateSelectionAfterFrameChange(
     batteryId: "",
     escId: "",
     flightControllerId: "",
+    radioReceiverId: "",
   };
 }
 
@@ -148,6 +151,7 @@ export function updateSelectionAfterPropellerChange(
     batteryId: "",
     escId: "",
     flightControllerId: "",
+    radioReceiverId: "",
   };
 }
 
@@ -161,6 +165,7 @@ export function updateSelectionAfterMotorChange(
     batteryId: "",
     escId: "",
     flightControllerId: "",
+    radioReceiverId: "",
   };
 }
 

@@ -140,11 +140,11 @@ order by table_name::text, constraint_name;
 ## Données fictives de démonstration
 
 Le fichier `supabase/seed.sql` contient uniquement des données fictives pour
-initialiser les catégories `frame`, `propeller`, `motor`, `battery`, `esc` et
-`flight-controller` avec
-quelques composants de démonstration. Ces données servent à tester le catalogue
-pendant le développement et ne doivent pas être considérées comme un catalogue
-commercial réel.
+initialiser les catégories `frame`, `propeller`, `motor`, `battery`, `esc`,
+`flight-controller` et `radio-receiver` avec quelques composants de
+démonstration. Ces données servent à tester le catalogue pendant le
+développement et ne doivent pas être considérées comme un catalogue commercial
+réel.
 
 Le seed est réexécutable. Il utilise `ON CONFLICT` pour mettre à jour la
 catégorie et les composants de démonstration existants sans créer de doublons.
@@ -195,7 +195,8 @@ where c.slug in (
   'flight-controller',
   'frame',
   'motor',
-  'propeller'
+  'propeller',
+  'radio-receiver'
 )
 group by c.slug
 order by c.slug;
@@ -208,7 +209,8 @@ Après application du seed complet, le résultat attendu est :
 - `flight-controller` : 6 ;
 - `frame` : 6 ;
 - `motor` : 6 ;
-- `propeller` : 6.
+- `propeller` : 6 ;
+- `radio-receiver` : 6.
 
 Vérifier les slugs de démonstration :
 
@@ -496,6 +498,70 @@ where slug like 'byfpv-demo-fc-%';
 
 delete from public.component_categories
 where slug = 'flight-controller'
+  and not exists (
+    select 1
+    from public.components
+    where components.category_id = component_categories.id
+  );
+```
+
+## Catégorie radio-receiver
+
+La catégorie `radio-receiver` contient uniquement six récepteurs radio fictifs
+`ByFPV Demo`. Ils ne représentent pas des produits commerciaux et leurs slugs
+utilisent le préfixe `byfpv-demo-rx-`.
+
+Les spécifications techniques des récepteurs radio utilisent les champs
+suivants :
+
+- `receiver_type` : type de récepteur ;
+- `radio_protocol` : protocole radio fictif ;
+- `frequency_band` : bande de fréquence ;
+- `fc_connection` : interface de connexion au contrôleur de vol ;
+- `uart_count_required` : nombre d'UART nécessaires ;
+- `telemetry_supported` : support de la télémétrie ;
+- `diversity_type` : type de diversité radio ;
+- `antenna_count` : nombre d'antennes ;
+- `min_input_voltage_volts` : tension d'entrée minimale en volts ;
+- `max_input_voltage_volts` : tension d'entrée maximale en volts ;
+- `failsafe_supported` : support du failsafe ;
+- `receiver_weight_grams` : poids du récepteur en grammes.
+
+La règle interne
+`max_input_voltage_volts >= min_input_voltage_volts` permet de garder des
+données de démonstration cohérentes.
+
+Le champ `uart_count_required` servira plus tard à comparer le récepteur au
+nombre d'UART du contrôleur de vol. Le champ `fc_connection` servira plus tard
+à vérifier l'interface de connexion au contrôleur de vol. Les champs
+`radio_protocol` et `frequency_band` serviront plus tard à vérifier la
+compatibilité avec un émetteur radio.
+
+Aucune compatibilité récepteur n'est encore implémentée. Les récepteurs radio ne
+sont pas encore affichés dans l'interface à cette étape.
+
+Lister les récepteurs radio fictifs :
+
+```sql
+select
+  slug,
+  brand,
+  model,
+  specifications
+from public.components
+where slug like 'byfpv-demo-rx-%'
+order by slug;
+```
+
+Supprimer uniquement les récepteurs radio fictifs, sans supprimer les autres
+catégories :
+
+```sql
+delete from public.components
+where slug like 'byfpv-demo-rx-%';
+
+delete from public.component_categories
+where slug = 'radio-receiver'
   and not exists (
     select 1
     from public.components

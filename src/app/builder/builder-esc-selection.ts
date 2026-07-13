@@ -113,6 +113,7 @@ export function updateSelectionAfterBatteryChange(
     batteryId,
     escId: "",
     flightControllerId: "",
+    radioReceiverId: "",
   };
 }
 

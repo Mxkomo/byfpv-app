@@ -144,6 +144,182 @@ on conflict (slug) do update
     image_url = excluded.image_url,
     specifications = excluded.specifications;
 
+with radio_receiver_category as (
+  insert into public.component_categories (slug, name, description)
+  values (
+    'radio-receiver',
+    'Récepteurs radio',
+    'catégorie des récepteurs radio pour drones FPV'
+  )
+  on conflict (slug) do update
+    set
+      name = excluded.name,
+      description = excluded.description
+  returning id
+)
+insert into public.components (
+  category_id,
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+select
+  radio_receiver_category.id,
+  radio_receiver_data.brand,
+  radio_receiver_data.model,
+  radio_receiver_data.slug,
+  radio_receiver_data.description,
+  radio_receiver_data.image_url,
+  radio_receiver_data.specifications
+from radio_receiver_category
+cross join (
+  values
+    (
+      'ByFPV Demo',
+      'ByFPV Demo RX Micro 2.4 Single',
+      'byfpv-demo-rx-micro-2-4-single',
+      'Donnée fictive de démonstration pour tester le catalogue de récepteurs radio FPV.',
+      null::text,
+      '{
+        "receiver_type": "Serial receiver",
+        "radio_protocol": "ByLink 2.4",
+        "frequency_band": "2.4 GHz",
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "telemetry_supported": true,
+        "diversity_type": "Single",
+        "antenna_count": 1,
+        "min_input_voltage_volts": 4.5,
+        "max_input_voltage_volts": 5.5,
+        "failsafe_supported": true,
+        "receiver_weight_grams": 1.2
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo RX Nano 2.4 Diversity',
+      'byfpv-demo-rx-nano-2-4-diversity',
+      'Donnée fictive de démonstration pour tester le catalogue de récepteurs radio FPV.',
+      null::text,
+      '{
+        "receiver_type": "Serial receiver",
+        "radio_protocol": "ByLink 2.4",
+        "frequency_band": "2.4 GHz",
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "telemetry_supported": true,
+        "diversity_type": "True diversity",
+        "antenna_count": 2,
+        "min_input_voltage_volts": 4.5,
+        "max_input_voltage_volts": 5.5,
+        "failsafe_supported": true,
+        "receiver_weight_grams": 2
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo RX Long Range 868',
+      'byfpv-demo-rx-long-range-868',
+      'Donnée fictive de démonstration pour tester le catalogue de récepteurs radio FPV.',
+      null::text,
+      '{
+        "receiver_type": "Serial receiver",
+        "radio_protocol": "ByLink LR",
+        "frequency_band": "868 MHz",
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "telemetry_supported": true,
+        "diversity_type": "Single",
+        "antenna_count": 1,
+        "min_input_voltage_volts": 4.5,
+        "max_input_voltage_volts": 8.4,
+        "failsafe_supported": true,
+        "receiver_weight_grams": 2.6
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo RX Long Range 915 Diversity',
+      'byfpv-demo-rx-long-range-915-diversity',
+      'Donnée fictive de démonstration pour tester le catalogue de récepteurs radio FPV.',
+      null::text,
+      '{
+        "receiver_type": "Serial receiver",
+        "radio_protocol": "ByLink LR",
+        "frequency_band": "915 MHz",
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "telemetry_supported": true,
+        "diversity_type": "True diversity",
+        "antenna_count": 2,
+        "min_input_voltage_volts": 4.5,
+        "max_input_voltage_volts": 8.4,
+        "failsafe_supported": true,
+        "receiver_weight_grams": 3.4
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo RX Twin 2.4',
+      'byfpv-demo-rx-twin-2-4',
+      'Donnée fictive de démonstration pour tester le catalogue de récepteurs radio FPV.',
+      null::text,
+      '{
+        "receiver_type": "Serial receiver",
+        "radio_protocol": "ByLink Twin",
+        "frequency_band": "2.4 GHz",
+        "fc_connection": "UART",
+        "uart_count_required": 2,
+        "telemetry_supported": true,
+        "diversity_type": "Dual receiver",
+        "antenna_count": 2,
+        "min_input_voltage_volts": 4.5,
+        "max_input_voltage_volts": 8.4,
+        "failsafe_supported": true,
+        "receiver_weight_grams": 3.8
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo RX Hybrid 2.4 915',
+      'byfpv-demo-rx-hybrid-2-4-915',
+      'Donnée fictive de démonstration pour tester le catalogue de récepteurs radio FPV.',
+      null::text,
+      '{
+        "receiver_type": "Serial receiver",
+        "radio_protocol": "ByLink Hybrid",
+        "frequency_band": "2.4 GHz / 915 MHz",
+        "fc_connection": "UART",
+        "uart_count_required": 2,
+        "telemetry_supported": true,
+        "diversity_type": "Dual-band diversity",
+        "antenna_count": 2,
+        "min_input_voltage_volts": 4.5,
+        "max_input_voltage_volts": 12,
+        "failsafe_supported": true,
+        "receiver_weight_grams": 4.8
+      }'::jsonb
+    )
+) as radio_receiver_data (
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+on conflict (slug) do update
+  set
+    category_id = excluded.category_id,
+    brand = excluded.brand,
+    model = excluded.model,
+    description = excluded.description,
+    image_url = excluded.image_url,
+    specifications = excluded.specifications;
+
 with battery_category as (
   insert into public.component_categories (slug, name, description)
   values (

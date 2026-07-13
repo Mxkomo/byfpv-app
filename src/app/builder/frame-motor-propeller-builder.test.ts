@@ -83,6 +83,7 @@ describe("builder battery integration", () => {
       "Batterie",
       "ESC",
       "Contrôleur de vol",
+      "Récepteur radio",
     ]);
     expect(BUILDER_SELECTION_STEPS.indexOf("Batterie")).toBe(
       BUILDER_SELECTION_STEPS.indexOf("Moteur") + 1,
@@ -197,6 +198,7 @@ describe("builder battery integration", () => {
         batteryId: "battery-4s",
         escId: "esc-1",
         flightControllerId: "fc-1",
+        radioReceiverId: "rx-1",
       },
       "motor-2",
     );
@@ -205,6 +207,7 @@ describe("builder battery integration", () => {
     expect(nextSelection.batteryId).toBe("");
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
+    expect(nextSelection.radioReceiverId).toBe("");
   });
 
   it("réinitialise aussi la batterie quand une sélection amont réinitialise le moteur", () => {
@@ -216,6 +219,7 @@ describe("builder battery integration", () => {
         batteryId: "battery-4s",
         escId: "esc-1",
         flightControllerId: "fc-1",
+        radioReceiverId: "rx-1",
       },
       "frame-2",
     );
@@ -225,6 +229,7 @@ describe("builder battery integration", () => {
     expect(nextSelection.batteryId).toBe("");
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
+    expect(nextSelection.radioReceiverId).toBe("");
   });
 
   it("affiche un état vide lorsqu'aucune batterie n'est compatible", () => {

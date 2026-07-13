@@ -166,6 +166,7 @@ export function updateSelectionAfterEscChange(
     ...selection,
     escId,
     flightControllerId: "",
+    radioReceiverId: "",
   };
 }
 

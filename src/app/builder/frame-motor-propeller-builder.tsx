@@ -7,6 +7,7 @@ import type { CatalogFlightController } from "@/features/catalog/flight-controll
 import type { CatalogFrame } from "@/features/catalog/frame-catalog";
 import type { CatalogMotor } from "@/features/catalog/motor-catalog";
 import type { CatalogPropeller } from "@/features/catalog/propeller-catalog";
+import type { CatalogRadioReceiver } from "@/features/catalog/radio-receiver-catalog";
 import {
   checkBatteryFlightControllerCompatibility,
   type BatteryFlightControllerCompatibilityResult,
@@ -27,6 +28,10 @@ import {
   checkFramePropellerCompatibility,
   type FramePropellerCompatibilityResult,
 } from "@/features/compatibility/frame-propeller-compatibility";
+import {
+  checkFlightControllerRadioReceiverCompatibility,
+  type FlightControllerRadioReceiverCompatibilityResult,
+} from "@/features/compatibility/flight-controller-radio-receiver-compatibility";
 import {
   checkMotorBatteryCompatibility,
   type MotorBatteryCompatibilityResult,
@@ -56,6 +61,12 @@ import {
   getEscSummaryValues,
   updateSelectionAfterBatteryChange,
 } from "./builder-esc-selection";
+import {
+  type RadioReceiverBuilderOption,
+  getRadioReceiverStepState,
+  getRadioReceiverSummaryValues,
+  updateSelectionAfterFlightControllerChange,
+} from "./builder-radio-receiver-selection";
 
 type FrameMotorPropellerBuilderProps = {
   frames: CatalogFrame[];
@@ -64,6 +75,7 @@ type FrameMotorPropellerBuilderProps = {
   batteries: CatalogBattery[];
   escs: CatalogEsc[];
   flightControllers: CatalogFlightController[];
+  radioReceivers: CatalogRadioReceiver[];
 };
 
 type CompatibilityResult =
@@ -73,7 +85,8 @@ type CompatibilityResult =
   | MotorBatteryCompatibilityResult
   | BatteryEscCompatibilityResult
   | BatteryFlightControllerCompatibilityResult
-  | EscFlightControllerCompatibilityResult;
+  | EscFlightControllerCompatibilityResult
+  | FlightControllerRadioReceiverCompatibilityResult;
 
 type NamedCompatibilityResult = {
   name: string;
@@ -112,12 +125,22 @@ function formatBoolean(value: boolean) {
   return value ? "Oui" : "Non";
 }
 
+function formatVoltageRange(minVolts: number, maxVolts: number) {
+  return `${minVolts}-${maxVolts} V`;
+}
+
 function formatFlightControllerDetails(
   flightController: CatalogFlightController,
 ) {
   const specifications = flightController.specifications;
 
   return `${specifications.controller_type} · ${specifications.mcu} · ${specifications.gyro} · ${specifications.uart_count} UART · ${specifications.motor_output_count} sorties · ${formatCellRange(specifications.min_battery_cells, specifications.max_battery_cells)} · ${specifications.mount_pattern_mm} mm · ${specifications.firmware} · OSD ${formatBoolean(specifications.has_osd)} · Blackbox ${specifications.blackbox_storage_mb} Mo · Baromètre ${formatBoolean(specifications.has_barometer)} · ${specifications.fc_weight_grams} g`;
+}
+
+function formatRadioReceiverDetails(radioReceiver: CatalogRadioReceiver) {
+  const specifications = radioReceiver.specifications;
+
+  return `${specifications.receiver_type} · ${specifications.radio_protocol} · ${specifications.frequency_band} · ${specifications.fc_connection} · ${specifications.uart_count_required} UART requis · Télémétrie ${formatBoolean(specifications.telemetry_supported)} · ${specifications.diversity_type} · ${specifications.antenna_count} antenne${specifications.antenna_count > 1 ? "s" : ""} · ${formatVoltageRange(specifications.min_input_voltage_volts, specifications.max_input_voltage_volts)} · Failsafe ${formatBoolean(specifications.failsafe_supported)} · ${specifications.receiver_weight_grams} g`;
 }
 
 function EmptyNotice({ children }: { children: ReactNode }) {
@@ -406,6 +429,85 @@ function FlightControllerOptionCard({
   );
 }
 
+function RadioReceiverOptionCard({
+  option,
+  isSelected,
+  onSelect,
+}: {
+  option: RadioReceiverBuilderOption;
+  isSelected: boolean;
+  onSelect: (radioReceiverId: string) => void;
+}) {
+  const { radioReceiver, compatibility, isCompatible } = option;
+  const status = isCompatible ? "Compatible" : "Incompatible";
+
+  return (
+    <button
+      type="button"
+      disabled={!isCompatible}
+      onClick={() => {
+        if (isCompatible) {
+          onSelect(radioReceiver.id);
+        }
+      }}
+      aria-pressed={isCompatible ? isSelected : undefined}
+      className={`flex w-full flex-col overflow-hidden rounded-md border bg-white text-left shadow-sm outline-none transition-colors focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300 ${
+        isSelected && isCompatible
+          ? "border-zinc-950"
+          : "border-zinc-200 hover:border-zinc-400"
+      } disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-75 disabled:hover:border-zinc-200`}
+    >
+      <span
+        className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
+        role={radioReceiver.imageUrl ? "img" : undefined}
+        aria-label={
+          radioReceiver.imageUrl
+            ? `Image du récepteur radio ${radioReceiver.brand} ${radioReceiver.model}`
+            : undefined
+        }
+        style={
+          radioReceiver.imageUrl
+            ? { backgroundImage: `url(${radioReceiver.imageUrl})` }
+            : {}
+        }
+      >
+        {radioReceiver.imageUrl ? (
+          <span className="sr-only">
+            Image du récepteur radio {radioReceiver.brand}{" "}
+            {radioReceiver.model}
+          </span>
+        ) : (
+          "Image à venir"
+        )}
+      </span>
+      <span className="flex flex-col gap-3 p-4">
+        <span className="text-sm font-semibold text-zinc-500">
+          {radioReceiver.brand}
+        </span>
+        <span className="text-base font-bold text-zinc-950">
+          {radioReceiver.model}
+        </span>
+        <span className="text-sm leading-6 text-zinc-700">
+          {formatRadioReceiverDetails(radioReceiver)}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {status}
+        </span>
+        <span className="text-sm leading-6 text-zinc-700">
+          {compatibility.message}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {isSelected
+            ? "Sélectionné"
+            : isCompatible
+              ? "Choisir ce récepteur radio"
+              : "Non sélectionnable"}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 function FrameSummary({ frame }: { frame: CatalogFrame }) {
   const specifications = frame.specifications;
 
@@ -654,6 +756,69 @@ function FlightControllerSummary({
   );
 }
 
+function RadioReceiverSummary({
+  radioReceiver,
+}: {
+  radioReceiver: CatalogRadioReceiver;
+}) {
+  const summary = getRadioReceiverSummaryValues(radioReceiver);
+
+  return (
+    <section className="rounded-md border border-zinc-200 bg-white p-5">
+      <h2 className="text-lg font-bold tracking-normal text-zinc-950">
+        Récepteur radio sélectionné
+      </h2>
+      <p className="mt-2 text-sm font-semibold text-zinc-500">
+        {radioReceiver.brand} — {summary.model}
+      </p>
+      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="font-medium text-zinc-500">Protocole</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.protocol}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Fréquence</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.frequency}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Connexion FC</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.fcConnection}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">UART requis</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.uartRequired}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Diversité</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.diversity}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Antennes</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.antennaCount}
+          </dd>
+        </div>
+        <div className="sm:col-span-2">
+          <dt className="font-medium text-zinc-500">Tension</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.voltageRange}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 function EmptySummary({ title }: { title: string }) {
   return (
     <section className="rounded-md border border-zinc-200 bg-white p-5">
@@ -813,6 +978,25 @@ function CompatibilityDetails({ result }: { result: CompatibilityResult }) {
     );
   }
 
+  if ("flightControllerUartCount" in result) {
+    return (
+      <>
+        <div>
+          <dt className="font-medium text-zinc-500">UART FC</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.flightControllerUartCount}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">UART récepteur requis</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.radioReceiverRequiredUartCount}
+          </dd>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <div>
@@ -891,6 +1075,7 @@ function MissingSelections({
   selectedBattery,
   selectedEsc,
   selectedFlightController,
+  selectedRadioReceiver,
 }: {
   selectedFrame: CatalogFrame | undefined;
   selectedMotor: CatalogMotor | undefined;
@@ -898,6 +1083,7 @@ function MissingSelections({
   selectedBattery: CatalogBattery | undefined;
   selectedEsc: CatalogEsc | undefined;
   selectedFlightController: CatalogFlightController | undefined;
+  selectedRadioReceiver: CatalogRadioReceiver | undefined;
 }) {
   const missing = [
     selectedFrame ? null : "une frame",
@@ -906,6 +1092,7 @@ function MissingSelections({
     selectedBattery ? null : "une batterie compatible",
     selectedEsc ? null : "un ESC compatible",
     selectedFlightController ? null : "un contrôleur de vol compatible",
+    selectedRadioReceiver ? null : "un récepteur radio compatible",
   ].filter(Boolean);
 
   if (missing.length === 0) {
@@ -927,6 +1114,7 @@ export function FrameMotorPropellerBuilder({
   batteries,
   escs,
   flightControllers,
+  radioReceivers,
 }: FrameMotorPropellerBuilderProps) {
   const [selectedFrameId, setSelectedFrameId] = useState("");
   const [selectedPropellerId, setSelectedPropellerId] = useState("");
@@ -934,6 +1122,8 @@ export function FrameMotorPropellerBuilder({
   const [selectedBatteryId, setSelectedBatteryId] = useState("");
   const [selectedEscId, setSelectedEscId] = useState("");
   const [selectedFlightControllerId, setSelectedFlightControllerId] =
+    useState("");
+  const [selectedRadioReceiverId, setSelectedRadioReceiverId] =
     useState("");
 
   const selectedFrame = frames.find((frame) => frame.id === selectedFrameId);
@@ -961,6 +1151,13 @@ export function FrameMotorPropellerBuilder({
   });
   const selectedFlightController =
     flightControllerStepState.selectedFlightController;
+  const radioReceiverStepState = getRadioReceiverStepState({
+    selectedFlightController,
+    radioReceivers,
+    selectedRadioReceiverId,
+  });
+  const selectedRadioReceiver =
+    radioReceiverStepState.selectedRadioReceiver;
 
   const currentSelection = {
     frameId: selectedFrameId,
@@ -969,6 +1166,7 @@ export function FrameMotorPropellerBuilder({
     batteryId: selectedBatteryId,
     escId: selectedEscId,
     flightControllerId: selectedFlightControllerId,
+    radioReceiverId: selectedRadioReceiverId,
   };
 
   const handleFrameChange = (frameId: string) => {
@@ -982,6 +1180,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedBatteryId(nextSelection.batteryId);
     setSelectedEscId(nextSelection.escId);
     setSelectedFlightControllerId(nextSelection.flightControllerId);
+    setSelectedRadioReceiverId(nextSelection.radioReceiverId);
   };
 
   const handlePropellerChange = (propellerId: string) => {
@@ -995,6 +1194,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedBatteryId(nextSelection.batteryId);
     setSelectedEscId(nextSelection.escId);
     setSelectedFlightControllerId(nextSelection.flightControllerId);
+    setSelectedRadioReceiverId(nextSelection.radioReceiverId);
   };
 
   const handleMotorChange = (motorId: string) => {
@@ -1007,6 +1207,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedBatteryId(nextSelection.batteryId);
     setSelectedEscId(nextSelection.escId);
     setSelectedFlightControllerId(nextSelection.flightControllerId);
+    setSelectedRadioReceiverId(nextSelection.radioReceiverId);
   };
 
   const handleBatterySelect = (batteryId: string) => {
@@ -1018,6 +1219,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedBatteryId(nextSelection.batteryId);
     setSelectedEscId(nextSelection.escId);
     setSelectedFlightControllerId(nextSelection.flightControllerId);
+    setSelectedRadioReceiverId(nextSelection.radioReceiverId);
   };
 
   const handleEscSelect = (escId: string) => {
@@ -1028,6 +1230,21 @@ export function FrameMotorPropellerBuilder({
 
     setSelectedEscId(nextSelection.escId);
     setSelectedFlightControllerId(nextSelection.flightControllerId);
+    setSelectedRadioReceiverId(nextSelection.radioReceiverId);
+  };
+
+  const handleFlightControllerSelect = (flightControllerId: string) => {
+    const nextSelection = updateSelectionAfterFlightControllerChange(
+      currentSelection,
+      flightControllerId,
+    );
+
+    setSelectedFlightControllerId(nextSelection.flightControllerId);
+    setSelectedRadioReceiverId(nextSelection.radioReceiverId);
+  };
+
+  const handleRadioReceiverSelect = (radioReceiverId: string) => {
+    setSelectedRadioReceiverId(radioReceiverId);
   };
 
   const framePropellerResult =
@@ -1077,6 +1294,13 @@ export function FrameMotorPropellerBuilder({
       ? checkEscFlightControllerCompatibility(
           selectedEsc.specifications,
           selectedFlightController.specifications,
+        )
+      : null;
+  const flightControllerRadioReceiverResult =
+    selectedFlightController && selectedRadioReceiver
+      ? checkFlightControllerRadioReceiverCompatibility(
+          selectedFlightController.specifications,
+          selectedRadioReceiver.specifications,
         )
       : null;
 
@@ -1131,6 +1355,13 @@ export function FrameMotorPropellerBuilder({
     });
   }
 
+  if (flightControllerRadioReceiverResult) {
+    relationResults.push({
+      name: "Contrôleur de vol - Récepteur radio",
+      result: flightControllerRadioReceiverResult,
+    });
+  }
+
   const hasFrames = frames.length > 0;
   const hasMotors = motors.length > 0;
   const hasPropellers = propellers.length > 0;
@@ -1140,7 +1371,8 @@ export function FrameMotorPropellerBuilder({
       selectedPropeller &&
       selectedBattery &&
       selectedEsc &&
-      selectedFlightController,
+      selectedFlightController &&
+      selectedRadioReceiver,
   );
 
   return (
@@ -1151,8 +1383,8 @@ export function FrameMotorPropellerBuilder({
         </h2>
         <p className="mt-2 text-sm leading-6 text-zinc-700">
           Choisis une frame, une hélice, un moteur, une batterie, un ESC et un
-          contrôleur de vol. Le résultat global compose uniquement les règles de
-          compatibilité existantes.
+          contrôleur de vol, puis un récepteur radio. Le résultat global
+          compose uniquement les règles de compatibilité existantes.
         </p>
 
         <div className="mt-6 grid gap-5">
@@ -1288,7 +1520,33 @@ export function FrameMotorPropellerBuilder({
                         selectedFlightControllerId ===
                           option.flightController.id && option.isCompatible
                       }
-                      onSelect={setSelectedFlightControllerId}
+                      onSelect={handleFlightControllerSelect}
+                    />
+                  ),
+                )}
+              </div>
+            ) : null}
+          </section>
+
+          <section>
+            <h3 className="text-sm font-semibold text-zinc-700">
+              {BUILDER_SELECTION_STEPS[6]}
+            </h3>
+            {radioReceiverStepState.message ? (
+              <EmptyNotice>{radioReceiverStepState.message}</EmptyNotice>
+            ) : null}
+            {radioReceiverStepState.radioReceiverOptions.length > 0 ? (
+              <div className="mt-3 grid gap-3">
+                {radioReceiverStepState.radioReceiverOptions.map(
+                  (option) => (
+                    <RadioReceiverOptionCard
+                      key={option.radioReceiver.id}
+                      option={option}
+                      isSelected={
+                        selectedRadioReceiverId ===
+                          option.radioReceiver.id && option.isCompatible
+                      }
+                      onSelect={handleRadioReceiverSelect}
                     />
                   ),
                 )}
@@ -1330,10 +1588,11 @@ export function FrameMotorPropellerBuilder({
           selectedBattery={selectedBattery}
           selectedEsc={selectedEsc}
           selectedFlightController={selectedFlightController}
+          selectedRadioReceiver={selectedRadioReceiver}
         />
       </section>
 
-      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-6">
+      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-7">
         {selectedFrame ? (
           <FrameSummary frame={selectedFrame} />
         ) : (
@@ -1370,6 +1629,12 @@ export function FrameMotorPropellerBuilder({
           />
         ) : (
           <EmptySummary title="Contrôleur de vol sélectionné" />
+        )}
+
+        {selectedRadioReceiver ? (
+          <RadioReceiverSummary radioReceiver={selectedRadioReceiver} />
+        ) : (
+          <EmptySummary title="Récepteur radio sélectionné" />
         )}
       </div>
     </div>

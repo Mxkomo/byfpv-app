@@ -15,6 +15,10 @@ import {
   getPropellers,
   type CatalogPropeller,
 } from "@/features/catalog/get-propellers";
+import {
+  getRadioReceivers,
+  type CatalogRadioReceiver,
+} from "@/features/catalog/get-radio-receivers";
 
 function formatList(values: string[] | number[], unit?: string) {
   return values.map((value) => `${value}${unit ? ` ${unit}` : ""}`).join(", ");
@@ -26,6 +30,10 @@ function formatCount(count: number, singular: string, plural: string) {
 
 function formatBoolean(value: boolean) {
   return value ? "Oui" : "Non";
+}
+
+function formatVoltageRange(minVolts: number, maxVolts: number) {
+  return `${minVolts}-${maxVolts} V`;
 }
 
 function CatalogImage({
@@ -584,6 +592,111 @@ function FlightControllerCard({
   );
 }
 
+function RadioReceiverCard({
+  radioReceiver,
+}: {
+  radioReceiver: CatalogRadioReceiver;
+}) {
+  const specifications = radioReceiver.specifications;
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
+      <CatalogImage
+        imageUrl={radioReceiver.imageUrl}
+        label={`Image du récepteur radio ${radioReceiver.brand} ${radioReceiver.model}`}
+        emptyLabel="Image à venir"
+      />
+
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <header>
+          <p className="text-sm font-semibold text-zinc-500">
+            {radioReceiver.brand}
+          </p>
+          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+            {radioReceiver.model}
+          </h3>
+        </header>
+
+        <p className="text-sm leading-6 text-zinc-700">
+          {radioReceiver.description ?? "Description à venir."}
+        </p>
+
+        <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-medium text-zinc-500">Type</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.receiver_type}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Protocole radio</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.radio_protocol}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Bande de fréquence</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.frequency_band}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Connexion FC</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.fc_connection}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">UART requis</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.uart_count_required}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Télémétrie</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatBoolean(specifications.telemetry_supported)}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Diversité</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.diversity_type}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Antennes</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.antenna_count}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Tension</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatVoltageRange(
+                specifications.min_input_voltage_volts,
+                specifications.max_input_voltage_volts,
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Failsafe</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatBoolean(specifications.failsafe_supported)}
+            </dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="font-medium text-zinc-500">Poids récepteur</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.receiver_weight_grams} g
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+  );
+}
+
 export default async function ComponentsPage() {
   const [
     frames,
@@ -592,6 +705,7 @@ export default async function ComponentsPage() {
     batteries,
     escs,
     flightControllers,
+    radioReceivers,
   ] = await Promise.all([
     getFrames(),
     getMotors(),
@@ -599,6 +713,7 @@ export default async function ComponentsPage() {
     getBatteries(),
     getEscs(),
     getFlightControllers(),
+    getRadioReceivers(),
   ]);
   const componentCount =
     frames.length +
@@ -606,7 +721,8 @@ export default async function ComponentsPage() {
     propellers.length +
     batteries.length +
     escs.length +
-    flightControllers.length;
+    flightControllers.length +
+    radioReceivers.length;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -623,9 +739,9 @@ export default async function ComponentsPage() {
             Composants disponibles
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
-            Consulte les frames, moteurs, hélices, batteries, ESC et
-            contrôleurs de vol de démonstration pour préparer une configuration
-            de drone FPV compatible.
+            Consulte les frames, moteurs, hélices, batteries, ESC, contrôleurs
+            de vol et récepteurs radio de démonstration pour préparer une
+            configuration de drone FPV compatible.
           </p>
           <p className="mt-4 text-sm font-semibold text-zinc-600">
             {formatCount(
@@ -733,6 +849,26 @@ export default async function ComponentsPage() {
             <FlightControllerCard
               key={flightController.id}
               flightController={flightController}
+            />
+          ))}
+        </CatalogSection>
+
+        <CatalogSection
+          title="Récepteurs radio"
+          description="Les récepteurs radio indiquent leur protocole, leur bande de fréquence, leur connexion au contrôleur de vol et leurs besoins en UART."
+          countLabel={formatCount(
+            radioReceivers.length,
+            "composant",
+            "composants",
+          )}
+          emptyTitle="Aucun récepteur radio disponible"
+          emptyDescription="La catégorie radio-receiver existe, mais aucun composant n’est encore publié dans le catalogue."
+          isEmpty={radioReceivers.length === 0}
+        >
+          {radioReceivers.map((radioReceiver) => (
+            <RadioReceiverCard
+              key={radioReceiver.id}
+              radioReceiver={radioReceiver}
             />
           ))}
         </CatalogSection>

@@ -135,6 +135,7 @@ describe("builder flight controller integration", () => {
       "Batterie",
       "ESC",
       "Contrôleur de vol",
+      "Récepteur radio",
     ]);
     expect(BUILDER_SELECTION_STEPS.indexOf("Contrôleur de vol")).toBe(
       BUILDER_SELECTION_STEPS.indexOf("ESC") + 1,
@@ -313,12 +314,14 @@ describe("builder flight controller integration", () => {
         batteryId: "battery-4s",
         escId: "esc-1",
         flightControllerId: "fc-1",
+        radioReceiverId: "rx-1",
       },
       "esc-2",
     );
 
     expect(nextSelection.escId).toBe("esc-2");
     expect(nextSelection.flightControllerId).toBe("");
+    expect(nextSelection.radioReceiverId).toBe("");
   });
 
   it("réinitialise ESC et FC quand la batterie change", () => {
@@ -330,6 +333,7 @@ describe("builder flight controller integration", () => {
         batteryId: "battery-4s",
         escId: "esc-1",
         flightControllerId: "fc-1",
+        radioReceiverId: "rx-1",
       },
       "battery-6s",
     );
@@ -337,6 +341,7 @@ describe("builder flight controller integration", () => {
     expect(nextSelection.batteryId).toBe("battery-6s");
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
+    expect(nextSelection.radioReceiverId).toBe("");
   });
 
   it("réinitialise batterie, ESC et FC quand le moteur change", () => {
@@ -348,6 +353,7 @@ describe("builder flight controller integration", () => {
         batteryId: "battery-4s",
         escId: "esc-1",
         flightControllerId: "fc-1",
+        radioReceiverId: "rx-1",
       },
       "motor-2",
     );
@@ -356,6 +362,7 @@ describe("builder flight controller integration", () => {
     expect(nextSelection.batteryId).toBe("");
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
+    expect(nextSelection.radioReceiverId).toBe("");
   });
 
   it("réinitialise tous les éléments en aval après une modification amont", () => {
@@ -367,6 +374,7 @@ describe("builder flight controller integration", () => {
         batteryId: "battery-4s",
         escId: "esc-1",
         flightControllerId: "fc-1",
+        radioReceiverId: "rx-1",
       },
       "frame-2",
     );
@@ -376,6 +384,7 @@ describe("builder flight controller integration", () => {
     expect(nextSelection.batteryId).toBe("");
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
+    expect(nextSelection.radioReceiverId).toBe("");
   });
 
   it("affiche un état vide lorsqu'aucun FC n'est compatible", () => {
