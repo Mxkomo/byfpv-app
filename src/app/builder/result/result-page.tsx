@@ -7,8 +7,8 @@ import {
   type BuilderResultComponentLine,
 } from "../../../features/builder/builder-result";
 import { formatComponentPrice } from "../../../features/builder/format-component-price";
-import { useBuilderSelection } from "../builder-selection-provider";
 import type { BuilderCatalogs } from "../load-builder-catalogs";
+import { useSanitizedBuilderSelection } from "../use-sanitized-builder-selection";
 
 function formatNullablePrice(priceCents: number | null) {
   return priceCents === null ? "Prix inconnu" : formatComponentPrice(priceCents);
@@ -60,7 +60,34 @@ function ResultLineCard({ line }: { line: BuilderResultComponentLine }) {
 }
 
 export function BuilderResultPage({ catalogs }: { catalogs: BuilderCatalogs }) {
-  const { selection } = useBuilderSelection();
+  const { selection, isReady } = useSanitizedBuilderSelection(catalogs);
+
+  if (!isReady) {
+    return (
+      <main className="min-h-screen px-6 py-10 sm:px-10">
+        <section className="mx-auto flex max-w-6xl flex-col gap-8">
+          <header className="max-w-3xl">
+            <Link
+              href="/builder"
+              className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+            >
+              Retour à la configuration
+            </Link>
+            <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+              Résultat
+            </h1>
+            <p
+              aria-live="polite"
+              className="mt-6 rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700"
+            >
+              Restauration de la configuration…
+            </p>
+          </header>
+        </section>
+      </main>
+    );
+  }
+
   const result = getBuilderResult(selection, catalogs);
   const statusLabel =
     result.status === "incomplete"

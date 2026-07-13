@@ -11,8 +11,9 @@ import {
   getSelectionPageState,
   type SelectionPageOption,
 } from "../builder-selection-adapters";
-import { useBuilderSelection } from "../builder-selection-provider";
 import type { BuilderCatalogs } from "../load-builder-catalogs";
+import { useSanitizedBuilderSelection } from "../use-sanitized-builder-selection";
+import { useBuilderSelection } from "../builder-selection-provider";
 
 function ComponentImage({ option }: { option: SelectionPageOption }) {
   const component = option.component;
@@ -158,8 +159,36 @@ export function ComponentSelectionPage({
   catalogs: BuilderCatalogs;
 }) {
   const router = useRouter();
-  const { selection, setSelection } = useBuilderSelection();
+  const { setSelection } = useBuilderSelection();
+  const { selection, isReady } = useSanitizedBuilderSelection(catalogs);
   const [searchQuery, setSearchQuery] = useState("");
+
+  if (!isReady) {
+    return (
+      <main className="min-h-screen px-6 py-10 sm:px-10">
+        <section className="mx-auto flex max-w-6xl flex-col gap-8">
+          <header className="max-w-3xl">
+            <Link
+              href="/builder"
+              className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+            >
+              Retour à la configuration
+            </Link>
+            <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+              Sélection du composant
+            </h1>
+            <p
+              aria-live="polite"
+              className="mt-6 rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700"
+            >
+              Restauration de la configuration…
+            </p>
+          </header>
+        </section>
+      </main>
+    );
+  }
+
   const pageState = getSelectionPageState({
     slug: componentType,
     selection,
