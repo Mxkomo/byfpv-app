@@ -318,6 +318,7 @@ describe("builder video antenna integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         gpsModuleId: "gps-1",
+        buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -325,6 +326,7 @@ describe("builder video antenna integration", () => {
     );
 
     expect(nextSelection.videoTransmitterId).toBe("vtx-2");
+    expect(nextSelection.buzzerId).toBe("buzzer-1");
     expect(nextSelection.gpsModuleId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
     expect(nextSelection.videoAntennaId).toBe("");
@@ -342,6 +344,7 @@ describe("builder video antenna integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         gpsModuleId: "gps-1",
+        buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -349,6 +352,7 @@ describe("builder video antenna integration", () => {
     );
 
     expect(nextSelection.videoTransmitterId).toBe("");
+    expect(nextSelection.buzzerId).toBe("");
     expect(nextSelection.gpsModuleId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
     expect(nextSelection.videoAntennaId).toBe("");
@@ -366,6 +370,7 @@ describe("builder video antenna integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         gpsModuleId: "gps-1",
+        buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -374,6 +379,7 @@ describe("builder video antenna integration", () => {
 
     expect(nextSelection.fpvCameraId).toBe("camera-2");
     expect(nextSelection.gpsModuleId).toBe("gps-1");
+    expect(nextSelection.buzzerId).toBe("buzzer-1");
     expect(nextSelection.videoAntennaId).toBe("antenna-1");
   });
 
@@ -388,6 +394,7 @@ describe("builder video antenna integration", () => {
       selectedRadioReceiver: { id: "rx-1" },
       selectedVideoTransmitter: videoTransmitter,
       selectedGpsModule: { id: "gps-1" },
+      selectedBuzzer: { id: "buzzer-1" },
       selectedFpvCamera: fpvCamera,
     };
     const incompleteConfiguration = getBuilderConfigurationCompleteness({

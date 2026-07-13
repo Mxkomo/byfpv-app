@@ -4,6 +4,7 @@ import {
   getBatteries,
   type CatalogBattery,
 } from "@/features/catalog/get-batteries";
+import { getBuzzers, type CatalogBuzzer } from "@/features/catalog/get-buzzers";
 import { getEscs, type CatalogEsc } from "@/features/catalog/get-escs";
 import {
   getFlightControllers,
@@ -54,6 +55,10 @@ function formatVoltageRange(minVolts: number, maxVolts: number) {
 
 function formatGpsVoltageRange(minVolts: number, maxVolts: number) {
   return `${minVolts}–${maxVolts} V`;
+}
+
+function formatBatteryCellRange(minCells: number, maxCells: number) {
+  return `${minCells}–${maxCells}S`;
 }
 
 function CatalogImage({
@@ -933,6 +938,115 @@ function GpsModuleCard({ gpsModule }: { gpsModule: CatalogGpsModule }) {
   );
 }
 
+function BuzzerCard({ buzzer }: { buzzer: CatalogBuzzer }) {
+  const specifications = buzzer.specifications;
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
+      <CatalogImage
+        imageUrl={buzzer.imageUrl}
+        label={`Image du buzzer ${buzzer.brand} ${buzzer.model}`}
+        emptyLabel="Image à venir"
+      />
+
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <header>
+          <p className="text-sm font-semibold text-zinc-500">
+            {buzzer.brand}
+          </p>
+          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+            {buzzer.model}
+          </h3>
+        </header>
+
+        <p className="text-sm leading-6 text-zinc-700">
+          {buzzer.description ?? "Description à venir."}
+        </p>
+
+        <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-medium text-zinc-500">Type</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.buzzer_type}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Alimentation</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.power_source}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Cellules batterie</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatBatteryCellRange(
+                specifications.min_battery_cells,
+                specifications.max_battery_cells,
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Interface commande</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.control_interface}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">
+              Alimentation autonome
+            </dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatBoolean(specifications.self_powered)}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Batterie secours</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.backup_battery_capacity_mah} mAh
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Autonomie secours</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.backup_runtime_minutes} min
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Niveau sonore</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.sound_level_db} dB
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Alarme modèle perdu</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatBoolean(specifications.lost_model_alarm_supported)}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Alarme tension basse</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatBoolean(specifications.low_voltage_alarm_supported)}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Montage</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.mounting_style}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Poids buzzer</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.buzzer_weight_grams} g
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+  );
+}
+
 function FpvCameraCard({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
   const specifications = fpvCamera.specifications;
 
@@ -1167,6 +1281,7 @@ export default async function ComponentsPage() {
     radioReceivers,
     videoTransmitters,
     gpsModules,
+    buzzers,
     fpvCameras,
     videoAntennas,
   ] = await Promise.all([
@@ -1179,6 +1294,7 @@ export default async function ComponentsPage() {
     getRadioReceivers(),
     getVideoTransmitters(),
     getGpsModules(),
+    getBuzzers(),
     getFpvCameras(),
     getVideoAntennas(),
   ]);
@@ -1192,6 +1308,7 @@ export default async function ComponentsPage() {
     radioReceivers.length +
     videoTransmitters.length +
     gpsModules.length +
+    buzzers.length +
     fpvCameras.length +
     videoAntennas.length;
 
@@ -1211,8 +1328,8 @@ export default async function ComponentsPage() {
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
             Consulte les frames, moteurs, hélices, batteries, ESC, contrôleurs
-            de vol, récepteurs radio, émetteurs vidéo, modules GPS, caméras
-            FPV et antennes vidéo de démonstration pour préparer une
+            de vol, récepteurs radio, émetteurs vidéo, modules GPS, buzzers,
+            caméras FPV et antennes vidéo de démonstration pour préparer une
             configuration de drone FPV compatible.
           </p>
           <p className="mt-4 text-sm font-semibold text-zinc-600">
@@ -1379,6 +1496,23 @@ export default async function ComponentsPage() {
         >
           {gpsModules.map((gpsModule) => (
             <GpsModuleCard key={gpsModule.id} gpsModule={gpsModule} />
+          ))}
+        </CatalogSection>
+
+        <CatalogSection
+          title="Buzzers"
+          description="Les buzzers indiquent leur plage de cellules batterie, leur interface de commande, leur batterie de secours et leurs alarmes."
+          countLabel={formatCount(
+            buzzers.length,
+            "composant",
+            "composants",
+          )}
+          emptyTitle="Aucun buzzer disponible"
+          emptyDescription="La catégorie buzzer existe, mais aucun composant n’est encore publié dans le catalogue."
+          isEmpty={buzzers.length === 0}
+        >
+          {buzzers.map((buzzer) => (
+            <BuzzerCard key={buzzer.id} buzzer={buzzer} />
           ))}
         </CatalogSection>
 

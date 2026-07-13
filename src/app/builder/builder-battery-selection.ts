@@ -15,6 +15,7 @@ export const BUILDER_SELECTION_STEPS = [
   "Récepteur radio",
   "Émetteur vidéo",
   "Module GPS",
+  "Buzzer",
   "Caméra FPV",
   "Antenne vidéo",
 ] as const;
@@ -35,6 +36,7 @@ export type BuilderSelectionIds = {
   radioReceiverId: string;
   videoTransmitterId: string;
   gpsModuleId: string;
+  buzzerId: string;
   fpvCameraId: string;
   videoAntennaId: string;
 };
@@ -49,6 +51,7 @@ export type BuilderConfigurationCompletenessInput = {
   selectedRadioReceiver: unknown | null | undefined;
   selectedVideoTransmitter: unknown | null | undefined;
   selectedGpsModule: unknown | null | undefined;
+  selectedBuzzer: unknown | null | undefined;
   selectedFpvCamera: unknown | null | undefined;
   selectedVideoAntenna: unknown | null | undefined;
 };
@@ -68,6 +71,7 @@ export function getBuilderConfigurationCompleteness({
   selectedRadioReceiver,
   selectedVideoTransmitter,
   selectedGpsModule,
+  selectedBuzzer,
   selectedFpvCamera,
   selectedVideoAntenna,
 }: BuilderConfigurationCompletenessInput): BuilderConfigurationCompleteness {
@@ -81,6 +85,7 @@ export function getBuilderConfigurationCompleteness({
     selectedRadioReceiver ? null : "un récepteur radio compatible",
     selectedVideoTransmitter ? null : "un émetteur vidéo compatible",
     selectedGpsModule ? null : "un module GPS compatible",
+    selectedBuzzer ? null : "un buzzer compatible",
     selectedFpvCamera ? null : "une caméra FPV compatible",
     selectedVideoAntenna ? null : "une antenne vidéo compatible",
   ].filter((value): value is string => value !== null);
@@ -199,6 +204,7 @@ export function updateSelectionAfterFrameChange(
     radioReceiverId: "",
     videoTransmitterId: "",
     gpsModuleId: "",
+    buzzerId: "",
     fpvCameraId: "",
     videoAntennaId: "",
   };
@@ -218,6 +224,7 @@ export function updateSelectionAfterPropellerChange(
     radioReceiverId: "",
     videoTransmitterId: "",
     gpsModuleId: "",
+    buzzerId: "",
     fpvCameraId: "",
     videoAntennaId: "",
   };
@@ -236,6 +243,7 @@ export function updateSelectionAfterMotorChange(
     radioReceiverId: "",
     videoTransmitterId: "",
     gpsModuleId: "",
+    buzzerId: "",
     fpvCameraId: "",
     videoAntennaId: "",
   };

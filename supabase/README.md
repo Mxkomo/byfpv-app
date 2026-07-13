@@ -140,11 +140,12 @@ order by table_name::text, constraint_name;
 ## Données fictives de démonstration
 
 Le fichier `supabase/seed.sql` contient uniquement des données fictives pour
-initialiser les catégories `frame`, `propeller`, `motor`, `battery`, `esc`,
-`flight-controller`, `radio-receiver`, `video-transmitter`, `fpv-camera`,
-`video-antenna` et `gps-module` avec quelques composants de démonstration. Ces
-données servent à tester le catalogue pendant le développement et ne doivent
-pas être considérées comme un catalogue commercial réel.
+initialiser les catégories `frame`, `propeller`, `motor`, `battery`, `buzzer`,
+`esc`, `flight-controller`, `radio-receiver`, `video-transmitter`,
+`fpv-camera`, `video-antenna` et `gps-module` avec quelques composants de
+démonstration. Ces données servent à tester le catalogue pendant le
+développement et ne doivent pas être considérées comme un catalogue commercial
+réel.
 
 Le seed est réexécutable. Il utilise `ON CONFLICT` pour mettre à jour la
 catégorie et les composants de démonstration existants sans créer de doublons.
@@ -191,6 +192,7 @@ left join public.components component
   on component.category_id = c.id
 where c.slug in (
   'battery',
+  'buzzer',
   'esc',
   'flight-controller',
   'fpv-camera',
@@ -209,6 +211,7 @@ order by c.slug;
 Après application du seed complet, le résultat attendu est :
 
 - `battery` : 6 ;
+- `buzzer` : 6 ;
 - `esc` : 6 ;
 - `flight-controller` : 6 ;
 - `fpv-camera` : 6 ;
@@ -361,11 +364,27 @@ Les spécifications techniques des batteries utilisent les champs suivants :
 - `battery_weight_grams` : poids de la batterie en grammes.
 
 La règle interne `burst_discharge_c >= continuous_discharge_c` permet de garder
-des données cohérentes. Le champ `cell_count` servira plus tard à comparer une
-batterie avec `min_battery_cells` et `max_battery_cells` d'un moteur.
+des données cohérentes. Le champ `cell_count` est utilisé par les règles de
+compatibilité fondées sur une plage de cellules, dont la règle batterie-buzzer.
 
-Aucune règle moteur-batterie n'est encore implémentée. Les batteries ne sont pas
-encore affichées dans l'interface à cette étape.
+La règle batterie-buzzer maintenant implémentée vérifie uniquement :
+
+```text
+battery.cell_count >= buzzer.min_battery_cells &&
+battery.cell_count <= buzzer.max_battery_cells
+```
+
+Les comparaisons sont numériques et inclusives : les limites minimale et
+maximale exactes sont compatibles. Les résultats sont distingués par des codes
+métier structurés pour une batterie dans la plage, sous le minimum ou au-dessus
+du maximum. Les messages ne servent jamais d'identifiants logiques.
+
+Dans le builder, cette règle est utilisée pour l'étape `Buzzer` et ajoute la
+relation `Batterie - Buzzer` au résultat global lorsqu'un buzzer compatible est
+sélectionné. Un changement de batterie, ou d'un composant amont qui réinitialise
+la batterie, efface le buzzer sélectionné. Les changements d'ESC, de contrôleur
+de vol, de récepteur radio, de VTX, de GPS, de caméra FPV ou d'antenne vidéo
+conservent le buzzer.
 
 Lister les batteries fictives :
 
@@ -389,6 +408,100 @@ where slug like 'byfpv-demo-battery-%';
 
 delete from public.component_categories
 where slug = 'battery'
+  and not exists (
+    select 1
+    from public.components
+    where components.category_id = component_categories.id
+  );
+```
+
+## Catégorie buzzer
+
+La catégorie `buzzer` contient uniquement six buzzers autonomes fictifs
+`ByFPV Demo`. Ils ne représentent pas des produits commerciaux et leurs slugs
+utilisent le préfixe `byfpv-demo-buzzer-`.
+
+Les spécifications techniques des buzzers utilisent les champs suivants :
+
+- `buzzer_type` : type de buzzer autonome ;
+- `power_source` : source d'alimentation ;
+- `min_battery_cells` : nombre minimal de cellules batterie ;
+- `max_battery_cells` : nombre maximal de cellules batterie ;
+- `control_interface` : interface de commande déclarée ;
+- `self_powered` : indique si le buzzer possède sa propre alimentation de
+  secours ;
+- `backup_battery_capacity_mah` : capacité de la batterie de secours en
+  milliampères-heures ;
+- `backup_runtime_minutes` : autonomie de secours en minutes ;
+- `sound_level_db` : niveau sonore en décibels ;
+- `lost_model_alarm_supported` : prise en charge de l'alarme de modèle perdu ;
+- `low_voltage_alarm_supported` : prise en charge de l'alarme de tension basse ;
+- `mounting_style` : style de montage ;
+- `buzzer_weight_grams` : poids du buzzer en grammes.
+
+La règle interne `max_battery_cells >= min_battery_cells` permet de garder des
+données de démonstration cohérentes.
+
+Les six fixtures sont autonomes et possèdent une batterie de secours. Le champ
+`control_interface` vaut actuellement `Flight controller buzzer pad` pour les
+six buzzers. Cette interface de commande reste descriptive, car le schéma des
+contrôleurs de vol ne modélise pas encore de capacité de sortie buzzer dédiée.
+La capacité de secours, l'autonomie, le niveau sonore, le montage et les
+alarmes restent descriptifs.
+
+La règle batterie-buzzer maintenant implémentée utilise uniquement le nombre de
+cellules :
+
+```text
+battery.cell_count >= buzzer.min_battery_cells &&
+battery.cell_count <= buzzer.max_battery_cells
+```
+
+Les comparaisons sont numériques et inclusives : les limites minimale et
+maximale exactes sont compatibles. Les trois résultats sont distingués par des
+codes métier structurés : batterie dans la plage, batterie sous le minimum et
+batterie au-dessus du maximum. Les messages ne servent jamais d'identifiants
+logiques.
+
+La règle ne vérifie aucun autre champ batterie ou buzzer : la capacité de la
+batterie, sa décharge, son connecteur et son poids sont ignorés, tout comme le
+type de buzzer, la source d'alimentation, `control_interface`, la batterie de
+secours, l'autonomie, le niveau sonore, les alarmes, le montage et le poids du
+buzzer. `control_interface` reste descriptif. Aucune règle FC-buzzer n'est
+implémentée et aucune capacité de sortie buzzer dédiée n'est modélisée sur le
+contrôleur de vol.
+
+Les buzzers sont affichés dans `/components` et intégrés au builder. Le builder
+utilise uniquement la règle batterie-buzzer pour cette étape : les options
+incompatibles restent visibles, expliquées et désactivées, puis la relation
+`Batterie - Buzzer` est ajoutée au résultat global lorsqu'un buzzer compatible
+est sélectionné. Aucune règle FC-buzzer n'est utilisée ou affichée. Le buzzer
+dépend uniquement de la batterie : changer l'ESC, le contrôleur de vol, le
+récepteur radio, le VTX, le GPS, la caméra FPV ou l'antenne vidéo conserve le
+buzzer, tandis que changer la batterie ou un composant qui la réinitialise
+efface le buzzer. Les autres propriétés du buzzer restent descriptives.
+
+Lister les buzzers fictifs :
+
+```sql
+select
+  slug,
+  brand,
+  model,
+  specifications
+from public.components
+where slug like 'byfpv-demo-buzzer-%'
+order by slug;
+```
+
+Supprimer uniquement les buzzers fictifs, sans supprimer les autres catégories :
+
+```sql
+delete from public.components
+where slug like 'byfpv-demo-buzzer-%';
+
+delete from public.component_categories
+where slug = 'buzzer'
   and not exists (
     select 1
     from public.components

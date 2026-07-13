@@ -138,6 +138,7 @@ describe("builder flight controller integration", () => {
       "Récepteur radio",
       "Émetteur vidéo",
       "Module GPS",
+      "Buzzer",
       "Caméra FPV",
       "Antenne vidéo",
     ]);
@@ -321,6 +322,7 @@ describe("builder flight controller integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         gpsModuleId: "gps-1",
+        buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -328,6 +330,7 @@ describe("builder flight controller integration", () => {
     );
 
     expect(nextSelection.escId).toBe("esc-2");
+    expect(nextSelection.buzzerId).toBe("buzzer-1");
     expect(nextSelection.flightControllerId).toBe("");
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
@@ -348,6 +351,7 @@ describe("builder flight controller integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         gpsModuleId: "gps-1",
+        buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -355,6 +359,7 @@ describe("builder flight controller integration", () => {
     );
 
     expect(nextSelection.batteryId).toBe("battery-6s");
+    expect(nextSelection.buzzerId).toBe("");
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
     expect(nextSelection.radioReceiverId).toBe("");
@@ -376,6 +381,7 @@ describe("builder flight controller integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         gpsModuleId: "gps-1",
+        buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -384,6 +390,7 @@ describe("builder flight controller integration", () => {
 
     expect(nextSelection.motorId).toBe("motor-2");
     expect(nextSelection.batteryId).toBe("");
+    expect(nextSelection.buzzerId).toBe("");
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
     expect(nextSelection.radioReceiverId).toBe("");
@@ -405,6 +412,7 @@ describe("builder flight controller integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         gpsModuleId: "gps-1",
+        buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -414,6 +422,7 @@ describe("builder flight controller integration", () => {
     expect(nextSelection.frameId).toBe("frame-2");
     expect(nextSelection.motorId).toBe("");
     expect(nextSelection.batteryId).toBe("");
+    expect(nextSelection.buzzerId).toBe("");
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
     expect(nextSelection.radioReceiverId).toBe("");

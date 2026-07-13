@@ -413,6 +413,7 @@ describe("builder video transmitter integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         gpsModuleId: "gps-1",
+        buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -425,11 +426,13 @@ describe("builder video transmitter integration", () => {
     const state = getState(compatibleVideoTransmitter.id);
 
     expect(afterRadioReceiverChange.radioReceiverId).toBe("rx-2");
+    expect(afterRadioReceiverChange.buzzerId).toBe("buzzer-1");
     expect(afterRadioReceiverChange.videoTransmitterId).toBe("");
     expect(afterRadioReceiverChange.gpsModuleId).toBe("");
     expect(afterRadioReceiverChange.fpvCameraId).toBe("");
     expect(afterRadioReceiverChange.videoAntennaId).toBe("");
     expect(afterUpstreamChange.videoTransmitterId).toBe("");
+    expect(afterUpstreamChange.buzzerId).toBe("");
     expect(afterUpstreamChange.gpsModuleId).toBe("");
     expect(afterUpstreamChange.fpvCameraId).toBe("");
     expect(afterUpstreamChange.videoAntennaId).toBe("");

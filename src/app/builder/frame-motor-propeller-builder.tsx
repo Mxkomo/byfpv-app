@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import type { CatalogBattery } from "@/features/catalog/battery-catalog";
+import type { CatalogBuzzer } from "@/features/catalog/buzzer-catalog";
 import type { CatalogEsc } from "@/features/catalog/esc-catalog";
 import type { CatalogFlightController } from "@/features/catalog/flight-controller-catalog";
 import type { CatalogFrame } from "@/features/catalog/frame-catalog";
@@ -67,6 +68,14 @@ import {
   updateSelectionAfterPropellerChange,
 } from "./builder-battery-selection";
 import {
+  type BuilderBatteryBuzzerCompatibilityResult,
+  type BuzzerBuilderOption,
+  getBatteryBuzzerCompatibilityResult,
+  getBuzzerStepState,
+  getBuzzerSummaryValues,
+  updateSelectionAfterBuzzerChange,
+} from "./builder-buzzer-selection";
+import {
   type FlightControllerBuilderOption,
   getFlightControllerStepState,
   getFlightControllerSummaryValues,
@@ -122,6 +131,7 @@ type FrameMotorPropellerBuilderProps = {
   radioReceivers: CatalogRadioReceiver[];
   videoTransmitters: CatalogVideoTransmitter[];
   gpsModules: CatalogGpsModule[];
+  buzzers: CatalogBuzzer[];
   fpvCameras: CatalogFpvCamera[];
   videoAntennas: CatalogVideoAntenna[];
 };
@@ -136,6 +146,7 @@ type CompatibilityResult =
   | EscFlightControllerCompatibilityResult
   | FlightControllerRadioReceiverCompatibilityResult
   | BatteryVideoTransmitterCompatibilityResult
+  | BuilderBatteryBuzzerCompatibilityResult["result"]
   | BuilderUartBudgetCompatibilityResult["result"]
   | VideoTransmitterFpvCameraCompatibilityResult
   | VideoTransmitterVideoAntennaCompatibilityResult;
@@ -207,6 +218,12 @@ function formatGpsModuleDetails(gpsModule: CatalogGpsModule) {
   const specifications = gpsModule.specifications;
 
   return `${specifications.module_type} · ${specifications.fc_connection} · ${specifications.uart_count_required} UART requis · ${specifications.supported_constellations} · ${specifications.update_rate_hz} Hz · ${specifications.position_accuracy_meters} m · Froid ${specifications.cold_start_time_seconds} s · Chaud ${specifications.hot_start_time_seconds} s · ${formatVoltageRange(specifications.min_input_voltage_volts, specifications.max_input_voltage_volts)} · Compas ${formatBoolean(specifications.compass_supported)} · ${specifications.antenna_type} · ${specifications.gps_weight_grams} g`;
+}
+
+function formatBuzzerDetails(buzzer: CatalogBuzzer) {
+  const specifications = buzzer.specifications;
+
+  return `${specifications.buzzer_type} · ${specifications.power_source} · ${specifications.min_battery_cells}–${specifications.max_battery_cells}S · ${specifications.control_interface} · Autonome ${formatBoolean(specifications.self_powered)} · Secours ${specifications.backup_battery_capacity_mah} mAh · ${specifications.backup_runtime_minutes} min · ${specifications.sound_level_db} dB · Modèle perdu ${formatBoolean(specifications.lost_model_alarm_supported)} · Tension basse ${formatBoolean(specifications.low_voltage_alarm_supported)} · ${specifications.mounting_style} · ${specifications.buzzer_weight_grams} g`;
 }
 
 function formatFpvCameraDetails(fpvCamera: CatalogFpvCamera) {
@@ -757,6 +774,92 @@ function GpsModuleOptionCard({
             ? "Sélectionné"
             : isCompatible
               ? "Choisir ce module GPS"
+              : "Non sélectionnable"}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function BuzzerOptionCard({
+  option,
+  isSelected,
+  onSelect,
+}: {
+  option: BuzzerBuilderOption;
+  isSelected: boolean;
+  onSelect: (buzzerId: string) => void;
+}) {
+  const { buzzer, compatibility, incompatibilityMessages, isCompatible } =
+    option;
+  const status = isCompatible ? "Compatible" : "Incompatible";
+  const messages = isCompatible
+    ? [compatibility.message]
+    : incompatibilityMessages;
+
+  return (
+    <button
+      type="button"
+      disabled={!isCompatible}
+      onClick={() => {
+        if (isCompatible) {
+          onSelect(buzzer.id);
+        }
+      }}
+      aria-pressed={isCompatible ? isSelected : undefined}
+      className={`flex w-full flex-col overflow-hidden rounded-md border bg-white text-left shadow-sm outline-none transition-colors focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300 ${
+        isSelected && isCompatible
+          ? "border-zinc-950"
+          : "border-zinc-200 hover:border-zinc-400"
+      } disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-75 disabled:hover:border-zinc-200`}
+    >
+      <span
+        className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
+        role={buzzer.imageUrl ? "img" : undefined}
+        aria-label={
+          buzzer.imageUrl
+            ? `Image du buzzer ${buzzer.brand} ${buzzer.model}`
+            : undefined
+        }
+        style={
+          buzzer.imageUrl
+            ? { backgroundImage: `url(${buzzer.imageUrl})` }
+            : {}
+        }
+      >
+        {buzzer.imageUrl ? (
+          <span className="sr-only">
+            Image du buzzer {buzzer.brand} {buzzer.model}
+          </span>
+        ) : (
+          "Image à venir"
+        )}
+      </span>
+      <span className="flex flex-col gap-3 p-4">
+        <span className="text-sm font-semibold text-zinc-500">
+          {buzzer.brand}
+        </span>
+        <span className="text-base font-bold text-zinc-950">
+          {buzzer.model}
+        </span>
+        <span className="text-sm leading-6 text-zinc-700">
+          {formatBuzzerDetails(buzzer)}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {status}
+        </span>
+        <span className="space-y-1 text-sm leading-6 text-zinc-700">
+          {messages.map((message) => (
+            <span key={message} className="block">
+              {message}
+            </span>
+          ))}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {isSelected
+            ? "Sélectionné"
+            : isCompatible
+              ? "Choisir ce buzzer"
               : "Non sélectionnable"}
         </span>
       </span>
@@ -1402,6 +1505,95 @@ function GpsModuleSummary({ gpsModule }: { gpsModule: CatalogGpsModule }) {
   );
 }
 
+function BuzzerSummary({ buzzer }: { buzzer: CatalogBuzzer }) {
+  const summary = getBuzzerSummaryValues(buzzer);
+
+  return (
+    <section className="rounded-md border border-zinc-200 bg-white p-5">
+      <h2 className="text-lg font-bold tracking-normal text-zinc-950">
+        Buzzer sélectionné
+      </h2>
+      <p className="mt-2 text-sm font-semibold text-zinc-500">
+        {buzzer.brand} — {summary.model}
+      </p>
+      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="font-medium text-zinc-500">Type</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.type}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Alimentation</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.powerSource}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Cellules</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.batteryRange}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Interface</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.controlInterface}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Autonome</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.selfPowered}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Capacité secours</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.backupCapacity}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Autonomie</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.backupRuntime}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Niveau sonore</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.soundLevel}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Modèle perdu</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.lostModelAlarm}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Tension basse</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.lowVoltageAlarm}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Montage</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.mountingStyle}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Poids</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.weight}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 function FpvCameraSummary({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
   const summary = getFpvCameraSummaryValues(fpvCamera);
 
@@ -1674,6 +1866,49 @@ function CompatibilityDetails({ result }: { result: CompatibilityResult }) {
           <dt className="font-medium text-zinc-500">Motifs frame</dt>
           <dd className="mt-1 font-semibold text-zinc-950">
             {formatList(result.frameMotorMountPatternsMm, "mm")}
+          </dd>
+        </div>
+      </>
+    );
+  }
+
+  if ("buzzerMinBatteryCells" in result) {
+    return (
+      <>
+        <div>
+          <dt className="font-medium text-zinc-500">Cellules batterie</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatCellCount(result.batteryCellCount)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Minimum buzzer</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatCellCount(result.buzzerMinBatteryCells)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Maximum buzzer</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatCellCount(result.buzzerMaxBatteryCells)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Minimum satisfait</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatBoolean(result.meetsMinimumCellCount)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Maximum non dépassé</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatBoolean(result.doesNotExceedMaximumCellCount)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Dans la plage</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatBoolean(result.isWithinSupportedCellRange)}
           </dd>
         </div>
       </>
@@ -2003,6 +2238,7 @@ export function FrameMotorPropellerBuilder({
   radioReceivers,
   videoTransmitters,
   gpsModules,
+  buzzers,
   fpvCameras,
   videoAntennas,
 }: FrameMotorPropellerBuilderProps) {
@@ -2018,6 +2254,7 @@ export function FrameMotorPropellerBuilder({
   const [selectedVideoTransmitterId, setSelectedVideoTransmitterId] =
     useState("");
   const [selectedGpsModuleId, setSelectedGpsModuleId] = useState("");
+  const [selectedBuzzerId, setSelectedBuzzerId] = useState("");
   const [selectedFpvCameraId, setSelectedFpvCameraId] = useState("");
   const [selectedVideoAntennaId, setSelectedVideoAntennaId] = useState("");
 
@@ -2070,6 +2307,12 @@ export function FrameMotorPropellerBuilder({
     selectedGpsModuleId,
   });
   const selectedGpsModule = gpsModuleStepState.selectedGpsModule;
+  const buzzerStepState = getBuzzerStepState({
+    selectedBattery,
+    buzzers,
+    selectedBuzzerId,
+  });
+  const selectedBuzzer = buzzerStepState.selectedBuzzer;
   const fpvCameraStepState = getFpvCameraStepState({
     selectedVideoTransmitter,
     fpvCameras,
@@ -2094,6 +2337,7 @@ export function FrameMotorPropellerBuilder({
     radioReceiverId: selectedRadioReceiverId,
     videoTransmitterId: selectedVideoTransmitterId,
     gpsModuleId: selectedGpsModuleId,
+    buzzerId: selectedBuzzerId,
     fpvCameraId: selectedFpvCameraId,
     videoAntennaId: selectedVideoAntennaId,
   };
@@ -2112,6 +2356,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
     setSelectedGpsModuleId(nextSelection.gpsModuleId);
+    setSelectedBuzzerId(nextSelection.buzzerId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
     setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
@@ -2130,6 +2375,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
     setSelectedGpsModuleId(nextSelection.gpsModuleId);
+    setSelectedBuzzerId(nextSelection.buzzerId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
     setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
@@ -2147,6 +2393,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
     setSelectedGpsModuleId(nextSelection.gpsModuleId);
+    setSelectedBuzzerId(nextSelection.buzzerId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
     setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
@@ -2163,6 +2410,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
     setSelectedGpsModuleId(nextSelection.gpsModuleId);
+    setSelectedBuzzerId(nextSelection.buzzerId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
     setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
@@ -2228,6 +2476,19 @@ export function FrameMotorPropellerBuilder({
     );
 
     setSelectedGpsModuleId(nextSelection.gpsModuleId);
+    setSelectedBuzzerId(nextSelection.buzzerId);
+    setSelectedFpvCameraId(nextSelection.fpvCameraId);
+    setSelectedVideoAntennaId(nextSelection.videoAntennaId);
+  };
+
+  const handleBuzzerSelect = (buzzerId: string) => {
+    const nextSelection = updateSelectionAfterBuzzerChange(
+      currentSelection,
+      buzzerId,
+    );
+
+    setSelectedBuzzerId(nextSelection.buzzerId);
+    setSelectedGpsModuleId(nextSelection.gpsModuleId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
     setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
@@ -2240,6 +2501,7 @@ export function FrameMotorPropellerBuilder({
 
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
     setSelectedGpsModuleId(nextSelection.gpsModuleId);
+    setSelectedBuzzerId(nextSelection.buzzerId);
     setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
 
@@ -2250,6 +2512,7 @@ export function FrameMotorPropellerBuilder({
     );
 
     setSelectedGpsModuleId(nextSelection.gpsModuleId);
+    setSelectedBuzzerId(nextSelection.buzzerId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
     setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
@@ -2317,6 +2580,10 @@ export function FrameMotorPropellerBuilder({
           selectedVideoTransmitter.specifications,
         )
       : null;
+  const batteryBuzzerResult = getBatteryBuzzerCompatibilityResult({
+    selectedBattery,
+    selectedBuzzer,
+  });
   const uartBudgetCompatibilityResult = getUartBudgetCompatibilityResult({
     selectedFlightController,
     selectedRadioReceiver,
@@ -2403,6 +2670,10 @@ export function FrameMotorPropellerBuilder({
     });
   }
 
+  if (batteryBuzzerResult) {
+    relationResults.push(batteryBuzzerResult);
+  }
+
   if (uartBudgetCompatibilityResult) {
     relationResults.push(uartBudgetCompatibilityResult);
   }
@@ -2434,6 +2705,7 @@ export function FrameMotorPropellerBuilder({
     selectedRadioReceiver,
     selectedVideoTransmitter,
     selectedGpsModule,
+    selectedBuzzer,
     selectedFpvCamera,
     selectedVideoAntenna,
   });
@@ -2447,7 +2719,7 @@ export function FrameMotorPropellerBuilder({
         <p className="mt-2 text-sm leading-6 text-zinc-700">
           Choisis une frame, une hélice, un moteur, une batterie, un ESC et un
           contrôleur de vol, puis un récepteur radio, un émetteur vidéo, un
-          module GPS, une caméra FPV et une antenne vidéo. Le résultat global
+          module GPS, un buzzer, une caméra FPV et une antenne vidéo. Le résultat global
           compose uniquement les règles de compatibilité existantes.
         </p>
 
@@ -2672,6 +2944,30 @@ export function FrameMotorPropellerBuilder({
             <h3 className="text-sm font-semibold text-zinc-700">
               {BUILDER_SELECTION_STEPS[9]}
             </h3>
+            {buzzerStepState.message ? (
+              <EmptyNotice>{buzzerStepState.message}</EmptyNotice>
+            ) : null}
+            {buzzerStepState.buzzerOptions.length > 0 ? (
+              <div className="mt-3 grid gap-3">
+                {buzzerStepState.buzzerOptions.map((option) => (
+                  <BuzzerOptionCard
+                    key={option.buzzer.id}
+                    option={option}
+                    isSelected={
+                      selectedBuzzerId === option.buzzer.id &&
+                      option.isCompatible
+                    }
+                    onSelect={handleBuzzerSelect}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </section>
+
+          <section>
+            <h3 className="text-sm font-semibold text-zinc-700">
+              {BUILDER_SELECTION_STEPS[10]}
+            </h3>
             {fpvCameraStepState.message ? (
               <EmptyNotice>{fpvCameraStepState.message}</EmptyNotice>
             ) : null}
@@ -2694,7 +2990,7 @@ export function FrameMotorPropellerBuilder({
 
           <section>
             <h3 className="text-sm font-semibold text-zinc-700">
-              {BUILDER_SELECTION_STEPS[10]}
+              {BUILDER_SELECTION_STEPS[11]}
             </h3>
             {videoAntennaStepState.message ? (
               <EmptyNotice>{videoAntennaStepState.message}</EmptyNotice>
@@ -2752,7 +3048,7 @@ export function FrameMotorPropellerBuilder({
         />
       </section>
 
-      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-11">
+      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-12">
         {selectedFrame ? (
           <FrameSummary frame={selectedFrame} />
         ) : (
@@ -2809,6 +3105,12 @@ export function FrameMotorPropellerBuilder({
           <GpsModuleSummary gpsModule={selectedGpsModule} />
         ) : (
           <EmptySummary title="Module GPS sélectionné" />
+        )}
+
+        {selectedBuzzer ? (
+          <BuzzerSummary buzzer={selectedBuzzer} />
+        ) : (
+          <EmptySummary title="Buzzer sélectionné" />
         )}
 
         {selectedFpvCamera ? (

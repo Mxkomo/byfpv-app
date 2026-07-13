@@ -201,7 +201,8 @@ const completeSelection = {
   radioReceiverId: "rx-1",
   videoTransmitterId: "vtx-1",
   gpsModuleId: "gps-1",
-  fpvCameraId: "camera-1",
+  buzzerId: "buzzer-1",
+        fpvCameraId: "camera-1",
   videoAntennaId: "antenna-1",
 };
 
@@ -210,8 +211,11 @@ describe("builder GPS module integration", () => {
     expect(BUILDER_SELECTION_STEPS.indexOf("Module GPS")).toBe(
       BUILDER_SELECTION_STEPS.indexOf("Émetteur vidéo") + 1,
     );
-    expect(BUILDER_SELECTION_STEPS.indexOf("Caméra FPV")).toBe(
+    expect(BUILDER_SELECTION_STEPS.indexOf("Buzzer")).toBe(
       BUILDER_SELECTION_STEPS.indexOf("Module GPS") + 1,
+    );
+    expect(BUILDER_SELECTION_STEPS.indexOf("Caméra FPV")).toBe(
+      BUILDER_SELECTION_STEPS.indexOf("Buzzer") + 1,
     );
   });
 
@@ -360,6 +364,7 @@ describe("builder GPS module integration", () => {
     );
 
     expect(nextSelection.videoTransmitterId).toBe("vtx-2");
+    expect(nextSelection.buzzerId).toBe("buzzer-1");
     expect(nextSelection.gpsModuleId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
     expect(nextSelection.videoAntennaId).toBe("");
@@ -376,8 +381,10 @@ describe("builder GPS module integration", () => {
     );
 
     expect(afterRadioReceiverChange.gpsModuleId).toBe("");
+    expect(afterRadioReceiverChange.buzzerId).toBe("buzzer-1");
     expect(afterRadioReceiverChange.videoTransmitterId).toBe("");
     expect(afterUpstreamChange.gpsModuleId).toBe("");
+    expect(afterUpstreamChange.buzzerId).toBe("");
     expect(afterUpstreamChange.motorId).toBe("");
   });
 
@@ -388,6 +395,7 @@ describe("builder GPS module integration", () => {
     );
 
     expect(nextSelection.flightControllerId).toBe("fc-2");
+    expect(nextSelection.buzzerId).toBe("buzzer-1");
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.gpsModuleId).toBe("");
@@ -402,6 +410,7 @@ describe("builder GPS module integration", () => {
     );
 
     expect(nextSelection.gpsModuleId).toBe("gps-2");
+    expect(nextSelection.buzzerId).toBe("buzzer-1");
     expect(nextSelection.fpvCameraId).toBe("camera-1");
     expect(nextSelection.videoAntennaId).toBe("antenna-1");
   });
@@ -417,8 +426,10 @@ describe("builder GPS module integration", () => {
     );
 
     expect(afterCameraChange.gpsModuleId).toBe("gps-1");
+    expect(afterCameraChange.buzzerId).toBe("buzzer-1");
     expect(afterCameraChange.videoAntennaId).toBe("antenna-1");
     expect(afterAntennaChange.gpsModuleId).toBe("gps-1");
+    expect(afterAntennaChange.buzzerId).toBe("buzzer-1");
     expect(afterAntennaChange.fpvCameraId).toBe("camera-1");
   });
 
@@ -432,6 +443,7 @@ describe("builder GPS module integration", () => {
       selectedFlightController: flightController,
       selectedRadioReceiver: radioReceiver,
       selectedVideoTransmitter: videoTransmitter,
+      selectedBuzzer: { id: "buzzer-1" },
       selectedFpvCamera: { id: "camera-1" },
       selectedVideoAntenna: { id: "antenna-1" },
     };

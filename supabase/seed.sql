@@ -144,6 +144,188 @@ on conflict (slug) do update
     image_url = excluded.image_url,
     specifications = excluded.specifications;
 
+with buzzer_category as (
+  insert into public.component_categories (slug, name, description)
+  values (
+    'buzzer',
+    'Buzzers',
+    'catégorie des buzzers autonomes pour drones FPV'
+  )
+  on conflict (slug) do update
+    set
+      name = excluded.name,
+      description = excluded.description
+  returning id
+)
+insert into public.components (
+  category_id,
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+select
+  buzzer_category.id,
+  buzzer_data.brand,
+  buzzer_data.model,
+  buzzer_data.slug,
+  buzzer_data.description,
+  buzzer_data.image_url,
+  buzzer_data.specifications
+from buzzer_category
+cross join (
+  values
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Buzzer Nano Backup 2-4S',
+      'byfpv-demo-buzzer-nano-backup-2-4s',
+      'Donnée fictive de démonstration pour tester le catalogue de buzzers autonomes FPV.',
+      null::text,
+      '{
+        "buzzer_type": "Autonomous lost model buzzer",
+        "power_source": "Main battery with backup cell",
+        "min_battery_cells": 2,
+        "max_battery_cells": 4,
+        "control_interface": "Flight controller buzzer pad",
+        "self_powered": true,
+        "backup_battery_capacity_mah": 20,
+        "backup_runtime_minutes": 20,
+        "sound_level_db": 85,
+        "lost_model_alarm_supported": true,
+        "low_voltage_alarm_supported": true,
+        "mounting_style": "Adhesive pad",
+        "buzzer_weight_grams": 2.5
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Buzzer Micro Backup 2-6S',
+      'byfpv-demo-buzzer-micro-backup-2-6s',
+      'Donnée fictive de démonstration pour tester le catalogue de buzzers autonomes FPV.',
+      null::text,
+      '{
+        "buzzer_type": "Autonomous lost model buzzer",
+        "power_source": "Main battery with backup cell",
+        "min_battery_cells": 2,
+        "max_battery_cells": 6,
+        "control_interface": "Flight controller buzzer pad",
+        "self_powered": true,
+        "backup_battery_capacity_mah": 30,
+        "backup_runtime_minutes": 30,
+        "sound_level_db": 90,
+        "lost_model_alarm_supported": true,
+        "low_voltage_alarm_supported": true,
+        "mounting_style": "Adhesive pad",
+        "buzzer_weight_grams": 4
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Buzzer Finder Pro 3-6S',
+      'byfpv-demo-buzzer-finder-pro-3-6s',
+      'Donnée fictive de démonstration pour tester le catalogue de buzzers autonomes FPV.',
+      null::text,
+      '{
+        "buzzer_type": "Autonomous lost model buzzer",
+        "power_source": "Main battery with backup cell",
+        "min_battery_cells": 3,
+        "max_battery_cells": 6,
+        "control_interface": "Flight controller buzzer pad",
+        "self_powered": true,
+        "backup_battery_capacity_mah": 50,
+        "backup_runtime_minutes": 60,
+        "sound_level_db": 100,
+        "lost_model_alarm_supported": true,
+        "low_voltage_alarm_supported": true,
+        "mounting_style": "Zip tie",
+        "buzzer_weight_grams": 7
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Buzzer Long Range 4-8S',
+      'byfpv-demo-buzzer-long-range-4-8s',
+      'Donnée fictive de démonstration pour tester le catalogue de buzzers autonomes FPV.',
+      null::text,
+      '{
+        "buzzer_type": "Long range autonomous buzzer",
+        "power_source": "Main battery with backup cell",
+        "min_battery_cells": 4,
+        "max_battery_cells": 8,
+        "control_interface": "Flight controller buzzer pad",
+        "self_powered": true,
+        "backup_battery_capacity_mah": 80,
+        "backup_runtime_minutes": 120,
+        "sound_level_db": 110,
+        "lost_model_alarm_supported": true,
+        "low_voltage_alarm_supported": true,
+        "mounting_style": "Screw mount",
+        "buzzer_weight_grams": 10
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Buzzer Lightweight 1-2S',
+      'byfpv-demo-buzzer-lightweight-1-2s',
+      'Donnée fictive de démonstration pour tester le catalogue de buzzers autonomes FPV.',
+      null::text,
+      '{
+        "buzzer_type": "Lightweight autonomous buzzer",
+        "power_source": "Main battery with backup cell",
+        "min_battery_cells": 1,
+        "max_battery_cells": 2,
+        "control_interface": "Flight controller buzzer pad",
+        "self_powered": true,
+        "backup_battery_capacity_mah": 15,
+        "backup_runtime_minutes": 15,
+        "sound_level_db": 80,
+        "lost_model_alarm_supported": true,
+        "low_voltage_alarm_supported": false,
+        "mounting_style": "Adhesive pad",
+        "buzzer_weight_grams": 1.8
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Buzzer Dual Alarm 2-8S',
+      'byfpv-demo-buzzer-dual-alarm-2-8s',
+      'Donnée fictive de démonstration pour tester le catalogue de buzzers autonomes FPV.',
+      null::text,
+      '{
+        "buzzer_type": "Dual alarm autonomous buzzer",
+        "power_source": "Main battery with backup cell",
+        "min_battery_cells": 2,
+        "max_battery_cells": 8,
+        "control_interface": "Flight controller buzzer pad",
+        "self_powered": true,
+        "backup_battery_capacity_mah": 60,
+        "backup_runtime_minutes": 90,
+        "sound_level_db": 105,
+        "lost_model_alarm_supported": true,
+        "low_voltage_alarm_supported": true,
+        "mounting_style": "Zip tie",
+        "buzzer_weight_grams": 8.5
+      }'::jsonb
+    )
+) as buzzer_data (
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+on conflict (slug) do update
+  set
+    category_id = excluded.category_id,
+    brand = excluded.brand,
+    model = excluded.model,
+    description = excluded.description,
+    image_url = excluded.image_url,
+    specifications = excluded.specifications;
+
 with video_antenna_category as (
   insert into public.component_categories (slug, name, description)
   values (

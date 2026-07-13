@@ -104,6 +104,7 @@ describe("builder ESC integration", () => {
       "Récepteur radio",
       "Émetteur vidéo",
       "Module GPS",
+      "Buzzer",
       "Caméra FPV",
       "Antenne vidéo",
     ]);
@@ -224,6 +225,7 @@ describe("builder ESC integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         gpsModuleId: "gps-1",
+        buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -231,6 +233,7 @@ describe("builder ESC integration", () => {
     );
 
     expect(nextSelection.batteryId).toBe("battery-6s");
+    expect(nextSelection.buzzerId).toBe("");
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
     expect(nextSelection.radioReceiverId).toBe("");
@@ -252,6 +255,7 @@ describe("builder ESC integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         gpsModuleId: "gps-1",
+        buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -260,6 +264,7 @@ describe("builder ESC integration", () => {
 
     expect(nextSelection.motorId).toBe("motor-2");
     expect(nextSelection.batteryId).toBe("");
+    expect(nextSelection.buzzerId).toBe("");
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
     expect(nextSelection.radioReceiverId).toBe("");
@@ -281,6 +286,7 @@ describe("builder ESC integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         gpsModuleId: "gps-1",
+        buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -290,6 +296,7 @@ describe("builder ESC integration", () => {
     expect(nextSelection.frameId).toBe("frame-2");
     expect(nextSelection.motorId).toBe("");
     expect(nextSelection.batteryId).toBe("");
+    expect(nextSelection.buzzerId).toBe("");
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
     expect(nextSelection.radioReceiverId).toBe("");

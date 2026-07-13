@@ -105,9 +105,9 @@ function getOption(id: string) {
 }
 
 describe("builder FPV camera integration", () => {
-  it("place l'étape Caméra FPV après Module GPS", () => {
+  it("place l'étape Caméra FPV après Buzzer", () => {
     expect(BUILDER_SELECTION_STEPS.indexOf("Caméra FPV")).toBe(
-      BUILDER_SELECTION_STEPS.indexOf("Module GPS") + 1,
+      BUILDER_SELECTION_STEPS.indexOf("Buzzer") + 1,
     );
   });
 
@@ -255,6 +255,7 @@ describe("builder FPV camera integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         gpsModuleId: "gps-1",
+        buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -262,6 +263,7 @@ describe("builder FPV camera integration", () => {
     );
 
     expect(nextSelection.videoTransmitterId).toBe("vtx-2");
+    expect(nextSelection.buzzerId).toBe("buzzer-1");
     expect(nextSelection.gpsModuleId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
     expect(nextSelection.videoAntennaId).toBe("");
@@ -279,6 +281,7 @@ describe("builder FPV camera integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         gpsModuleId: "gps-1",
+        buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
       },
@@ -287,6 +290,7 @@ describe("builder FPV camera integration", () => {
 
     expect(nextSelection.frameId).toBe("frame-2");
     expect(nextSelection.videoTransmitterId).toBe("");
+    expect(nextSelection.buzzerId).toBe("");
     expect(nextSelection.gpsModuleId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
     expect(nextSelection.videoAntennaId).toBe("");
@@ -303,6 +307,7 @@ describe("builder FPV camera integration", () => {
       selectedRadioReceiver: { id: "rx-1" },
       selectedVideoTransmitter: analogVideoTransmitter,
       selectedGpsModule: { id: "gps-1" },
+      selectedBuzzer: { id: "buzzer-1" },
       selectedVideoAntenna: { id: "antenna-1" },
     };
     const incompleteConfiguration = getBuilderConfigurationCompleteness({

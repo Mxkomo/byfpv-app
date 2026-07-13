@@ -21,6 +21,7 @@ export default function ComponentsLoading() {
           "Récepteurs radio",
           "Émetteurs vidéo",
           "Modules GPS",
+          "Buzzers",
           "Caméras FPV",
           "Antennes vidéo",
         ].map((section) => (
