@@ -1,14 +1,11 @@
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import {
-  BUILDER_SELECTION_ID_KEYS,
-  createEmptyBuilderSelectionIds,
-  isBuilderSelectionEmpty,
-} from "./builder-selection-state";
+  parseBuilderSelectionPayload,
+  serializeBuilderSelectionPayload,
+} from "./builder-selection-payload";
 
 export const BYFPV_BUILDER_SELECTION_STORAGE_KEY =
   "byfpv.builder.selection.v1";
-
-const BUILDER_SELECTION_STORAGE_VERSION = 1;
 
 export type BuilderSelectionStorage = {
   getItem(key: string): string | null;
@@ -16,89 +13,16 @@ export type BuilderSelectionStorage = {
   removeItem(key: string): void;
 };
 
-type PersistedBuilderSelection = {
-  version: 1;
-  selection: BuilderSelectionIds;
-};
-
-const PERSISTED_BUILDER_SELECTION_ROOT_KEYS = [
-  "version",
-  "selection",
-] as const;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function hasExactKeys(
-  value: Record<string, unknown>,
-  expectedKeys: readonly string[],
-) {
-  const actualKeys = Object.keys(value);
-
-  return (
-    actualKeys.length === expectedKeys.length &&
-    expectedKeys.every((key) => Object.hasOwn(value, key))
-  );
-}
-
-function parseSelectionObject(value: unknown): BuilderSelectionIds | null {
-  if (!isRecord(value) || !hasExactKeys(value, BUILDER_SELECTION_ID_KEYS)) {
-    return null;
-  }
-
-  const selection = createEmptyBuilderSelectionIds();
-
-  for (const key of BUILDER_SELECTION_ID_KEYS) {
-    const id = value[key];
-
-    if (typeof id !== "string") {
-      return null;
-    }
-
-    selection[key] = id;
-  }
-
-  return selection;
-}
-
 export function serializeBuilderSelection(
   selection: BuilderSelectionIds,
 ): string | null {
-  if (isBuilderSelectionEmpty(selection)) {
-    return null;
-  }
-
-  const payload: PersistedBuilderSelection = {
-    version: BUILDER_SELECTION_STORAGE_VERSION,
-    selection,
-  };
-
-  return JSON.stringify(payload);
+  return serializeBuilderSelectionPayload(selection);
 }
 
 export function parsePersistedBuilderSelection(
   value: string | null,
 ): BuilderSelectionIds | null {
-  if (value === null) {
-    return null;
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(value);
-
-    if (
-      !isRecord(parsed) ||
-      !hasExactKeys(parsed, PERSISTED_BUILDER_SELECTION_ROOT_KEYS) ||
-      parsed.version !== BUILDER_SELECTION_STORAGE_VERSION
-    ) {
-      return null;
-    }
-
-    return parseSelectionObject(parsed.selection);
-  } catch {
-    return null;
-  }
+  return parseBuilderSelectionPayload(value);
 }
 
 export function readPersistedBuilderSelection(
