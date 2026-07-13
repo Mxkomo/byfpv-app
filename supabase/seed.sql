@@ -320,6 +320,188 @@ on conflict (slug) do update
     image_url = excluded.image_url,
     specifications = excluded.specifications;
 
+with video_transmitter_category as (
+  insert into public.component_categories (slug, name, description)
+  values (
+    'video-transmitter',
+    'Émetteurs vidéo',
+    'catégorie des émetteurs vidéo pour drones FPV'
+  )
+  on conflict (slug) do update
+    set
+      name = excluded.name,
+      description = excluded.description
+  returning id
+)
+insert into public.components (
+  category_id,
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+select
+  video_transmitter_category.id,
+  video_transmitter_data.brand,
+  video_transmitter_data.model,
+  video_transmitter_data.slug,
+  video_transmitter_data.description,
+  video_transmitter_data.image_url,
+  video_transmitter_data.specifications
+from video_transmitter_category
+cross join (
+  values
+    (
+      'ByFPV Demo',
+      'ByFPV Demo VTX Nano Analog 200',
+      'byfpv-demo-vtx-nano-analog-200',
+      'Donnée fictive de démonstration pour tester le catalogue d’émetteurs vidéo FPV.',
+      null::text,
+      '{
+        "transmitter_type": "Standalone VTX",
+        "video_system": "Analog",
+        "frequency_band": "5.8 GHz",
+        "channel_count": 8,
+        "min_battery_cells": 2,
+        "max_battery_cells": 4,
+        "max_output_power_mw": 200,
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "antenna_connector": "U.FL",
+        "pit_mode_supported": true,
+        "microphone_supported": false,
+        "vtx_weight_grams": 4.5
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo VTX Micro Analog 600',
+      'byfpv-demo-vtx-micro-analog-600',
+      'Donnée fictive de démonstration pour tester le catalogue d’émetteurs vidéo FPV.',
+      null::text,
+      '{
+        "transmitter_type": "Standalone VTX",
+        "video_system": "Analog",
+        "frequency_band": "5.8 GHz",
+        "channel_count": 8,
+        "min_battery_cells": 2,
+        "max_battery_cells": 6,
+        "max_output_power_mw": 600,
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "antenna_connector": "U.FL",
+        "pit_mode_supported": true,
+        "microphone_supported": true,
+        "vtx_weight_grams": 7.5
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo VTX Long Range Analog 1000',
+      'byfpv-demo-vtx-long-range-analog-1000',
+      'Donnée fictive de démonstration pour tester le catalogue d’émetteurs vidéo FPV.',
+      null::text,
+      '{
+        "transmitter_type": "Standalone VTX",
+        "video_system": "Analog",
+        "frequency_band": "5.8 GHz",
+        "channel_count": 10,
+        "min_battery_cells": 3,
+        "max_battery_cells": 6,
+        "max_output_power_mw": 1000,
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "antenna_connector": "MMCX",
+        "pit_mode_supported": true,
+        "microphone_supported": true,
+        "vtx_weight_grams": 11
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo VTX Pro Analog 1600',
+      'byfpv-demo-vtx-pro-analog-1600',
+      'Donnée fictive de démonstration pour tester le catalogue d’émetteurs vidéo FPV.',
+      null::text,
+      '{
+        "transmitter_type": "Standalone VTX",
+        "video_system": "Analog",
+        "frequency_band": "5.8 GHz",
+        "channel_count": 10,
+        "min_battery_cells": 4,
+        "max_battery_cells": 8,
+        "max_output_power_mw": 1600,
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "antenna_connector": "MMCX",
+        "pit_mode_supported": true,
+        "microphone_supported": true,
+        "vtx_weight_grams": 17
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo VTX Compact Digital 700',
+      'byfpv-demo-vtx-compact-digital-700',
+      'Donnée fictive de démonstration pour tester le catalogue d’émetteurs vidéo FPV.',
+      null::text,
+      '{
+        "transmitter_type": "Standalone VTX",
+        "video_system": "Digital",
+        "frequency_band": "5.8 GHz",
+        "channel_count": 8,
+        "min_battery_cells": 3,
+        "max_battery_cells": 6,
+        "max_output_power_mw": 700,
+        "fc_connection": "UART",
+        "uart_count_required": 1,
+        "antenna_connector": "U.FL",
+        "pit_mode_supported": true,
+        "microphone_supported": false,
+        "vtx_weight_grams": 14
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo VTX Pro Digital 1200',
+      'byfpv-demo-vtx-pro-digital-1200',
+      'Donnée fictive de démonstration pour tester le catalogue d’émetteurs vidéo FPV.',
+      null::text,
+      '{
+        "transmitter_type": "Standalone VTX",
+        "video_system": "Digital",
+        "frequency_band": "5.8 GHz",
+        "channel_count": 10,
+        "min_battery_cells": 4,
+        "max_battery_cells": 8,
+        "max_output_power_mw": 1200,
+        "fc_connection": "UART",
+        "uart_count_required": 2,
+        "antenna_connector": "MMCX",
+        "pit_mode_supported": true,
+        "microphone_supported": false,
+        "vtx_weight_grams": 22
+      }'::jsonb
+    )
+) as video_transmitter_data (
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+on conflict (slug) do update
+  set
+    category_id = excluded.category_id,
+    brand = excluded.brand,
+    model = excluded.model,
+    description = excluded.description,
+    image_url = excluded.image_url,
+    specifications = excluded.specifications;
+
 with battery_category as (
   insert into public.component_categories (slug, name, description)
   values (

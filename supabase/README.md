@@ -141,10 +141,10 @@ order by table_name::text, constraint_name;
 
 Le fichier `supabase/seed.sql` contient uniquement des données fictives pour
 initialiser les catégories `frame`, `propeller`, `motor`, `battery`, `esc`,
-`flight-controller` et `radio-receiver` avec quelques composants de
-démonstration. Ces données servent à tester le catalogue pendant le
-développement et ne doivent pas être considérées comme un catalogue commercial
-réel.
+`flight-controller`, `radio-receiver` et `video-transmitter` avec quelques
+composants de démonstration. Ces données servent à tester le catalogue pendant
+le développement et ne doivent pas être considérées comme un catalogue
+commercial réel.
 
 Le seed est réexécutable. Il utilise `ON CONFLICT` pour mettre à jour la
 catégorie et les composants de démonstration existants sans créer de doublons.
@@ -196,7 +196,8 @@ where c.slug in (
   'frame',
   'motor',
   'propeller',
-  'radio-receiver'
+  'radio-receiver',
+  'video-transmitter'
 )
 group by c.slug
 order by c.slug;
@@ -210,7 +211,8 @@ Après application du seed complet, le résultat attendu est :
 - `frame` : 6 ;
 - `motor` : 6 ;
 - `propeller` : 6 ;
-- `radio-receiver` : 6.
+- `radio-receiver` : 6 ;
+- `video-transmitter` : 6.
 
 Vérifier les slugs de démonstration :
 
@@ -562,6 +564,82 @@ where slug like 'byfpv-demo-rx-%';
 
 delete from public.component_categories
 where slug = 'radio-receiver'
+  and not exists (
+    select 1
+    from public.components
+    where components.category_id = component_categories.id
+  );
+```
+
+## Catégorie video-transmitter
+
+La catégorie `video-transmitter` contient uniquement six émetteurs vidéo
+fictifs `ByFPV Demo`. Ils ne représentent pas des produits commerciaux et leurs
+slugs utilisent le préfixe `byfpv-demo-vtx-`.
+
+Les spécifications techniques des VTX utilisent les champs suivants :
+
+- `transmitter_type` : type d'émetteur vidéo ;
+- `video_system` : système vidéo, par exemple analogique ou numérique ;
+- `frequency_band` : bande de fréquence ;
+- `channel_count` : nombre de canaux disponibles ;
+- `min_battery_cells` : nombre minimal de cellules batterie ;
+- `max_battery_cells` : nombre maximal de cellules batterie ;
+- `max_output_power_mw` : puissance de sortie maximale en milliwatts ;
+- `fc_connection` : interface de connexion au contrôleur de vol ;
+- `uart_count_required` : nombre d'UART nécessaires ;
+- `antenna_connector` : type de connecteur d'antenne ;
+- `pit_mode_supported` : support du mode pit ;
+- `microphone_supported` : support d'un microphone ;
+- `vtx_weight_grams` : poids de l'émetteur vidéo en grammes.
+
+La règle interne `max_battery_cells >= min_battery_cells` permet de garder des
+données de démonstration cohérentes.
+
+Les compatibilités VTX déjà implémentées sont :
+
+1. Batterie-VTX : `battery.cell_count` compris entre
+   `videoTransmitter.min_battery_cells` et
+   `videoTransmitter.max_battery_cells`.
+2. FC-VTX : `flightController.uart_count >=
+   videoTransmitter.uart_count_required`.
+3. Budget UART cumulé FC-récepteur-VTX :
+   `flightController.uart_count >= radioReceiver.uart_count_required +
+   videoTransmitter.uart_count_required`.
+
+Le contrôle cumulé évite un faux positif pair-à-pair. Par exemple, un
+contrôleur de vol avec 2 UART peut sembler compatible directement avec un
+récepteur nécessitant 2 UART et directement avec un VTX nécessitant 2 UART.
+Mais la consommation totale est alors de 4 UART, ce qui rend la configuration
+globale incompatible avec ce contrôleur de vol.
+
+Le projet ne modélise toujours pas l'affectation à des ports UART nommés et ne
+prend pas encore en compte les futurs périphériques. La compatibilité
+caméra-VTX via `camera.video_system === videoTransmitter.video_system` sera
+ajoutée séparément. Les VTX ne sont pas encore affichés dans l'interface à cette
+étape.
+
+Lister les VTX fictifs :
+
+```sql
+select
+  slug,
+  brand,
+  model,
+  specifications
+from public.components
+where slug like 'byfpv-demo-vtx-%'
+order by slug;
+```
+
+Supprimer uniquement les VTX fictifs, sans supprimer les autres catégories :
+
+```sql
+delete from public.components
+where slug like 'byfpv-demo-vtx-%';
+
+delete from public.component_categories
+where slug = 'video-transmitter'
   and not exists (
     select 1
     from public.components

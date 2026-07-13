@@ -13,6 +13,7 @@ export const BUILDER_SELECTION_STEPS = [
   "ESC",
   "Contrôleur de vol",
   "Récepteur radio",
+  "Émetteur vidéo",
 ] as const;
 
 export const SELECT_MOTOR_BEFORE_BATTERY_MESSAGE =
@@ -29,6 +30,7 @@ export type BuilderSelectionIds = {
   escId: string;
   flightControllerId: string;
   radioReceiverId: string;
+  videoTransmitterId: string;
 };
 
 type BatteryStepState = {
@@ -137,6 +139,7 @@ export function updateSelectionAfterFrameChange(
     escId: "",
     flightControllerId: "",
     radioReceiverId: "",
+    videoTransmitterId: "",
   };
 }
 
@@ -152,6 +155,7 @@ export function updateSelectionAfterPropellerChange(
     escId: "",
     flightControllerId: "",
     radioReceiverId: "",
+    videoTransmitterId: "",
   };
 }
 
@@ -166,6 +170,7 @@ export function updateSelectionAfterMotorChange(
     escId: "",
     flightControllerId: "",
     radioReceiverId: "",
+    videoTransmitterId: "",
   };
 }
 

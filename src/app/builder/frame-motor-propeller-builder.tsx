@@ -8,6 +8,7 @@ import type { CatalogFrame } from "@/features/catalog/frame-catalog";
 import type { CatalogMotor } from "@/features/catalog/motor-catalog";
 import type { CatalogPropeller } from "@/features/catalog/propeller-catalog";
 import type { CatalogRadioReceiver } from "@/features/catalog/radio-receiver-catalog";
+import type { CatalogVideoTransmitter } from "@/features/catalog/video-transmitter-catalog";
 import {
   checkBatteryFlightControllerCompatibility,
   type BatteryFlightControllerCompatibilityResult,
@@ -16,6 +17,10 @@ import {
   checkBatteryEscCompatibility,
   type BatteryEscCompatibilityResult,
 } from "@/features/compatibility/battery-esc-compatibility";
+import {
+  checkBatteryVideoTransmitterCompatibility,
+  type BatteryVideoTransmitterCompatibilityResult,
+} from "@/features/compatibility/battery-video-transmitter-compatibility";
 import {
   checkEscFlightControllerCompatibility,
   type EscFlightControllerCompatibilityResult,
@@ -32,6 +37,10 @@ import {
   checkFlightControllerRadioReceiverCompatibility,
   type FlightControllerRadioReceiverCompatibilityResult,
 } from "@/features/compatibility/flight-controller-radio-receiver-compatibility";
+import {
+  checkFlightControllerRadioReceiverVideoTransmitterCompatibility,
+  type FlightControllerRadioReceiverVideoTransmitterCompatibilityResult,
+} from "@/features/compatibility/flight-controller-radio-receiver-video-transmitter-compatibility";
 import {
   checkMotorBatteryCompatibility,
   type MotorBatteryCompatibilityResult,
@@ -67,6 +76,12 @@ import {
   getRadioReceiverSummaryValues,
   updateSelectionAfterFlightControllerChange,
 } from "./builder-radio-receiver-selection";
+import {
+  type VideoTransmitterBuilderOption,
+  getVideoTransmitterStepState,
+  getVideoTransmitterSummaryValues,
+  updateSelectionAfterRadioReceiverChange,
+} from "./builder-video-transmitter-selection";
 
 type FrameMotorPropellerBuilderProps = {
   frames: CatalogFrame[];
@@ -76,6 +91,7 @@ type FrameMotorPropellerBuilderProps = {
   escs: CatalogEsc[];
   flightControllers: CatalogFlightController[];
   radioReceivers: CatalogRadioReceiver[];
+  videoTransmitters: CatalogVideoTransmitter[];
 };
 
 type CompatibilityResult =
@@ -86,7 +102,9 @@ type CompatibilityResult =
   | BatteryEscCompatibilityResult
   | BatteryFlightControllerCompatibilityResult
   | EscFlightControllerCompatibilityResult
-  | FlightControllerRadioReceiverCompatibilityResult;
+  | FlightControllerRadioReceiverCompatibilityResult
+  | BatteryVideoTransmitterCompatibilityResult
+  | FlightControllerRadioReceiverVideoTransmitterCompatibilityResult;
 
 type NamedCompatibilityResult = {
   name: string;
@@ -141,6 +159,14 @@ function formatRadioReceiverDetails(radioReceiver: CatalogRadioReceiver) {
   const specifications = radioReceiver.specifications;
 
   return `${specifications.receiver_type} · ${specifications.radio_protocol} · ${specifications.frequency_band} · ${specifications.fc_connection} · ${specifications.uart_count_required} UART requis · Télémétrie ${formatBoolean(specifications.telemetry_supported)} · ${specifications.diversity_type} · ${specifications.antenna_count} antenne${specifications.antenna_count > 1 ? "s" : ""} · ${formatVoltageRange(specifications.min_input_voltage_volts, specifications.max_input_voltage_volts)} · Failsafe ${formatBoolean(specifications.failsafe_supported)} · ${specifications.receiver_weight_grams} g`;
+}
+
+function formatVideoTransmitterDetails(
+  videoTransmitter: CatalogVideoTransmitter,
+) {
+  const specifications = videoTransmitter.specifications;
+
+  return `${specifications.transmitter_type} · ${specifications.video_system} · ${specifications.frequency_band} · ${specifications.channel_count} canaux · ${formatCellRange(specifications.min_battery_cells, specifications.max_battery_cells)} · ${specifications.max_output_power_mw} mW · ${specifications.fc_connection} · ${specifications.uart_count_required} UART requis · ${specifications.antenna_connector} · Mode pit ${formatBoolean(specifications.pit_mode_supported)} · Microphone ${formatBoolean(specifications.microphone_supported)} · ${specifications.vtx_weight_grams} g`;
 }
 
 function EmptyNotice({ children }: { children: ReactNode }) {
@@ -508,6 +534,98 @@ function RadioReceiverOptionCard({
   );
 }
 
+function VideoTransmitterOptionCard({
+  option,
+  isSelected,
+  onSelect,
+}: {
+  option: VideoTransmitterBuilderOption;
+  isSelected: boolean;
+  onSelect: (videoTransmitterId: string) => void;
+}) {
+  const {
+    videoTransmitter,
+    batteryCompatibility,
+    uartBudgetCompatibility,
+    incompatibilityMessages,
+    isCompatible,
+  } = option;
+  const status = isCompatible ? "Compatible" : "Incompatible";
+  const messages = isCompatible
+    ? [batteryCompatibility.message, uartBudgetCompatibility.message]
+    : incompatibilityMessages;
+
+  return (
+    <button
+      type="button"
+      disabled={!isCompatible}
+      onClick={() => {
+        if (isCompatible) {
+          onSelect(videoTransmitter.id);
+        }
+      }}
+      aria-pressed={isCompatible ? isSelected : undefined}
+      className={`flex w-full flex-col overflow-hidden rounded-md border bg-white text-left shadow-sm outline-none transition-colors focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300 ${
+        isSelected && isCompatible
+          ? "border-zinc-950"
+          : "border-zinc-200 hover:border-zinc-400"
+      } disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-75 disabled:hover:border-zinc-200`}
+    >
+      <span
+        className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
+        role={videoTransmitter.imageUrl ? "img" : undefined}
+        aria-label={
+          videoTransmitter.imageUrl
+            ? `Image de l'émetteur vidéo ${videoTransmitter.brand} ${videoTransmitter.model}`
+            : undefined
+        }
+        style={
+          videoTransmitter.imageUrl
+            ? { backgroundImage: `url(${videoTransmitter.imageUrl})` }
+            : {}
+        }
+      >
+        {videoTransmitter.imageUrl ? (
+          <span className="sr-only">
+            Image de l&apos;émetteur vidéo {videoTransmitter.brand}{" "}
+            {videoTransmitter.model}
+          </span>
+        ) : (
+          "Image à venir"
+        )}
+      </span>
+      <span className="flex flex-col gap-3 p-4">
+        <span className="text-sm font-semibold text-zinc-500">
+          {videoTransmitter.brand}
+        </span>
+        <span className="text-base font-bold text-zinc-950">
+          {videoTransmitter.model}
+        </span>
+        <span className="text-sm leading-6 text-zinc-700">
+          {formatVideoTransmitterDetails(videoTransmitter)}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {status}
+        </span>
+        <span className="space-y-1 text-sm leading-6 text-zinc-700">
+          {messages.map((message) => (
+            <span key={message} className="block">
+              {message}
+            </span>
+          ))}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {isSelected
+            ? "Sélectionné"
+            : isCompatible
+              ? "Choisir cet émetteur vidéo"
+              : "Non sélectionnable"}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 function FrameSummary({ frame }: { frame: CatalogFrame }) {
   const specifications = frame.specifications;
 
@@ -819,6 +937,75 @@ function RadioReceiverSummary({
   );
 }
 
+function VideoTransmitterSummary({
+  videoTransmitter,
+}: {
+  videoTransmitter: CatalogVideoTransmitter;
+}) {
+  const summary = getVideoTransmitterSummaryValues(videoTransmitter);
+
+  return (
+    <section className="rounded-md border border-zinc-200 bg-white p-5">
+      <h2 className="text-lg font-bold tracking-normal text-zinc-950">
+        Émetteur vidéo sélectionné
+      </h2>
+      <p className="mt-2 text-sm font-semibold text-zinc-500">
+        {videoTransmitter.brand} — {summary.model}
+      </p>
+      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="font-medium text-zinc-500">Système</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.videoSystem}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Fréquence</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.frequency}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Canaux</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.channels}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Batterie</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.batteryRange}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Puissance max.</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.maxPower}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Connexion FC</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.fcConnection}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">UART requis</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.uartRequired}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Connecteur antenne</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.antennaConnector}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 function EmptySummary({ title }: { title: string }) {
   return (
     <section className="rounded-md border border-zinc-200 bg-white p-5">
@@ -865,6 +1052,31 @@ function CompatibilityDetails({ result }: { result: CompatibilityResult }) {
           <dt className="font-medium text-zinc-500">Motifs frame</dt>
           <dd className="mt-1 font-semibold text-zinc-950">
             {formatList(result.frameMotorMountPatternsMm, "mm")}
+          </dd>
+        </div>
+      </>
+    );
+  }
+
+  if ("videoTransmitterMinBatteryCells" in result) {
+    return (
+      <>
+        <div>
+          <dt className="font-medium text-zinc-500">Batterie</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatCellCount(result.batteryCellCount)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Minimum VTX</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatCellCount(result.videoTransmitterMinBatteryCells)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Maximum VTX</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {formatCellCount(result.videoTransmitterMaxBatteryCells)}
           </dd>
         </div>
       </>
@@ -978,6 +1190,37 @@ function CompatibilityDetails({ result }: { result: CompatibilityResult }) {
     );
   }
 
+  if ("totalRequiredUartCount" in result) {
+    return (
+      <>
+        <div>
+          <dt className="font-medium text-zinc-500">UART FC</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.flightControllerUartCount}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">UART récepteur</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.radioReceiverRequiredUartCount}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">UART VTX</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.videoTransmitterRequiredUartCount}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Total requis</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.totalRequiredUartCount}
+          </dd>
+        </div>
+      </>
+    );
+  }
+
   if ("flightControllerUartCount" in result) {
     return (
       <>
@@ -1076,6 +1319,7 @@ function MissingSelections({
   selectedEsc,
   selectedFlightController,
   selectedRadioReceiver,
+  selectedVideoTransmitter,
 }: {
   selectedFrame: CatalogFrame | undefined;
   selectedMotor: CatalogMotor | undefined;
@@ -1084,6 +1328,7 @@ function MissingSelections({
   selectedEsc: CatalogEsc | undefined;
   selectedFlightController: CatalogFlightController | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
+  selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
 }) {
   const missing = [
     selectedFrame ? null : "une frame",
@@ -1093,6 +1338,7 @@ function MissingSelections({
     selectedEsc ? null : "un ESC compatible",
     selectedFlightController ? null : "un contrôleur de vol compatible",
     selectedRadioReceiver ? null : "un récepteur radio compatible",
+    selectedVideoTransmitter ? null : "un émetteur vidéo compatible",
   ].filter(Boolean);
 
   if (missing.length === 0) {
@@ -1115,6 +1361,7 @@ export function FrameMotorPropellerBuilder({
   escs,
   flightControllers,
   radioReceivers,
+  videoTransmitters,
 }: FrameMotorPropellerBuilderProps) {
   const [selectedFrameId, setSelectedFrameId] = useState("");
   const [selectedPropellerId, setSelectedPropellerId] = useState("");
@@ -1124,6 +1371,8 @@ export function FrameMotorPropellerBuilder({
   const [selectedFlightControllerId, setSelectedFlightControllerId] =
     useState("");
   const [selectedRadioReceiverId, setSelectedRadioReceiverId] =
+    useState("");
+  const [selectedVideoTransmitterId, setSelectedVideoTransmitterId] =
     useState("");
 
   const selectedFrame = frames.find((frame) => frame.id === selectedFrameId);
@@ -1158,6 +1407,15 @@ export function FrameMotorPropellerBuilder({
   });
   const selectedRadioReceiver =
     radioReceiverStepState.selectedRadioReceiver;
+  const videoTransmitterStepState = getVideoTransmitterStepState({
+    selectedBattery,
+    selectedFlightController,
+    selectedRadioReceiver,
+    videoTransmitters,
+    selectedVideoTransmitterId,
+  });
+  const selectedVideoTransmitter =
+    videoTransmitterStepState.selectedVideoTransmitter;
 
   const currentSelection = {
     frameId: selectedFrameId,
@@ -1167,6 +1425,7 @@ export function FrameMotorPropellerBuilder({
     escId: selectedEscId,
     flightControllerId: selectedFlightControllerId,
     radioReceiverId: selectedRadioReceiverId,
+    videoTransmitterId: selectedVideoTransmitterId,
   };
 
   const handleFrameChange = (frameId: string) => {
@@ -1181,6 +1440,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedEscId(nextSelection.escId);
     setSelectedFlightControllerId(nextSelection.flightControllerId);
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
+    setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
   };
 
   const handlePropellerChange = (propellerId: string) => {
@@ -1195,6 +1455,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedEscId(nextSelection.escId);
     setSelectedFlightControllerId(nextSelection.flightControllerId);
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
+    setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
   };
 
   const handleMotorChange = (motorId: string) => {
@@ -1208,6 +1469,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedEscId(nextSelection.escId);
     setSelectedFlightControllerId(nextSelection.flightControllerId);
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
+    setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
   };
 
   const handleBatterySelect = (batteryId: string) => {
@@ -1220,6 +1482,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedEscId(nextSelection.escId);
     setSelectedFlightControllerId(nextSelection.flightControllerId);
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
+    setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
   };
 
   const handleEscSelect = (escId: string) => {
@@ -1231,6 +1494,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedEscId(nextSelection.escId);
     setSelectedFlightControllerId(nextSelection.flightControllerId);
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
+    setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
   };
 
   const handleFlightControllerSelect = (flightControllerId: string) => {
@@ -1241,10 +1505,21 @@ export function FrameMotorPropellerBuilder({
 
     setSelectedFlightControllerId(nextSelection.flightControllerId);
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
+    setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
   };
 
   const handleRadioReceiverSelect = (radioReceiverId: string) => {
-    setSelectedRadioReceiverId(radioReceiverId);
+    const nextSelection = updateSelectionAfterRadioReceiverChange(
+      currentSelection,
+      radioReceiverId,
+    );
+
+    setSelectedRadioReceiverId(nextSelection.radioReceiverId);
+    setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
+  };
+
+  const handleVideoTransmitterSelect = (videoTransmitterId: string) => {
+    setSelectedVideoTransmitterId(videoTransmitterId);
   };
 
   const framePropellerResult =
@@ -1301,6 +1576,23 @@ export function FrameMotorPropellerBuilder({
       ? checkFlightControllerRadioReceiverCompatibility(
           selectedFlightController.specifications,
           selectedRadioReceiver.specifications,
+        )
+      : null;
+  const batteryVideoTransmitterResult =
+    selectedBattery && selectedVideoTransmitter
+      ? checkBatteryVideoTransmitterCompatibility(
+          selectedBattery.specifications,
+          selectedVideoTransmitter.specifications,
+        )
+      : null;
+  const flightControllerRadioReceiverVideoTransmitterResult =
+    selectedFlightController &&
+    selectedRadioReceiver &&
+    selectedVideoTransmitter
+      ? checkFlightControllerRadioReceiverVideoTransmitterCompatibility(
+          selectedFlightController.specifications,
+          selectedRadioReceiver.specifications,
+          selectedVideoTransmitter.specifications,
         )
       : null;
 
@@ -1362,6 +1654,20 @@ export function FrameMotorPropellerBuilder({
     });
   }
 
+  if (batteryVideoTransmitterResult) {
+    relationResults.push({
+      name: "Batterie - Émetteur vidéo",
+      result: batteryVideoTransmitterResult,
+    });
+  }
+
+  if (flightControllerRadioReceiverVideoTransmitterResult) {
+    relationResults.push({
+      name: "Contrôleur de vol - Récepteur radio - Émetteur vidéo",
+      result: flightControllerRadioReceiverVideoTransmitterResult,
+    });
+  }
+
   const hasFrames = frames.length > 0;
   const hasMotors = motors.length > 0;
   const hasPropellers = propellers.length > 0;
@@ -1372,7 +1678,8 @@ export function FrameMotorPropellerBuilder({
       selectedBattery &&
       selectedEsc &&
       selectedFlightController &&
-      selectedRadioReceiver,
+      selectedRadioReceiver &&
+      selectedVideoTransmitter,
   );
 
   return (
@@ -1383,8 +1690,9 @@ export function FrameMotorPropellerBuilder({
         </h2>
         <p className="mt-2 text-sm leading-6 text-zinc-700">
           Choisis une frame, une hélice, un moteur, une batterie, un ESC et un
-          contrôleur de vol, puis un récepteur radio. Le résultat global
-          compose uniquement les règles de compatibilité existantes.
+          contrôleur de vol, puis un récepteur radio et un émetteur vidéo. Le
+          résultat global compose uniquement les règles de compatibilité
+          existantes.
         </p>
 
         <div className="mt-6 grid gap-5">
@@ -1553,6 +1861,32 @@ export function FrameMotorPropellerBuilder({
               </div>
             ) : null}
           </section>
+
+          <section>
+            <h3 className="text-sm font-semibold text-zinc-700">
+              {BUILDER_SELECTION_STEPS[7]}
+            </h3>
+            {videoTransmitterStepState.message ? (
+              <EmptyNotice>{videoTransmitterStepState.message}</EmptyNotice>
+            ) : null}
+            {videoTransmitterStepState.videoTransmitterOptions.length > 0 ? (
+              <div className="mt-3 grid gap-3">
+                {videoTransmitterStepState.videoTransmitterOptions.map(
+                  (option) => (
+                    <VideoTransmitterOptionCard
+                      key={option.videoTransmitter.id}
+                      option={option}
+                      isSelected={
+                        selectedVideoTransmitterId ===
+                          option.videoTransmitter.id && option.isCompatible
+                      }
+                      onSelect={handleVideoTransmitterSelect}
+                    />
+                  ),
+                )}
+              </div>
+            ) : null}
+          </section>
         </div>
       </section>
 
@@ -1589,10 +1923,11 @@ export function FrameMotorPropellerBuilder({
           selectedEsc={selectedEsc}
           selectedFlightController={selectedFlightController}
           selectedRadioReceiver={selectedRadioReceiver}
+          selectedVideoTransmitter={selectedVideoTransmitter}
         />
       </section>
 
-      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-7">
+      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-8">
         {selectedFrame ? (
           <FrameSummary frame={selectedFrame} />
         ) : (
@@ -1635,6 +1970,14 @@ export function FrameMotorPropellerBuilder({
           <RadioReceiverSummary radioReceiver={selectedRadioReceiver} />
         ) : (
           <EmptySummary title="Récepteur radio sélectionné" />
+        )}
+
+        {selectedVideoTransmitter ? (
+          <VideoTransmitterSummary
+            videoTransmitter={selectedVideoTransmitter}
+          />
+        ) : (
+          <EmptySummary title="Émetteur vidéo sélectionné" />
         )}
       </div>
     </div>

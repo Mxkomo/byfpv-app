@@ -119,6 +119,7 @@ export function updateSelectionAfterFlightControllerChange(
     ...selection,
     flightControllerId,
     radioReceiverId: "",
+    videoTransmitterId: "",
   };
 }
 

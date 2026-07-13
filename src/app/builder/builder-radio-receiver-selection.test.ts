@@ -233,12 +233,14 @@ describe("builder radio receiver integration", () => {
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
+        videoTransmitterId: "vtx-1",
       },
       "fc-2",
     );
 
     expect(nextSelection.flightControllerId).toBe("fc-2");
     expect(nextSelection.radioReceiverId).toBe("");
+    expect(nextSelection.videoTransmitterId).toBe("");
   });
 
   it("réinitialise le récepteur avec les autres éléments en aval", () => {
@@ -251,6 +253,7 @@ describe("builder radio receiver integration", () => {
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
+        videoTransmitterId: "vtx-1",
       },
       "frame-2",
     );
@@ -261,6 +264,7 @@ describe("builder radio receiver integration", () => {
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
     expect(nextSelection.radioReceiverId).toBe("");
+    expect(nextSelection.videoTransmitterId).toBe("");
   });
 
   it("ne modifie pas le FC, les récepteurs et leur ordre", () => {

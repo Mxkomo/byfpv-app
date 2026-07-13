@@ -1,0 +1,267 @@
+import { describe, expect, it } from "vitest";
+import type { BatterySpecifications } from "@/features/catalog/battery-specifications";
+import type { VideoTransmitterSpecifications } from "@/features/catalog/video-transmitter-specifications";
+import {
+  BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_CODES,
+  checkBatteryVideoTransmitterCompatibility,
+} from "./battery-video-transmitter-compatibility";
+
+const createBatterySpecifications = (
+  overrides: Partial<BatterySpecifications> = {},
+): BatterySpecifications => ({
+  chemistry: "LiPo",
+  cell_count: 4,
+  capacity_mah: 1500,
+  continuous_discharge_c: 100,
+  burst_discharge_c: 200,
+  connector_type: "XT60",
+  battery_weight_grams: 185,
+  ...overrides,
+});
+
+const createVideoTransmitterSpecifications = (
+  overrides: Partial<VideoTransmitterSpecifications> = {},
+): VideoTransmitterSpecifications => ({
+  transmitter_type: "Standalone VTX",
+  video_system: "Analog",
+  frequency_band: "5.8 GHz",
+  channel_count: 8,
+  min_battery_cells: 3,
+  max_battery_cells: 6,
+  max_output_power_mw: 600,
+  fc_connection: "UART",
+  uart_count_required: 1,
+  antenna_connector: "U.FL",
+  pit_mode_supported: true,
+  microphone_supported: true,
+  vtx_weight_grams: 7.5,
+  ...overrides,
+});
+
+describe("checkBatteryVideoTransmitterCompatibility", () => {
+  it("indique qu'une batterie sous la plage est incompatible", () => {
+    const result = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications({ cell_count: 2 }),
+      createVideoTransmitterSpecifications({
+        min_battery_cells: 3,
+        max_battery_cells: 6,
+      }),
+    );
+
+    expect(result.compatible).toBe(false);
+  });
+
+  it("accepte une batterie exactement au minimum", () => {
+    const result = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications({ cell_count: 3 }),
+      createVideoTransmitterSpecifications({
+        min_battery_cells: 3,
+        max_battery_cells: 6,
+      }),
+    );
+
+    expect(result.compatible).toBe(true);
+  });
+
+  it("accepte une batterie au milieu de la plage", () => {
+    const result = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications({ cell_count: 4 }),
+      createVideoTransmitterSpecifications({
+        min_battery_cells: 3,
+        max_battery_cells: 6,
+      }),
+    );
+
+    expect(result.compatible).toBe(true);
+  });
+
+  it("accepte une batterie exactement au maximum", () => {
+    const result = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications({ cell_count: 6 }),
+      createVideoTransmitterSpecifications({
+        min_battery_cells: 3,
+        max_battery_cells: 6,
+      }),
+    );
+
+    expect(result.compatible).toBe(true);
+  });
+
+  it("indique qu'une batterie au-dessus de la plage est incompatible", () => {
+    const result = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications({ cell_count: 7 }),
+      createVideoTransmitterSpecifications({
+        min_battery_cells: 3,
+        max_battery_cells: 6,
+      }),
+    );
+
+    expect(result.compatible).toBe(false);
+  });
+
+  it("retourne le code compatible correct", () => {
+    const result = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications({ cell_count: 4 }),
+      createVideoTransmitterSpecifications(),
+    );
+
+    expect(result.code).toBe(
+      BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.fitsVideoTransmitterRange,
+    );
+  });
+
+  it("retourne le code incompatible correct", () => {
+    const result = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications({ cell_count: 2 }),
+      createVideoTransmitterSpecifications(),
+    );
+
+    expect(result.code).toBe(
+      BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.outsideVideoTransmitterRange,
+    );
+  });
+
+  it("retourne le nombre de cellules batterie", () => {
+    const result = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications({ cell_count: 5 }),
+      createVideoTransmitterSpecifications(),
+    );
+
+    expect(result.batteryCellCount).toBe(5);
+  });
+
+  it("retourne le minimum VTX", () => {
+    const result = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications(),
+      createVideoTransmitterSpecifications({ min_battery_cells: 3 }),
+    );
+
+    expect(result.videoTransmitterMinBatteryCells).toBe(3);
+  });
+
+  it("retourne le maximum VTX", () => {
+    const result = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications(),
+      createVideoTransmitterSpecifications({ max_battery_cells: 6 }),
+    );
+
+    expect(result.videoTransmitterMaxBatteryCells).toBe(6);
+  });
+
+  it("inclut les valeurs dans le message compatible", () => {
+    const result = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications({ cell_count: 4 }),
+      createVideoTransmitterSpecifications({
+        min_battery_cells: 3,
+        max_battery_cells: 6,
+      }),
+    );
+
+    expect(result.message).toContain("4S");
+    expect(result.message).toContain("3S-6S");
+    expect(result.message).toContain("compatible");
+  });
+
+  it("inclut les valeurs dans le message incompatible", () => {
+    const result = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications({ cell_count: 2 }),
+      createVideoTransmitterSpecifications({
+        min_battery_cells: 3,
+        max_battery_cells: 6,
+      }),
+    );
+
+    expect(result.message).toContain("2S");
+    expect(result.message).toContain("3S-6S");
+    expect(result.message).toContain("hors plage");
+  });
+
+  it("ignore video_system", () => {
+    const battery = createBatterySpecifications({ cell_count: 4 });
+    const baseResult = checkBatteryVideoTransmitterCompatibility(
+      battery,
+      createVideoTransmitterSpecifications({ video_system: "Analog" }),
+    );
+    const changedResult = checkBatteryVideoTransmitterCompatibility(
+      battery,
+      createVideoTransmitterSpecifications({ video_system: "Digital" }),
+    );
+
+    expect(changedResult.compatible).toBe(baseResult.compatible);
+    expect(changedResult.code).toBe(baseResult.code);
+  });
+
+  it("ignore max_output_power_mw", () => {
+    const battery = createBatterySpecifications({ cell_count: 4 });
+    const baseResult = checkBatteryVideoTransmitterCompatibility(
+      battery,
+      createVideoTransmitterSpecifications({ max_output_power_mw: 200 }),
+    );
+    const changedResult = checkBatteryVideoTransmitterCompatibility(
+      battery,
+      createVideoTransmitterSpecifications({ max_output_power_mw: 1600 }),
+    );
+
+    expect(changedResult.compatible).toBe(baseResult.compatible);
+    expect(changedResult.code).toBe(baseResult.code);
+  });
+
+  it("ignore frequency_band", () => {
+    const battery = createBatterySpecifications({ cell_count: 4 });
+    const baseResult = checkBatteryVideoTransmitterCompatibility(
+      battery,
+      createVideoTransmitterSpecifications({ frequency_band: "5.8 GHz" }),
+    );
+    const changedResult = checkBatteryVideoTransmitterCompatibility(
+      battery,
+      createVideoTransmitterSpecifications({ frequency_band: "1.3 GHz" }),
+    );
+
+    expect(changedResult.compatible).toBe(baseResult.compatible);
+    expect(changedResult.code).toBe(baseResult.code);
+  });
+
+  it("ne modifie pas la batterie", () => {
+    const battery = createBatterySpecifications();
+    const initialBattery = structuredClone(battery);
+
+    checkBatteryVideoTransmitterCompatibility(
+      battery,
+      createVideoTransmitterSpecifications(),
+    );
+
+    expect(battery).toEqual(initialBattery);
+  });
+
+  it("ne modifie pas le VTX", () => {
+    const videoTransmitter = createVideoTransmitterSpecifications();
+    const initialVideoTransmitter = structuredClone(videoTransmitter);
+
+    checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications(),
+      videoTransmitter,
+    );
+
+    expect(videoTransmitter).toEqual(initialVideoTransmitter);
+  });
+
+  it("associe strictement compatible aux codes attendus", () => {
+    const compatibleResult = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications({ cell_count: 4 }),
+      createVideoTransmitterSpecifications(),
+    );
+    const incompatibleResult = checkBatteryVideoTransmitterCompatibility(
+      createBatterySpecifications({ cell_count: 2 }),
+      createVideoTransmitterSpecifications(),
+    );
+
+    expect(compatibleResult).toMatchObject({
+      compatible: true,
+      code: BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.fitsVideoTransmitterRange,
+    });
+    expect(incompatibleResult).toMatchObject({
+      compatible: false,
+      code: BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.outsideVideoTransmitterRange,
+    });
+  });
+});

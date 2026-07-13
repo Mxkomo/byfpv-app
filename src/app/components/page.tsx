@@ -19,6 +19,10 @@ import {
   getRadioReceivers,
   type CatalogRadioReceiver,
 } from "@/features/catalog/get-radio-receivers";
+import {
+  getVideoTransmitters,
+  type CatalogVideoTransmitter,
+} from "@/features/catalog/get-video-transmitters";
 
 function formatList(values: string[] | number[], unit?: string) {
   return values.map((value) => `${value}${unit ? ` ${unit}` : ""}`).join(", ");
@@ -697,6 +701,115 @@ function RadioReceiverCard({
   );
 }
 
+function VideoTransmitterCard({
+  videoTransmitter,
+}: {
+  videoTransmitter: CatalogVideoTransmitter;
+}) {
+  const specifications = videoTransmitter.specifications;
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
+      <CatalogImage
+        imageUrl={videoTransmitter.imageUrl}
+        label={`Image de l'émetteur vidéo ${videoTransmitter.brand} ${videoTransmitter.model}`}
+        emptyLabel="Image à venir"
+      />
+
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <header>
+          <p className="text-sm font-semibold text-zinc-500">
+            {videoTransmitter.brand}
+          </p>
+          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+            {videoTransmitter.model}
+          </h3>
+        </header>
+
+        <p className="text-sm leading-6 text-zinc-700">
+          {videoTransmitter.description ?? "Description à venir."}
+        </p>
+
+        <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-medium text-zinc-500">Type</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.transmitter_type}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Système vidéo</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.video_system}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Bande de fréquence</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.frequency_band}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Canaux</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.channel_count}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Batterie</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.min_battery_cells}S-
+              {specifications.max_battery_cells}S
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Puissance max.</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.max_output_power_mw} mW
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Connexion FC</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.fc_connection}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">UART requis</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.uart_count_required}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Connecteur antenne</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.antenna_connector}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Mode pit</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatBoolean(specifications.pit_mode_supported)}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Microphone</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatBoolean(specifications.microphone_supported)}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Poids VTX</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.vtx_weight_grams} g
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+  );
+}
+
 export default async function ComponentsPage() {
   const [
     frames,
@@ -706,6 +819,7 @@ export default async function ComponentsPage() {
     escs,
     flightControllers,
     radioReceivers,
+    videoTransmitters,
   ] = await Promise.all([
     getFrames(),
     getMotors(),
@@ -714,6 +828,7 @@ export default async function ComponentsPage() {
     getEscs(),
     getFlightControllers(),
     getRadioReceivers(),
+    getVideoTransmitters(),
   ]);
   const componentCount =
     frames.length +
@@ -722,7 +837,8 @@ export default async function ComponentsPage() {
     batteries.length +
     escs.length +
     flightControllers.length +
-    radioReceivers.length;
+    radioReceivers.length +
+    videoTransmitters.length;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -740,8 +856,8 @@ export default async function ComponentsPage() {
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
             Consulte les frames, moteurs, hélices, batteries, ESC, contrôleurs
-            de vol et récepteurs radio de démonstration pour préparer une
-            configuration de drone FPV compatible.
+            de vol, récepteurs radio et émetteurs vidéo de démonstration pour
+            préparer une configuration de drone FPV compatible.
           </p>
           <p className="mt-4 text-sm font-semibold text-zinc-600">
             {formatCount(
@@ -869,6 +985,26 @@ export default async function ComponentsPage() {
             <RadioReceiverCard
               key={radioReceiver.id}
               radioReceiver={radioReceiver}
+            />
+          ))}
+        </CatalogSection>
+
+        <CatalogSection
+          title="Émetteurs vidéo"
+          description="Les émetteurs vidéo indiquent leur système vidéo, leur bande de fréquence, leur plage de batterie, leur puissance et leurs besoins en UART."
+          countLabel={formatCount(
+            videoTransmitters.length,
+            "composant",
+            "composants",
+          )}
+          emptyTitle="Aucun émetteur vidéo disponible"
+          emptyDescription="La catégorie video-transmitter existe, mais aucun composant n’est encore publié dans le catalogue."
+          isEmpty={videoTransmitters.length === 0}
+        >
+          {videoTransmitters.map((videoTransmitter) => (
+            <VideoTransmitterCard
+              key={videoTransmitter.id}
+              videoTransmitter={videoTransmitter}
             />
           ))}
         </CatalogSection>

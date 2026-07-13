@@ -102,6 +102,7 @@ describe("builder ESC integration", () => {
       "ESC",
       "Contrôleur de vol",
       "Récepteur radio",
+      "Émetteur vidéo",
     ]);
     expect(BUILDER_SELECTION_STEPS.indexOf("ESC")).toBe(
       BUILDER_SELECTION_STEPS.indexOf("Batterie") + 1,
@@ -218,6 +219,7 @@ describe("builder ESC integration", () => {
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
+        videoTransmitterId: "vtx-1",
       },
       "battery-6s",
     );
@@ -226,6 +228,7 @@ describe("builder ESC integration", () => {
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
     expect(nextSelection.radioReceiverId).toBe("");
+    expect(nextSelection.videoTransmitterId).toBe("");
   });
 
   it("réinitialise batterie et ESC quand le moteur change", () => {
@@ -238,6 +241,7 @@ describe("builder ESC integration", () => {
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
+        videoTransmitterId: "vtx-1",
       },
       "motor-2",
     );
@@ -247,6 +251,7 @@ describe("builder ESC integration", () => {
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
     expect(nextSelection.radioReceiverId).toBe("");
+    expect(nextSelection.videoTransmitterId).toBe("");
   });
 
   it("réinitialise aussi l'ESC quand une modification amont réinitialise le moteur", () => {
@@ -259,6 +264,7 @@ describe("builder ESC integration", () => {
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
+        videoTransmitterId: "vtx-1",
       },
       "frame-2",
     );
@@ -269,6 +275,7 @@ describe("builder ESC integration", () => {
     expect(nextSelection.escId).toBe("");
     expect(nextSelection.flightControllerId).toBe("");
     expect(nextSelection.radioReceiverId).toBe("");
+    expect(nextSelection.videoTransmitterId).toBe("");
   });
 
   it("affiche un état vide lorsqu'aucun ESC n'est compatible", () => {

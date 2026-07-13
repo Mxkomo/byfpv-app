@@ -1,0 +1,192 @@
+import type { CatalogBattery } from "../../features/catalog/battery-catalog";
+import type { CatalogFlightController } from "../../features/catalog/flight-controller-catalog";
+import type { CatalogRadioReceiver } from "../../features/catalog/radio-receiver-catalog";
+import type { CatalogVideoTransmitter } from "../../features/catalog/video-transmitter-catalog";
+import {
+  checkBatteryVideoTransmitterCompatibility,
+  type BatteryVideoTransmitterCompatibilityResult,
+} from "../../features/compatibility/battery-video-transmitter-compatibility";
+import {
+  checkFlightControllerRadioReceiverVideoTransmitterCompatibility,
+  type FlightControllerRadioReceiverVideoTransmitterCompatibilityResult,
+} from "../../features/compatibility/flight-controller-radio-receiver-video-transmitter-compatibility";
+import type { BuilderSelectionIds } from "./builder-battery-selection";
+
+export const SELECT_DEPENDENCIES_BEFORE_VIDEO_TRANSMITTER_MESSAGE =
+  "Sélectionne d’abord une batterie, un contrôleur de vol et un récepteur radio pour afficher les émetteurs vidéo compatibles.";
+
+export const NO_COMPATIBLE_VIDEO_TRANSMITTER_MESSAGE =
+  "Aucun émetteur vidéo compatible avec cette configuration";
+
+type VideoTransmitterStepState = {
+  isDisabled: boolean;
+  message: string | null;
+  videoTransmitterOptions: VideoTransmitterBuilderOption[];
+  compatibleVideoTransmitters: CatalogVideoTransmitter[];
+  selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
+};
+
+export type VideoTransmitterBuilderOption = {
+  videoTransmitter: CatalogVideoTransmitter;
+  batteryCompatibility: BatteryVideoTransmitterCompatibilityResult;
+  uartBudgetCompatibility: FlightControllerRadioReceiverVideoTransmitterCompatibilityResult;
+  isCompatible: boolean;
+  isDisabled: boolean;
+  incompatibilityMessages: string[];
+};
+
+function formatCellCount(cellCount: number) {
+  return `${cellCount}S`;
+}
+
+function formatCellRange(minCellCount: number, maxCellCount: number) {
+  return `${formatCellCount(minCellCount)}-${formatCellCount(maxCellCount)}`;
+}
+
+export function getCompatibleVideoTransmitters({
+  selectedBattery,
+  selectedFlightController,
+  selectedRadioReceiver,
+  videoTransmitters,
+}: {
+  selectedBattery: CatalogBattery | undefined;
+  selectedFlightController: CatalogFlightController | undefined;
+  selectedRadioReceiver: CatalogRadioReceiver | undefined;
+  videoTransmitters: CatalogVideoTransmitter[];
+}): CatalogVideoTransmitter[] {
+  return getVideoTransmitterBuilderOptions({
+    selectedBattery,
+    selectedFlightController,
+    selectedRadioReceiver,
+    videoTransmitters,
+  })
+    .filter((option) => option.isCompatible)
+    .map((option) => option.videoTransmitter);
+}
+
+export function getVideoTransmitterBuilderOptions({
+  selectedBattery,
+  selectedFlightController,
+  selectedRadioReceiver,
+  videoTransmitters,
+}: {
+  selectedBattery: CatalogBattery | undefined;
+  selectedFlightController: CatalogFlightController | undefined;
+  selectedRadioReceiver: CatalogRadioReceiver | undefined;
+  videoTransmitters: CatalogVideoTransmitter[];
+}): VideoTransmitterBuilderOption[] {
+  if (!selectedBattery || !selectedFlightController || !selectedRadioReceiver) {
+    return [];
+  }
+
+  return videoTransmitters.map((videoTransmitter) => {
+    const batteryCompatibility = checkBatteryVideoTransmitterCompatibility(
+      selectedBattery.specifications,
+      videoTransmitter.specifications,
+    );
+    const uartBudgetCompatibility =
+      checkFlightControllerRadioReceiverVideoTransmitterCompatibility(
+        selectedFlightController.specifications,
+        selectedRadioReceiver.specifications,
+        videoTransmitter.specifications,
+      );
+    const isCompatible =
+      batteryCompatibility.compatible && uartBudgetCompatibility.compatible;
+    const incompatibilityMessages = [
+      batteryCompatibility.compatible ? null : batteryCompatibility.message,
+      uartBudgetCompatibility.compatible
+        ? null
+        : uartBudgetCompatibility.message,
+    ].filter((message): message is string => Boolean(message));
+
+    return {
+      videoTransmitter,
+      batteryCompatibility,
+      uartBudgetCompatibility,
+      isCompatible,
+      isDisabled: !isCompatible,
+      incompatibilityMessages,
+    };
+  });
+}
+
+export function getVideoTransmitterStepState({
+  selectedBattery,
+  selectedFlightController,
+  selectedRadioReceiver,
+  videoTransmitters,
+  selectedVideoTransmitterId,
+}: {
+  selectedBattery: CatalogBattery | undefined;
+  selectedFlightController: CatalogFlightController | undefined;
+  selectedRadioReceiver: CatalogRadioReceiver | undefined;
+  videoTransmitters: CatalogVideoTransmitter[];
+  selectedVideoTransmitterId: string;
+}): VideoTransmitterStepState {
+  if (!selectedBattery || !selectedFlightController || !selectedRadioReceiver) {
+    return {
+      isDisabled: true,
+      message: SELECT_DEPENDENCIES_BEFORE_VIDEO_TRANSMITTER_MESSAGE,
+      videoTransmitterOptions: [],
+      compatibleVideoTransmitters: [],
+      selectedVideoTransmitter: undefined,
+    };
+  }
+
+  const videoTransmitterOptions = getVideoTransmitterBuilderOptions({
+    selectedBattery,
+    selectedFlightController,
+    selectedRadioReceiver,
+    videoTransmitters,
+  });
+  const compatibleVideoTransmitters = videoTransmitterOptions
+    .filter((option) => option.isCompatible)
+    .map((option) => option.videoTransmitter);
+
+  return {
+    isDisabled: false,
+    message:
+      compatibleVideoTransmitters.length === 0
+        ? NO_COMPATIBLE_VIDEO_TRANSMITTER_MESSAGE
+        : null,
+    videoTransmitterOptions,
+    compatibleVideoTransmitters,
+    selectedVideoTransmitter: videoTransmitterOptions.find(
+      (option) =>
+        option.isCompatible &&
+        option.videoTransmitter.id === selectedVideoTransmitterId,
+    )?.videoTransmitter,
+  };
+}
+
+export function updateSelectionAfterRadioReceiverChange(
+  selection: BuilderSelectionIds,
+  radioReceiverId: string,
+): BuilderSelectionIds {
+  return {
+    ...selection,
+    radioReceiverId,
+    videoTransmitterId: "",
+  };
+}
+
+export function getVideoTransmitterSummaryValues(
+  videoTransmitter: CatalogVideoTransmitter,
+) {
+  return {
+    model: videoTransmitter.model,
+    videoSystem: videoTransmitter.specifications.video_system,
+    frequency: videoTransmitter.specifications.frequency_band,
+    channels: String(videoTransmitter.specifications.channel_count),
+    batteryRange: formatCellRange(
+      videoTransmitter.specifications.min_battery_cells,
+      videoTransmitter.specifications.max_battery_cells,
+    ),
+    maxPower: `${videoTransmitter.specifications.max_output_power_mw} mW`,
+    fcConnection: videoTransmitter.specifications.fc_connection,
+    uartRequired: String(
+      videoTransmitter.specifications.uart_count_required,
+    ),
+    antennaConnector: videoTransmitter.specifications.antenna_connector,
+  };
+}
