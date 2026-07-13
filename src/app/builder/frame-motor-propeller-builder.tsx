@@ -9,6 +9,7 @@ import type { CatalogFpvCamera } from "@/features/catalog/fpv-camera-catalog";
 import type { CatalogMotor } from "@/features/catalog/motor-catalog";
 import type { CatalogPropeller } from "@/features/catalog/propeller-catalog";
 import type { CatalogRadioReceiver } from "@/features/catalog/radio-receiver-catalog";
+import type { CatalogVideoAntenna } from "@/features/catalog/video-antenna-catalog";
 import type { CatalogVideoTransmitter } from "@/features/catalog/video-transmitter-catalog";
 import {
   checkBatteryFlightControllerCompatibility,
@@ -55,6 +56,10 @@ import {
   type VideoTransmitterFpvCameraCompatibilityResult,
 } from "@/features/compatibility/video-transmitter-fpv-camera-compatibility";
 import {
+  checkVideoTransmitterVideoAntennaCompatibility,
+  type VideoTransmitterVideoAntennaCompatibilityResult,
+} from "@/features/compatibility/video-transmitter-video-antenna-compatibility";
+import {
   BUILDER_SELECTION_STEPS,
   type BatteryBuilderOption,
   getBatteryStepState,
@@ -74,7 +79,7 @@ import {
   type FpvCameraBuilderOption,
   getFpvCameraStepState,
   getFpvCameraSummaryValues,
-  updateSelectionAfterVideoTransmitterChange,
+  updateSelectionAfterFpvCameraChange,
 } from "./builder-fpv-camera-selection";
 import {
   type EscBuilderOption,
@@ -93,7 +98,13 @@ import {
   getVideoTransmitterStepState,
   getVideoTransmitterSummaryValues,
   updateSelectionAfterRadioReceiverChange,
+  updateSelectionAfterVideoTransmitterChange,
 } from "./builder-video-transmitter-selection";
+import {
+  type VideoAntennaBuilderOption,
+  getVideoAntennaStepState,
+  getVideoAntennaSummaryValues,
+} from "./builder-video-antenna-selection";
 
 type FrameMotorPropellerBuilderProps = {
   frames: CatalogFrame[];
@@ -105,6 +116,7 @@ type FrameMotorPropellerBuilderProps = {
   radioReceivers: CatalogRadioReceiver[];
   videoTransmitters: CatalogVideoTransmitter[];
   fpvCameras: CatalogFpvCamera[];
+  videoAntennas: CatalogVideoAntenna[];
 };
 
 type CompatibilityResult =
@@ -118,7 +130,8 @@ type CompatibilityResult =
   | FlightControllerRadioReceiverCompatibilityResult
   | BatteryVideoTransmitterCompatibilityResult
   | FlightControllerRadioReceiverVideoTransmitterCompatibilityResult
-  | VideoTransmitterFpvCameraCompatibilityResult;
+  | VideoTransmitterFpvCameraCompatibilityResult
+  | VideoTransmitterVideoAntennaCompatibilityResult;
 
 type NamedCompatibilityResult = {
   name: string;
@@ -187,6 +200,12 @@ function formatFpvCameraDetails(fpvCamera: CatalogFpvCamera) {
   const specifications = fpvCamera.specifications;
 
   return `${specifications.camera_type} · ${specifications.video_system} · ${specifications.sensor_type} · ${specifications.aspect_ratio} · ${specifications.video_resolution} · ${specifications.frame_rate_fps} fps · ${specifications.field_of_view_degrees}° · ${formatVoltageRange(specifications.min_input_voltage_volts, specifications.max_input_voltage_volts)} · ${specifications.camera_format} · ${specifications.camera_width_mm} mm · Faible luminosité ${formatBoolean(specifications.low_light_supported)} · ${specifications.camera_weight_grams} g`;
+}
+
+function formatVideoAntennaDetails(videoAntenna: CatalogVideoAntenna) {
+  const specifications = videoAntenna.specifications;
+
+  return `${specifications.antenna_type} · ${specifications.frequency_band} · ${specifications.polarization} · ${specifications.connector_type} · ${specifications.gain_dbi} dBi · ${specifications.impedance_ohms} Ω · VSWR ${specifications.vswr} · ${specifications.max_input_power_watts} W · Câble ${specifications.cable_length_mm} mm · Antenne ${specifications.antenna_length_mm} mm · ${specifications.mounting_style} · Intempéries ${formatBoolean(specifications.weather_resistant)} · ${specifications.antenna_weight_grams} g`;
 }
 
 function EmptyNotice({ children }: { children: ReactNode }) {
@@ -724,6 +743,97 @@ function FpvCameraOptionCard({
   );
 }
 
+function VideoAntennaOptionCard({
+  option,
+  isSelected,
+  onSelect,
+}: {
+  option: VideoAntennaBuilderOption;
+  isSelected: boolean;
+  onSelect: (videoAntennaId: string) => void;
+}) {
+  const {
+    videoAntenna,
+    compatibility,
+    incompatibilityMessages,
+    isCompatible,
+  } = option;
+  const status = isCompatible ? "Compatible" : "Incompatible";
+  const messages = isCompatible
+    ? [compatibility.message]
+    : incompatibilityMessages;
+
+  return (
+    <button
+      type="button"
+      disabled={!isCompatible}
+      onClick={() => {
+        if (isCompatible) {
+          onSelect(videoAntenna.id);
+        }
+      }}
+      aria-pressed={isCompatible ? isSelected : undefined}
+      className={`flex w-full flex-col overflow-hidden rounded-md border bg-white text-left shadow-sm outline-none transition-colors focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300 ${
+        isSelected && isCompatible
+          ? "border-zinc-950"
+          : "border-zinc-200 hover:border-zinc-400"
+      } disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-75 disabled:hover:border-zinc-200`}
+    >
+      <span
+        className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
+        role={videoAntenna.imageUrl ? "img" : undefined}
+        aria-label={
+          videoAntenna.imageUrl
+            ? `Image de l'antenne vidéo ${videoAntenna.brand} ${videoAntenna.model}`
+            : undefined
+        }
+        style={
+          videoAntenna.imageUrl
+            ? { backgroundImage: `url(${videoAntenna.imageUrl})` }
+            : {}
+        }
+      >
+        {videoAntenna.imageUrl ? (
+          <span className="sr-only">
+            Image de l&apos;antenne vidéo {videoAntenna.brand}{" "}
+            {videoAntenna.model}
+          </span>
+        ) : (
+          "Image à venir"
+        )}
+      </span>
+      <span className="flex flex-col gap-3 p-4">
+        <span className="text-sm font-semibold text-zinc-500">
+          {videoAntenna.brand}
+        </span>
+        <span className="text-base font-bold text-zinc-950">
+          {videoAntenna.model}
+        </span>
+        <span className="text-sm leading-6 text-zinc-700">
+          {formatVideoAntennaDetails(videoAntenna)}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {status}
+        </span>
+        <span className="space-y-1 text-sm leading-6 text-zinc-700">
+          {messages.map((message) => (
+            <span key={message} className="block">
+              {message}
+            </span>
+          ))}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {isSelected
+            ? "Sélectionnée"
+            : isCompatible
+              ? "Choisir cette antenne vidéo"
+              : "Non sélectionnable"}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 function FrameSummary({ frame }: { frame: CatalogFrame }) {
   const specifications = frame.specifications;
 
@@ -1187,6 +1297,99 @@ function FpvCameraSummary({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
   );
 }
 
+function VideoAntennaSummary({
+  videoAntenna,
+}: {
+  videoAntenna: CatalogVideoAntenna;
+}) {
+  const summary = getVideoAntennaSummaryValues(videoAntenna);
+
+  return (
+    <section className="rounded-md border border-zinc-200 bg-white p-5">
+      <h2 className="text-lg font-bold tracking-normal text-zinc-950">
+        Antenne vidéo sélectionnée
+      </h2>
+      <p className="mt-2 text-sm font-semibold text-zinc-500">
+        {videoAntenna.brand} — {summary.model}
+      </p>
+      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="font-medium text-zinc-500">Type</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">{summary.type}</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Bande</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.frequency}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Polarisation</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.polarization}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Connecteur</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.connector}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Gain</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">{summary.gain}</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Impédance</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.impedance}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">VSWR</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">{summary.vswr}</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Puissance max.</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.maxInputPower}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Longueur câble</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.cableLength}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Longueur antenne</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.antennaLength}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Montage</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.mountingStyle}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Intempéries</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.weatherResistant}
+          </dd>
+        </div>
+        <div className="sm:col-span-2">
+          <dt className="font-medium text-zinc-500">Poids</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.weight}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 function EmptySummary({ title }: { title: string }) {
   return (
     <section className="rounded-md border border-zinc-200 bg-white p-5">
@@ -1201,6 +1404,37 @@ function EmptySummary({ title }: { title: string }) {
 }
 
 function CompatibilityDetails({ result }: { result: CompatibilityResult }) {
+  if ("videoTransmitterAntennaConnector" in result) {
+    return (
+      <>
+        <div>
+          <dt className="font-medium text-zinc-500">Bande VTX</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.videoTransmitterFrequencyBand}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Bande antenne</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.videoAntennaFrequencyBand}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Connecteur VTX</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.videoTransmitterAntennaConnector}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Connecteur antenne</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.videoAntennaConnector}
+          </dd>
+        </div>
+      </>
+    );
+  }
+
   if ("videoTransmitterVideoSystem" in result) {
     return (
       <>
@@ -1538,6 +1772,7 @@ export function FrameMotorPropellerBuilder({
   radioReceivers,
   videoTransmitters,
   fpvCameras,
+  videoAntennas,
 }: FrameMotorPropellerBuilderProps) {
   const [selectedFrameId, setSelectedFrameId] = useState("");
   const [selectedPropellerId, setSelectedPropellerId] = useState("");
@@ -1551,6 +1786,7 @@ export function FrameMotorPropellerBuilder({
   const [selectedVideoTransmitterId, setSelectedVideoTransmitterId] =
     useState("");
   const [selectedFpvCameraId, setSelectedFpvCameraId] = useState("");
+  const [selectedVideoAntennaId, setSelectedVideoAntennaId] = useState("");
 
   const selectedFrame = frames.find((frame) => frame.id === selectedFrameId);
   const selectedPropeller = propellers.find(
@@ -1599,6 +1835,13 @@ export function FrameMotorPropellerBuilder({
     selectedFpvCameraId,
   });
   const selectedFpvCamera = fpvCameraStepState.selectedFpvCamera;
+  const videoAntennaStepState = getVideoAntennaStepState({
+    selectedVideoTransmitter,
+    videoAntennas,
+    selectedVideoAntennaId,
+  });
+  const selectedVideoAntenna =
+    videoAntennaStepState.selectedVideoAntenna;
 
   const currentSelection = {
     frameId: selectedFrameId,
@@ -1610,6 +1853,7 @@ export function FrameMotorPropellerBuilder({
     radioReceiverId: selectedRadioReceiverId,
     videoTransmitterId: selectedVideoTransmitterId,
     fpvCameraId: selectedFpvCameraId,
+    videoAntennaId: selectedVideoAntennaId,
   };
 
   const handleFrameChange = (frameId: string) => {
@@ -1626,6 +1870,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
+    setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
 
   const handlePropellerChange = (propellerId: string) => {
@@ -1642,6 +1887,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
+    setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
 
   const handleMotorChange = (motorId: string) => {
@@ -1657,6 +1903,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
+    setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
 
   const handleBatterySelect = (batteryId: string) => {
@@ -1671,6 +1918,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
+    setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
 
   const handleEscSelect = (escId: string) => {
@@ -1684,6 +1932,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
+    setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
 
   const handleFlightControllerSelect = (flightControllerId: string) => {
@@ -1696,6 +1945,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
+    setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
 
   const handleRadioReceiverSelect = (radioReceiverId: string) => {
@@ -1707,6 +1957,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
+    setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
 
   const handleVideoTransmitterSelect = (videoTransmitterId: string) => {
@@ -1717,10 +1968,21 @@ export function FrameMotorPropellerBuilder({
 
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
     setSelectedFpvCameraId(nextSelection.fpvCameraId);
+    setSelectedVideoAntennaId(nextSelection.videoAntennaId);
   };
 
   const handleFpvCameraSelect = (fpvCameraId: string) => {
-    setSelectedFpvCameraId(fpvCameraId);
+    const nextSelection = updateSelectionAfterFpvCameraChange(
+      currentSelection,
+      fpvCameraId,
+    );
+
+    setSelectedFpvCameraId(nextSelection.fpvCameraId);
+    setSelectedVideoAntennaId(nextSelection.videoAntennaId);
+  };
+
+  const handleVideoAntennaSelect = (videoAntennaId: string) => {
+    setSelectedVideoAntennaId(videoAntennaId);
   };
 
   const framePropellerResult =
@@ -1803,6 +2065,13 @@ export function FrameMotorPropellerBuilder({
           selectedFpvCamera.specifications,
         )
       : null;
+  const videoTransmitterVideoAntennaResult =
+    selectedVideoTransmitter && selectedVideoAntenna
+      ? checkVideoTransmitterVideoAntennaCompatibility(
+          selectedVideoTransmitter.specifications,
+          selectedVideoAntenna.specifications,
+        )
+      : null;
 
   const relationResults: NamedCompatibilityResult[] = [];
 
@@ -1883,6 +2152,13 @@ export function FrameMotorPropellerBuilder({
     });
   }
 
+  if (videoTransmitterVideoAntennaResult) {
+    relationResults.push({
+      name: "Émetteur vidéo - Antenne vidéo",
+      result: videoTransmitterVideoAntennaResult,
+    });
+  }
+
   const hasFrames = frames.length > 0;
   const hasMotors = motors.length > 0;
   const hasPropellers = propellers.length > 0;
@@ -1896,6 +2172,7 @@ export function FrameMotorPropellerBuilder({
     selectedRadioReceiver,
     selectedVideoTransmitter,
     selectedFpvCamera,
+    selectedVideoAntenna,
   });
 
   return (
@@ -1906,9 +2183,9 @@ export function FrameMotorPropellerBuilder({
         </h2>
         <p className="mt-2 text-sm leading-6 text-zinc-700">
           Choisis une frame, une hélice, un moteur, une batterie, un ESC et un
-          contrôleur de vol, puis un récepteur radio, un émetteur vidéo et une
-          caméra FPV. Le résultat global compose uniquement les règles de
-          compatibilité existantes.
+          contrôleur de vol, puis un récepteur radio, un émetteur vidéo, une
+          caméra FPV et une antenne vidéo. Le résultat global compose
+          uniquement les règles de compatibilité existantes.
         </p>
 
         <div className="mt-6 grid gap-5">
@@ -2127,6 +2404,30 @@ export function FrameMotorPropellerBuilder({
               </div>
             ) : null}
           </section>
+
+          <section>
+            <h3 className="text-sm font-semibold text-zinc-700">
+              {BUILDER_SELECTION_STEPS[9]}
+            </h3>
+            {videoAntennaStepState.message ? (
+              <EmptyNotice>{videoAntennaStepState.message}</EmptyNotice>
+            ) : null}
+            {videoAntennaStepState.videoAntennaOptions.length > 0 ? (
+              <div className="mt-3 grid gap-3">
+                {videoAntennaStepState.videoAntennaOptions.map((option) => (
+                  <VideoAntennaOptionCard
+                    key={option.videoAntenna.id}
+                    option={option}
+                    isSelected={
+                      selectedVideoAntennaId === option.videoAntenna.id &&
+                      option.isCompatible
+                    }
+                    onSelect={handleVideoAntennaSelect}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </section>
         </div>
       </section>
 
@@ -2164,7 +2465,7 @@ export function FrameMotorPropellerBuilder({
         />
       </section>
 
-      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-9">
+      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-10">
         {selectedFrame ? (
           <FrameSummary frame={selectedFrame} />
         ) : (
@@ -2221,6 +2522,12 @@ export function FrameMotorPropellerBuilder({
           <FpvCameraSummary fpvCamera={selectedFpvCamera} />
         ) : (
           <EmptySummary title="Caméra FPV sélectionnée" />
+        )}
+
+        {selectedVideoAntenna ? (
+          <VideoAntennaSummary videoAntenna={selectedVideoAntenna} />
+        ) : (
+          <EmptySummary title="Antenne vidéo sélectionnée" />
         )}
       </div>
     </div>

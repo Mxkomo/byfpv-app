@@ -235,6 +235,7 @@ describe("builder radio receiver integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         fpvCameraId: "camera-1",
+        videoAntennaId: "antenna-1",
       },
       "fc-2",
     );
@@ -243,6 +244,7 @@ describe("builder radio receiver integration", () => {
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
+    expect(nextSelection.videoAntennaId).toBe("");
   });
 
   it("réinitialise le récepteur avec les autres éléments en aval", () => {
@@ -257,6 +259,7 @@ describe("builder radio receiver integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         fpvCameraId: "camera-1",
+        videoAntennaId: "antenna-1",
       },
       "frame-2",
     );
@@ -269,6 +272,7 @@ describe("builder radio receiver integration", () => {
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
+    expect(nextSelection.videoAntennaId).toBe("");
   });
 
   it("ne modifie pas le FC, les récepteurs et leur ordre", () => {

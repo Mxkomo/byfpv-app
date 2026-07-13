@@ -15,6 +15,7 @@ export const BUILDER_SELECTION_STEPS = [
   "Récepteur radio",
   "Émetteur vidéo",
   "Caméra FPV",
+  "Antenne vidéo",
 ] as const;
 
 export const SELECT_MOTOR_BEFORE_BATTERY_MESSAGE =
@@ -33,6 +34,7 @@ export type BuilderSelectionIds = {
   radioReceiverId: string;
   videoTransmitterId: string;
   fpvCameraId: string;
+  videoAntennaId: string;
 };
 
 export type BuilderConfigurationCompletenessInput = {
@@ -45,6 +47,7 @@ export type BuilderConfigurationCompletenessInput = {
   selectedRadioReceiver: unknown | null | undefined;
   selectedVideoTransmitter: unknown | null | undefined;
   selectedFpvCamera: unknown | null | undefined;
+  selectedVideoAntenna: unknown | null | undefined;
 };
 
 export type BuilderConfigurationCompleteness = {
@@ -62,6 +65,7 @@ export function getBuilderConfigurationCompleteness({
   selectedRadioReceiver,
   selectedVideoTransmitter,
   selectedFpvCamera,
+  selectedVideoAntenna,
 }: BuilderConfigurationCompletenessInput): BuilderConfigurationCompleteness {
   const missingCompatibleComponents = [
     selectedFrame ? null : "une frame",
@@ -73,6 +77,7 @@ export function getBuilderConfigurationCompleteness({
     selectedRadioReceiver ? null : "un récepteur radio compatible",
     selectedVideoTransmitter ? null : "un émetteur vidéo compatible",
     selectedFpvCamera ? null : "une caméra FPV compatible",
+    selectedVideoAntenna ? null : "une antenne vidéo compatible",
   ].filter((value): value is string => value !== null);
 
   return {
@@ -189,6 +194,7 @@ export function updateSelectionAfterFrameChange(
     radioReceiverId: "",
     videoTransmitterId: "",
     fpvCameraId: "",
+    videoAntennaId: "",
   };
 }
 
@@ -206,6 +212,7 @@ export function updateSelectionAfterPropellerChange(
     radioReceiverId: "",
     videoTransmitterId: "",
     fpvCameraId: "",
+    videoAntennaId: "",
   };
 }
 
@@ -222,6 +229,7 @@ export function updateSelectionAfterMotorChange(
     radioReceiverId: "",
     videoTransmitterId: "",
     fpvCameraId: "",
+    videoAntennaId: "",
   };
 }
 

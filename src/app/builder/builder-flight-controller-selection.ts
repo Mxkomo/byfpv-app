@@ -169,6 +169,7 @@ export function updateSelectionAfterEscChange(
     radioReceiverId: "",
     videoTransmitterId: "",
     fpvCameraId: "",
+    videoAntennaId: "",
   };
 }
 

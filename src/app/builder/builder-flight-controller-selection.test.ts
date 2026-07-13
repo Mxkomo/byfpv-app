@@ -138,6 +138,7 @@ describe("builder flight controller integration", () => {
       "Récepteur radio",
       "Émetteur vidéo",
       "Caméra FPV",
+      "Antenne vidéo",
     ]);
     expect(BUILDER_SELECTION_STEPS.indexOf("Contrôleur de vol")).toBe(
       BUILDER_SELECTION_STEPS.indexOf("ESC") + 1,
@@ -319,6 +320,7 @@ describe("builder flight controller integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         fpvCameraId: "camera-1",
+        videoAntennaId: "antenna-1",
       },
       "esc-2",
     );
@@ -328,6 +330,7 @@ describe("builder flight controller integration", () => {
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
+    expect(nextSelection.videoAntennaId).toBe("");
   });
 
   it("réinitialise ESC et FC quand la batterie change", () => {
@@ -342,6 +345,7 @@ describe("builder flight controller integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         fpvCameraId: "camera-1",
+        videoAntennaId: "antenna-1",
       },
       "battery-6s",
     );
@@ -352,6 +356,7 @@ describe("builder flight controller integration", () => {
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
+    expect(nextSelection.videoAntennaId).toBe("");
   });
 
   it("réinitialise batterie, ESC et FC quand le moteur change", () => {
@@ -366,6 +371,7 @@ describe("builder flight controller integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         fpvCameraId: "camera-1",
+        videoAntennaId: "antenna-1",
       },
       "motor-2",
     );
@@ -377,6 +383,7 @@ describe("builder flight controller integration", () => {
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
+    expect(nextSelection.videoAntennaId).toBe("");
   });
 
   it("réinitialise tous les éléments en aval après une modification amont", () => {
@@ -391,6 +398,7 @@ describe("builder flight controller integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         fpvCameraId: "camera-1",
+        videoAntennaId: "antenna-1",
       },
       "frame-2",
     );
@@ -403,6 +411,7 @@ describe("builder flight controller integration", () => {
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
+    expect(nextSelection.videoAntennaId).toBe("");
   });
 
   it("affiche un état vide lorsqu'aucun FC n'est compatible", () => {

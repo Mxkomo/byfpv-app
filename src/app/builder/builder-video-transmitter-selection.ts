@@ -168,6 +168,19 @@ export function updateSelectionAfterRadioReceiverChange(
     radioReceiverId,
     videoTransmitterId: "",
     fpvCameraId: "",
+    videoAntennaId: "",
+  };
+}
+
+export function updateSelectionAfterVideoTransmitterChange(
+  selection: BuilderSelectionIds,
+  videoTransmitterId: string,
+): BuilderSelectionIds {
+  return {
+    ...selection,
+    videoTransmitterId,
+    fpvCameraId: "",
+    videoAntennaId: "",
   };
 }
 

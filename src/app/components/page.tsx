@@ -27,6 +27,10 @@ import {
   getVideoTransmitters,
   type CatalogVideoTransmitter,
 } from "@/features/catalog/get-video-transmitters";
+import {
+  getVideoAntennas,
+  type CatalogVideoAntenna,
+} from "@/features/catalog/get-video-antennas";
 
 function formatList(values: string[] | number[], unit?: string) {
   return values.map((value) => `${value}${unit ? ` ${unit}` : ""}`).join(", ");
@@ -921,6 +925,122 @@ function FpvCameraCard({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
   );
 }
 
+function VideoAntennaCard({
+  videoAntenna,
+}: {
+  videoAntenna: CatalogVideoAntenna;
+}) {
+  const specifications = videoAntenna.specifications;
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
+      <CatalogImage
+        imageUrl={videoAntenna.imageUrl}
+        label={`Image de l'antenne vidéo ${videoAntenna.brand} ${videoAntenna.model}`}
+        emptyLabel="Image à venir"
+      />
+
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <header>
+          <p className="text-sm font-semibold text-zinc-500">
+            {videoAntenna.brand}
+          </p>
+          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+            {videoAntenna.model}
+          </h3>
+        </header>
+
+        <p className="text-sm leading-6 text-zinc-700">
+          {videoAntenna.description ?? "Description à venir."}
+        </p>
+
+        <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-medium text-zinc-500">Type</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.antenna_type}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Bande de fréquence</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.frequency_band}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Polarisation</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.polarization}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Connecteur</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.connector_type}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Gain</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.gain_dbi} dBi
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Impédance</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.impedance_ohms} Ω
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">VSWR</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.vswr}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">
+              Puissance d’entrée max.
+            </dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.max_input_power_watts} W
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Longueur de câble</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.cable_length_mm} mm
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Longueur antenne</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.antenna_length_mm} mm
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Montage</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.mounting_style}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Intempéries</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatBoolean(specifications.weather_resistant)}
+            </dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="font-medium text-zinc-500">Poids antenne</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.antenna_weight_grams} g
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+  );
+}
+
 export default async function ComponentsPage() {
   const [
     frames,
@@ -932,6 +1052,7 @@ export default async function ComponentsPage() {
     radioReceivers,
     videoTransmitters,
     fpvCameras,
+    videoAntennas,
   ] = await Promise.all([
     getFrames(),
     getMotors(),
@@ -942,6 +1063,7 @@ export default async function ComponentsPage() {
     getRadioReceivers(),
     getVideoTransmitters(),
     getFpvCameras(),
+    getVideoAntennas(),
   ]);
   const componentCount =
     frames.length +
@@ -952,7 +1074,8 @@ export default async function ComponentsPage() {
     flightControllers.length +
     radioReceivers.length +
     videoTransmitters.length +
-    fpvCameras.length;
+    fpvCameras.length +
+    videoAntennas.length;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -970,9 +1093,9 @@ export default async function ComponentsPage() {
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
             Consulte les frames, moteurs, hélices, batteries, ESC, contrôleurs
-            de vol, récepteurs radio, émetteurs vidéo et caméras FPV de
-            démonstration pour préparer une configuration de drone FPV
-            compatible.
+            de vol, récepteurs radio, émetteurs vidéo, caméras FPV et antennes
+            vidéo de démonstration pour préparer une configuration de drone
+            FPV compatible.
           </p>
           <p className="mt-4 text-sm font-semibold text-zinc-600">
             {formatCount(
@@ -1138,6 +1261,26 @@ export default async function ComponentsPage() {
         >
           {fpvCameras.map((fpvCamera) => (
             <FpvCameraCard key={fpvCamera.id} fpvCamera={fpvCamera} />
+          ))}
+        </CatalogSection>
+
+        <CatalogSection
+          title="Antennes vidéo"
+          description="Les antennes vidéo indiquent leur bande de fréquence, leur polarisation, leur connecteur, leur gain et leurs contraintes physiques."
+          countLabel={formatCount(
+            videoAntennas.length,
+            "composant",
+            "composants",
+          )}
+          emptyTitle="Aucune antenne vidéo disponible"
+          emptyDescription="La catégorie video-antenna existe, mais aucun composant n’est encore publié dans le catalogue."
+          isEmpty={videoAntennas.length === 0}
+        >
+          {videoAntennas.map((videoAntenna) => (
+            <VideoAntennaCard
+              key={videoAntenna.id}
+              videoAntenna={videoAntenna}
+            />
           ))}
         </CatalogSection>
       </section>

@@ -104,6 +104,7 @@ describe("builder ESC integration", () => {
       "Récepteur radio",
       "Émetteur vidéo",
       "Caméra FPV",
+      "Antenne vidéo",
     ]);
     expect(BUILDER_SELECTION_STEPS.indexOf("ESC")).toBe(
       BUILDER_SELECTION_STEPS.indexOf("Batterie") + 1,
@@ -222,6 +223,7 @@ describe("builder ESC integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         fpvCameraId: "camera-1",
+        videoAntennaId: "antenna-1",
       },
       "battery-6s",
     );
@@ -232,6 +234,7 @@ describe("builder ESC integration", () => {
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
+    expect(nextSelection.videoAntennaId).toBe("");
   });
 
   it("réinitialise batterie et ESC quand le moteur change", () => {
@@ -246,6 +249,7 @@ describe("builder ESC integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         fpvCameraId: "camera-1",
+        videoAntennaId: "antenna-1",
       },
       "motor-2",
     );
@@ -257,6 +261,7 @@ describe("builder ESC integration", () => {
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
+    expect(nextSelection.videoAntennaId).toBe("");
   });
 
   it("réinitialise aussi l'ESC quand une modification amont réinitialise le moteur", () => {
@@ -271,6 +276,7 @@ describe("builder ESC integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         fpvCameraId: "camera-1",
+        videoAntennaId: "antenna-1",
       },
       "frame-2",
     );
@@ -283,6 +289,7 @@ describe("builder ESC integration", () => {
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
+    expect(nextSelection.videoAntennaId).toBe("");
   });
 
   it("affiche un état vide lorsqu'aucun ESC n'est compatible", () => {

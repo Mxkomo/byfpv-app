@@ -1,0 +1,57 @@
+import { z } from "zod";
+
+const positiveNumber = (fieldName: string) =>
+  z
+    .number({
+      error: `${fieldName} doit être un nombre.`,
+    })
+    .positive(`${fieldName} doit être strictement positif.`);
+
+const nonEmptyText = (fieldName: string) =>
+  z
+    .string({
+      error: `${fieldName} doit être du texte.`,
+    })
+    .trim()
+    .min(1, `${fieldName} ne doit pas être vide.`);
+
+const booleanValue = (fieldName: string) =>
+  z.boolean({
+    error: `${fieldName} doit être un booléen.`,
+  });
+
+export const VideoAntennaSpecificationsSchema = z
+  .object({
+    antenna_type: nonEmptyText("antenna_type"),
+    frequency_band: nonEmptyText("frequency_band"),
+    polarization: nonEmptyText("polarization"),
+    connector_type: nonEmptyText("connector_type"),
+    gain_dbi: positiveNumber("gain_dbi"),
+    impedance_ohms: positiveNumber("impedance_ohms"),
+    vswr: z
+      .number({
+        error: "vswr doit être un nombre.",
+      })
+      .min(1, "vswr doit être supérieur ou égal à 1."),
+    max_input_power_watts: positiveNumber("max_input_power_watts"),
+    cable_length_mm: positiveNumber("cable_length_mm"),
+    antenna_length_mm: positiveNumber("antenna_length_mm"),
+    mounting_style: nonEmptyText("mounting_style"),
+    weather_resistant: booleanValue("weather_resistant"),
+    antenna_weight_grams: positiveNumber("antenna_weight_grams"),
+  })
+  .strict();
+
+export type VideoAntennaSpecifications = z.infer<
+  typeof VideoAntennaSpecificationsSchema
+>;
+
+export function parseVideoAntennaSpecifications(
+  input: unknown,
+): VideoAntennaSpecifications {
+  return VideoAntennaSpecificationsSchema.parse(input);
+}
+
+export function safeParseVideoAntennaSpecifications(input: unknown) {
+  return VideoAntennaSpecificationsSchema.safeParse(input);
+}

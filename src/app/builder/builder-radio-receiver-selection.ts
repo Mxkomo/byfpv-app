@@ -121,6 +121,7 @@ export function updateSelectionAfterFlightControllerChange(
     radioReceiverId: "",
     videoTransmitterId: "",
     fpvCameraId: "",
+    videoAntennaId: "",
   };
 }
 

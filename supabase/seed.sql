@@ -144,6 +144,188 @@ on conflict (slug) do update
     image_url = excluded.image_url,
     specifications = excluded.specifications;
 
+with video_antenna_category as (
+  insert into public.component_categories (slug, name, description)
+  values (
+    'video-antenna',
+    'Antennes vidéo',
+    'catégorie des antennes vidéo pour drones FPV'
+  )
+  on conflict (slug) do update
+    set
+      name = excluded.name,
+      description = excluded.description
+  returning id
+)
+insert into public.components (
+  category_id,
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+select
+  video_antenna_category.id,
+  video_antenna_data.brand,
+  video_antenna_data.model,
+  video_antenna_data.slug,
+  video_antenna_data.description,
+  video_antenna_data.image_url,
+  video_antenna_data.specifications
+from video_antenna_category
+cross join (
+  values
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Antenna Nano Linear 5.8 U.FL',
+      'byfpv-demo-antenna-nano-linear-5-8-ufl',
+      'Donnée fictive de démonstration pour tester le catalogue d’antennes vidéo FPV.',
+      null::text,
+      '{
+        "antenna_type": "Omnidirectional",
+        "frequency_band": "5.8 GHz",
+        "polarization": "Linear",
+        "connector_type": "U.FL",
+        "gain_dbi": 1.5,
+        "impedance_ohms": 50,
+        "vswr": 1.5,
+        "max_input_power_watts": 2,
+        "cable_length_mm": 60,
+        "antenna_length_mm": 45,
+        "mounting_style": "Flexible whip",
+        "weather_resistant": false,
+        "antenna_weight_grams": 1.2
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Antenna Stubby RHCP 5.8 U.FL',
+      'byfpv-demo-antenna-stubby-rhcp-5-8-ufl',
+      'Donnée fictive de démonstration pour tester le catalogue d’antennes vidéo FPV.',
+      null::text,
+      '{
+        "antenna_type": "Omnidirectional",
+        "frequency_band": "5.8 GHz",
+        "polarization": "RHCP",
+        "connector_type": "U.FL",
+        "gain_dbi": 2,
+        "impedance_ohms": 50,
+        "vswr": 1.4,
+        "max_input_power_watts": 2,
+        "cable_length_mm": 50,
+        "antenna_length_mm": 35,
+        "mounting_style": "Stubby",
+        "weather_resistant": false,
+        "antenna_weight_grams": 1.8
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Antenna Micro RHCP 5.8 MMCX',
+      'byfpv-demo-antenna-micro-rhcp-5-8-mmcx',
+      'Donnée fictive de démonstration pour tester le catalogue d’antennes vidéo FPV.',
+      null::text,
+      '{
+        "antenna_type": "Omnidirectional",
+        "frequency_band": "5.8 GHz",
+        "polarization": "RHCP",
+        "connector_type": "MMCX",
+        "gain_dbi": 2.5,
+        "impedance_ohms": 50,
+        "vswr": 1.3,
+        "max_input_power_watts": 5,
+        "cable_length_mm": 80,
+        "antenna_length_mm": 55,
+        "mounting_style": "Flexible whip",
+        "weather_resistant": true,
+        "antenna_weight_grams": 3.2
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Antenna Long Range LHCP 5.8 MMCX',
+      'byfpv-demo-antenna-long-range-lhcp-5-8-mmcx',
+      'Donnée fictive de démonstration pour tester le catalogue d’antennes vidéo FPV.',
+      null::text,
+      '{
+        "antenna_type": "Omnidirectional",
+        "frequency_band": "5.8 GHz",
+        "polarization": "LHCP",
+        "connector_type": "MMCX",
+        "gain_dbi": 3.5,
+        "impedance_ohms": 50,
+        "vswr": 1.25,
+        "max_input_power_watts": 5,
+        "cable_length_mm": 100,
+        "antenna_length_mm": 95,
+        "mounting_style": "Rigid stem",
+        "weather_resistant": true,
+        "antenna_weight_grams": 5.5
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Antenna Omni RHCP 5.8 SMA',
+      'byfpv-demo-antenna-omni-rhcp-5-8-sma',
+      'Donnée fictive de démonstration pour tester le catalogue d’antennes vidéo FPV.',
+      null::text,
+      '{
+        "antenna_type": "Omnidirectional",
+        "frequency_band": "5.8 GHz",
+        "polarization": "RHCP",
+        "connector_type": "SMA",
+        "gain_dbi": 3,
+        "impedance_ohms": 50,
+        "vswr": 1.3,
+        "max_input_power_watts": 10,
+        "cable_length_mm": 120,
+        "antenna_length_mm": 85,
+        "mounting_style": "Rigid stem",
+        "weather_resistant": true,
+        "antenna_weight_grams": 8.5
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Antenna Long Range Linear 1.3 SMA',
+      'byfpv-demo-antenna-long-range-linear-1-3-sma',
+      'Donnée fictive de démonstration pour tester le catalogue d’antennes vidéo FPV.',
+      null::text,
+      '{
+        "antenna_type": "Omnidirectional",
+        "frequency_band": "1.3 GHz",
+        "polarization": "Linear",
+        "connector_type": "SMA",
+        "gain_dbi": 2.2,
+        "impedance_ohms": 50,
+        "vswr": 1.5,
+        "max_input_power_watts": 10,
+        "cable_length_mm": 150,
+        "antenna_length_mm": 180,
+        "mounting_style": "Flexible whip",
+        "weather_resistant": true,
+        "antenna_weight_grams": 12
+      }'::jsonb
+    )
+) as video_antenna_data (
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+on conflict (slug) do update
+  set
+    category_id = excluded.category_id,
+    brand = excluded.brand,
+    model = excluded.model,
+    description = excluded.description,
+    image_url = excluded.image_url,
+    specifications = excluded.specifications;
+
 with radio_receiver_category as (
   insert into public.component_categories (slug, name, description)
   values (

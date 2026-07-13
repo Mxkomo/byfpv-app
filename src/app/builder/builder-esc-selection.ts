@@ -116,6 +116,7 @@ export function updateSelectionAfterBatteryChange(
     radioReceiverId: "",
     videoTransmitterId: "",
     fpvCameraId: "",
+    videoAntennaId: "",
   };
 }
 

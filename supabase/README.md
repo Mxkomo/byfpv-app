@@ -141,10 +141,10 @@ order by table_name::text, constraint_name;
 
 Le fichier `supabase/seed.sql` contient uniquement des données fictives pour
 initialiser les catégories `frame`, `propeller`, `motor`, `battery`, `esc`,
-`flight-controller`, `radio-receiver`, `video-transmitter` et `fpv-camera` avec
-quelques composants de démonstration. Ces données servent à tester le catalogue
-pendant le développement et ne doivent pas être considérées comme un catalogue
-commercial réel.
+`flight-controller`, `radio-receiver`, `video-transmitter`, `fpv-camera` et
+`video-antenna` avec quelques composants de démonstration. Ces données servent
+à tester le catalogue pendant le développement et ne doivent pas être
+considérées comme un catalogue commercial réel.
 
 Le seed est réexécutable. Il utilise `ON CONFLICT` pour mettre à jour la
 catégorie et les composants de démonstration existants sans créer de doublons.
@@ -198,6 +198,7 @@ where c.slug in (
   'motor',
   'propeller',
   'radio-receiver',
+  'video-antenna',
   'video-transmitter'
 )
 group by c.slug
@@ -214,6 +215,7 @@ Après application du seed complet, le résultat attendu est :
 - `motor` : 6 ;
 - `propeller` : 6 ;
 - `radio-receiver` : 6 ;
+- `video-antenna` : 6 ;
 - `video-transmitter` : 6.
 
 Vérifier les slugs de démonstration :
@@ -610,6 +612,9 @@ Les compatibilités VTX déjà implémentées sont :
    videoTransmitter.uart_count_required`.
 4. VTX-caméra FPV : `videoTransmitter.video_system ===
    fpvCamera.video_system`.
+5. VTX-antenne vidéo :
+   `videoTransmitter.frequency_band === videoAntenna.frequency_band` et
+   `videoTransmitter.antenna_connector === videoAntenna.connector_type`.
 
 Le contrôle cumulé évite un faux positif pair-à-pair. Par exemple, un
 contrôleur de vol avec 2 UART peut sembler compatible directement avec un
@@ -621,8 +626,11 @@ Le projet ne modélise toujours pas l'affectation à des ports UART nommés et n
 prend pas encore en compte les futurs périphériques. La règle VTX-caméra FPV
 vérifie uniquement le système vidéo et elle est utilisée par le builder. Elle ne
 vérifie pas la résolution, le frame rate, le ratio d'image, la plage de tension,
-la fixation mécanique ou une compatibilité frame-caméra. Les VTX sont affichés
-dans `/components` et intégrés au builder.
+la fixation mécanique ou une compatibilité frame-caméra. La règle VTX-antenne
+vidéo vérifie uniquement la bande de fréquence et le connecteur d'antenne ; elle
+est utilisée par le builder et peut exposer deux raisons lors d'une double
+incompatibilité. Les VTX sont affichés dans `/components` et intégrés au
+builder.
 
 Lister les VTX fictifs :
 
@@ -714,6 +722,87 @@ where slug like 'byfpv-demo-camera-%';
 
 delete from public.component_categories
 where slug = 'fpv-camera'
+  and not exists (
+    select 1
+    from public.components
+    where components.category_id = component_categories.id
+  );
+```
+
+## Catégorie video-antenna
+
+La catégorie `video-antenna` contient uniquement six antennes vidéo fictives
+`ByFPV Demo`. Elles ne représentent pas des produits commerciaux et leurs slugs
+utilisent le préfixe `byfpv-demo-antenna-`.
+
+Les spécifications techniques des antennes vidéo utilisent les champs suivants :
+
+- `antenna_type` : type d'antenne ;
+- `frequency_band` : bande de fréquence ;
+- `polarization` : polarisation de l'antenne ;
+- `connector_type` : type de connecteur vidéo ;
+- `gain_dbi` : gain en dBi ;
+- `impedance_ohms` : impédance en ohms ;
+- `vswr` : rapport d'ondes stationnaires ;
+- `max_input_power_watts` : puissance d'entrée maximale en watts ;
+- `cable_length_mm` : longueur de câble en millimètres ;
+- `antenna_length_mm` : longueur de l'antenne en millimètres ;
+- `mounting_style` : style de montage ;
+- `weather_resistant` : résistance aux intempéries ;
+- `antenna_weight_grams` : poids de l'antenne en grammes.
+
+La règle interne `vswr >= 1` permet de garder des données de démonstration
+cohérentes.
+
+Les champs `frequency_band` et `connector_type` sont utilisés par la
+compatibilité VTX-antenne vidéo. La règle implémentée exige simultanément :
+
+```text
+videoTransmitter.frequency_band === videoAntenna.frequency_band
+```
+
+et :
+
+```text
+videoTransmitter.antenna_connector === videoAntenna.connector_type
+```
+
+Les deux conditions doivent être vraies. La comparaison est stricte, sensible à
+la casse, sans alias ni normalisation automatique. La règle peut signaler
+séparément une incompatibilité de bande et une incompatibilité de connecteur ;
+une double incompatibilité produit deux raisons.
+
+La polarisation reste descriptive tant qu'aucune antenne de réception ou paire
+d'antennes n'est modélisée. Le gain, la puissance admissible, l'impédance et le
+VSWR restent descriptifs dans cette première version et ne participent pas à
+cette règle. Aucune compatibilité avec une antenne de réception n'est modélisée.
+Cette règle est utilisée par le builder et une double incompatibilité peut
+afficher deux raisons.
+
+Les antennes vidéo sont affichées dans `/components` et intégrées au builder.
+
+Lister les antennes fictives :
+
+```sql
+select
+  slug,
+  brand,
+  model,
+  specifications
+from public.components
+where slug like 'byfpv-demo-antenna-%'
+order by slug;
+```
+
+Supprimer uniquement les antennes fictives, sans supprimer les autres
+catégories :
+
+```sql
+delete from public.components
+where slug like 'byfpv-demo-antenna-%';
+
+delete from public.component_categories
+where slug = 'video-antenna'
   and not exists (
     select 1
     from public.components

@@ -109,14 +109,13 @@ export function getFpvCameraStepState({
   };
 }
 
-export function updateSelectionAfterVideoTransmitterChange(
+export function updateSelectionAfterFpvCameraChange(
   selection: BuilderSelectionIds,
-  videoTransmitterId: string,
+  fpvCameraId: string,
 ): BuilderSelectionIds {
   return {
     ...selection,
-    videoTransmitterId,
-    fpvCameraId: "",
+    fpvCameraId,
   };
 }
 

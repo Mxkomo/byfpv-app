@@ -11,8 +11,8 @@ import {
   SELECT_VIDEO_TRANSMITTER_BEFORE_FPV_CAMERA_MESSAGE,
   getFpvCameraStepState,
   getFpvCameraSummaryValues,
-  updateSelectionAfterVideoTransmitterChange,
 } from "./builder-fpv-camera-selection";
+import { updateSelectionAfterVideoTransmitterChange } from "./builder-video-transmitter-selection";
 
 const createVideoTransmitter = (
   videoSystem = "Analog",
@@ -255,12 +255,14 @@ describe("builder FPV camera integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         fpvCameraId: "camera-1",
+        videoAntennaId: "antenna-1",
       },
       "vtx-2",
     );
 
     expect(nextSelection.videoTransmitterId).toBe("vtx-2");
     expect(nextSelection.fpvCameraId).toBe("");
+    expect(nextSelection.videoAntennaId).toBe("");
   });
 
   it("réinitialise la caméra avec les autres éléments en aval", () => {
@@ -275,6 +277,7 @@ describe("builder FPV camera integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         fpvCameraId: "camera-1",
+        videoAntennaId: "antenna-1",
       },
       "frame-2",
     );
@@ -282,6 +285,7 @@ describe("builder FPV camera integration", () => {
     expect(nextSelection.frameId).toBe("frame-2");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
+    expect(nextSelection.videoAntennaId).toBe("");
   });
 
   it("requiert une caméra FPV compatible pour compléter la configuration", () => {
@@ -294,6 +298,7 @@ describe("builder FPV camera integration", () => {
       selectedFlightController: { id: "fc-1" },
       selectedRadioReceiver: { id: "rx-1" },
       selectedVideoTransmitter: analogVideoTransmitter,
+      selectedVideoAntenna: { id: "antenna-1" },
     };
     const incompleteConfiguration = getBuilderConfigurationCompleteness({
       ...selectedComponentsBeforeCamera,

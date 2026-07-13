@@ -86,6 +86,7 @@ describe("builder battery integration", () => {
       "Récepteur radio",
       "Émetteur vidéo",
       "Caméra FPV",
+      "Antenne vidéo",
     ]);
     expect(BUILDER_SELECTION_STEPS.indexOf("Batterie")).toBe(
       BUILDER_SELECTION_STEPS.indexOf("Moteur") + 1,
@@ -203,6 +204,7 @@ describe("builder battery integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         fpvCameraId: "camera-1",
+        videoAntennaId: "antenna-1",
       },
       "motor-2",
     );
@@ -214,6 +216,7 @@ describe("builder battery integration", () => {
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
+    expect(nextSelection.videoAntennaId).toBe("");
   });
 
   it("réinitialise aussi la batterie quand une sélection amont réinitialise le moteur", () => {
@@ -228,6 +231,7 @@ describe("builder battery integration", () => {
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
         fpvCameraId: "camera-1",
+        videoAntennaId: "antenna-1",
       },
       "frame-2",
     );
@@ -240,6 +244,7 @@ describe("builder battery integration", () => {
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.fpvCameraId).toBe("");
+    expect(nextSelection.videoAntennaId).toBe("");
   });
 
   it("affiche un état vide lorsqu'aucune batterie n'est compatible", () => {
