@@ -14,6 +14,7 @@ export const BUILDER_SELECTION_STEPS = [
   "Contrôleur de vol",
   "Récepteur radio",
   "Émetteur vidéo",
+  "Caméra FPV",
 ] as const;
 
 export const SELECT_MOTOR_BEFORE_BATTERY_MESSAGE =
@@ -31,7 +32,54 @@ export type BuilderSelectionIds = {
   flightControllerId: string;
   radioReceiverId: string;
   videoTransmitterId: string;
+  fpvCameraId: string;
 };
+
+export type BuilderConfigurationCompletenessInput = {
+  selectedFrame: unknown | null | undefined;
+  selectedMotor: unknown | null | undefined;
+  selectedPropeller: unknown | null | undefined;
+  selectedBattery: unknown | null | undefined;
+  selectedEsc: unknown | null | undefined;
+  selectedFlightController: unknown | null | undefined;
+  selectedRadioReceiver: unknown | null | undefined;
+  selectedVideoTransmitter: unknown | null | undefined;
+  selectedFpvCamera: unknown | null | undefined;
+};
+
+export type BuilderConfigurationCompleteness = {
+  isComplete: boolean;
+  missingCompatibleComponents: string[];
+};
+
+export function getBuilderConfigurationCompleteness({
+  selectedFrame,
+  selectedMotor,
+  selectedPropeller,
+  selectedBattery,
+  selectedEsc,
+  selectedFlightController,
+  selectedRadioReceiver,
+  selectedVideoTransmitter,
+  selectedFpvCamera,
+}: BuilderConfigurationCompletenessInput): BuilderConfigurationCompleteness {
+  const missingCompatibleComponents = [
+    selectedFrame ? null : "une frame",
+    selectedPropeller ? null : "une hélice",
+    selectedMotor ? null : "un moteur",
+    selectedBattery ? null : "une batterie compatible",
+    selectedEsc ? null : "un ESC compatible",
+    selectedFlightController ? null : "un contrôleur de vol compatible",
+    selectedRadioReceiver ? null : "un récepteur radio compatible",
+    selectedVideoTransmitter ? null : "un émetteur vidéo compatible",
+    selectedFpvCamera ? null : "une caméra FPV compatible",
+  ].filter((value): value is string => value !== null);
+
+  return {
+    isComplete: missingCompatibleComponents.length === 0,
+    missingCompatibleComponents,
+  };
+}
 
 type BatteryStepState = {
   isDisabled: boolean;
@@ -140,6 +188,7 @@ export function updateSelectionAfterFrameChange(
     flightControllerId: "",
     radioReceiverId: "",
     videoTransmitterId: "",
+    fpvCameraId: "",
   };
 }
 
@@ -156,6 +205,7 @@ export function updateSelectionAfterPropellerChange(
     flightControllerId: "",
     radioReceiverId: "",
     videoTransmitterId: "",
+    fpvCameraId: "",
   };
 }
 
@@ -171,6 +221,7 @@ export function updateSelectionAfterMotorChange(
     flightControllerId: "",
     radioReceiverId: "",
     videoTransmitterId: "",
+    fpvCameraId: "",
   };
 }
 

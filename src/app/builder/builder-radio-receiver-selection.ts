@@ -120,6 +120,7 @@ export function updateSelectionAfterFlightControllerChange(
     flightControllerId,
     radioReceiverId: "",
     videoTransmitterId: "",
+    fpvCameraId: "",
   };
 }
 

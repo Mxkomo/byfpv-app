@@ -167,6 +167,7 @@ export function updateSelectionAfterRadioReceiverChange(
     ...selection,
     radioReceiverId,
     videoTransmitterId: "",
+    fpvCameraId: "",
   };
 }
 

@@ -502,6 +502,188 @@ on conflict (slug) do update
     image_url = excluded.image_url,
     specifications = excluded.specifications;
 
+with fpv_camera_category as (
+  insert into public.component_categories (slug, name, description)
+  values (
+    'fpv-camera',
+    'Caméras FPV',
+    'catégorie des caméras embarquées pour drones FPV'
+  )
+  on conflict (slug) do update
+    set
+      name = excluded.name,
+      description = excluded.description
+  returning id
+)
+insert into public.components (
+  category_id,
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+select
+  fpv_camera_category.id,
+  fpv_camera_data.brand,
+  fpv_camera_data.model,
+  fpv_camera_data.slug,
+  fpv_camera_data.description,
+  fpv_camera_data.image_url,
+  fpv_camera_data.specifications
+from fpv_camera_category
+cross join (
+  values
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Camera Nano Analog 1200',
+      'byfpv-demo-camera-nano-analog-1200',
+      'Donnée fictive de démonstration pour tester le catalogue de caméras FPV.',
+      null::text,
+      '{
+        "camera_type": "FPV camera",
+        "video_system": "Analog",
+        "sensor_type": "CMOS",
+        "aspect_ratio": "4:3",
+        "video_resolution": "1200 TVL",
+        "frame_rate_fps": 60,
+        "field_of_view_degrees": 160,
+        "min_input_voltage_volts": 5,
+        "max_input_voltage_volts": 36,
+        "camera_format": "Nano",
+        "camera_width_mm": 14,
+        "low_light_supported": true,
+        "camera_weight_grams": 3.5
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Camera Micro Analog 1500',
+      'byfpv-demo-camera-micro-analog-1500',
+      'Donnée fictive de démonstration pour tester le catalogue de caméras FPV.',
+      null::text,
+      '{
+        "camera_type": "FPV camera",
+        "video_system": "Analog",
+        "sensor_type": "CMOS",
+        "aspect_ratio": "4:3 / 16:9",
+        "video_resolution": "1500 TVL",
+        "frame_rate_fps": 60,
+        "field_of_view_degrees": 145,
+        "min_input_voltage_volts": 5,
+        "max_input_voltage_volts": 36,
+        "camera_format": "Micro",
+        "camera_width_mm": 19,
+        "low_light_supported": true,
+        "camera_weight_grams": 6.2
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Camera Low Light Analog 1000',
+      'byfpv-demo-camera-low-light-analog-1000',
+      'Donnée fictive de démonstration pour tester le catalogue de caméras FPV.',
+      null::text,
+      '{
+        "camera_type": "FPV camera",
+        "video_system": "Analog",
+        "sensor_type": "Starlight CMOS",
+        "aspect_ratio": "4:3",
+        "video_resolution": "1000 TVL",
+        "frame_rate_fps": 50,
+        "field_of_view_degrees": 150,
+        "min_input_voltage_volts": 5,
+        "max_input_voltage_volts": 36,
+        "camera_format": "Micro",
+        "camera_width_mm": 19,
+        "low_light_supported": true,
+        "camera_weight_grams": 7.1
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Camera Nano Digital 720p',
+      'byfpv-demo-camera-nano-digital-720p',
+      'Donnée fictive de démonstration pour tester le catalogue de caméras FPV.',
+      null::text,
+      '{
+        "camera_type": "FPV camera",
+        "video_system": "Digital",
+        "sensor_type": "CMOS",
+        "aspect_ratio": "16:9",
+        "video_resolution": "1280x720",
+        "frame_rate_fps": 60,
+        "field_of_view_degrees": 155,
+        "min_input_voltage_volts": 5,
+        "max_input_voltage_volts": 20,
+        "camera_format": "Nano",
+        "camera_width_mm": 14,
+        "low_light_supported": false,
+        "camera_weight_grams": 8.5
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Camera Micro Digital 1080p',
+      'byfpv-demo-camera-micro-digital-1080p',
+      'Donnée fictive de démonstration pour tester le catalogue de caméras FPV.',
+      null::text,
+      '{
+        "camera_type": "FPV camera",
+        "video_system": "Digital",
+        "sensor_type": "CMOS",
+        "aspect_ratio": "16:9",
+        "video_resolution": "1920x1080",
+        "frame_rate_fps": 60,
+        "field_of_view_degrees": 150,
+        "min_input_voltage_volts": 5,
+        "max_input_voltage_volts": 25,
+        "camera_format": "Micro",
+        "camera_width_mm": 19,
+        "low_light_supported": true,
+        "camera_weight_grams": 12
+      }'::jsonb
+    ),
+    (
+      'ByFPV Demo',
+      'ByFPV Demo Camera Pro Digital 1080p120',
+      'byfpv-demo-camera-pro-digital-1080p120',
+      'Donnée fictive de démonstration pour tester le catalogue de caméras FPV.',
+      null::text,
+      '{
+        "camera_type": "FPV camera",
+        "video_system": "Digital",
+        "sensor_type": "CMOS",
+        "aspect_ratio": "16:9",
+        "video_resolution": "1920x1080",
+        "frame_rate_fps": 120,
+        "field_of_view_degrees": 140,
+        "min_input_voltage_volts": 7,
+        "max_input_voltage_volts": 26,
+        "camera_format": "Full size",
+        "camera_width_mm": 22,
+        "low_light_supported": true,
+        "camera_weight_grams": 18
+      }'::jsonb
+    )
+) as fpv_camera_data (
+  brand,
+  model,
+  slug,
+  description,
+  image_url,
+  specifications
+)
+on conflict (slug) do update
+  set
+    category_id = excluded.category_id,
+    brand = excluded.brand,
+    model = excluded.model,
+    description = excluded.description,
+    image_url = excluded.image_url,
+    specifications = excluded.specifications;
+
 with battery_category as (
   insert into public.component_categories (slug, name, description)
   values (

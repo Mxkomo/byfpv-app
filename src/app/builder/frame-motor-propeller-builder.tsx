@@ -5,6 +5,7 @@ import type { CatalogBattery } from "@/features/catalog/battery-catalog";
 import type { CatalogEsc } from "@/features/catalog/esc-catalog";
 import type { CatalogFlightController } from "@/features/catalog/flight-controller-catalog";
 import type { CatalogFrame } from "@/features/catalog/frame-catalog";
+import type { CatalogFpvCamera } from "@/features/catalog/fpv-camera-catalog";
 import type { CatalogMotor } from "@/features/catalog/motor-catalog";
 import type { CatalogPropeller } from "@/features/catalog/propeller-catalog";
 import type { CatalogRadioReceiver } from "@/features/catalog/radio-receiver-catalog";
@@ -50,10 +51,15 @@ import {
   type MotorPropellerCompatibilityResult,
 } from "@/features/compatibility/motor-propeller-compatibility";
 import {
+  checkVideoTransmitterFpvCameraCompatibility,
+  type VideoTransmitterFpvCameraCompatibilityResult,
+} from "@/features/compatibility/video-transmitter-fpv-camera-compatibility";
+import {
   BUILDER_SELECTION_STEPS,
   type BatteryBuilderOption,
   getBatteryStepState,
   getBatterySummaryValues,
+  getBuilderConfigurationCompleteness,
   updateSelectionAfterFrameChange,
   updateSelectionAfterMotorChange,
   updateSelectionAfterPropellerChange,
@@ -64,6 +70,12 @@ import {
   getFlightControllerSummaryValues,
   updateSelectionAfterEscChange,
 } from "./builder-flight-controller-selection";
+import {
+  type FpvCameraBuilderOption,
+  getFpvCameraStepState,
+  getFpvCameraSummaryValues,
+  updateSelectionAfterVideoTransmitterChange,
+} from "./builder-fpv-camera-selection";
 import {
   type EscBuilderOption,
   getEscStepState,
@@ -92,6 +104,7 @@ type FrameMotorPropellerBuilderProps = {
   flightControllers: CatalogFlightController[];
   radioReceivers: CatalogRadioReceiver[];
   videoTransmitters: CatalogVideoTransmitter[];
+  fpvCameras: CatalogFpvCamera[];
 };
 
 type CompatibilityResult =
@@ -104,7 +117,8 @@ type CompatibilityResult =
   | EscFlightControllerCompatibilityResult
   | FlightControllerRadioReceiverCompatibilityResult
   | BatteryVideoTransmitterCompatibilityResult
-  | FlightControllerRadioReceiverVideoTransmitterCompatibilityResult;
+  | FlightControllerRadioReceiverVideoTransmitterCompatibilityResult
+  | VideoTransmitterFpvCameraCompatibilityResult;
 
 type NamedCompatibilityResult = {
   name: string;
@@ -167,6 +181,12 @@ function formatVideoTransmitterDetails(
   const specifications = videoTransmitter.specifications;
 
   return `${specifications.transmitter_type} · ${specifications.video_system} · ${specifications.frequency_band} · ${specifications.channel_count} canaux · ${formatCellRange(specifications.min_battery_cells, specifications.max_battery_cells)} · ${specifications.max_output_power_mw} mW · ${specifications.fc_connection} · ${specifications.uart_count_required} UART requis · ${specifications.antenna_connector} · Mode pit ${formatBoolean(specifications.pit_mode_supported)} · Microphone ${formatBoolean(specifications.microphone_supported)} · ${specifications.vtx_weight_grams} g`;
+}
+
+function formatFpvCameraDetails(fpvCamera: CatalogFpvCamera) {
+  const specifications = fpvCamera.specifications;
+
+  return `${specifications.camera_type} · ${specifications.video_system} · ${specifications.sensor_type} · ${specifications.aspect_ratio} · ${specifications.video_resolution} · ${specifications.frame_rate_fps} fps · ${specifications.field_of_view_degrees}° · ${formatVoltageRange(specifications.min_input_voltage_volts, specifications.max_input_voltage_volts)} · ${specifications.camera_format} · ${specifications.camera_width_mm} mm · Faible luminosité ${formatBoolean(specifications.low_light_supported)} · ${specifications.camera_weight_grams} g`;
 }
 
 function EmptyNotice({ children }: { children: ReactNode }) {
@@ -626,6 +646,84 @@ function VideoTransmitterOptionCard({
   );
 }
 
+function FpvCameraOptionCard({
+  option,
+  isSelected,
+  onSelect,
+}: {
+  option: FpvCameraBuilderOption;
+  isSelected: boolean;
+  onSelect: (fpvCameraId: string) => void;
+}) {
+  const { fpvCamera, compatibility, isCompatible } = option;
+  const status = isCompatible ? "Compatible" : "Incompatible";
+
+  return (
+    <button
+      type="button"
+      disabled={!isCompatible}
+      onClick={() => {
+        if (isCompatible) {
+          onSelect(fpvCamera.id);
+        }
+      }}
+      aria-pressed={isCompatible ? isSelected : undefined}
+      className={`flex w-full flex-col overflow-hidden rounded-md border bg-white text-left shadow-sm outline-none transition-colors focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300 ${
+        isSelected && isCompatible
+          ? "border-zinc-950"
+          : "border-zinc-200 hover:border-zinc-400"
+      } disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-75 disabled:hover:border-zinc-200`}
+    >
+      <span
+        className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
+        role={fpvCamera.imageUrl ? "img" : undefined}
+        aria-label={
+          fpvCamera.imageUrl
+            ? `Image de la caméra FPV ${fpvCamera.brand} ${fpvCamera.model}`
+            : undefined
+        }
+        style={
+          fpvCamera.imageUrl
+            ? { backgroundImage: `url(${fpvCamera.imageUrl})` }
+            : {}
+        }
+      >
+        {fpvCamera.imageUrl ? (
+          <span className="sr-only">
+            Image de la caméra FPV {fpvCamera.brand} {fpvCamera.model}
+          </span>
+        ) : (
+          "Image à venir"
+        )}
+      </span>
+      <span className="flex flex-col gap-3 p-4">
+        <span className="text-sm font-semibold text-zinc-500">
+          {fpvCamera.brand}
+        </span>
+        <span className="text-base font-bold text-zinc-950">
+          {fpvCamera.model}
+        </span>
+        <span className="text-sm leading-6 text-zinc-700">
+          {formatFpvCameraDetails(fpvCamera)}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {status}
+        </span>
+        <span className="text-sm leading-6 text-zinc-700">
+          {compatibility.message}
+        </span>
+        <span className="text-xs font-semibold uppercase text-zinc-600">
+          {isSelected
+            ? "Sélectionnée"
+            : isCompatible
+              ? "Choisir cette caméra FPV"
+              : "Non sélectionnable"}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 function FrameSummary({ frame }: { frame: CatalogFrame }) {
   const specifications = frame.specifications;
 
@@ -1006,6 +1104,89 @@ function VideoTransmitterSummary({
   );
 }
 
+function FpvCameraSummary({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
+  const summary = getFpvCameraSummaryValues(fpvCamera);
+
+  return (
+    <section className="rounded-md border border-zinc-200 bg-white p-5">
+      <h2 className="text-lg font-bold tracking-normal text-zinc-950">
+        Caméra FPV sélectionnée
+      </h2>
+      <p className="mt-2 text-sm font-semibold text-zinc-500">
+        {fpvCamera.brand} — {summary.model}
+      </p>
+      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="font-medium text-zinc-500">Système</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.videoSystem}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Capteur</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.sensor}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Ratio</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.aspectRatio}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Résolution</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.resolution}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Images/s</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.frameRate}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Champ de vision</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.fieldOfView}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Tension</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.voltageRange}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Format</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.format}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Largeur</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.width}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Faible luminosité</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.lowLight}
+          </dd>
+        </div>
+        <div className="sm:col-span-2">
+          <dt className="font-medium text-zinc-500">Poids</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {summary.weight}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 function EmptySummary({ title }: { title: string }) {
   return (
     <section className="rounded-md border border-zinc-200 bg-white p-5">
@@ -1020,6 +1201,25 @@ function EmptySummary({ title }: { title: string }) {
 }
 
 function CompatibilityDetails({ result }: { result: CompatibilityResult }) {
+  if ("videoTransmitterVideoSystem" in result) {
+    return (
+      <>
+        <div>
+          <dt className="font-medium text-zinc-500">Système VTX</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.videoTransmitterVideoSystem}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Système caméra FPV</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {result.fpvCameraVideoSystem}
+          </dd>
+        </div>
+      </>
+    );
+  }
+
   if ("frameMaxPropSizeInches" in result) {
     return (
       <>
@@ -1312,43 +1512,18 @@ function GlobalResult({ results }: { results: NamedCompatibilityResult[] }) {
 }
 
 function MissingSelections({
-  selectedFrame,
-  selectedMotor,
-  selectedPropeller,
-  selectedBattery,
-  selectedEsc,
-  selectedFlightController,
-  selectedRadioReceiver,
-  selectedVideoTransmitter,
+  missingCompatibleComponents,
 }: {
-  selectedFrame: CatalogFrame | undefined;
-  selectedMotor: CatalogMotor | undefined;
-  selectedPropeller: CatalogPropeller | undefined;
-  selectedBattery: CatalogBattery | undefined;
-  selectedEsc: CatalogEsc | undefined;
-  selectedFlightController: CatalogFlightController | undefined;
-  selectedRadioReceiver: CatalogRadioReceiver | undefined;
-  selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
+  missingCompatibleComponents: string[];
 }) {
-  const missing = [
-    selectedFrame ? null : "une frame",
-    selectedPropeller ? null : "une hélice",
-    selectedMotor ? null : "un moteur",
-    selectedBattery ? null : "une batterie compatible",
-    selectedEsc ? null : "un ESC compatible",
-    selectedFlightController ? null : "un contrôleur de vol compatible",
-    selectedRadioReceiver ? null : "un récepteur radio compatible",
-    selectedVideoTransmitter ? null : "un émetteur vidéo compatible",
-  ].filter(Boolean);
-
-  if (missing.length === 0) {
+  if (missingCompatibleComponents.length === 0) {
     return null;
   }
 
   return (
     <p className="rounded-md border border-zinc-200 bg-zinc-50 p-4 text-sm leading-6 text-zinc-700">
-      Sélectionne encore {missing.join(", ")} pour compléter toutes les
-      vérifications.
+      Sélectionne encore {missingCompatibleComponents.join(", ")} pour
+      compléter toutes les vérifications.
     </p>
   );
 }
@@ -1362,6 +1537,7 @@ export function FrameMotorPropellerBuilder({
   flightControllers,
   radioReceivers,
   videoTransmitters,
+  fpvCameras,
 }: FrameMotorPropellerBuilderProps) {
   const [selectedFrameId, setSelectedFrameId] = useState("");
   const [selectedPropellerId, setSelectedPropellerId] = useState("");
@@ -1374,6 +1550,7 @@ export function FrameMotorPropellerBuilder({
     useState("");
   const [selectedVideoTransmitterId, setSelectedVideoTransmitterId] =
     useState("");
+  const [selectedFpvCameraId, setSelectedFpvCameraId] = useState("");
 
   const selectedFrame = frames.find((frame) => frame.id === selectedFrameId);
   const selectedPropeller = propellers.find(
@@ -1416,6 +1593,12 @@ export function FrameMotorPropellerBuilder({
   });
   const selectedVideoTransmitter =
     videoTransmitterStepState.selectedVideoTransmitter;
+  const fpvCameraStepState = getFpvCameraStepState({
+    selectedVideoTransmitter,
+    fpvCameras,
+    selectedFpvCameraId,
+  });
+  const selectedFpvCamera = fpvCameraStepState.selectedFpvCamera;
 
   const currentSelection = {
     frameId: selectedFrameId,
@@ -1426,6 +1609,7 @@ export function FrameMotorPropellerBuilder({
     flightControllerId: selectedFlightControllerId,
     radioReceiverId: selectedRadioReceiverId,
     videoTransmitterId: selectedVideoTransmitterId,
+    fpvCameraId: selectedFpvCameraId,
   };
 
   const handleFrameChange = (frameId: string) => {
@@ -1441,6 +1625,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedFlightControllerId(nextSelection.flightControllerId);
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
+    setSelectedFpvCameraId(nextSelection.fpvCameraId);
   };
 
   const handlePropellerChange = (propellerId: string) => {
@@ -1456,6 +1641,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedFlightControllerId(nextSelection.flightControllerId);
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
+    setSelectedFpvCameraId(nextSelection.fpvCameraId);
   };
 
   const handleMotorChange = (motorId: string) => {
@@ -1470,6 +1656,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedFlightControllerId(nextSelection.flightControllerId);
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
+    setSelectedFpvCameraId(nextSelection.fpvCameraId);
   };
 
   const handleBatterySelect = (batteryId: string) => {
@@ -1483,6 +1670,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedFlightControllerId(nextSelection.flightControllerId);
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
+    setSelectedFpvCameraId(nextSelection.fpvCameraId);
   };
 
   const handleEscSelect = (escId: string) => {
@@ -1495,6 +1683,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedFlightControllerId(nextSelection.flightControllerId);
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
+    setSelectedFpvCameraId(nextSelection.fpvCameraId);
   };
 
   const handleFlightControllerSelect = (flightControllerId: string) => {
@@ -1506,6 +1695,7 @@ export function FrameMotorPropellerBuilder({
     setSelectedFlightControllerId(nextSelection.flightControllerId);
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
+    setSelectedFpvCameraId(nextSelection.fpvCameraId);
   };
 
   const handleRadioReceiverSelect = (radioReceiverId: string) => {
@@ -1516,10 +1706,21 @@ export function FrameMotorPropellerBuilder({
 
     setSelectedRadioReceiverId(nextSelection.radioReceiverId);
     setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
+    setSelectedFpvCameraId(nextSelection.fpvCameraId);
   };
 
   const handleVideoTransmitterSelect = (videoTransmitterId: string) => {
-    setSelectedVideoTransmitterId(videoTransmitterId);
+    const nextSelection = updateSelectionAfterVideoTransmitterChange(
+      currentSelection,
+      videoTransmitterId,
+    );
+
+    setSelectedVideoTransmitterId(nextSelection.videoTransmitterId);
+    setSelectedFpvCameraId(nextSelection.fpvCameraId);
+  };
+
+  const handleFpvCameraSelect = (fpvCameraId: string) => {
+    setSelectedFpvCameraId(fpvCameraId);
   };
 
   const framePropellerResult =
@@ -1595,6 +1796,13 @@ export function FrameMotorPropellerBuilder({
           selectedVideoTransmitter.specifications,
         )
       : null;
+  const videoTransmitterFpvCameraResult =
+    selectedVideoTransmitter && selectedFpvCamera
+      ? checkVideoTransmitterFpvCameraCompatibility(
+          selectedVideoTransmitter.specifications,
+          selectedFpvCamera.specifications,
+        )
+      : null;
 
   const relationResults: NamedCompatibilityResult[] = [];
 
@@ -1668,19 +1876,27 @@ export function FrameMotorPropellerBuilder({
     });
   }
 
+  if (videoTransmitterFpvCameraResult) {
+    relationResults.push({
+      name: "Émetteur vidéo - Caméra FPV",
+      result: videoTransmitterFpvCameraResult,
+    });
+  }
+
   const hasFrames = frames.length > 0;
   const hasMotors = motors.length > 0;
   const hasPropellers = propellers.length > 0;
-  const hasAllSelections = Boolean(
-    selectedFrame &&
-      selectedMotor &&
-      selectedPropeller &&
-      selectedBattery &&
-      selectedEsc &&
-      selectedFlightController &&
-      selectedRadioReceiver &&
-      selectedVideoTransmitter,
-  );
+  const configurationCompleteness = getBuilderConfigurationCompleteness({
+    selectedFrame,
+    selectedMotor,
+    selectedPropeller,
+    selectedBattery,
+    selectedEsc,
+    selectedFlightController,
+    selectedRadioReceiver,
+    selectedVideoTransmitter,
+    selectedFpvCamera,
+  });
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)]">
@@ -1690,9 +1906,9 @@ export function FrameMotorPropellerBuilder({
         </h2>
         <p className="mt-2 text-sm leading-6 text-zinc-700">
           Choisis une frame, une hélice, un moteur, une batterie, un ESC et un
-          contrôleur de vol, puis un récepteur radio et un émetteur vidéo. Le
-          résultat global compose uniquement les règles de compatibilité
-          existantes.
+          contrôleur de vol, puis un récepteur radio, un émetteur vidéo et une
+          caméra FPV. Le résultat global compose uniquement les règles de
+          compatibilité existantes.
         </p>
 
         <div className="mt-6 grid gap-5">
@@ -1887,6 +2103,30 @@ export function FrameMotorPropellerBuilder({
               </div>
             ) : null}
           </section>
+
+          <section>
+            <h3 className="text-sm font-semibold text-zinc-700">
+              {BUILDER_SELECTION_STEPS[8]}
+            </h3>
+            {fpvCameraStepState.message ? (
+              <EmptyNotice>{fpvCameraStepState.message}</EmptyNotice>
+            ) : null}
+            {fpvCameraStepState.fpvCameraOptions.length > 0 ? (
+              <div className="mt-3 grid gap-3">
+                {fpvCameraStepState.fpvCameraOptions.map((option) => (
+                  <FpvCameraOptionCard
+                    key={option.fpvCamera.id}
+                    option={option}
+                    isSelected={
+                      selectedFpvCameraId === option.fpvCamera.id &&
+                      option.isCompatible
+                    }
+                    onSelect={handleFpvCameraSelect}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </section>
         </div>
       </section>
 
@@ -1905,7 +2145,9 @@ export function FrameMotorPropellerBuilder({
           </p>
         </div>
 
-        {hasAllSelections ? <GlobalResult results={relationResults} /> : null}
+        {configurationCompleteness.isComplete ? (
+          <GlobalResult results={relationResults} />
+        ) : null}
 
         {relationResults.map((relationResult) => (
           <CompatibilityCard
@@ -1916,18 +2158,13 @@ export function FrameMotorPropellerBuilder({
         ))}
 
         <MissingSelections
-          selectedFrame={selectedFrame}
-          selectedMotor={selectedMotor}
-          selectedPropeller={selectedPropeller}
-          selectedBattery={selectedBattery}
-          selectedEsc={selectedEsc}
-          selectedFlightController={selectedFlightController}
-          selectedRadioReceiver={selectedRadioReceiver}
-          selectedVideoTransmitter={selectedVideoTransmitter}
+          missingCompatibleComponents={
+            configurationCompleteness.missingCompatibleComponents
+          }
         />
       </section>
 
-      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-8">
+      <div className="grid gap-6 lg:col-span-2 xl:grid-cols-9">
         {selectedFrame ? (
           <FrameSummary frame={selectedFrame} />
         ) : (
@@ -1978,6 +2215,12 @@ export function FrameMotorPropellerBuilder({
           />
         ) : (
           <EmptySummary title="Émetteur vidéo sélectionné" />
+        )}
+
+        {selectedFpvCamera ? (
+          <FpvCameraSummary fpvCamera={selectedFpvCamera} />
+        ) : (
+          <EmptySummary title="Caméra FPV sélectionnée" />
         )}
       </div>
     </div>

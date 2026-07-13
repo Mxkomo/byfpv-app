@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getBatteries } from "@/features/catalog/get-batteries";
 import { getEscs } from "@/features/catalog/get-escs";
 import { getFlightControllers } from "@/features/catalog/get-flight-controllers";
+import { getFpvCameras } from "@/features/catalog/get-fpv-cameras";
 import { getFrames } from "@/features/catalog/get-frames";
 import { getMotors } from "@/features/catalog/get-motors";
 import { getPropellers } from "@/features/catalog/get-propellers";
@@ -19,6 +20,7 @@ export default async function BuilderPage() {
     flightControllers,
     radioReceivers,
     videoTransmitters,
+    fpvCameras,
   ] = await Promise.all([
     getFrames(),
     getMotors(),
@@ -28,6 +30,7 @@ export default async function BuilderPage() {
     getFlightControllers(),
     getRadioReceivers(),
     getVideoTransmitters(),
+    getFpvCameras(),
   ]);
 
   return (
@@ -43,10 +46,11 @@ export default async function BuilderPage() {
           </p>
           <h1 className="text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
             Vérifier une frame, une hélice, un moteur, une batterie, un ESC et
-            un contrôleur de vol avec un récepteur radio et un émetteur vidéo
+            un contrôleur de vol avec un récepteur radio, un émetteur vidéo et
+            une caméra FPV
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
-            Sélectionne huit composants du catalogue de démonstration pour
+            Sélectionne neuf composants du catalogue de démonstration pour
             composer les vérifications de compatibilité disponibles.
           </p>
         </header>
@@ -60,6 +64,7 @@ export default async function BuilderPage() {
           flightControllers={flightControllers}
           radioReceivers={radioReceivers}
           videoTransmitters={videoTransmitters}
+          fpvCameras={fpvCameras}
         />
 
         <Link

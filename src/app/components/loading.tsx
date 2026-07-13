@@ -20,6 +20,7 @@ export default function ComponentsLoading() {
           "Contrôleurs de vol",
           "Récepteurs radio",
           "Émetteurs vidéo",
+          "Caméras FPV",
         ].map((section) => (
           <section key={section} className="flex flex-col gap-5">
             <header className="flex flex-col gap-2">

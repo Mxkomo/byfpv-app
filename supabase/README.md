@@ -141,9 +141,9 @@ order by table_name::text, constraint_name;
 
 Le fichier `supabase/seed.sql` contient uniquement des données fictives pour
 initialiser les catégories `frame`, `propeller`, `motor`, `battery`, `esc`,
-`flight-controller`, `radio-receiver` et `video-transmitter` avec quelques
-composants de démonstration. Ces données servent à tester le catalogue pendant
-le développement et ne doivent pas être considérées comme un catalogue
+`flight-controller`, `radio-receiver`, `video-transmitter` et `fpv-camera` avec
+quelques composants de démonstration. Ces données servent à tester le catalogue
+pendant le développement et ne doivent pas être considérées comme un catalogue
 commercial réel.
 
 Le seed est réexécutable. Il utilise `ON CONFLICT` pour mettre à jour la
@@ -193,6 +193,7 @@ where c.slug in (
   'battery',
   'esc',
   'flight-controller',
+  'fpv-camera',
   'frame',
   'motor',
   'propeller',
@@ -208,6 +209,7 @@ Après application du seed complet, le résultat attendu est :
 - `battery` : 6 ;
 - `esc` : 6 ;
 - `flight-controller` : 6 ;
+- `fpv-camera` : 6 ;
 - `frame` : 6 ;
 - `motor` : 6 ;
 - `propeller` : 6 ;
@@ -606,6 +608,8 @@ Les compatibilités VTX déjà implémentées sont :
 3. Budget UART cumulé FC-récepteur-VTX :
    `flightController.uart_count >= radioReceiver.uart_count_required +
    videoTransmitter.uart_count_required`.
+4. VTX-caméra FPV : `videoTransmitter.video_system ===
+   fpvCamera.video_system`.
 
 Le contrôle cumulé évite un faux positif pair-à-pair. Par exemple, un
 contrôleur de vol avec 2 UART peut sembler compatible directement avec un
@@ -614,10 +618,11 @@ Mais la consommation totale est alors de 4 UART, ce qui rend la configuration
 globale incompatible avec ce contrôleur de vol.
 
 Le projet ne modélise toujours pas l'affectation à des ports UART nommés et ne
-prend pas encore en compte les futurs périphériques. La compatibilité
-caméra-VTX via `camera.video_system === videoTransmitter.video_system` sera
-ajoutée séparément. Les VTX ne sont pas encore affichés dans l'interface à cette
-étape.
+prend pas encore en compte les futurs périphériques. La règle VTX-caméra FPV
+vérifie uniquement le système vidéo et elle est utilisée par le builder. Elle ne
+vérifie pas la résolution, le frame rate, le ratio d'image, la plage de tension,
+la fixation mécanique ou une compatibilité frame-caméra. Les VTX sont affichés
+dans `/components` et intégrés au builder.
 
 Lister les VTX fictifs :
 
@@ -640,6 +645,75 @@ where slug like 'byfpv-demo-vtx-%';
 
 delete from public.component_categories
 where slug = 'video-transmitter'
+  and not exists (
+    select 1
+    from public.components
+    where components.category_id = component_categories.id
+  );
+```
+
+## Catégorie fpv-camera
+
+La catégorie `fpv-camera` contient uniquement six caméras FPV fictives
+`ByFPV Demo`. Elles ne représentent pas des produits commerciaux et leurs slugs
+utilisent le préfixe `byfpv-demo-camera-`.
+
+Les spécifications techniques des caméras FPV utilisent les champs suivants :
+
+- `camera_type` : type de caméra ;
+- `video_system` : système vidéo, par exemple analogique ou numérique ;
+- `sensor_type` : type de capteur ;
+- `aspect_ratio` : format d'image ;
+- `video_resolution` : résolution vidéo ;
+- `frame_rate_fps` : fréquence d'image en images par seconde ;
+- `field_of_view_degrees` : champ de vision en degrés ;
+- `min_input_voltage_volts` : tension d'entrée minimale en volts ;
+- `max_input_voltage_volts` : tension d'entrée maximale en volts ;
+- `camera_format` : format mécanique de la caméra ;
+- `camera_width_mm` : largeur de la caméra en millimètres ;
+- `low_light_supported` : support des faibles luminosités ;
+- `camera_weight_grams` : poids de la caméra en grammes.
+
+La règle interne `max_input_voltage_volts >= min_input_voltage_volts` permet de
+garder des données de démonstration cohérentes.
+
+Le champ `video_system` est utilisé par la compatibilité VTX-caméra FPV avec la
+règle `videoTransmitter.video_system === fpvCamera.video_system`.
+
+Les champs `camera_format` et `camera_width_mm` serviront plus tard à une
+compatibilité frame-caméra. Cette compatibilité mécanique nécessitera d'abord
+de modéliser les dimensions de montage caméra acceptées dans les frames. La
+plage de tension reste descriptive tant que la source d'alimentation et les
+rails disponibles ne sont pas modélisés.
+
+Cette première règle caméra ne vérifie que le système vidéo. Elle ne vérifie
+pas la résolution, le frame rate, le ratio d'image, la plage de tension, la
+fixation mécanique ou une compatibilité frame-caméra. Elle est utilisée par le
+builder. Les caméras FPV sont affichées dans `/components` et intégrées au
+builder.
+
+Lister les caméras fictives :
+
+```sql
+select
+  slug,
+  brand,
+  model,
+  specifications
+from public.components
+where slug like 'byfpv-demo-camera-%'
+order by slug;
+```
+
+Supprimer uniquement les caméras fictives, sans supprimer les autres
+catégories :
+
+```sql
+delete from public.components
+where slug like 'byfpv-demo-camera-%';
+
+delete from public.component_categories
+where slug = 'fpv-camera'
   and not exists (
     select 1
     from public.components

@@ -9,6 +9,10 @@ import {
   getFlightControllers,
   type CatalogFlightController,
 } from "@/features/catalog/get-flight-controllers";
+import {
+  getFpvCameras,
+  type CatalogFpvCamera,
+} from "@/features/catalog/get-fpv-cameras";
 import { getFrames, type CatalogFrame } from "@/features/catalog/get-frames";
 import { getMotors, type CatalogMotor } from "@/features/catalog/get-motors";
 import {
@@ -810,6 +814,113 @@ function VideoTransmitterCard({
   );
 }
 
+function FpvCameraCard({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
+  const specifications = fpvCamera.specifications;
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
+      <CatalogImage
+        imageUrl={fpvCamera.imageUrl}
+        label={`Image de la caméra FPV ${fpvCamera.brand} ${fpvCamera.model}`}
+        emptyLabel="Image à venir"
+      />
+
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <header>
+          <p className="text-sm font-semibold text-zinc-500">
+            {fpvCamera.brand}
+          </p>
+          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+            {fpvCamera.model}
+          </h3>
+        </header>
+
+        <p className="text-sm leading-6 text-zinc-700">
+          {fpvCamera.description ?? "Description à venir."}
+        </p>
+
+        <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-medium text-zinc-500">Type</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.camera_type}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Système vidéo</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.video_system}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Capteur</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.sensor_type}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Ratio d’image</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.aspect_ratio}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Résolution</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.video_resolution}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Images par seconde</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.frame_rate_fps} fps
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Champ de vision</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.field_of_view_degrees}°
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Tension</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatVoltageRange(
+                specifications.min_input_voltage_volts,
+                specifications.max_input_voltage_volts,
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Format</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.camera_format}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Largeur</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.camera_width_mm} mm
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Faible luminosité</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatBoolean(specifications.low_light_supported)}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-zinc-500">Poids caméra</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {specifications.camera_weight_grams} g
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+  );
+}
+
 export default async function ComponentsPage() {
   const [
     frames,
@@ -820,6 +931,7 @@ export default async function ComponentsPage() {
     flightControllers,
     radioReceivers,
     videoTransmitters,
+    fpvCameras,
   ] = await Promise.all([
     getFrames(),
     getMotors(),
@@ -829,6 +941,7 @@ export default async function ComponentsPage() {
     getFlightControllers(),
     getRadioReceivers(),
     getVideoTransmitters(),
+    getFpvCameras(),
   ]);
   const componentCount =
     frames.length +
@@ -838,7 +951,8 @@ export default async function ComponentsPage() {
     escs.length +
     flightControllers.length +
     radioReceivers.length +
-    videoTransmitters.length;
+    videoTransmitters.length +
+    fpvCameras.length;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -856,8 +970,9 @@ export default async function ComponentsPage() {
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
             Consulte les frames, moteurs, hélices, batteries, ESC, contrôleurs
-            de vol, récepteurs radio et émetteurs vidéo de démonstration pour
-            préparer une configuration de drone FPV compatible.
+            de vol, récepteurs radio, émetteurs vidéo et caméras FPV de
+            démonstration pour préparer une configuration de drone FPV
+            compatible.
           </p>
           <p className="mt-4 text-sm font-semibold text-zinc-600">
             {formatCount(
@@ -1006,6 +1121,23 @@ export default async function ComponentsPage() {
               key={videoTransmitter.id}
               videoTransmitter={videoTransmitter}
             />
+          ))}
+        </CatalogSection>
+
+        <CatalogSection
+          title="Caméras FPV"
+          description="Les caméras FPV indiquent leur système vidéo, leur capteur, leur résolution, leur format mécanique et leur plage de tension."
+          countLabel={formatCount(
+            fpvCameras.length,
+            "composant",
+            "composants",
+          )}
+          emptyTitle="Aucune caméra FPV disponible"
+          emptyDescription="La catégorie fpv-camera existe, mais aucun composant n’est encore publié dans le catalogue."
+          isEmpty={fpvCameras.length === 0}
+        >
+          {fpvCameras.map((fpvCamera) => (
+            <FpvCameraCard key={fpvCamera.id} fpvCamera={fpvCamera} />
           ))}
         </CatalogSection>
       </section>

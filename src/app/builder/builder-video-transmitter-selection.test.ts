@@ -412,6 +412,7 @@ describe("builder video transmitter integration", () => {
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
         videoTransmitterId: "vtx-1",
+        fpvCameraId: "camera-1",
       },
       "rx-2",
     );
@@ -423,7 +424,9 @@ describe("builder video transmitter integration", () => {
 
     expect(afterRadioReceiverChange.radioReceiverId).toBe("rx-2");
     expect(afterRadioReceiverChange.videoTransmitterId).toBe("");
+    expect(afterRadioReceiverChange.fpvCameraId).toBe("");
     expect(afterUpstreamChange.videoTransmitterId).toBe("");
+    expect(afterUpstreamChange.fpvCameraId).toBe("");
     expect(state.videoTransmitterOptions.map((option) => option.videoTransmitter)).toEqual(
       videoTransmitters,
     );
