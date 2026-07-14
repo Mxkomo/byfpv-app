@@ -1,0 +1,384 @@
+import "server-only";
+
+import postgres, { type Sql } from "postgres";
+import type { ProductIngestionDatabaseConfig } from "../product-ingestion/database-config";
+import {
+  ProviderProductReviewError,
+  toSafeProviderProductReviewRepositoryError,
+} from "./provider-product-review-errors";
+import type {
+  ProviderProductReviewEvent,
+  ProviderProductReviewQueueItem,
+  ProviderProductReviewRepository,
+  ProviderProductReviewResult,
+  ReviewStatus,
+} from "./provider-product-review-types";
+
+type ProductReviewRow = {
+  id: string;
+  provider: "aliexpress";
+  external_product_id: string;
+  title: string | null;
+  review_status: ReviewStatus;
+  classification_category: string | null;
+  classification_confidence: string | null;
+  classification_score: number | null;
+  classification_version: string | null;
+  spec_extraction_id: string | null;
+  spec_category: string | null;
+  spec_extractor_version: string | null;
+  specs: unknown | null;
+  extracted_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+};
+
+type ReviewEventRow = {
+  id: string;
+  provider_product_id: string;
+  previous_status: ReviewStatus;
+  next_status: ReviewStatus;
+  note: string | null;
+  classification_category: string | null;
+  classification_version: string | null;
+  spec_extraction_id: string | null;
+  spec_extractor_version: string | null;
+  created_at: Date;
+};
+
+type ProductStatusRow = {
+  id: string;
+  review_status: ReviewStatus;
+  classification_category: string | null;
+  classification_version: string | null;
+};
+
+type SpecContextRow = {
+  id: string;
+  extractor_version: string;
+} | undefined;
+
+function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
+  return {
+    id: row.id,
+    provider: row.provider,
+    externalProductId: row.external_product_id,
+    title: row.title,
+    reviewStatus: row.review_status,
+    classification: {
+      category: row.classification_category,
+      confidence: row.classification_confidence,
+      score: row.classification_score,
+      version: row.classification_version,
+    },
+    specExtraction:
+      row.spec_extraction_id &&
+      row.spec_category &&
+      row.spec_extractor_version &&
+      row.extracted_at
+        ? {
+            id: row.spec_extraction_id,
+            category: row.spec_category,
+            extractorVersion: row.spec_extractor_version,
+            specs: row.specs,
+            extractedAt: row.extracted_at,
+          }
+        : null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function toEvent(row: ReviewEventRow): ProviderProductReviewEvent {
+  return {
+    id: row.id,
+    providerProductId: row.provider_product_id,
+    previousStatus: row.previous_status,
+    nextStatus: row.next_status,
+    note: row.note,
+    classificationCategory: row.classification_category,
+    classificationVersion: row.classification_version,
+    specExtractionId: row.spec_extraction_id,
+    specExtractorVersion: row.spec_extractor_version,
+    createdAt: row.created_at,
+  };
+}
+
+function getRequiredReturnedId(rows: Array<{ id: string }>, message: string) {
+  const id = rows[0]?.id;
+
+  if (!id) {
+    throw new ProviderProductReviewError("repository-error", message);
+  }
+
+  return id;
+}
+
+export function createPostgresProviderProductReviewRepository({
+  config,
+  sql = postgres(config.databaseUrl, { max: 1 }),
+}: {
+  config: ProductIngestionDatabaseConfig;
+  sql?: Sql;
+}): ProviderProductReviewRepository {
+  return {
+    async getReviewQueue(input) {
+      try {
+        const statusFilter =
+          input.status === null
+            ? sql``
+            : sql`where product.review_status = ${input.status}`;
+        const rows = (await sql`
+          select
+            product.id,
+            product.provider,
+            product.external_product_id,
+            product.title,
+            product.review_status,
+            product.classification_category,
+            product.classification_confidence,
+            product.classification_score,
+            product.classification_version,
+            extraction.id as spec_extraction_id,
+            extraction.category as spec_category,
+            extraction.extractor_version as spec_extractor_version,
+            extraction.specs,
+            extraction.extracted_at,
+            product.created_at,
+            product.updated_at
+          from private.provider_products product
+          left join lateral (
+            select
+              spec.id,
+              spec.category,
+              spec.extractor_version,
+              spec.specs,
+              spec.extracted_at
+            from private.provider_product_spec_extractions spec
+            where spec.provider_product_id = product.id
+              and spec.extractor_version = ${input.specExtractorVersion}
+            order by spec.extracted_at desc, spec.id asc
+            limit 1
+          ) extraction on true
+          ${statusFilter}
+          order by
+            case when ${input.status === null} and product.review_status = 'pending'
+              then 0
+              else 1
+            end,
+            product.updated_at asc,
+            product.id asc
+          limit ${input.limit}
+        `) as ProductReviewRow[];
+
+        return rows.map(toQueueItem);
+      } catch (error) {
+        throw toSafeProviderProductReviewRepositoryError(
+          error,
+          "Lecture de la file de revue impossible.",
+        );
+      }
+    },
+
+    async getReviewProduct(input) {
+      try {
+        const rows = (await sql`
+          select
+            product.id,
+            product.provider,
+            product.external_product_id,
+            product.title,
+            product.review_status,
+            product.classification_category,
+            product.classification_confidence,
+            product.classification_score,
+            product.classification_version,
+            extraction.id as spec_extraction_id,
+            extraction.category as spec_category,
+            extraction.extractor_version as spec_extractor_version,
+            extraction.specs,
+            extraction.extracted_at,
+            product.created_at,
+            product.updated_at
+          from private.provider_products product
+          left join lateral (
+            select
+              spec.id,
+              spec.category,
+              spec.extractor_version,
+              spec.specs,
+              spec.extracted_at
+            from private.provider_product_spec_extractions spec
+            where spec.provider_product_id = product.id
+              and spec.extractor_version = ${input.specExtractorVersion}
+            order by spec.extracted_at desc, spec.id asc
+            limit 1
+          ) extraction on true
+          where product.id = ${input.providerProductId}
+          limit 1
+        `) as ProductReviewRow[];
+        const row = rows[0];
+
+        if (!row) {
+          return null;
+        }
+
+        const history = await this.getReviewHistory({
+          providerProductId: input.providerProductId,
+        });
+
+        return {
+          ...toQueueItem(row),
+          history,
+        };
+      } catch (error) {
+        throw toSafeProviderProductReviewRepositoryError(
+          error,
+          "Lecture du produit à revoir impossible.",
+        );
+      }
+    },
+
+    async changeReviewStatus(input) {
+      try {
+        let result: ProviderProductReviewResult | null = null;
+
+        await sql.begin(async (transaction) => {
+          const productRows = (await transaction`
+            select
+              id,
+              review_status,
+              classification_category,
+              classification_version
+            from private.provider_products
+            where id = ${input.providerProductId}
+            for update
+          `) as ProductStatusRow[];
+          const product = productRows[0];
+
+          if (!product) {
+            throw new ProviderProductReviewError(
+              "not-found",
+              "Produit fournisseur introuvable.",
+            );
+          }
+
+          if (product.review_status === input.nextStatus) {
+            result = {
+              providerProductId: product.id,
+              previousStatus: product.review_status,
+              currentStatus: product.review_status,
+              changed: false,
+              eventId: null,
+            };
+            return;
+          }
+
+          const specRows = (await transaction`
+            select id, extractor_version
+            from private.provider_product_spec_extractions
+            where provider_product_id = ${product.id}
+              and extractor_version = ${input.specExtractorVersion}
+            order by extracted_at desc, id asc
+            limit 1
+          `) as SpecContextRow[];
+          const spec = specRows[0] ?? null;
+
+          const updatedRows = (await transaction`
+            update private.provider_products
+            set
+              review_status = ${input.nextStatus},
+              updated_at = ${input.changedAt}
+            where id = ${product.id}
+            returning id
+          `) as Array<{ id: string }>;
+
+          getRequiredReturnedId(
+            updatedRows,
+            "Changement du statut de revue impossible.",
+          );
+
+          const eventRows = (await transaction`
+            insert into private.provider_product_review_events (
+              provider_product_id,
+              previous_status,
+              next_status,
+              note,
+              classification_category,
+              classification_version,
+              spec_extraction_id,
+              spec_extractor_version,
+              created_at
+            )
+            values (
+              ${product.id},
+              ${product.review_status},
+              ${input.nextStatus},
+              ${input.note},
+              ${product.classification_category},
+              ${product.classification_version},
+              ${spec?.id ?? null},
+              ${spec?.extractor_version ?? null},
+              ${input.changedAt}
+            )
+            returning id
+          `) as Array<{ id: string }>;
+          const eventId = getRequiredReturnedId(
+            eventRows,
+            "Création de l’événement de revue impossible.",
+          );
+
+          result = {
+            providerProductId: product.id,
+            previousStatus: product.review_status,
+            currentStatus: input.nextStatus,
+            changed: true,
+            eventId,
+          };
+        });
+
+        if (!result) {
+          throw new ProviderProductReviewError(
+            "repository-error",
+            "Changement du statut de revue impossible.",
+          );
+        }
+
+        return result;
+      } catch (error) {
+        throw toSafeProviderProductReviewRepositoryError(
+          error,
+          "Changement du statut de revue impossible.",
+        );
+      }
+    },
+
+    async getReviewHistory(input) {
+      try {
+        const rows = (await sql`
+          select
+            id,
+            provider_product_id,
+            previous_status,
+            next_status,
+            note,
+            classification_category,
+            classification_version,
+            spec_extraction_id,
+            spec_extractor_version,
+            created_at
+          from private.provider_product_review_events
+          where provider_product_id = ${input.providerProductId}
+          order by created_at asc, id asc
+        `) as ReviewEventRow[];
+
+        return rows.map(toEvent);
+      } catch (error) {
+        throw toSafeProviderProductReviewRepositoryError(
+          error,
+          "Lecture de l’historique de revue impossible.",
+        );
+      }
+    },
+  };
+}
