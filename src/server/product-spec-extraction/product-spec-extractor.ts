@@ -1,5 +1,18 @@
 import {
   SUPPORTED_PRODUCT_SPEC_CATEGORIES,
+  type BuzzerSpecs,
+  type FpvCameraFormFactor,
+  type FpvCameraSpecs,
+  type GpsChipset,
+  type GpsCommunicationInterface,
+  type GpsModuleSpecs,
+  type RadioReceiverProtocol,
+  type RadioReceiverSpecs,
+  type RfConnector,
+  type VideoAntennaSpecs,
+  type VideoSystem,
+  type VideoTransmitterSpecs,
+  type AntennaPolarization,
   type BatterySpecs,
   type EscSpecs,
   type ExtractedSpecConfidence,
@@ -13,7 +26,7 @@ import {
   type SupportedProductSpecCategory,
 } from "./product-spec-types";
 
-export const FPV_PRODUCT_SPEC_EXTRACTOR_VERSION = "spec-rules-v1";
+export const FPV_PRODUCT_SPEC_EXTRACTOR_VERSION = "spec-rules-v2";
 
 const RAW_TEXT_FIELDS = [
   "product_title",
@@ -97,6 +110,344 @@ function extractCellRange(text: string) {
   return {
     min: extracted(min, match[0]),
     max: extracted(max, match[0]),
+  };
+}
+
+function uniqueValues<T>(values: readonly T[]) {
+  return Array.from(new Set(values));
+}
+
+function extractFrequencyMhz(text: string, allowedValues?: readonly number[]) {
+  const candidates = Array.from(
+    text.matchAll(/\b(\d+(?:\.\d+)?)\s*(ghz|mhz)\b/g),
+  )
+    .map((match) => {
+      const value = parseNumber(match[1] ?? "");
+      const unit = match[2];
+      const mhz = unit === "ghz" ? Math.round(value * 1000) : value;
+
+      return {
+        mhz,
+        evidence: match[0],
+      };
+    })
+    .filter((candidate) =>
+      allowedValues ? allowedValues.includes(candidate.mhz) : true,
+    );
+  const unique = new Map(candidates.map((candidate) => [candidate.mhz, candidate]));
+
+  if (unique.size !== 1) {
+    return undefined;
+  }
+
+  const candidate = Array.from(unique.values())[0];
+
+  return extracted(candidate.mhz, candidate.evidence);
+}
+
+function extractRfConnector(text: string) {
+  const rpSmaMatch = /\brp\s*-?\s*sma\b/.exec(text);
+  const textWithoutRpSma = text.replace(/\brp\s*-?\s*sma\b/g, " ");
+  const matches: Array<{ value: RfConnector; evidence: string }> = [];
+
+  if (rpSmaMatch) {
+    matches.push({ value: "rp-sma", evidence: rpSmaMatch[0] });
+  }
+
+  const mmcxMatch = /\bmmcx\b/.exec(text);
+
+  if (mmcxMatch) {
+    matches.push({ value: "mmcx", evidence: mmcxMatch[0] });
+  }
+
+  const uflMatch = /\bu\s*\.?\s*fl\b|\bufl\b/.exec(text);
+
+  if (uflMatch) {
+    matches.push({ value: "u.fl", evidence: uflMatch[0] });
+  }
+
+  const smaMatch = /\bsma\b/.exec(textWithoutRpSma);
+
+  if (smaMatch) {
+    matches.push({ value: "sma", evidence: smaMatch[0] });
+  }
+
+  const values = uniqueValues(matches.map((match) => match.value));
+
+  if (values.length !== 1) {
+    return undefined;
+  }
+
+  const match = matches.find((candidate) => candidate.value === values[0]);
+
+  return match ? extracted(match.value, match.evidence) : undefined;
+}
+
+function extractVideoSystem(text: string) {
+  const matches: Array<{ value: VideoSystem; evidence: string }> = [];
+  const analogMatch = /\banalog(?:ue)?\b/.exec(text);
+
+  if (analogMatch) {
+    matches.push({ value: "analog", evidence: analogMatch[0] });
+  }
+
+  const djiMatch = /\bdji\b|\bo3\b|\bair\s+unit\b|\bvista\b/.exec(text);
+
+  if (djiMatch) {
+    matches.push({ value: "dji", evidence: djiMatch[0] });
+  }
+
+  const walksnailMatch = /\bwalksnail\b|\bavatar\b/.exec(text);
+
+  if (walksnailMatch) {
+    matches.push({ value: "walksnail", evidence: walksnailMatch[0] });
+  }
+
+  const hdzeroMatch = /\bhdzero\b/.exec(text);
+
+  if (hdzeroMatch) {
+    matches.push({ value: "hdzero", evidence: hdzeroMatch[0] });
+  }
+
+  const values = uniqueValues(matches.map((match) => match.value));
+
+  if (values.length !== 1) {
+    return undefined;
+  }
+
+  const match = matches.find((candidate) => candidate.value === values[0]);
+
+  return match ? extracted(match.value, match.evidence) : undefined;
+}
+
+function extractRadioReceiverProtocol(text: string) {
+  const matches: Array<{ value: RadioReceiverProtocol; evidence: string }> = [];
+  const elrsMatch = /\belrs\b|\bexpress\s*lrs\b|\bexpresslrs\b/.exec(text);
+
+  if (elrsMatch) {
+    matches.push({ value: "elrs", evidence: elrsMatch[0] });
+  }
+
+  const crossfireMatch = /\bcrossfire\b/.exec(text);
+
+  if (crossfireMatch) {
+    matches.push({ value: "crossfire", evidence: crossfireMatch[0] });
+  }
+
+  const tracerMatch = /\btracer\b/.exec(text);
+
+  if (tracerMatch) {
+    matches.push({ value: "tracer", evidence: tracerMatch[0] });
+  }
+
+  const frskyMatch = /\bfrsky\b/.exec(text);
+
+  if (frskyMatch) {
+    matches.push({ value: "frsky", evidence: frskyMatch[0] });
+  }
+
+  const ghostMatch = /\bghost\b/.exec(text);
+
+  if (ghostMatch) {
+    matches.push({ value: "ghost", evidence: ghostMatch[0] });
+  }
+
+  const values = uniqueValues(matches.map((match) => match.value));
+
+  if (values.length !== 1) {
+    return undefined;
+  }
+
+  const match = matches.find((candidate) => candidate.value === values[0]);
+
+  return match ? extracted(match.value, match.evidence) : undefined;
+}
+
+function extractVtxOutputPowerMw(text: string) {
+  const slashList =
+    /\b\d+(?:\s*\/\s*\d+)+\s*mw\b/.exec(text) ??
+    /\b\d+(?:\s+\d+){1,}\s*mw\b/.exec(text);
+
+  if (slashList) {
+    return undefined;
+  }
+
+  const matches = Array.from(
+    text.matchAll(/\b(?:up\s+to\s+)?(\d+(?:\.\d+)?)\s*(mw|w)\b/g),
+  ).map((match) => {
+    const rawValue = parseNumber(match[1] ?? "");
+    const unit = match[2];
+
+    return {
+      value: unit === "w" ? Math.round(rawValue * 1000) : rawValue,
+      evidence: match[0],
+    };
+  });
+  const unique = new Map(matches.map((match) => [match.value, match]));
+
+  if (unique.size !== 1) {
+    return undefined;
+  }
+
+  const match = Array.from(unique.values())[0];
+
+  return extracted(match.value, match.evidence);
+}
+
+function extractCameraFormFactor(text: string) {
+  const matches: Array<{ value: FpvCameraFormFactor; evidence: string }> = [];
+
+  for (const value of ["nano", "micro", "mini"] as const) {
+    const pattern = new RegExp(
+      `\\b${value}\\b(?:\\s+\\S+){0,2}\\s+\\bcamera\\b|\\bcamera\\b(?:\\s+\\S+){0,2}\\s+\\b${value}\\b`,
+    );
+    const match = pattern.exec(text);
+
+    if (match) {
+      matches.push({ value, evidence: match[0] });
+    }
+  }
+
+  const values = uniqueValues(matches.map((match) => match.value));
+
+  if (values.length !== 1) {
+    return undefined;
+  }
+
+  const match = matches.find((candidate) => candidate.value === values[0]);
+
+  return match ? extracted(match.value, match.evidence) : undefined;
+}
+
+function extractAntennaPolarization(text: string) {
+  const matches: Array<{ value: AntennaPolarization; evidence: string }> = [];
+  const rhcpMatch = /\brhcp\b/.exec(text);
+
+  if (rhcpMatch) {
+    matches.push({ value: "rhcp", evidence: rhcpMatch[0] });
+  }
+
+  const lhcpMatch = /\blhcp\b/.exec(text);
+
+  if (lhcpMatch) {
+    matches.push({ value: "lhcp", evidence: lhcpMatch[0] });
+  }
+
+  const linearMatch = /\blinear(?:\s+polarization)?\b/.exec(text);
+
+  if (linearMatch) {
+    matches.push({ value: "linear", evidence: linearMatch[0] });
+  }
+
+  const values = uniqueValues(matches.map((match) => match.value));
+
+  if (values.length !== 1) {
+    return undefined;
+  }
+
+  const match = matches.find((candidate) => candidate.value === values[0]);
+
+  return match ? extracted(match.value, match.evidence) : undefined;
+}
+
+function extractGpsChipset(text: string) {
+  const matches: Array<{ value: GpsChipset; evidence: string }> = [];
+  const patterns: Array<{ value: GpsChipset; pattern: RegExp }> = [
+    { value: "M10Q", pattern: /\b(?:u\s*-?\s*blox\s+)?m10q\b/ },
+    { value: "M10", pattern: /\b(?:u\s*-?\s*blox\s+)?m10\b/ },
+    { value: "M8N", pattern: /\b(?:u\s*-?\s*blox\s+|neo\s*-?)m8n\b/ },
+    { value: "M9N", pattern: /\b(?:u\s*-?\s*blox\s+|neo\s*-?)m9n\b/ },
+  ];
+
+  for (const candidate of patterns) {
+    const match = candidate.pattern.exec(text);
+
+    if (match) {
+      matches.push({ value: candidate.value, evidence: match[0] });
+    }
+  }
+
+  const values = uniqueValues(matches.map((match) => match.value));
+
+  if (values.length !== 1) {
+    return undefined;
+  }
+
+  const match = matches.find((candidate) => candidate.value === values[0]);
+
+  return match ? extracted(match.value, match.evidence) : undefined;
+}
+
+function extractGpsInterfaces(text: string) {
+  const values: GpsCommunicationInterface[] = [];
+
+  for (const candidate of ["uart", "i2c"] as const) {
+    if (new RegExp(`\\b${candidate}\\b`).test(text)) {
+      values.push(candidate);
+    }
+  }
+
+  if (
+    /\bcan\s*(?:bus|interface|port)\b|\bcanbus\b/.test(text) ||
+    /\b(?:uart|i2c)(?:\s+(?:uart|i2c))*\s+can\b/.test(text) ||
+    /\bcan\s+(?:uart|i2c)(?:\s+(?:uart|i2c))*\b/.test(text)
+  ) {
+    values.push("can");
+  }
+
+  if (values.length === 0) {
+    return undefined;
+  }
+
+  return extracted(values, values.join(" + ").toUpperCase());
+}
+
+function extractBuzzerVoltage(text: string) {
+  const ranges = Array.from(
+    text.matchAll(/\b(\d+(?:\.\d+)?)\s*(?:-|\bto\b)\s*(\d+(?:\.\d+)?)\s*v\b/g),
+  )
+    .map((match) => {
+      const min = parseNumber(match[1] ?? "");
+      const max = parseNumber(match[2] ?? "");
+
+      return {
+        min,
+        max,
+        evidence: match[0],
+        start: match.index ?? 0,
+        end: (match.index ?? 0) + match[0].length,
+      };
+    })
+    .filter((candidate) => candidate.min <= candidate.max);
+  const singleText = ranges.reduce(
+    (current, range) =>
+      `${current.slice(0, range.start)}${" ".repeat(range.end - range.start)}${current.slice(range.end)}`,
+    text,
+  );
+  const singles = Array.from(
+    singleText.matchAll(/\b(\d+(?:\.\d+)?)\s*v\b/g),
+  ).map((match) => ({
+    min: parseNumber(match[1] ?? ""),
+    max: parseNumber(match[1] ?? ""),
+    evidence: match[0],
+  }));
+  const candidates = [...ranges, ...singles];
+  const unique = new Map(
+    candidates.map((candidate) => [
+      `${candidate.min}:${candidate.max}`,
+      candidate,
+    ]),
+  );
+
+  if (unique.size !== 1) {
+    return null;
+  }
+
+  const candidate = Array.from(unique.values())[0];
+
+  return {
+    min: extracted(candidate.min, candidate.evidence),
+    max: extracted(candidate.max, candidate.evidence),
   };
 }
 
@@ -309,6 +660,119 @@ function extractFrameSpecs(text: string): FrameSpecs {
   return specs;
 }
 
+function extractRadioReceiverSpecs(text: string): RadioReceiverSpecs {
+  const specs: RadioReceiverSpecs = {};
+  const protocol = extractRadioReceiverProtocol(text);
+  const frequency = extractFrequencyMhz(text, [2400, 915, 868]);
+
+  if (protocol) {
+    specs.protocol = protocol;
+  }
+
+  if (frequency) {
+    specs.frequencyMhz = frequency;
+  }
+
+  return specs;
+}
+
+function extractVideoTransmitterSpecs(text: string): VideoTransmitterSpecs {
+  const specs: VideoTransmitterSpecs = {};
+  const videoSystem = extractVideoSystem(text);
+  const frequency = extractFrequencyMhz(text, [5800]);
+  const outputPower = extractVtxOutputPowerMw(text);
+  const connector = extractRfConnector(text);
+
+  if (videoSystem) {
+    specs.videoSystem = videoSystem;
+  }
+
+  if (frequency) {
+    specs.frequencyMhz = frequency;
+  }
+
+  if (outputPower) {
+    specs.outputPowerMw = outputPower;
+  }
+
+  if (connector) {
+    specs.connector = connector;
+  }
+
+  return specs;
+}
+
+function extractFpvCameraSpecs(text: string): FpvCameraSpecs {
+  const specs: FpvCameraSpecs = {};
+  const videoSystem = extractVideoSystem(text);
+  const formFactor = extractCameraFormFactor(text);
+
+  if (videoSystem) {
+    specs.videoSystem = videoSystem;
+  }
+
+  if (formFactor) {
+    specs.formFactor = formFactor;
+  }
+
+  return specs;
+}
+
+function extractVideoAntennaSpecs(text: string): VideoAntennaSpecs {
+  const specs: VideoAntennaSpecs = {};
+  const frequency = extractFrequencyMhz(text, [5800, 2400]);
+  const polarization = extractAntennaPolarization(text);
+  const connector = extractRfConnector(text);
+
+  if (frequency) {
+    specs.frequencyMhz = frequency;
+  }
+
+  if (polarization) {
+    specs.polarization = polarization;
+  }
+
+  if (connector) {
+    specs.connector = connector;
+  }
+
+  return specs;
+}
+
+function extractGpsModuleSpecs(text: string): GpsModuleSpecs {
+  const specs: GpsModuleSpecs = {};
+  const chipset = extractGpsChipset(text);
+  const communicationInterfaces = extractGpsInterfaces(text);
+
+  if (chipset) {
+    specs.chipset = chipset;
+  }
+
+  if (communicationInterfaces) {
+    specs.communicationInterfaces = communicationInterfaces;
+  }
+
+  return specs;
+}
+
+function extractBuzzerSpecs(text: string): BuzzerSpecs {
+  const specs: BuzzerSpecs = {};
+  const voltage = extractBuzzerVoltage(text);
+
+  if (/\bself-powered\b|\bself\s+powered\b|\bbuilt\s*-?\s*in\s+battery\b|\bbackup\s+battery\b/.test(text)) {
+    specs.selfPowered = extracted(true, "self-powered");
+  } else if (/\bpassive\s+buzzer\b/.test(text)) {
+    specs.selfPowered = extracted(false, "passive buzzer");
+  }
+
+  if (voltage) {
+    specs.inputVoltageMinV = voltage.min;
+    specs.inputVoltageMaxV = voltage.max;
+  }
+
+  return specs;
+}
+
 export function extractProductSpecs(
   input: ProductSpecExtractionInput & { category: "frame" },
 ): { category: "frame"; specs: FrameSpecs };
@@ -327,6 +791,24 @@ export function extractProductSpecs(
 export function extractProductSpecs(
   input: ProductSpecExtractionInput & { category: "flight-controller" },
 ): { category: "flight-controller"; specs: FlightControllerSpecs };
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "radio-receiver" },
+): { category: "radio-receiver"; specs: RadioReceiverSpecs };
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "video-transmitter" },
+): { category: "video-transmitter"; specs: VideoTransmitterSpecs };
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "fpv-camera" },
+): { category: "fpv-camera"; specs: FpvCameraSpecs };
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "video-antenna" },
+): { category: "video-antenna"; specs: VideoAntennaSpecs };
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "gps-module" },
+): { category: "gps-module"; specs: GpsModuleSpecs };
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "buzzer" },
+): { category: "buzzer"; specs: BuzzerSpecs };
 export function extractProductSpecs(
   input: ProductSpecExtractionInput,
 ): ProductSpecExtractionResult;
@@ -353,5 +835,17 @@ export function extractProductSpecs(
         category: input.category,
         specs: extractFlightControllerSpecs(text),
       };
+    case "radio-receiver":
+      return { category: input.category, specs: extractRadioReceiverSpecs(text) };
+    case "video-transmitter":
+      return { category: input.category, specs: extractVideoTransmitterSpecs(text) };
+    case "fpv-camera":
+      return { category: input.category, specs: extractFpvCameraSpecs(text) };
+    case "video-antenna":
+      return { category: input.category, specs: extractVideoAntennaSpecs(text) };
+    case "gps-module":
+      return { category: input.category, specs: extractGpsModuleSpecs(text) };
+    case "buzzer":
+      return { category: input.category, specs: extractBuzzerSpecs(text) };
   }
 }

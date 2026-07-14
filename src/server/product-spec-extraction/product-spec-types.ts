@@ -1,13 +1,7 @@
+import { BUILDER_COMPONENT_ROUTE_SLUGS } from "../../features/builder/builder-component-routes";
 import type { ProviderName } from "../product-ingestion/product-ingestion-types";
 
-export const SUPPORTED_PRODUCT_SPEC_CATEGORIES = [
-  "frame",
-  "motor",
-  "propeller",
-  "battery",
-  "esc",
-  "flight-controller",
-] as const;
+export const SUPPORTED_PRODUCT_SPEC_CATEGORIES = BUILDER_COMPONENT_ROUTE_SLUGS;
 
 export type SupportedProductSpecCategory =
   (typeof SUPPORTED_PRODUCT_SPEC_CATEGORIES)[number];
@@ -24,6 +18,25 @@ export type MountingPatternMm = {
   widthMm: number;
   heightMm: number;
 };
+
+export type VideoSystem = "analog" | "dji" | "walksnail" | "hdzero";
+
+export type RfConnector = "sma" | "rp-sma" | "mmcx" | "u.fl";
+
+export type AntennaPolarization = "rhcp" | "lhcp" | "linear";
+
+export type RadioReceiverProtocol =
+  | "elrs"
+  | "crossfire"
+  | "tracer"
+  | "frsky"
+  | "ghost";
+
+export type FpvCameraFormFactor = "nano" | "micro" | "mini";
+
+export type GpsChipset = "M10" | "M10Q" | "M8N" | "M9N";
+
+export type GpsCommunicationInterface = "uart" | "i2c" | "can";
 
 export type MotorSpecs = {
   kv?: ExtractedSpecValue<number>;
@@ -64,6 +77,40 @@ export type FrameSpecs = {
   wheelbaseMm?: ExtractedSpecValue<number>;
 };
 
+export type RadioReceiverSpecs = {
+  protocol?: ExtractedSpecValue<RadioReceiverProtocol>;
+  frequencyMhz?: ExtractedSpecValue<number>;
+};
+
+export type VideoTransmitterSpecs = {
+  videoSystem?: ExtractedSpecValue<VideoSystem>;
+  frequencyMhz?: ExtractedSpecValue<number>;
+  outputPowerMw?: ExtractedSpecValue<number>;
+  connector?: ExtractedSpecValue<RfConnector>;
+};
+
+export type FpvCameraSpecs = {
+  videoSystem?: ExtractedSpecValue<VideoSystem>;
+  formFactor?: ExtractedSpecValue<FpvCameraFormFactor>;
+};
+
+export type VideoAntennaSpecs = {
+  frequencyMhz?: ExtractedSpecValue<number>;
+  polarization?: ExtractedSpecValue<AntennaPolarization>;
+  connector?: ExtractedSpecValue<RfConnector>;
+};
+
+export type GpsModuleSpecs = {
+  chipset?: ExtractedSpecValue<GpsChipset>;
+  communicationInterfaces?: ExtractedSpecValue<readonly GpsCommunicationInterface[]>;
+};
+
+export type BuzzerSpecs = {
+  selfPowered?: ExtractedSpecValue<boolean>;
+  inputVoltageMinV?: ExtractedSpecValue<number>;
+  inputVoltageMaxV?: ExtractedSpecValue<number>;
+};
+
 export type ProductSpecExtractionInput = {
   category: SupportedProductSpecCategory;
   title: string | null;
@@ -76,7 +123,13 @@ export type ProductSpecExtractionResult =
   | { category: "propeller"; specs: PropellerSpecs }
   | { category: "battery"; specs: BatterySpecs }
   | { category: "esc"; specs: EscSpecs }
-  | { category: "flight-controller"; specs: FlightControllerSpecs };
+  | { category: "flight-controller"; specs: FlightControllerSpecs }
+  | { category: "radio-receiver"; specs: RadioReceiverSpecs }
+  | { category: "video-transmitter"; specs: VideoTransmitterSpecs }
+  | { category: "gps-module"; specs: GpsModuleSpecs }
+  | { category: "buzzer"; specs: BuzzerSpecs }
+  | { category: "fpv-camera"; specs: FpvCameraSpecs }
+  | { category: "video-antenna"; specs: VideoAntennaSpecs };
 
 export type ProviderProductForSpecExtraction = {
   id: string;

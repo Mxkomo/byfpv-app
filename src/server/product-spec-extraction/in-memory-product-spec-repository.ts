@@ -1,3 +1,4 @@
+import { isSupportedProductSpecCategory } from "./product-spec-extractor";
 import type {
   ProductSpecExtractionRepository,
   ProductSpecExtractionResult,
@@ -11,6 +12,13 @@ export type InMemoryProductSpecExtraction = {
   extractorVersion: string;
 };
 
+type InMemoryProductForSpecExtraction = Omit<
+  ProviderProductForSpecExtraction,
+  "classificationCategory"
+> & {
+  classificationCategory: string;
+};
+
 function extractionKey(providerProductId: string, extractorVersion: string) {
   return `${providerProductId}:${extractorVersion}`;
 }
@@ -19,7 +27,7 @@ export function createInMemoryProductSpecExtractionRepository({
   products,
   extractions = [],
 }: {
-  products: ProviderProductForSpecExtraction[];
+  products: InMemoryProductForSpecExtraction[];
   extractions?: InMemoryProductSpecExtraction[];
 }) {
   const productStore = products.map((product) => ({
@@ -40,13 +48,21 @@ export function createInMemoryProductSpecExtractionRepository({
       return productStore
         .filter(
           (product) =>
+            isSupportedProductSpecCategory(product.classificationCategory) &&
             !extractionStore.has(extractionKey(product.id, input.extractorVersion)),
         )
         .slice(0, input.limit)
-        .map((product) => ({
-          ...product,
-          rawPayload: structuredClone(product.rawPayload),
-        }));
+        .map((product) => {
+          if (!isSupportedProductSpecCategory(product.classificationCategory)) {
+            throw new Error("Unsupported product spec category after filtering.");
+          }
+
+          return {
+            ...product,
+            rawPayload: structuredClone(product.rawPayload),
+            classificationCategory: product.classificationCategory,
+          };
+        });
     },
 
     async saveExtraction(input) {
