@@ -1,0 +1,29 @@
+{
+  "_description": "official documentation example, anonymized; envelope and numeric field types aligned with an anonymized July 2026 live smoke response",
+  "aliexpress_affiliate_productdetail_get_response": {
+    "resp_result": {
+      "result": {
+        "current_record_count": 1,
+        "products": {
+          "product": [
+            {
+              "product_id": 1005000000000001,
+              "product_title": "Anonymized FPV Product",
+              "product_main_image_url": "https://example.invalid/product-1.jpg",
+              "product_detail_url": "https://www.aliexpress.com/item/1005000000000001.html",
+              "target_sale_price": "12.34",
+              "target_sale_price_currency": "EUR",
+              "sale_price": "13.00",
+              "sale_price_currency": "EUR",
+              "original_price": "15.00",
+              "original_price_currency": "USD"
+            }
+          ]
+        }
+      },
+      "resp_code": 200
+    },
+    "request_id": "EXAMPLE",
+    "_trace_id_": "EXAMPLE"
+  }
+}

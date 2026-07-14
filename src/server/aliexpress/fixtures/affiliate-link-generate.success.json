@@ -1,0 +1,27 @@
+{
+  "_description": "official documentation example, anonymized; envelope and numeric field types aligned with an anonymized July 2026 live smoke response",
+  "aliexpress_affiliate_link_generate_response": {
+    "resp_result": {
+      "result": {
+        "total_result_count": 2,
+        "promotion_links": {
+          "promotion_link": [
+            {
+              "promotion_link": "https://s.click.aliexpress.com/e/_ANONYMIZED1",
+              "source_value": "https://www.aliexpress.com/item/1005000000000001.html"
+            },
+            {
+              "promotion_link": "https://s.click.aliexpress.com/e/_ANONYMIZED2",
+              "source_value": "https://www.aliexpress.com/item/1005000000000002.html"
+            }
+          ]
+        },
+        "tracking_id": "REDACTED"
+      },
+      "resp_code": 200,
+      "resp_msg": "success"
+    },
+    "request_id": "EXAMPLE",
+    "_trace_id_": "EXAMPLE"
+  }
+}
