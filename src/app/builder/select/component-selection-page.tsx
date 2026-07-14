@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatComponentPrice } from "../../../features/builder/format-component-price";
 import type { BuilderComponentRouteSlug } from "@/features/builder/builder-component-routes";
+import { createBuilderComponentDetailPath } from "../builder-component-detail";
 import {
   applyBuilderSelectionChange,
   filterSelectionOptionsBySearch,
@@ -65,12 +66,15 @@ function DetailList({
 
 function ComponentCard({
   option,
+  componentType,
   onSelect,
 }: {
   option: SelectionPageOption;
+  componentType: BuilderComponentRouteSlug;
   onSelect: (componentId: string) => void;
 }) {
   const component = option.component;
+  const detailPath = createBuilderComponentDetailPath(componentType, component.slug);
   const status = option.isCompatible ? "Compatible" : "Incompatible";
   const buttonLabel = option.isSelected
     ? "Sélectionné"
@@ -133,19 +137,29 @@ function ComponentCard({
           </details>
         ) : null}
 
-        <button
-          type="button"
-          disabled={!option.isCompatible}
-          aria-pressed={option.isSelected}
-          onClick={() => onSelect(component.id)}
-          className={`min-h-11 rounded-md border px-4 py-2 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500 ${
-            option.isSelected
-              ? "border-zinc-950 bg-zinc-950 text-white"
-              : "border-zinc-950 text-zinc-950 hover:bg-zinc-950 hover:text-white"
-          }`}
-        >
-          {buttonLabel}
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            disabled={!option.isCompatible}
+            aria-pressed={option.isSelected}
+            onClick={() => onSelect(component.id)}
+            className={`min-h-11 rounded-md border px-4 py-2 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500 ${
+              option.isSelected
+                ? "border-zinc-950 bg-zinc-950 text-white"
+                : "border-zinc-950 text-zinc-950 hover:bg-zinc-950 hover:text-white"
+            }`}
+          >
+            {buttonLabel}
+          </button>
+          {detailPath ? (
+            <Link
+              href={detailPath}
+              className="inline-flex min-h-11 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
+            >
+              Voir la fiche
+            </Link>
+          ) : null}
+        </div>
       </div>
     </article>
   );
@@ -266,6 +280,7 @@ export function ComponentSelectionPage({
               <ComponentCard
                 key={option.component.id}
                 option={option}
+                componentType={componentType}
                 onSelect={handleSelect}
               />
             ))}

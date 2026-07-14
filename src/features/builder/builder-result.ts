@@ -59,6 +59,7 @@ export type BuilderResultComponentSlug =
 
 export type BuilderResultComponentLine = {
   slug: BuilderResultComponentSlug;
+  componentSlug: string;
   category: string;
   brand: string;
   model: string;
@@ -360,6 +361,7 @@ function getResultLines(
     return [
       {
         slug: config.slug,
+        componentSlug: component.slug,
         category: config.title,
         brand: component.brand,
         model: component.model,

@@ -9,6 +9,7 @@ import {
   type BuilderResultComponentLine,
 } from "../../../features/builder/builder-result";
 import { formatComponentPrice } from "../../../features/builder/format-component-price";
+import { createBuilderComponentDetailPath } from "../builder-component-detail";
 import { useBuilderSelection } from "../builder-selection-provider";
 import {
   canShareBuilderSelection,
@@ -27,6 +28,8 @@ function formatNullablePrice(priceCents: number | null) {
 }
 
 function ResultLineCard({ line }: { line: BuilderResultComponentLine }) {
+  const detailPath = createBuilderComponentDetailPath(line.slug, line.componentSlug);
+
   return (
     <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
       <header>
@@ -67,6 +70,14 @@ function ResultLineCard({ line }: { line: BuilderResultComponentLine }) {
           </dd>
         </div>
       </dl>
+      {detailPath ? (
+        <Link
+          href={detailPath}
+          className="mt-4 inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
+        >
+          Voir la fiche
+        </Link>
+      ) : null}
     </article>
   );
 }
