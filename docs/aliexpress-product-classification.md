@@ -159,5 +159,6 @@ Le smoke affiche uniquement un résumé agrégé.
 
 ## Prochaine Étape
 
-La suite logique est l’extraction déterministe des spécifications techniques,
-toujours en staging privé et avec revue humaine avant publication.
+L’extraction déterministe des spécifications techniques est documentée dans
+`docs/aliexpress-product-spec-extraction.md`. Elle reste en staging privé et
+ne publie aucun produit sans revue humaine.

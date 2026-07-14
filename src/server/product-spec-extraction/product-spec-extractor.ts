@@ -1,0 +1,357 @@
+import {
+  SUPPORTED_PRODUCT_SPEC_CATEGORIES,
+  type BatterySpecs,
+  type EscSpecs,
+  type ExtractedSpecConfidence,
+  type ExtractedSpecValue,
+  type FlightControllerSpecs,
+  type FrameSpecs,
+  type MotorSpecs,
+  type ProductSpecExtractionInput,
+  type ProductSpecExtractionResult,
+  type PropellerSpecs,
+  type SupportedProductSpecCategory,
+} from "./product-spec-types";
+
+export const FPV_PRODUCT_SPEC_EXTRACTOR_VERSION = "spec-rules-v1";
+
+const RAW_TEXT_FIELDS = [
+  "product_title",
+  "first_level_category_name",
+  "second_level_category_name",
+] as const;
+
+export function isSupportedProductSpecCategory(
+  category: string,
+): category is SupportedProductSpecCategory {
+  return SUPPORTED_PRODUCT_SPEC_CATEGORIES.includes(
+    category as SupportedProductSpecCategory,
+  );
+}
+
+export function normalizeProductSpecText(value: string) {
+  return value
+    .normalize("NFKC")
+    .toLocaleLowerCase("fr-FR")
+    .replace(/(?<=\d),(?=\d)/g, ".")
+    .replace(/[+/_()[\]{}:;,'!?|\\]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function collectProductSpecTextFields(input: {
+  title: string | null;
+  rawPayload?: Record<string, unknown>;
+}) {
+  const values: string[] = [];
+
+  if (input.title?.trim()) {
+    values.push(input.title);
+  }
+
+  for (const field of RAW_TEXT_FIELDS) {
+    const value = input.rawPayload?.[field];
+
+    if (typeof value === "string" && value.trim()) {
+      values.push(value);
+    }
+  }
+
+  return values;
+}
+
+function extracted<T>(
+  value: T,
+  evidence: string,
+  confidence: ExtractedSpecConfidence = "high",
+): ExtractedSpecValue<T> {
+  return {
+    value,
+    confidence,
+    evidence: evidence.trim().slice(0, 80),
+  };
+}
+
+function parseNumber(value: string) {
+  return Number(value.replace(",", "."));
+}
+
+function countSpecs(specs: Record<string, unknown>) {
+  return Object.values(specs).filter((value) => value !== undefined).length;
+}
+
+export function countExtractedSpecs(result: ProductSpecExtractionResult) {
+  return countSpecs(result.specs);
+}
+
+function extractCellRange(text: string) {
+  const match = /\b([1-8])\s*-\s*([1-8])s\b/.exec(text);
+
+  if (!match) return null;
+
+  const min = Number(match[1]);
+  const max = Number(match[2]);
+
+  if (min > max) return null;
+
+  return {
+    min: extracted(min, match[0]),
+    max: extracted(max, match[0]),
+  };
+}
+
+function extractMotorSpecs(text: string): MotorSpecs {
+  const specs: MotorSpecs = {};
+  const kvMatch = /\b(\d{3,5})\s*kv\b/.exec(text);
+
+  if (kvMatch?.[1]) {
+    specs.kv = extracted(Number(kvMatch[1]), kvMatch[0]);
+  }
+
+  const candidates = Array.from(text.matchAll(/\b([a-z]{1,5})?(\d{4})\b/g))
+    .map((match) => {
+      const full = match[0];
+      const number = match[2] ?? "";
+      const index = match.index ?? 0;
+      const diameter = Number(number.slice(0, 2));
+      const height = Number(number.slice(2));
+      const following = text.slice(index, index + 48);
+      const preceding = text.slice(Math.max(0, index - 24), index);
+      const looksLikeYear = Number(number) >= 1900 && Number(number) <= 2099;
+      const contextual =
+        /\b(?:motor|brushless|kv)\b/.test(following) ||
+        /\b(?:motor|brushless)\b/.test(preceding);
+
+      return {
+        full,
+        diameter,
+        height,
+        valid:
+          contextual &&
+          !looksLikeYear &&
+          diameter >= 10 &&
+          diameter <= 60 &&
+          height >= 2 &&
+          height <= 40,
+      };
+    })
+    .filter((candidate) => candidate.valid);
+
+  const unique = new Map(
+    candidates.map((candidate) => [
+      `${candidate.diameter}:${candidate.height}`,
+      candidate,
+    ]),
+  );
+
+  if (unique.size === 1) {
+    const candidate = Array.from(unique.values())[0];
+
+    specs.statorDiameterMm = extracted(candidate.diameter, candidate.full);
+    specs.statorHeightMm = extracted(candidate.height, candidate.full);
+  }
+
+  return specs;
+}
+
+function extractBatterySpecs(text: string): BatterySpecs {
+  const specs: BatterySpecs = {};
+  const cellMatch = /\b([1-8])s\b/.exec(text);
+  const capacityMatch = /\b(\d{3,6})\s*mah\b/.exec(text);
+
+  if (cellMatch?.[1]) {
+    specs.cellCount = extracted(Number(cellMatch[1]), cellMatch[0]);
+  }
+
+  if (capacityMatch?.[1]) {
+    specs.capacityMah = extracted(Number(capacityMatch[1]), capacityMatch[0]);
+  }
+
+  if (/\blihv\b/.test(text)) {
+    specs.chemistry = extracted("lihv", "LiHV");
+  } else if (/\blipo\b/.test(text)) {
+    specs.chemistry = extracted("lipo", "LiPo");
+  }
+
+  return specs;
+}
+
+function extractEscSpecs(text: string): EscSpecs {
+  const specs: EscSpecs = {};
+  const burstMatch = /\b(\d{1,3})\s*a\s*burst\b|\bburst\s*(\d{1,3})\s*a\b/.exec(text);
+  const continuousCandidates = Array.from(text.matchAll(/\b(\d{1,3})\s*a\b/g))
+    .filter((match) => {
+      const index = match.index ?? 0;
+      const around = text.slice(Math.max(0, index - 10), index + 16);
+
+      return !/\bburst\b/.test(around);
+    })
+    .map((match) => ({
+      value: Number(match[1]),
+      evidence: match[0],
+    }));
+  const uniqueContinuous = new Map(
+    continuousCandidates.map((candidate) => [candidate.value, candidate]),
+  );
+
+  if (uniqueContinuous.size === 1) {
+    const candidate = Array.from(uniqueContinuous.values())[0];
+
+    specs.continuousCurrentA = extracted(candidate.value, candidate.evidence);
+  }
+
+  const burstValue = burstMatch ? burstMatch[1] ?? burstMatch[2] : undefined;
+  const burstEvidence = burstMatch?.[0];
+
+  if (burstValue && burstEvidence) {
+    specs.burstCurrentA = extracted(Number(burstValue), burstEvidence);
+  }
+
+  const cellRange = extractCellRange(text);
+
+  if (cellRange) {
+    specs.inputCellMin = cellRange.min;
+    specs.inputCellMax = cellRange.max;
+  }
+
+  if (/\b4\s*-?\s*in\s*-?\s*1\b|\b4in1\b/.test(text)) {
+    specs.architecture = extracted("4in1", "4in1");
+  } else if (/\besc\b/.test(text)) {
+    specs.architecture = extracted("single", "ESC", "medium");
+  }
+
+  return specs;
+}
+
+function extractFlightControllerSpecs(text: string): FlightControllerSpecs {
+  const specs: FlightControllerSpecs = {};
+  const mcuMatch = /\b(f405|f411|f722|h743)\b/.exec(text);
+  const gyroMatch = /\b(bmi270|mpu6000|icm42688p|icm42688)\b/.exec(text);
+  const mountMatch = /\b(30\.5|25\.5|20)\s*x\s*(30\.5|25\.5|20)\s*mm\b/.exec(text);
+  const cellRange = extractCellRange(text);
+
+  if (mcuMatch?.[1]) {
+    specs.mcu = extracted(
+      mcuMatch[1].toUpperCase() as "F405" | "F411" | "F722" | "H743",
+      mcuMatch[0],
+    );
+  }
+
+  if (gyroMatch?.[1]) {
+    specs.gyro = extracted(
+      gyroMatch[1].toUpperCase() as "BMI270" | "MPU6000" | "ICM42688" | "ICM42688P",
+      gyroMatch[0],
+    );
+  }
+
+  if (mountMatch?.[1] && mountMatch[2]) {
+    const index = mountMatch.index ?? 0;
+    const around = text.slice(Math.max(0, index - 24), index + 40);
+
+    if (/\b(?:mount|mounting|pattern|stack)\b/.test(around)) {
+      specs.mountingPatternMm = extracted(
+        {
+          widthMm: parseNumber(mountMatch[1]),
+          heightMm: parseNumber(mountMatch[2]),
+        },
+        mountMatch[0],
+      );
+    }
+  }
+
+  if (cellRange) {
+    specs.inputCellMin = cellRange.min;
+    specs.inputCellMax = cellRange.max;
+  }
+
+  return specs;
+}
+
+function extractPropellerSpecs(text: string): PropellerSpecs {
+  const specs: PropellerSpecs = {};
+  const diameterMatch = /\b(\d(?:\.\d)?)\s*(?:(?:inch|in)\b|")/.exec(text);
+  const pitchMatch = /\bpitch\s*(\d(?:\.\d)?)\b|\b(\d(?:\.\d)?)\s*pitch\b/.exec(text);
+
+  if (diameterMatch?.[1]) {
+    specs.diameterIn = extracted(parseNumber(diameterMatch[1]), diameterMatch[0]);
+  }
+
+  const pitchValue = pitchMatch?.[1] ?? pitchMatch?.[2];
+
+  if (pitchValue && pitchMatch) {
+    specs.pitchIn = extracted(parseNumber(pitchValue), pitchMatch[0]);
+  }
+
+  if (/\b(?:3\s*blade|3-blade|tri\s*blade|tri-blade|three\s*blade)\b/.test(text)) {
+    specs.bladeCount = extracted(3, "3-blade");
+  }
+
+  return specs;
+}
+
+function extractFrameSpecs(text: string): FrameSpecs {
+  const specs: FrameSpecs = {};
+  const propSizeMatch =
+    /\b([357](?:\.\d)?)\s*(?:(?:inch|in)\b|")(?:\s+\S+){0,4}\s+\bframe\b/.exec(text) ??
+    /\bframe\b(?:\s+\S+){0,4}\s+\b([357](?:\.\d)?)\s*(?:(?:inch|in)\b|")/.exec(text);
+  const wheelbaseMatch =
+    /\b(\d{2,3})\s*mm\s+wheelbase\b/.exec(text) ??
+    /\bwheelbase\s*(\d{2,3})\s*mm\b/.exec(text);
+
+  if (propSizeMatch?.[1]) {
+    specs.supportedPropSizeIn = extracted(parseNumber(propSizeMatch[1]), propSizeMatch[0]);
+  }
+
+  if (wheelbaseMatch?.[1]) {
+    specs.wheelbaseMm = extracted(Number(wheelbaseMatch[1]), wheelbaseMatch[0]);
+  }
+
+  return specs;
+}
+
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "frame" },
+): { category: "frame"; specs: FrameSpecs };
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "motor" },
+): { category: "motor"; specs: MotorSpecs };
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "propeller" },
+): { category: "propeller"; specs: PropellerSpecs };
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "battery" },
+): { category: "battery"; specs: BatterySpecs };
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "esc" },
+): { category: "esc"; specs: EscSpecs };
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "flight-controller" },
+): { category: "flight-controller"; specs: FlightControllerSpecs };
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput,
+): ProductSpecExtractionResult;
+export function extractProductSpecs(
+  input: ProductSpecExtractionInput,
+): ProductSpecExtractionResult {
+  const text = normalizeProductSpecText(
+    collectProductSpecTextFields(input).join(" "),
+  );
+
+  switch (input.category) {
+    case "frame":
+      return { category: input.category, specs: extractFrameSpecs(text) };
+    case "motor":
+      return { category: input.category, specs: extractMotorSpecs(text) };
+    case "propeller":
+      return { category: input.category, specs: extractPropellerSpecs(text) };
+    case "battery":
+      return { category: input.category, specs: extractBatterySpecs(text) };
+    case "esc":
+      return { category: input.category, specs: extractEscSpecs(text) };
+    case "flight-controller":
+      return {
+        category: input.category,
+        specs: extractFlightControllerSpecs(text),
+      };
+  }
+}
