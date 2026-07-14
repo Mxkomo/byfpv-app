@@ -8,6 +8,7 @@ import {
   resolveBuilderComponentDetail,
   type BuilderComponentDetail,
 } from "../../../builder-component-detail";
+import { createBuilderComponentComparisonPath } from "../../../builder-component-comparison";
 import { loadBuilderCatalogs } from "../../../load-builder-catalogs";
 import { ComponentCompatibilityPanel } from "./component-compatibility-panel";
 
@@ -102,6 +103,15 @@ export default async function BuilderComponentDetailPage({
             className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
           >
             Retour à la sélection
+          </Link>
+          <Link
+            href={createBuilderComponentComparisonPath({
+              category: detail.categorySlug,
+              componentSlugs: [detail.componentSlug],
+            })}
+            className="ml-4 text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+          >
+            Comparer ce composant
           </Link>
           <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
             {detail.categoryLabel}

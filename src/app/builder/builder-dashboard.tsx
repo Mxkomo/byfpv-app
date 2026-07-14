@@ -85,6 +85,12 @@ export function BuilderDashboard({ catalogs }: { catalogs: BuilderCatalogs }) {
               Parcourir tous les composants
             </Link>
             <Link
+              href="/builder/compare"
+              className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
+            >
+              Comparer des composants
+            </Link>
+            <Link
               href="/builder/saved"
               className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
             >
