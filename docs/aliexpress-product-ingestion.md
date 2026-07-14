@@ -126,5 +126,7 @@ Le résumé autorisé contient uniquement :
 
 ## Prochaine Étape
 
-La suite logique est une étape de classification FPV et d’extraction des
-spécifications techniques, toujours avec revue humaine avant publication.
+La classification FPV déterministe est documentée dans
+`docs/aliexpress-product-classification.md`. La suite logique après cette
+classification est l’extraction des spécifications techniques, toujours avec
+revue humaine avant publication.

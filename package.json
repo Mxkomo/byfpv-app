@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "aliexpress:smoke": "vitest run --config vitest.aliexpress-smoke.config.ts",
-    "aliexpress:ingest:smoke": "vitest run --config vitest.aliexpress-ingest-smoke.config.ts"
+    "aliexpress:ingest:smoke": "vitest run --config vitest.aliexpress-ingest-smoke.config.ts",
+    "aliexpress:classify:smoke": "vitest run --config vitest.aliexpress-classify-smoke.config.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",
