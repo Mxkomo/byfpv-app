@@ -10,12 +10,14 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "aliexpress:smoke": "vitest run --config vitest.aliexpress-smoke.config.ts"
+    "aliexpress:smoke": "vitest run --config vitest.aliexpress-smoke.config.ts",
+    "aliexpress:ingest:smoke": "vitest run --config vitest.aliexpress-ingest-smoke.config.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.110.2",
     "next": "16.2.10",
+    "postgres": "^3.4.9",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "zod": "^4.4.3"

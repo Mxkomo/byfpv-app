@@ -23,6 +23,11 @@ export type AliExpressAffiliateLink = {
   affiliateUrl: string;
 };
 
+export type AliExpressProductRecord = {
+  rawProduct: Record<string, unknown>;
+  normalized: AliExpressProductSummary;
+};
+
 const optionalString = z.string().optional();
 const optionalStringOrNumber = z.union([z.string(), z.number()]).optional();
 const productIdSchema = z.union([z.string(), z.number()]);
@@ -403,7 +408,7 @@ function normalizeProductSummary(
 function parseAliExpressUnwrappedProductEnvelope(
   response: unknown,
   operation: string,
-): AliExpressProductSummary[] {
+): AliExpressProductRecord[] {
   assertProductQuerySuccessfulEnvelope(response, operation);
 
   const parsed = AliExpressProductsEnvelopeSchema.safeParse(response);
@@ -417,7 +422,10 @@ function parseAliExpressUnwrappedProductEnvelope(
   }
 
   return normalizeProductContainer(parsed.data.resp_result.result.products).map(
-    (product) => normalizeProductSummary(product, operation),
+    (product) => ({
+      rawProduct: { ...(product as Record<string, unknown>) },
+      normalized: normalizeProductSummary(product, operation),
+    }),
   );
 }
 
@@ -425,6 +433,19 @@ export function parseAliExpressProductSummaries(
   response: unknown,
   operation: string,
 ): AliExpressProductSummary[] {
+  throwIfAliExpressTopLevelErrorResponse(response, operation);
+
+  const productQueryResponse = unwrapAliExpressProductQueryResponse(response);
+
+  return parseAliExpressUnwrappedProductEnvelope(productQueryResponse, operation).map(
+    (record) => record.normalized,
+  );
+}
+
+export function parseAliExpressProductRecords(
+  response: unknown,
+  operation: string,
+): AliExpressProductRecord[] {
   throwIfAliExpressTopLevelErrorResponse(response, operation);
 
   const productQueryResponse = unwrapAliExpressProductQueryResponse(response);
@@ -443,7 +464,7 @@ export function parseAliExpressProductDetail(
     productDetailResponse,
     operation,
   );
-  const firstProduct = summaries[0];
+  const firstProduct = summaries[0]?.normalized;
 
   if (!firstProduct) {
     throw createAliExpressError({

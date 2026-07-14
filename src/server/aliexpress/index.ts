@@ -18,5 +18,6 @@ export type {
   AliExpressAffiliateLink,
   AliExpressMoney,
   AliExpressProductDetail,
+  AliExpressProductRecord,
   AliExpressProductSummary,
 } from "./aliexpress-schemas";

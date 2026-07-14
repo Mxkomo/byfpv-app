@@ -11,9 +11,11 @@ import { buildAliExpressSignedRequest } from "./aliexpress-request";
 import {
   parseAliExpressAffiliateLinks,
   parseAliExpressProductDetail,
+  parseAliExpressProductRecords,
   parseAliExpressProductSummaries,
   type AliExpressAffiliateLink,
   type AliExpressProductDetail,
+  type AliExpressProductRecord,
   type AliExpressProductSummary,
 } from "./aliexpress-schemas";
 import {
@@ -159,6 +161,43 @@ export function createAliExpressClient({
       });
 
       return parseAliExpressProductSummaries(
+        response,
+        ALIEXPRESS_OPERATIONS.searchProducts,
+      );
+    },
+
+    async searchProductRecords(
+      input: SearchAliExpressProductsInput,
+    ): Promise<AliExpressProductRecord[]> {
+      const parsed = SearchInputSchema.safeParse(input);
+
+      if (!parsed.success) {
+        throw createAliExpressError({
+          category: "configuration",
+          operation: ALIEXPRESS_OPERATIONS.searchProducts,
+          message: "Entrée de recherche AliExpress invalide.",
+        });
+      }
+
+      const parameters: AliExpressBusinessParameters = {
+        keywords: parsed.data.keywords.trim(),
+        page_no: String(parsed.data.page),
+        page_size: String(parsed.data.pageSize),
+        fields: ALIEXPRESS_PRODUCT_QUERY_FIELDS.join(","),
+      };
+
+      addOptionalParameter(parameters, "target_currency", parsed.data.targetCurrency);
+      addOptionalParameter(parameters, "target_language", parsed.data.targetLanguage);
+      addOptionalParameter(parameters, "ship_to_country", parsed.data.shipToCountry);
+
+      const response = await transport.request({
+        operation: ALIEXPRESS_OPERATIONS.searchProducts,
+        parameters,
+        config,
+        clock,
+      });
+
+      return parseAliExpressProductRecords(
         response,
         ALIEXPRESS_OPERATIONS.searchProducts,
       );

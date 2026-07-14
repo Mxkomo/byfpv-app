@@ -129,5 +129,7 @@ journaliser App Secret, token, signature, tracking ID ou URL signée complète.
 
 ## Prochaine étape
 
-La prochaine étape prévue est l’ingestion brute et normalisée côté serveur,
-avant toute classification FPV ou publication dans Supabase.
+La tranche suivante est documentée dans
+`docs/aliexpress-product-ingestion.md`. Elle ajoute l’ingestion brute et
+normalisée côté serveur dans une zone de staging privée, avant toute
+classification FPV ou publication dans Supabase.
