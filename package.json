@@ -19,7 +19,8 @@
     "aliexpress:market-offer-ingest:smoke": "vitest run --config vitest.aliexpress-market-offer-ingest-smoke.config.ts",
     "provider-product-review:smoke": "vitest run --config vitest.provider-product-review-smoke.config.ts",
     "provider-market-offers:smoke": "vitest run --config vitest.provider-market-offers-smoke.config.ts",
-    "provider-product-publication:smoke": "vitest run --config vitest.provider-product-publication-smoke.config.ts"
+    "provider-product-publication:smoke": "vitest run --config vitest.provider-product-publication-smoke.config.ts",
+    "provider-publication-readiness:smoke": "vitest run --config vitest.provider-publication-readiness-smoke.config.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",
