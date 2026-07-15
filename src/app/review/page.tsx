@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import { getProviderProductReviewQueue } from "@/server/provider-product-review/provider-product-review";
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
+import { MarketSelector } from "../market-selector";
 import {
   createReviewQueueItemViewModel,
   getRepositoryReviewStatusFilter,
@@ -64,6 +66,7 @@ export default async function ProviderProductReviewPage({
   const params = await searchParams;
   const filter = parseReviewStatusFilter(params.status);
   const feedbackMessage = getReviewFeedbackMessage(params.review);
+  const activeMarket = await getActiveMarketCountryCode();
   const runtime = getRuntimeOrNotFound();
   const queue = await getProviderProductReviewQueue({
     repository: runtime.repository,
@@ -75,17 +78,27 @@ export default async function ProviderProductReviewPage({
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
       <section className="mx-auto flex max-w-6xl flex-col gap-8">
-        <header className="max-w-3xl">
-          <p className="text-sm font-semibold uppercase text-zinc-500">
-            Revue fournisseur
-          </p>
-          <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
-            Produits à revoir
-          </h1>
-          <p className="mt-4 text-base leading-7 text-zinc-700">
-            Interface locale interne. Les produits approuvés restent privés et
-            ne sont pas publiés dans le catalogue.
-          </p>
+        <header className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
+          <div className="max-w-3xl">
+            <p className="text-sm font-semibold uppercase text-zinc-500">
+              Revue fournisseur
+            </p>
+            <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+              Produits à revoir
+            </h1>
+            <p className="mt-4 text-base leading-7 text-zinc-700">
+              Interface locale interne. Les produits approuvés restent privés et
+              ne sont pas publiés dans le catalogue.
+            </p>
+          </div>
+          <aside className="rounded-md border border-zinc-200 bg-zinc-50 p-4">
+            <MarketSelector
+              activeCountryCode={activeMarket}
+              label="Marché examiné"
+              returnTo="/review"
+              description="Le marché sélectionné prépare le contexte des futures offres localisées. Les prix actuels ne sont pas encore spécifiques au pays."
+            />
+          </aside>
         </header>
 
         {feedbackMessage ? (
