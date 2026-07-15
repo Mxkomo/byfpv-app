@@ -1,19 +1,22 @@
 import { ProviderProductReviewError } from "./provider-product-review-errors";
+import type { MarketCountryCode } from "../../lib/market/market-context";
 import type {
   ProviderProductReviewClassification,
   ProviderProductReviewEvent,
   ProviderProductReviewQueueItem,
   ProviderProductReviewRepository,
   ProviderProductReviewSpecExtraction,
+  ProviderReviewMarketOfferView,
   ReviewStatus,
 } from "./provider-product-review-types";
 import type { ProviderProductReviewPrice } from "./provider-product-review-price";
 
 export type InMemoryReviewProduct = Omit<
   ProviderProductReviewQueueItem,
-  "specExtraction"
+  "specExtraction" | "marketOffer"
 > & {
   specExtractions?: NonNullable<ProviderProductReviewSpecExtraction>[];
+  marketOffers?: NonNullable<ProviderReviewMarketOfferView>[];
 };
 
 function cloneClassification(
@@ -39,6 +42,18 @@ function cloneSpecExtraction(
     : null;
 }
 
+function cloneMarketOffer(
+  marketOffer: ProviderReviewMarketOfferView,
+): ProviderReviewMarketOfferView {
+  return marketOffer
+    ? {
+        ...marketOffer,
+        price: marketOffer.price ? { ...marketOffer.price } : null,
+        observedAt: new Date(marketOffer.observedAt),
+      }
+    : null;
+}
+
 function cloneEvent(event: ProviderProductReviewEvent): ProviderProductReviewEvent {
   return { ...event };
 }
@@ -50,6 +65,7 @@ function cloneImageUrls(urls: string[]) {
 function toQueueItem(
   product: InMemoryReviewProduct,
   specExtractorVersion: string,
+  marketCountryCode: MarketCountryCode,
 ): ProviderProductReviewQueueItem {
   const specExtraction =
     product.specExtractions?.find(
@@ -64,6 +80,11 @@ function toQueueItem(
     reviewStatus: product.reviewStatus,
     reviewedCategory: product.reviewedCategory,
     price: clonePrice(product.price),
+    marketOffer: cloneMarketOffer(
+      product.marketOffers?.find(
+        (offer) => offer.countryCode === marketCountryCode,
+      ) ?? null,
+    ),
     supplierUrl: product.supplierUrl,
     imageUrls: cloneImageUrls(product.imageUrls),
     classification: cloneClassification(product.classification),
@@ -102,6 +123,10 @@ export function createInMemoryProviderProductReviewRepository({
         specExtractions: product.specExtractions?.map(
           (extraction) =>
             cloneSpecExtraction(extraction) as NonNullable<ProviderProductReviewSpecExtraction>,
+        ),
+        marketOffers: product.marketOffers?.map(
+          (offer) =>
+            cloneMarketOffer(offer) as NonNullable<ProviderReviewMarketOfferView>,
         ),
       },
     ]),
@@ -158,7 +183,13 @@ export function createInMemoryProviderProductReviewRepository({
           return left.id.localeCompare(right.id);
         })
         .slice(0, input.limit)
-        .map((product) => toQueueItem(product, input.specExtractorVersion));
+        .map((product) =>
+          toQueueItem(
+            product,
+            input.specExtractorVersion,
+            input.marketCountryCode,
+          ),
+        );
     },
 
     async getReviewProduct(input) {
@@ -169,7 +200,11 @@ export function createInMemoryProviderProductReviewRepository({
       }
 
       return {
-        ...toQueueItem(product, input.specExtractorVersion),
+        ...toQueueItem(
+          product,
+          input.specExtractorVersion,
+          input.marketCountryCode,
+        ),
         history: eventStore
           .filter((event) => event.providerProductId === input.providerProductId)
           .sort((left, right) => {
@@ -294,6 +329,10 @@ export function createInMemoryProviderProductReviewRepository({
         specExtractions: product.specExtractions?.map(
           (extraction) =>
             cloneSpecExtraction(extraction) as NonNullable<ProviderProductReviewSpecExtraction>,
+        ),
+        marketOffers: product.marketOffers?.map(
+          (offer) =>
+            cloneMarketOffer(offer) as NonNullable<ProviderReviewMarketOfferView>,
         ),
       }));
     },

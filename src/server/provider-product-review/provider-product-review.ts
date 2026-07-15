@@ -3,6 +3,10 @@ import {
   BUILDER_COMPONENT_ROUTE_SLUGS,
   type BuilderComponentRouteSlug,
 } from "../../features/builder/builder-component-routes";
+import {
+  DEFAULT_MARKET_COUNTRY_CODE,
+  parseMarketCountryCode,
+} from "../../lib/market/market-context";
 import { FPV_PRODUCT_SPEC_EXTRACTOR_VERSION } from "../product-spec-extraction/product-spec-extractor";
 import { ProviderProductReviewError } from "./provider-product-review-errors";
 import {
@@ -56,11 +60,22 @@ export async function getProviderProductReviewQueue({
   repository,
   status = null,
   limit,
+  marketCountryCode = DEFAULT_MARKET_COUNTRY_CODE,
 }: {
   repository: ProviderProductReviewRepository;
   status?: ReviewStatus | null;
   limit: number;
+  marketCountryCode?: unknown;
 }): Promise<ProviderProductReviewQueueItem[]> {
+  const parsedMarketCountryCode = parseMarketCountryCode(marketCountryCode);
+
+  if (!parsedMarketCountryCode) {
+    throw new ProviderProductReviewError(
+      "invalid-input",
+      "Marché de revue fournisseur invalide.",
+    );
+  }
+
   const parsed = parseOrThrow(
     z
       .object({
@@ -74,16 +89,28 @@ export async function getProviderProductReviewQueue({
     status: parsed.status,
     limit: parsed.limit,
     specExtractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
+    marketCountryCode: parsedMarketCountryCode,
   });
 }
 
 export async function getProviderProductReviewProduct({
   repository,
   providerProductId,
+  marketCountryCode = DEFAULT_MARKET_COUNTRY_CODE,
 }: {
   repository: ProviderProductReviewRepository;
   providerProductId: string;
+  marketCountryCode?: unknown;
 }): Promise<ProviderProductReviewProduct> {
+  const parsedMarketCountryCode = parseMarketCountryCode(marketCountryCode);
+
+  if (!parsedMarketCountryCode) {
+    throw new ProviderProductReviewError(
+      "invalid-input",
+      "Marché de revue fournisseur invalide.",
+    );
+  }
+
   const parsed = parseOrThrow(
     z
       .object({
@@ -94,6 +121,7 @@ export async function getProviderProductReviewProduct({
   const product = await repository.getReviewProduct({
     providerProductId: parsed.providerProductId,
     specExtractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
+    marketCountryCode: parsedMarketCountryCode,
   });
 
   if (!product) {

@@ -3,6 +3,10 @@ import type {
   ProviderProductReviewStatus,
 } from "../product-ingestion/product-ingestion-types";
 import type { BuilderComponentRouteSlug } from "../../features/builder/builder-component-routes";
+import type { MarketCountryCode } from "../../lib/market/market-context";
+import type {
+  ProviderMarketOfferAvailabilityStatus,
+} from "../provider-market-offers/provider-market-offer-types";
 import type { ProviderProductReviewPrice } from "./provider-product-review-price";
 
 export const PROVIDER_PRODUCT_REVIEW_STATUSES = [
@@ -28,6 +32,15 @@ export type ProviderProductReviewSpecExtraction = {
   extractedAt: Date;
 } | null;
 
+export type ProviderReviewMarketOfferView = {
+  countryCode: MarketCountryCode;
+  availabilityStatus: ProviderMarketOfferAvailabilityStatus;
+  price: ProviderProductReviewPrice | null;
+  productUrl: string | null;
+  affiliateUrl: string | null;
+  observedAt: Date;
+} | null;
+
 export type ProviderProductReviewQueueItem = {
   id: string;
   provider: ProviderName;
@@ -36,6 +49,7 @@ export type ProviderProductReviewQueueItem = {
   reviewStatus: ReviewStatus;
   reviewedCategory: BuilderComponentRouteSlug | null;
   price: ProviderProductReviewPrice | null;
+  marketOffer: ProviderReviewMarketOfferView;
   supplierUrl: string | null;
   imageUrls: string[];
   classification: ProviderProductReviewClassification;
@@ -85,10 +99,12 @@ export type ProviderProductReviewRepository = {
     status: ReviewStatus | null;
     limit: number;
     specExtractorVersion: string;
+    marketCountryCode: MarketCountryCode;
   }): Promise<ProviderProductReviewQueueItem[]>;
   getReviewProduct(input: {
     providerProductId: string;
     specExtractorVersion: string;
+    marketCountryCode: MarketCountryCode;
   }): Promise<ProviderProductReviewProduct | null>;
   changeReviewStatus(input: {
     providerProductId: string;

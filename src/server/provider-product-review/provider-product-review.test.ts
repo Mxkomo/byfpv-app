@@ -36,6 +36,7 @@ function createProduct(
     reviewStatus,
     reviewedCategory: reviewStatus === "approved" ? "motor" : null,
     price: { amount: "12.34", currency: "EUR" },
+    marketOffer: null,
     supplierUrl: `https://example.invalid/product-${id}`,
     imageUrls: [`https://example.invalid/product-${id}.jpg`],
     classification: {

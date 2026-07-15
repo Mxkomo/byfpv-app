@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import { getProviderProductReviewProduct } from "@/server/provider-product-review/provider-product-review";
 import { ProviderProductReviewError } from "@/server/provider-product-review/provider-product-review-errors";
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
@@ -92,11 +93,13 @@ export default async function ProviderProductReviewDetailPage({
     params,
     searchParams,
   ]);
+  const activeMarket = await getActiveMarketCountryCode();
   const runtime = getRuntimeOrNotFound();
   const feedbackMessage = getReviewFeedbackMessage(query.review);
   const product = await getProviderProductReviewProduct({
     repository: runtime.repository,
     providerProductId,
+    marketCountryCode: activeMarket,
   }).catch((error) => {
     if (
       error instanceof ProviderProductReviewError &&
@@ -107,7 +110,7 @@ export default async function ProviderProductReviewDetailPage({
 
     throw error;
   });
-  const viewModel = createReviewProductViewModel(product);
+  const viewModel = createReviewProductViewModel(product, activeMarket);
   const categoryOptions = getReviewCategoryOptions();
 
   return (
@@ -171,9 +174,11 @@ export default async function ProviderProductReviewDetailPage({
                 </dd>
               </div>
               <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Prix fournisseur</dt>
+                <dt className="font-medium text-zinc-500">
+                  Prix fournisseur global historique
+                </dt>
                 <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.priceLabel}
+                  {viewModel.historicalPriceLabel}
                 </dd>
               </div>
               <div className="min-w-0 sm:col-span-2">
@@ -263,6 +268,63 @@ export default async function ProviderProductReviewDetailPage({
               </div>
             </form>
           </aside>
+        </section>
+
+        <section className="rounded-md border border-zinc-200 bg-white p-5">
+          <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+            Offre du marché
+          </h2>
+          {viewModel.marketOffer.present ? (
+            <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <div className="min-w-0">
+                <dt className="font-medium text-zinc-500">Marché</dt>
+                <dd className="mt-1 break-words font-semibold text-zinc-950">
+                  {viewModel.marketOffer.marketLabel}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="font-medium text-zinc-500">Prix observé</dt>
+                <dd className="mt-1 break-words font-semibold text-zinc-950">
+                  {viewModel.marketOffer.priceLabel}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="font-medium text-zinc-500">Disponibilité</dt>
+                <dd className="mt-1 break-words font-semibold text-zinc-950">
+                  {viewModel.marketOffer.availabilityLabel}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="font-medium text-zinc-500">
+                  Dernière observation
+                </dt>
+                <dd className="mt-1 break-words font-semibold text-zinc-950">
+                  {viewModel.marketOffer.observedAtLabel}
+                </dd>
+              </div>
+              <div className="min-w-0 sm:col-span-2">
+                <dt className="font-medium text-zinc-500">Lien marché</dt>
+                <dd className="mt-1 break-words font-semibold text-zinc-950">
+                  {viewModel.marketOffer.purchaseUrl ? (
+                    <a
+                      href={viewModel.marketOffer.purchaseUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-zinc-800 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+                    >
+                      Ouvrir le lien observé pour ce marché
+                    </a>
+                  ) : (
+                    "Aucun lien observé pour ce marché"
+                  )}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="mt-5 rounded-md border border-zinc-200 bg-zinc-50 p-4 text-sm font-semibold text-zinc-700">
+              {viewModel.marketOffer.absentLabel}
+            </p>
+          )}
         </section>
 
         <section className="rounded-md border border-zinc-200 bg-white p-5">

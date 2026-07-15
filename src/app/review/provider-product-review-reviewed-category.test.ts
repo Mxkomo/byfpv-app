@@ -34,6 +34,7 @@ function createQueueItem(
     reviewStatus: "pending",
     reviewedCategory: null,
     price: { amount: "12.34", currency: "EUR" },
+    marketOffer: null,
     supplierUrl: "https://s.click.aliexpress.com/e/_ANONYMIZED",
     imageUrls: ["https://example.invalid/main.jpg"],
     classification: {

@@ -4,6 +4,10 @@ import {
   type BuilderComponentRouteSlug,
 } from "../../features/builder/builder-component-routes";
 import {
+  getSupportedMarketLabel,
+  type MarketCountryCode,
+} from "../../lib/market/market-context";
+import {
   PROVIDER_PRODUCT_REVIEW_STATUSES,
   type ProviderProductReviewProduct,
   type ProviderProductReviewQueueItem,
@@ -47,6 +51,12 @@ const FILTER_LABELS: Record<ProviderProductReviewStatusFilter, string> = {
   approved: "Approuvés",
   rejected: "Rejetés",
 };
+
+const MARKET_OFFER_AVAILABILITY_LABELS = {
+  unknown: "Non déterminée",
+  available: "Disponible",
+  unavailable: "Indisponible",
+} as const;
 
 const CATEGORY_LABELS = Object.fromEntries(
   BUILDER_COMPONENT_ROUTES.map((route) => [route.slug, route.title]),
@@ -99,6 +109,61 @@ export function getReviewCategoryOptions() {
     value: route.slug,
     label: route.title,
   }));
+}
+
+export function getMarketOfferAvailabilityLabel(
+  availabilityStatus: NonNullable<
+    ProviderProductReviewQueueItem["marketOffer"]
+  >["availabilityStatus"],
+) {
+  return MARKET_OFFER_AVAILABILITY_LABELS[availabilityStatus];
+}
+
+export function formatReviewMarketObservedAt(value: Date) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(value);
+}
+
+export function createReviewMarketOfferViewModel({
+  marketOffer,
+  activeMarket,
+}: {
+  marketOffer: ProviderProductReviewQueueItem["marketOffer"];
+  activeMarket: MarketCountryCode;
+}) {
+  const marketLabel = `${getSupportedMarketLabel(activeMarket)} (${activeMarket})`;
+
+  if (!marketOffer) {
+    return {
+      present: false as const,
+      countryCode: activeMarket,
+      marketLabel,
+      absentLabel: `Aucune offre observée pour ${getSupportedMarketLabel(activeMarket)}.`,
+      priceLabel: "Aucune offre observée",
+      availabilityLabel: "Aucune donnée observée",
+      observedAtLabel: "Non disponible",
+      purchaseUrl: null,
+      productUrl: null,
+      affiliateUrl: null,
+    };
+  }
+
+  return {
+    present: true as const,
+    countryCode: marketOffer.countryCode,
+    marketLabel: `${getSupportedMarketLabel(marketOffer.countryCode)} (${marketOffer.countryCode})`,
+    absentLabel: null,
+    priceLabel: formatProviderProductReviewPrice(marketOffer.price),
+    availabilityLabel: getMarketOfferAvailabilityLabel(
+      marketOffer.availabilityStatus,
+    ),
+    observedAtLabel: formatReviewMarketObservedAt(marketOffer.observedAt),
+    purchaseUrl: marketOffer.affiliateUrl ?? marketOffer.productUrl,
+    productUrl: marketOffer.productUrl,
+    affiliateUrl: marketOffer.affiliateUrl,
+  };
 }
 
 export function getReviewFeedbackMessage(
@@ -189,7 +254,13 @@ export function createReviewSpecDisplayRows(
 
 export function createReviewQueueItemViewModel(
   item: ProviderProductReviewQueueItem,
+  activeMarket: MarketCountryCode = "FR",
 ) {
+  const marketOffer = createReviewMarketOfferViewModel({
+    marketOffer: item.marketOffer,
+    activeMarket,
+  });
+
   return {
     id: item.id,
     provider: item.provider,
@@ -201,6 +272,8 @@ export function createReviewQueueItemViewModel(
     reviewedCategoryLabel: getReviewCategoryLabel(item.reviewedCategory),
     price: item.price,
     priceLabel: formatProviderProductReviewPrice(item.price),
+    historicalPriceLabel: formatProviderProductReviewPrice(item.price),
+    marketOffer,
     supplierUrl: item.supplierUrl,
     imageUrls: item.imageUrls,
     primaryImageUrl: item.imageUrls[0] ?? null,
@@ -218,9 +291,10 @@ export function createReviewQueueItemViewModel(
 
 export function createReviewProductViewModel(
   product: ProviderProductReviewProduct,
+  activeMarket: MarketCountryCode = "FR",
 ) {
   return {
-    ...createReviewQueueItemViewModel(product),
+    ...createReviewQueueItemViewModel(product, activeMarket),
     categorySelectValue:
       product.reviewedCategory ??
       (product.classification.category &&

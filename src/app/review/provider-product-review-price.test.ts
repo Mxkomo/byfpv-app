@@ -26,6 +26,7 @@ function createQueueItem(
     reviewStatus: "pending",
     reviewedCategory: null,
     price: { amount: "24.90", currency: "EUR" },
+    marketOffer: null,
     supplierUrl: "https://example.invalid/item",
     imageUrls: ["https://example.invalid/image.jpg"],
     classification: {

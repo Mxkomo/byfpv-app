@@ -1,6 +1,7 @@
 import "server-only";
 
 import postgres, { type Sql } from "postgres";
+import type { MarketCountryCode } from "../../lib/market/market-context";
 import type { ProductIngestionDatabaseConfig } from "../product-ingestion/database-config";
 import {
   ProviderProductReviewError,
@@ -28,6 +29,15 @@ type ProductReviewRow = {
   reviewed_category: ProviderProductReviewQueueItem["reviewedCategory"];
   price_amount: string | null;
   price_currency: string | null;
+  market_offer_country_code: MarketCountryCode | null;
+  market_offer_availability_status:
+    | NonNullable<ProviderProductReviewQueueItem["marketOffer"]>["availabilityStatus"]
+    | null;
+  market_offer_price_amount: string | null;
+  market_offer_price_currency: string | null;
+  market_offer_product_url: string | null;
+  market_offer_affiliate_url: string | null;
+  market_offer_current_observed_at: Date | null;
   affiliate_url: string | null;
   product_url: string | null;
   image_url: string | null;
@@ -87,6 +97,22 @@ function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
       amount: row.price_amount,
       currency: row.price_currency,
     }),
+    marketOffer:
+      row.market_offer_country_code &&
+      row.market_offer_availability_status &&
+      row.market_offer_current_observed_at
+        ? {
+            countryCode: row.market_offer_country_code,
+            availabilityStatus: row.market_offer_availability_status,
+            price: normalizeProviderProductReviewPrice({
+              amount: row.market_offer_price_amount,
+              currency: row.market_offer_price_currency,
+            }),
+            productUrl: row.market_offer_product_url,
+            affiliateUrl: row.market_offer_affiliate_url,
+            observedAt: row.market_offer_current_observed_at,
+          }
+        : null,
     supplierUrl: selectProviderProductSupplierUrl({
       affiliateUrl: row.affiliate_url,
       productUrl: row.product_url,
@@ -172,6 +198,13 @@ export function createPostgresProviderProductReviewRepository({
             product.reviewed_category,
             product.price_amount,
             product.price_currency,
+            market_offer.country_code as market_offer_country_code,
+            market_offer.availability_status as market_offer_availability_status,
+            market_offer.price_amount as market_offer_price_amount,
+            market_offer.price_currency as market_offer_price_currency,
+            market_offer.product_url as market_offer_product_url,
+            market_offer.affiliate_url as market_offer_affiliate_url,
+            market_offer.current_observed_at as market_offer_current_observed_at,
             product.affiliate_url,
             product.product_url,
             product.image_url,
@@ -196,6 +229,9 @@ export function createPostgresProviderProductReviewRepository({
           from private.provider_products product
           left join private.provider_product_snapshots snapshot
             on snapshot.id = product.last_snapshot_id
+          left join private.provider_product_market_offers market_offer
+            on market_offer.provider_product_id = product.id
+            and market_offer.country_code = ${input.marketCountryCode}
           left join lateral (
             select
               spec.id,
@@ -241,6 +277,13 @@ export function createPostgresProviderProductReviewRepository({
             product.reviewed_category,
             product.price_amount,
             product.price_currency,
+            market_offer.country_code as market_offer_country_code,
+            market_offer.availability_status as market_offer_availability_status,
+            market_offer.price_amount as market_offer_price_amount,
+            market_offer.price_currency as market_offer_price_currency,
+            market_offer.product_url as market_offer_product_url,
+            market_offer.affiliate_url as market_offer_affiliate_url,
+            market_offer.current_observed_at as market_offer_current_observed_at,
             product.affiliate_url,
             product.product_url,
             product.image_url,
@@ -265,6 +308,9 @@ export function createPostgresProviderProductReviewRepository({
           from private.provider_products product
           left join private.provider_product_snapshots snapshot
             on snapshot.id = product.last_snapshot_id
+          left join private.provider_product_market_offers market_offer
+            on market_offer.provider_product_id = product.id
+            and market_offer.country_code = ${input.marketCountryCode}
           left join lateral (
             select
               spec.id,

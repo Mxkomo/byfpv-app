@@ -72,8 +72,11 @@ export default async function ProviderProductReviewPage({
     repository: runtime.repository,
     status: getRepositoryReviewStatusFilter(filter),
     limit: REVIEW_QUEUE_LIMIT,
+    marketCountryCode: activeMarket,
   });
-  const items = queue.map(createReviewQueueItemViewModel);
+  const items = queue.map((item) =>
+    createReviewQueueItemViewModel(item, activeMarket),
+  );
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -212,9 +215,23 @@ export default async function ProviderProductReviewPage({
                         </dd>
                       </div>
                       <div className="min-w-0">
-                        <dt className="font-medium text-zinc-500">Prix</dt>
+                        <dt className="font-medium text-zinc-500">
+                          Offre marché
+                        </dt>
                         <dd className="mt-1 break-words font-semibold text-zinc-950">
-                          {item.priceLabel}
+                          {item.marketOffer.marketLabel}
+                          <br />
+                          {item.marketOffer.present
+                            ? item.marketOffer.priceLabel
+                            : "Aucune offre observée"}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="font-medium text-zinc-500">
+                          Prix fournisseur global historique
+                        </dt>
+                        <dd className="mt-1 break-words font-semibold text-zinc-950">
+                          {item.historicalPriceLabel}
                         </dd>
                       </div>
                       <div className="min-w-0">
@@ -230,6 +247,10 @@ export default async function ProviderProductReviewPage({
                         </dd>
                       </div>
                     </dl>
+                    <p className="text-sm font-semibold text-zinc-700">
+                      Disponibilité marché :{" "}
+                      {item.marketOffer.availabilityLabel}
+                    </p>
                     <p className="text-sm font-semibold text-zinc-700">
                       {item.hasSpecExtraction
                         ? `Specs ${item.specExtractorVersion} disponibles`
