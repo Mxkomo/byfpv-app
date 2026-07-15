@@ -14,6 +14,7 @@
     "aliexpress:ingest:smoke": "vitest run --config vitest.aliexpress-ingest-smoke.config.ts",
     "aliexpress:classify:smoke": "vitest run --config vitest.aliexpress-classify-smoke.config.ts",
     "aliexpress:spec-extract:smoke": "vitest run --config vitest.aliexpress-spec-extract-smoke.config.ts",
+    "aliexpress:market-context:probe": "vitest run --config vitest.aliexpress-market-context-probe.config.ts",
     "provider-product-review:smoke": "vitest run --config vitest.provider-product-review-smoke.config.ts",
     "provider-market-offers:smoke": "vitest run --config vitest.provider-market-offers-smoke.config.ts"
   },

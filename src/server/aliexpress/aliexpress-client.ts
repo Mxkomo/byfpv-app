@@ -6,6 +6,14 @@ import {
   ALIEXPRESS_PRODUCT_QUERY_FIELDS,
   type AliExpressOperation,
 } from "./aliexpress-operations";
+import {
+  createAliExpressMarketRequestParameters,
+  createMarketScopedAliExpressResult,
+  getAliExpressMarketRequestedCurrency,
+  parseAliExpressMarketRequestContext,
+  type AliExpressMarketRequestContext,
+  type MarketScopedAliExpressResult,
+} from "./aliexpress-market-context";
 import type { AliExpressClock, AliExpressBusinessParameters } from "./aliexpress-request";
 import { buildAliExpressSignedRequest } from "./aliexpress-request";
 import {
@@ -42,6 +50,27 @@ export type GetAliExpressProductDetailInput = {
 export type GenerateAliExpressAffiliateLinksInput = {
   sourceUrls: string[];
   shipToCountry?: string;
+};
+
+export type SearchAliExpressProductsForMarketInput = Omit<
+  SearchAliExpressProductsInput,
+  "shipToCountry"
+> & {
+  marketContext: AliExpressMarketRequestContext;
+};
+
+export type GetAliExpressProductDetailForMarketInput = Omit<
+  GetAliExpressProductDetailInput,
+  "shipToCountry"
+> & {
+  marketContext: AliExpressMarketRequestContext;
+};
+
+export type GenerateAliExpressAffiliateLinksForMarketInput = Omit<
+  GenerateAliExpressAffiliateLinksInput,
+  "shipToCountry"
+> & {
+  marketContext: AliExpressMarketRequestContext;
 };
 
 export type AliExpressTransport = {
@@ -98,6 +127,23 @@ function validateSourceUrl(value: string) {
   } catch {
     return null;
   }
+}
+
+function getRequiredMarketContext(
+  value: AliExpressMarketRequestContext,
+  operation: AliExpressOperation,
+) {
+  const marketContext = parseAliExpressMarketRequestContext(value);
+
+  if (!marketContext) {
+    throw createAliExpressError({
+      category: "configuration",
+      operation,
+      message: "Contexte marché AliExpress invalide.",
+    });
+  }
+
+  return marketContext;
 }
 
 function createDefaultTransport(httpTransport: AliExpressHttpTransport): AliExpressTransport {
@@ -166,6 +212,31 @@ export function createAliExpressClient({
       );
     },
 
+    async searchProductsForMarket(
+      input: SearchAliExpressProductsForMarketInput,
+    ): Promise<MarketScopedAliExpressResult<AliExpressProductSummary[]>> {
+      const marketContext = getRequiredMarketContext(
+        input.marketContext,
+        ALIEXPRESS_OPERATIONS.searchProducts,
+      );
+      const marketParameters = createAliExpressMarketRequestParameters({
+        operation: ALIEXPRESS_OPERATIONS.searchProducts,
+        context: marketContext,
+      });
+      const requestedCurrency = getAliExpressMarketRequestedCurrency(marketContext);
+      const products = await this.searchProducts({
+        ...input,
+        shipToCountry: marketParameters.ship_to_country,
+        targetCurrency: requestedCurrency,
+      });
+
+      return createMarketScopedAliExpressResult({
+        requestedMarket: marketContext.countryCode,
+        requestedCurrency,
+        result: products,
+      });
+    },
+
     async searchProductRecords(
       input: SearchAliExpressProductsInput,
     ): Promise<AliExpressProductRecord[]> {
@@ -203,6 +274,31 @@ export function createAliExpressClient({
       );
     },
 
+    async searchProductRecordsForMarket(
+      input: SearchAliExpressProductsForMarketInput,
+    ): Promise<MarketScopedAliExpressResult<AliExpressProductRecord[]>> {
+      const marketContext = getRequiredMarketContext(
+        input.marketContext,
+        ALIEXPRESS_OPERATIONS.searchProducts,
+      );
+      const marketParameters = createAliExpressMarketRequestParameters({
+        operation: ALIEXPRESS_OPERATIONS.searchProducts,
+        context: marketContext,
+      });
+      const requestedCurrency = getAliExpressMarketRequestedCurrency(marketContext);
+      const records = await this.searchProductRecords({
+        ...input,
+        shipToCountry: marketParameters.ship_to_country,
+        targetCurrency: requestedCurrency,
+      });
+
+      return createMarketScopedAliExpressResult({
+        requestedMarket: marketContext.countryCode,
+        requestedCurrency,
+        result: records,
+      });
+    },
+
     async getProductDetail(
       input: GetAliExpressProductDetailInput,
     ): Promise<AliExpressProductDetail> {
@@ -236,6 +332,31 @@ export function createAliExpressClient({
         response,
         ALIEXPRESS_OPERATIONS.getProductDetail,
       );
+    },
+
+    async getProductDetailForMarket(
+      input: GetAliExpressProductDetailForMarketInput,
+    ): Promise<MarketScopedAliExpressResult<AliExpressProductDetail>> {
+      const marketContext = getRequiredMarketContext(
+        input.marketContext,
+        ALIEXPRESS_OPERATIONS.getProductDetail,
+      );
+      const marketParameters = createAliExpressMarketRequestParameters({
+        operation: ALIEXPRESS_OPERATIONS.getProductDetail,
+        context: marketContext,
+      });
+      const requestedCurrency = getAliExpressMarketRequestedCurrency(marketContext);
+      const detail = await this.getProductDetail({
+        ...input,
+        shipToCountry: marketParameters.country,
+        targetCurrency: requestedCurrency,
+      });
+
+      return createMarketScopedAliExpressResult({
+        requestedMarket: marketContext.countryCode,
+        requestedCurrency,
+        result: detail,
+      });
     },
 
     async generateAffiliateLinks(
@@ -280,6 +401,29 @@ export function createAliExpressClient({
         response,
         ALIEXPRESS_OPERATIONS.generateAffiliateLinks,
       );
+    },
+
+    async generateAffiliateLinksForMarket(
+      input: GenerateAliExpressAffiliateLinksForMarketInput,
+    ): Promise<MarketScopedAliExpressResult<AliExpressAffiliateLink[]>> {
+      const marketContext = getRequiredMarketContext(
+        input.marketContext,
+        ALIEXPRESS_OPERATIONS.generateAffiliateLinks,
+      );
+      const marketParameters = createAliExpressMarketRequestParameters({
+        operation: ALIEXPRESS_OPERATIONS.generateAffiliateLinks,
+        context: marketContext,
+      });
+      const links = await this.generateAffiliateLinks({
+        ...input,
+        shipToCountry: marketParameters.ship_to_country,
+      });
+
+      return createMarketScopedAliExpressResult({
+        requestedMarket: marketContext.countryCode,
+        requestedCurrency: null,
+        result: links,
+      });
     },
   };
 }
