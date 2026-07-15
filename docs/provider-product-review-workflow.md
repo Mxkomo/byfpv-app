@@ -26,7 +26,16 @@ Le statut courant reste exclusivement :
 private.provider_products.review_status
 ```
 
-Aucune table de statut courant parallèle n’est créée.
+La catégorie validée humainement, lorsqu’elle existe, reste également portée
+par le produit courant :
+
+```text
+private.provider_products.reviewed_category
+```
+
+`classification_category` reste la sortie automatique du classifieur. Elle
+n’est jamais écrasée par une décision humaine. Aucune table de statut courant
+parallèle n’est créée.
 
 Les statuts réellement présents dans la contrainte existante sont :
 
@@ -41,11 +50,16 @@ La file lit uniquement les données privées déjà normalisées :
 - identité fournisseur ;
 - titre ;
 - `review_status` courant ;
+- `reviewed_category` courant ;
 - classification stockée sur `private.provider_products` ;
 - dernière extraction de specs correspondant à la version courante
   `spec-rules-v2`, si elle existe.
 
-Elle ne charge pas les snapshots bruts et ne retourne aucun `raw_payload`.
+Elle peut aussi exposer un lien fournisseur et des images validés à partir des
+colonnes normalisées `affiliate_url`, `product_url`, `image_url` et de champs
+snapshot explicitement projetés (`product_detail_url`,
+`product_main_image_url`, `product_small_image_urls`). Elle ne charge pas les
+snapshots bruts et ne retourne aucun `raw_payload`.
 
 ## Lecture Produit
 
@@ -55,6 +69,7 @@ La lecture détaillée retourne :
 - external product id ;
 - titre ;
 - statut courant ;
+- catégorie validée ;
 - contexte de classification ;
 - extraction de specs courante éventuelle ;
 - historique de revue.
@@ -81,6 +96,16 @@ Les transitions supportées sont :
 Une transition vers le même statut est idempotente : elle ne met pas à jour
 `updated_at` et ne crée pas d’événement d’audit.
 
+Pour approuver un produit, une catégorie validée canonique est obligatoire.
+Cette catégorie peut différer de la classification automatique. Un produit déjà
+`approved` peut être soumis à nouveau avec une catégorie différente : cela crée
+un vrai changement, met à jour `reviewed_category` et ajoute un événement
+d’audit. Le même statut avec la même catégorie reste idempotent.
+
+Pour `pending` ou `rejected`, la catégorie validée n’est pas supprimée
+automatiquement. Elle reste la dernière décision catégorielle connue, sans
+valeur de publication tant que le statut courant n’est pas `approved`.
+
 ## Notes
 
 La note de revue est optionnelle :
@@ -102,6 +127,8 @@ L’événement conserve :
 
 - statut précédent ;
 - statut suivant ;
+- catégorie validée précédente ;
+- catégorie validée suivante ;
 - note normalisée ;
 - catégorie et version de classification disponibles ;
 - extraction de specs `spec-rules-v2` disponible ;
@@ -127,10 +154,10 @@ Le repository PostgreSQL réalise le changement de statut et l’insertion de
 l’événement dans une transaction unique :
 
 1. verrouillage du produit ;
-2. lecture du statut courant ;
-3. retour immédiat si le statut est inchangé ;
+2. lecture du statut courant et de `reviewed_category` ;
+3. retour immédiat si le statut et la catégorie validée sont inchangés ;
 4. lecture du contexte classification/specs ;
-5. mise à jour de `private.provider_products.review_status` ;
+5. mise à jour de `review_status`, `reviewed_category` et `updated_at` ;
 6. insertion de l’événement d’audit ;
 7. commit.
 

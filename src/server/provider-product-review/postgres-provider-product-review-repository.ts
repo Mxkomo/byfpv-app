@@ -6,6 +6,11 @@ import {
   ProviderProductReviewError,
   toSafeProviderProductReviewRepositoryError,
 } from "./provider-product-review-errors";
+import {
+  normalizeProviderProductImageUrls,
+  selectProviderProductSupplierUrl,
+} from "./provider-product-review-media";
+import { normalizeProviderProductReviewPrice } from "./provider-product-review-price";
 import type {
   ProviderProductReviewEvent,
   ProviderProductReviewQueueItem,
@@ -20,6 +25,15 @@ type ProductReviewRow = {
   external_product_id: string;
   title: string | null;
   review_status: ReviewStatus;
+  reviewed_category: ProviderProductReviewQueueItem["reviewedCategory"];
+  price_amount: string | null;
+  price_currency: string | null;
+  affiliate_url: string | null;
+  product_url: string | null;
+  image_url: string | null;
+  snapshot_product_detail_url: string | null;
+  snapshot_product_main_image_url: string | null;
+  snapshot_product_small_image_urls: unknown | null;
   classification_category: string | null;
   classification_confidence: string | null;
   classification_score: number | null;
@@ -38,6 +52,8 @@ type ReviewEventRow = {
   provider_product_id: string;
   previous_status: ReviewStatus;
   next_status: ReviewStatus;
+  previous_reviewed_category: ProviderProductReviewEvent["previousReviewedCategory"];
+  next_reviewed_category: ProviderProductReviewEvent["nextReviewedCategory"];
   note: string | null;
   classification_category: string | null;
   classification_version: string | null;
@@ -49,6 +65,7 @@ type ReviewEventRow = {
 type ProductStatusRow = {
   id: string;
   review_status: ReviewStatus;
+  reviewed_category: ProviderProductReviewQueueItem["reviewedCategory"];
   classification_category: string | null;
   classification_version: string | null;
 };
@@ -65,6 +82,21 @@ function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
     externalProductId: row.external_product_id,
     title: row.title,
     reviewStatus: row.review_status,
+    reviewedCategory: row.reviewed_category,
+    price: normalizeProviderProductReviewPrice({
+      amount: row.price_amount,
+      currency: row.price_currency,
+    }),
+    supplierUrl: selectProviderProductSupplierUrl({
+      affiliateUrl: row.affiliate_url,
+      productUrl: row.product_url,
+      snapshotProductUrl: row.snapshot_product_detail_url,
+    }),
+    imageUrls: normalizeProviderProductImageUrls({
+      mainImageUrl: row.image_url,
+      snapshotMainImageUrl: row.snapshot_product_main_image_url,
+      snapshotSmallImageUrls: row.snapshot_product_small_image_urls,
+    }),
     classification: {
       category: row.classification_category,
       confidence: row.classification_confidence,
@@ -95,6 +127,8 @@ function toEvent(row: ReviewEventRow): ProviderProductReviewEvent {
     providerProductId: row.provider_product_id,
     previousStatus: row.previous_status,
     nextStatus: row.next_status,
+    previousReviewedCategory: row.previous_reviewed_category,
+    nextReviewedCategory: row.next_reviewed_category,
     note: row.note,
     classificationCategory: row.classification_category,
     classificationVersion: row.classification_version,
@@ -135,6 +169,19 @@ export function createPostgresProviderProductReviewRepository({
             product.external_product_id,
             product.title,
             product.review_status,
+            product.reviewed_category,
+            product.price_amount,
+            product.price_currency,
+            product.affiliate_url,
+            product.product_url,
+            product.image_url,
+            snapshot.raw_payload ->> 'product_detail_url' as snapshot_product_detail_url,
+            snapshot.raw_payload ->> 'product_main_image_url' as snapshot_product_main_image_url,
+            case
+              when jsonb_typeof(snapshot.raw_payload -> 'product_small_image_urls') = 'array'
+              then snapshot.raw_payload -> 'product_small_image_urls'
+              else null
+            end as snapshot_product_small_image_urls,
             product.classification_category,
             product.classification_confidence,
             product.classification_score,
@@ -147,6 +194,8 @@ export function createPostgresProviderProductReviewRepository({
             product.created_at,
             product.updated_at
           from private.provider_products product
+          left join private.provider_product_snapshots snapshot
+            on snapshot.id = product.last_snapshot_id
           left join lateral (
             select
               spec.id,
@@ -189,6 +238,19 @@ export function createPostgresProviderProductReviewRepository({
             product.external_product_id,
             product.title,
             product.review_status,
+            product.reviewed_category,
+            product.price_amount,
+            product.price_currency,
+            product.affiliate_url,
+            product.product_url,
+            product.image_url,
+            snapshot.raw_payload ->> 'product_detail_url' as snapshot_product_detail_url,
+            snapshot.raw_payload ->> 'product_main_image_url' as snapshot_product_main_image_url,
+            case
+              when jsonb_typeof(snapshot.raw_payload -> 'product_small_image_urls') = 'array'
+              then snapshot.raw_payload -> 'product_small_image_urls'
+              else null
+            end as snapshot_product_small_image_urls,
             product.classification_category,
             product.classification_confidence,
             product.classification_score,
@@ -201,6 +263,8 @@ export function createPostgresProviderProductReviewRepository({
             product.created_at,
             product.updated_at
           from private.provider_products product
+          left join private.provider_product_snapshots snapshot
+            on snapshot.id = product.last_snapshot_id
           left join lateral (
             select
               spec.id,
@@ -248,6 +312,7 @@ export function createPostgresProviderProductReviewRepository({
             select
               id,
               review_status,
+              reviewed_category,
               classification_category,
               classification_version
             from private.provider_products
@@ -263,7 +328,15 @@ export function createPostgresProviderProductReviewRepository({
             );
           }
 
-          if (product.review_status === input.nextStatus) {
+          const nextReviewedCategory =
+            input.reviewedCategoryChange.mode === "replace"
+              ? input.reviewedCategoryChange.value
+              : product.reviewed_category;
+
+          if (
+            product.review_status === input.nextStatus &&
+            product.reviewed_category === nextReviewedCategory
+          ) {
             result = {
               providerProductId: product.id,
               previousStatus: product.review_status,
@@ -288,6 +361,7 @@ export function createPostgresProviderProductReviewRepository({
             update private.provider_products
             set
               review_status = ${input.nextStatus},
+              reviewed_category = ${nextReviewedCategory},
               updated_at = ${input.changedAt}
             where id = ${product.id}
             returning id
@@ -303,6 +377,8 @@ export function createPostgresProviderProductReviewRepository({
               provider_product_id,
               previous_status,
               next_status,
+              previous_reviewed_category,
+              next_reviewed_category,
               note,
               classification_category,
               classification_version,
@@ -314,6 +390,8 @@ export function createPostgresProviderProductReviewRepository({
               ${product.id},
               ${product.review_status},
               ${input.nextStatus},
+              ${product.reviewed_category},
+              ${nextReviewedCategory},
               ${input.note},
               ${product.classification_category},
               ${product.classification_version},
@@ -361,6 +439,8 @@ export function createPostgresProviderProductReviewRepository({
             provider_product_id,
             previous_status,
             next_status,
+            previous_reviewed_category,
+            next_reviewed_category,
             note,
             classification_category,
             classification_version,

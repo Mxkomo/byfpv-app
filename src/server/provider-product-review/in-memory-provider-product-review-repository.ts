@@ -7,6 +7,7 @@ import type {
   ProviderProductReviewSpecExtraction,
   ReviewStatus,
 } from "./provider-product-review-types";
+import type { ProviderProductReviewPrice } from "./provider-product-review-price";
 
 export type InMemoryReviewProduct = Omit<
   ProviderProductReviewQueueItem,
@@ -19,6 +20,12 @@ function cloneClassification(
   classification: ProviderProductReviewClassification,
 ): ProviderProductReviewClassification {
   return { ...classification };
+}
+
+function clonePrice(
+  price: ProviderProductReviewPrice | null,
+): ProviderProductReviewPrice | null {
+  return price ? { ...price } : null;
 }
 
 function cloneSpecExtraction(
@@ -36,6 +43,10 @@ function cloneEvent(event: ProviderProductReviewEvent): ProviderProductReviewEve
   return { ...event };
 }
 
+function cloneImageUrls(urls: string[]) {
+  return [...urls];
+}
+
 function toQueueItem(
   product: InMemoryReviewProduct,
   specExtractorVersion: string,
@@ -51,6 +62,10 @@ function toQueueItem(
     externalProductId: product.externalProductId,
     title: product.title,
     reviewStatus: product.reviewStatus,
+    reviewedCategory: product.reviewedCategory,
+    price: clonePrice(product.price),
+    supplierUrl: product.supplierUrl,
+    imageUrls: cloneImageUrls(product.imageUrls),
     classification: cloneClassification(product.classification),
     specExtraction: cloneSpecExtraction(specExtraction),
     createdAt: product.createdAt,
@@ -82,6 +97,8 @@ export function createInMemoryProviderProductReviewRepository({
       {
         ...product,
         classification: cloneClassification(product.classification),
+        price: clonePrice(product.price),
+        imageUrls: cloneImageUrls(product.imageUrls),
         specExtractions: product.specExtractions?.map(
           (extraction) =>
             cloneSpecExtraction(extraction) as NonNullable<ProviderProductReviewSpecExtraction>,
@@ -179,8 +196,16 @@ export function createInMemoryProviderProductReviewRepository({
 
       const product = getRequiredProduct(input.providerProductId);
       const previousStatus = product.reviewStatus;
+      const previousReviewedCategory = product.reviewedCategory;
+      const nextReviewedCategory =
+        input.reviewedCategoryChange.mode === "replace"
+          ? input.reviewedCategoryChange.value
+          : previousReviewedCategory;
 
-      if (previousStatus === input.nextStatus) {
+      if (
+        previousStatus === input.nextStatus &&
+        previousReviewedCategory === nextReviewedCategory
+      ) {
         return {
           providerProductId: product.id,
           previousStatus,
@@ -208,6 +233,8 @@ export function createInMemoryProviderProductReviewRepository({
         providerProductId: product.id,
         previousStatus,
         nextStatus: input.nextStatus,
+        previousReviewedCategory,
+        nextReviewedCategory,
         note: input.note,
         classificationCategory: product.classification.category,
         classificationVersion: product.classification.version,
@@ -219,6 +246,7 @@ export function createInMemoryProviderProductReviewRepository({
       productStore.set(product.id, {
         ...product,
         reviewStatus: input.nextStatus,
+        reviewedCategory: nextReviewedCategory,
         updatedAt: input.changedAt,
       });
       eventStore.push(event);
@@ -261,6 +289,8 @@ export function createInMemoryProviderProductReviewRepository({
       return Array.from(productStore.values()).map((product) => ({
         ...product,
         classification: cloneClassification(product.classification),
+        price: clonePrice(product.price),
+        imageUrls: cloneImageUrls(product.imageUrls),
         specExtractions: product.specExtractions?.map(
           (extraction) =>
             cloneSpecExtraction(extraction) as NonNullable<ProviderProductReviewSpecExtraction>,

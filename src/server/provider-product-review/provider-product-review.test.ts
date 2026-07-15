@@ -34,6 +34,10 @@ function createProduct(
     externalProductId: `external-${id}`,
     title: `Product ${id}`,
     reviewStatus,
+    reviewedCategory: reviewStatus === "approved" ? "motor" : null,
+    price: { amount: "12.34", currency: "EUR" },
+    supplierUrl: `https://example.invalid/product-${id}`,
+    imageUrls: [`https://example.invalid/product-${id}.jpg`],
     classification: {
       category: "motor",
       confidence: "high",
@@ -109,6 +113,7 @@ describe("provider product review validation and domain", () => {
         repository: createStore().repository,
         providerProductId: "1",
         nextStatus: "approved",
+      reviewedCategory: "motor",
         note: "x".repeat(2001),
       }),
       "invalid-input",
@@ -237,6 +242,7 @@ describe("provider product review product read", () => {
       repository: store.repository,
       providerProductId: "1",
       nextStatus: "approved",
+      reviewedCategory: "motor",
       clock: { now: () => secondDate },
     });
 
@@ -265,6 +271,7 @@ describe("provider product review transitions", () => {
       repository: createStore().repository,
       providerProductId: "1",
       nextStatus: "approved",
+      reviewedCategory: "motor",
       clock: { now: () => secondDate },
     });
 
@@ -316,6 +323,7 @@ describe("provider product review transitions", () => {
       repository: createStore([createProduct("1", "rejected")]).repository,
       providerProductId: "1",
       nextStatus: "approved",
+      reviewedCategory: "motor",
     });
 
     expect(result.currentStatus).toBe("approved");
@@ -326,6 +334,7 @@ describe("provider product review transitions", () => {
       repository: createStore([createProduct("1", "approved")]).repository,
       providerProductId: "1",
       nextStatus: "approved",
+      reviewedCategory: "motor",
     });
 
     expect(result.currentStatus).toBe("approved");
@@ -338,6 +347,7 @@ describe("provider product review transitions", () => {
       repository: store.repository,
       providerProductId: "1",
       nextStatus: "approved",
+      reviewedCategory: "motor",
     });
 
     expect(store.events).toHaveLength(0);
@@ -348,11 +358,13 @@ describe("provider product review transitions", () => {
       repository: createStore().repository,
       providerProductId: "1",
       nextStatus: "approved",
+      reviewedCategory: "motor",
     });
     const unchanged = await reviewProviderProduct({
       repository: createStore([createProduct("1", "approved")]).repository,
       providerProductId: "1",
       nextStatus: "approved",
+      reviewedCategory: "motor",
     });
 
     expect(changed.changed).toBe(true);
@@ -368,6 +380,7 @@ describe("provider product review audit", () => {
       repository: store.repository,
       providerProductId: "1",
       nextStatus: "approved",
+      reviewedCategory: "motor",
       note,
       clock: { now: () => thirdDate },
     });
@@ -410,6 +423,7 @@ describe("provider product review repository errors and atomicity", () => {
       repository: store.repository,
       providerProductId: "1",
       nextStatus: "approved",
+      reviewedCategory: "motor",
       clock: { now: () => secondDate },
     });
 
@@ -423,6 +437,7 @@ describe("provider product review repository errors and atomicity", () => {
       repository: store.repository,
       providerProductId: "1",
       nextStatus: "approved",
+      reviewedCategory: "motor",
       clock: { now: () => thirdDate },
     });
     await reviewProviderProduct({
@@ -460,6 +475,7 @@ describe("provider product review repository errors and atomicity", () => {
       repository: createStore().repository,
       providerProductId: "1",
       nextStatus: "approved",
+      reviewedCategory: "motor",
       note: "ok",
     });
 
@@ -479,6 +495,7 @@ describe("provider product review repository errors and atomicity", () => {
         repository: store.repository,
         providerProductId: "1",
         nextStatus: "approved",
+      reviewedCategory: "motor",
       }),
       "repository-error",
     );

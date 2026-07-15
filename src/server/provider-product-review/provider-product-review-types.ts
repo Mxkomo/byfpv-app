@@ -2,6 +2,8 @@ import type {
   ProviderName,
   ProviderProductReviewStatus,
 } from "../product-ingestion/product-ingestion-types";
+import type { BuilderComponentRouteSlug } from "../../features/builder/builder-component-routes";
+import type { ProviderProductReviewPrice } from "./provider-product-review-price";
 
 export const PROVIDER_PRODUCT_REVIEW_STATUSES = [
   "pending",
@@ -32,6 +34,10 @@ export type ProviderProductReviewQueueItem = {
   externalProductId: string;
   title: string | null;
   reviewStatus: ReviewStatus;
+  reviewedCategory: BuilderComponentRouteSlug | null;
+  price: ProviderProductReviewPrice | null;
+  supplierUrl: string | null;
+  imageUrls: string[];
   classification: ProviderProductReviewClassification;
   specExtraction: ProviderProductReviewSpecExtraction;
   createdAt: Date;
@@ -43,6 +49,8 @@ export type ProviderProductReviewEvent = {
   providerProductId: string;
   previousStatus: ReviewStatus;
   nextStatus: ReviewStatus;
+  previousReviewedCategory: BuilderComponentRouteSlug | null;
+  nextReviewedCategory: BuilderComponentRouteSlug | null;
   note: string | null;
   classificationCategory: string | null;
   classificationVersion: string | null;
@@ -63,6 +71,15 @@ export type ProviderProductReviewResult = {
   eventId: string | null;
 };
 
+export type ProviderProductReviewedCategoryChange =
+  | {
+      mode: "replace";
+      value: BuilderComponentRouteSlug;
+    }
+  | {
+      mode: "preserve";
+    };
+
 export type ProviderProductReviewRepository = {
   getReviewQueue(input: {
     status: ReviewStatus | null;
@@ -76,6 +93,7 @@ export type ProviderProductReviewRepository = {
   changeReviewStatus(input: {
     providerProductId: string;
     nextStatus: ReviewStatus;
+    reviewedCategoryChange: ProviderProductReviewedCategoryChange;
     note: string | null;
     changedAt: Date;
     specExtractorVersion: string;

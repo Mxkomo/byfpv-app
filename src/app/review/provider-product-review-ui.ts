@@ -1,0 +1,294 @@
+import {
+  BUILDER_COMPONENT_ROUTES,
+  isBuilderComponentRouteSlug,
+  type BuilderComponentRouteSlug,
+} from "../../features/builder/builder-component-routes";
+import {
+  PROVIDER_PRODUCT_REVIEW_STATUSES,
+  type ProviderProductReviewProduct,
+  type ProviderProductReviewQueueItem,
+  type ReviewStatus,
+} from "../../server/provider-product-review/provider-product-review-types";
+import { formatProviderProductReviewPrice } from "../../server/provider-product-review/provider-product-review-price";
+
+export type ProviderProductReviewStatusFilter = ReviewStatus | "all";
+
+export type ProviderProductReviewFeedback =
+  | "updated"
+  | "unchanged"
+  | "category-required"
+  | "error";
+
+export type ReviewSpecDisplayRow = {
+  key: string;
+  value: string;
+  confidence: string | null;
+  evidence: string | null;
+};
+
+export type ReviewActionFields = {
+  providerProductId: string;
+  nextStatus: ReviewStatus;
+  reviewedCategory: BuilderComponentRouteSlug | null;
+  note: string | null;
+};
+
+export const REVIEW_QUEUE_LIMIT = 50;
+
+const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
+  pending: "En attente",
+  approved: "Approuvé",
+  rejected: "Rejeté",
+};
+
+const FILTER_LABELS: Record<ProviderProductReviewStatusFilter, string> = {
+  all: "Tous",
+  pending: "En attente",
+  approved: "Approuvés",
+  rejected: "Rejetés",
+};
+
+const CATEGORY_LABELS = Object.fromEntries(
+  BUILDER_COMPONENT_ROUTES.map((route) => [route.slug, route.title]),
+) as Record<BuilderComponentRouteSlug, string>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function isReviewStatus(value: string): value is ReviewStatus {
+  return PROVIDER_PRODUCT_REVIEW_STATUSES.includes(value as ReviewStatus);
+}
+
+export function parseReviewStatusFilter(
+  value: string | string[] | null | undefined,
+): ProviderProductReviewStatusFilter {
+  const candidate = Array.isArray(value) ? value[0] : value;
+
+  if (!candidate || candidate === "all") {
+    return "all";
+  }
+
+  return isReviewStatus(candidate) ? candidate : "all";
+}
+
+export function getRepositoryReviewStatusFilter(
+  filter: ProviderProductReviewStatusFilter,
+) {
+  return filter === "all" ? null : filter;
+}
+
+export function getReviewStatusLabel(status: ReviewStatus) {
+  return REVIEW_STATUS_LABELS[status];
+}
+
+export function getReviewFilterLabel(filter: ProviderProductReviewStatusFilter) {
+  return FILTER_LABELS[filter];
+}
+
+export function getReviewCategoryLabel(
+  category: BuilderComponentRouteSlug | string | null,
+) {
+  return category && isBuilderComponentRouteSlug(category)
+    ? CATEGORY_LABELS[category]
+    : "Non définie";
+}
+
+export function getReviewCategoryOptions() {
+  return BUILDER_COMPONENT_ROUTES.map((route) => ({
+    value: route.slug,
+    label: route.title,
+  }));
+}
+
+export function getReviewFeedbackMessage(
+  feedback: string | string[] | null | undefined,
+) {
+  const value = Array.isArray(feedback) ? feedback[0] : feedback;
+
+  switch (value) {
+    case "updated":
+      return "Statut de revue mis à jour.";
+    case "unchanged":
+      return "Aucun changement nécessaire.";
+    case "category-required":
+      return "Sélectionnez une catégorie avant d'approuver le produit.";
+    case "error":
+      return "La mise à jour du statut a échoué.";
+    default:
+      return null;
+  }
+}
+
+function formatPrimitive(value: unknown): string | null {
+  switch (typeof value) {
+    case "string":
+      return value.trim() || null;
+    case "number":
+      return Number.isFinite(value) ? String(value) : null;
+    case "boolean":
+      return value ? "Oui" : "Non";
+    default:
+      return value === null ? "Non disponible" : null;
+  }
+}
+
+function formatDisplayValue(value: unknown): string {
+  const primitive = formatPrimitive(value);
+
+  if (primitive) {
+    return primitive;
+  }
+
+  if (Array.isArray(value)) {
+    const values = value
+      .map(formatPrimitive)
+      .filter((item): item is string => Boolean(item));
+
+    return values.length > 0 ? values.join(", ") : "Non disponible";
+  }
+
+  if (isRecord(value)) {
+    const values = Object.entries(value)
+      .filter(([, entryValue]) => formatPrimitive(entryValue) !== null)
+      .map(([entryKey, entryValue]) => `${entryKey}: ${formatPrimitive(entryValue)}`);
+
+    return values.length > 0 ? values.join(", ") : "Non disponible";
+  }
+
+  return "Non disponible";
+}
+
+function formatSpecRow(key: string, value: unknown): ReviewSpecDisplayRow {
+  if (isRecord(value) && "value" in value) {
+    return {
+      key,
+      value: formatDisplayValue(value.value),
+      confidence: typeof value.confidence === "string" ? value.confidence : null,
+      evidence: typeof value.evidence === "string" ? value.evidence : null,
+    };
+  }
+
+  return {
+    key,
+    value: formatDisplayValue(value),
+    confidence: null,
+    evidence: null,
+  };
+}
+
+export function createReviewSpecDisplayRows(
+  specs: unknown,
+): ReviewSpecDisplayRow[] {
+  if (!isRecord(specs)) {
+    return [];
+  }
+
+  return Object.entries(specs).map(([key, value]) => formatSpecRow(key, value));
+}
+
+export function createReviewQueueItemViewModel(
+  item: ProviderProductReviewQueueItem,
+) {
+  return {
+    id: item.id,
+    provider: item.provider,
+    externalProductId: item.externalProductId,
+    title: item.title ?? "Titre non disponible",
+    reviewStatus: item.reviewStatus,
+    reviewStatusLabel: getReviewStatusLabel(item.reviewStatus),
+    reviewedCategory: item.reviewedCategory,
+    reviewedCategoryLabel: getReviewCategoryLabel(item.reviewedCategory),
+    price: item.price,
+    priceLabel: formatProviderProductReviewPrice(item.price),
+    supplierUrl: item.supplierUrl,
+    imageUrls: item.imageUrls,
+    primaryImageUrl: item.imageUrls[0] ?? null,
+    classificationCategory: item.classification.category ?? "Non classifié",
+    classificationCategoryValue: item.classification.category,
+    classificationConfidence: item.classification.confidence ?? "Non disponible",
+    classificationScore:
+      item.classification.score === null
+        ? "Non disponible"
+        : String(item.classification.score),
+    hasSpecExtraction: item.specExtraction !== null,
+    specExtractorVersion: item.specExtraction?.extractorVersion ?? null,
+  };
+}
+
+export function createReviewProductViewModel(
+  product: ProviderProductReviewProduct,
+) {
+  return {
+    ...createReviewQueueItemViewModel(product),
+    categorySelectValue:
+      product.reviewedCategory ??
+      (product.classification.category &&
+      isBuilderComponentRouteSlug(product.classification.category)
+        ? product.classification.category
+        : ""),
+    classificationVersion: product.classification.version ?? "Non disponible",
+    specExtraction: product.specExtraction
+      ? {
+          id: product.specExtraction.id,
+          category: product.specExtraction.category,
+          extractorVersion: product.specExtraction.extractorVersion,
+          extractedAt: product.specExtraction.extractedAt,
+          rows: createReviewSpecDisplayRows(product.specExtraction.specs),
+        }
+      : null,
+    history: product.history.map((event) => ({
+      id: event.id,
+      transition: `${getReviewStatusLabel(event.previousStatus)} → ${getReviewStatusLabel(event.nextStatus)}`,
+      note: event.note,
+      previousReviewedCategory: getReviewCategoryLabel(
+        event.previousReviewedCategory,
+      ),
+      nextReviewedCategory: getReviewCategoryLabel(event.nextReviewedCategory),
+      classificationCategory: event.classificationCategory ?? "Non disponible",
+      classificationVersion: event.classificationVersion ?? "Non disponible",
+      specExtractorVersion: event.specExtractorVersion ?? "Non disponible",
+      createdAt: event.createdAt,
+    })),
+  };
+}
+
+export function parseReviewActionFields(input: {
+  providerProductId: unknown;
+  nextStatus: unknown;
+  reviewedCategory: unknown;
+  note: unknown;
+}): ReviewActionFields | null {
+  if (
+    typeof input.providerProductId !== "string" ||
+    input.providerProductId.trim() === "" ||
+    typeof input.nextStatus !== "string" ||
+    !isReviewStatus(input.nextStatus)
+  ) {
+    return null;
+  }
+
+  const reviewedCategoryValue =
+    typeof input.reviewedCategory === "string"
+      ? input.reviewedCategory.trim()
+      : "";
+
+  let reviewedCategory: BuilderComponentRouteSlug | null = null;
+
+  if (reviewedCategoryValue.length > 0) {
+    if (!isBuilderComponentRouteSlug(reviewedCategoryValue)) {
+      return null;
+    }
+
+    reviewedCategory = reviewedCategoryValue;
+  }
+
+  const note = typeof input.note === "string" ? input.note.trim() : "";
+
+  return {
+    providerProductId: input.providerProductId.trim(),
+    nextStatus: input.nextStatus,
+    reviewedCategory,
+    note: note.length > 0 ? note : null,
+  };
+}

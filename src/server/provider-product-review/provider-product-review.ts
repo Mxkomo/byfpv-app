@@ -1,8 +1,13 @@
 import { z } from "zod";
+import {
+  BUILDER_COMPONENT_ROUTE_SLUGS,
+  type BuilderComponentRouteSlug,
+} from "../../features/builder/builder-component-routes";
 import { FPV_PRODUCT_SPEC_EXTRACTOR_VERSION } from "../product-spec-extraction/product-spec-extractor";
 import { ProviderProductReviewError } from "./provider-product-review-errors";
 import {
   PROVIDER_PRODUCT_REVIEW_STATUSES,
+  type ProviderProductReviewedCategoryChange,
   type ProviderProductReviewProduct,
   type ProviderProductReviewQueueItem,
   type ProviderProductReviewRepository,
@@ -15,6 +20,7 @@ type ProviderProductReviewClock = {
 };
 
 const ReviewStatusSchema = z.enum(PROVIDER_PRODUCT_REVIEW_STATUSES);
+const ReviewedCategorySchema = z.enum(BUILDER_COMPONENT_ROUTE_SLUGS);
 const ReviewLimitSchema = z.number().int().min(1).max(100);
 const ProviderProductIdSchema = z.string().trim().min(1);
 const ReviewNoteSchema = z
@@ -105,11 +111,13 @@ export async function reviewProviderProduct({
   providerProductId,
   nextStatus,
   note = null,
+  reviewedCategory = null,
   clock = { now: () => new Date() },
 }: {
   repository: ProviderProductReviewRepository;
   providerProductId: string;
   nextStatus: ReviewStatus;
+  reviewedCategory?: BuilderComponentRouteSlug | null;
   note?: string | null;
   clock?: ProviderProductReviewClock;
 }): Promise<ProviderProductReviewResult> {
@@ -118,14 +126,34 @@ export async function reviewProviderProduct({
       .object({
         providerProductId: ProviderProductIdSchema,
         nextStatus: ReviewStatusSchema,
+        reviewedCategory: ReviewedCategorySchema.nullable(),
         note: ReviewNoteSchema,
       })
-      .safeParse({ providerProductId, nextStatus, note }),
+      .safeParse({ providerProductId, nextStatus, reviewedCategory, note }),
   );
+
+  let reviewedCategoryChange: ProviderProductReviewedCategoryChange = {
+    mode: "preserve",
+  };
+
+  if (parsed.nextStatus === "approved") {
+    if (parsed.reviewedCategory === null) {
+      throw new ProviderProductReviewError(
+        "invalid-input",
+        "Sélectionnez une catégorie avant d'approuver le produit.",
+      );
+    }
+
+    reviewedCategoryChange = {
+      mode: "replace",
+      value: parsed.reviewedCategory,
+    };
+  }
 
   return repository.changeReviewStatus({
     providerProductId: parsed.providerProductId,
     nextStatus: parsed.nextStatus,
+    reviewedCategoryChange,
     note: parsed.note,
     changedAt: clock.now(),
     specExtractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
