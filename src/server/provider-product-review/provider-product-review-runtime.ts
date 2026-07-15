@@ -2,6 +2,8 @@ import "server-only";
 
 import postgres, { type Sql } from "postgres";
 import type { ProductIngestionDatabaseConfig } from "../product-ingestion/database-config";
+import { createPostgresProviderPublicationReadinessRepository } from "../provider-publication-readiness/postgres-provider-publication-readiness-repository";
+import type { ProviderPublicationReadinessRepository } from "../provider-publication-readiness";
 import { createPostgresProviderProductReviewRepository } from "./postgres-provider-product-review-repository";
 import { loadProviderProductReviewUiDatabaseConfig } from "./provider-product-review-ui-access";
 import type { ProviderProductReviewRepository } from "./provider-product-review-types";
@@ -10,6 +12,7 @@ type ProviderProductReviewRuntime = {
   databaseUrl: string;
   sql: Sql;
   repository: ProviderProductReviewRepository;
+  publicationReadinessRepository: ProviderPublicationReadinessRepository;
 };
 
 declare global {
@@ -28,6 +31,11 @@ function createRuntime(config: ProductIngestionDatabaseConfig) {
       config,
       sql,
     }),
+    publicationReadinessRepository:
+      createPostgresProviderPublicationReadinessRepository({
+        config,
+        sql,
+      }),
   };
 }
 

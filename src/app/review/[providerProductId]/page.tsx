@@ -14,6 +14,7 @@ import {
   getReviewFeedbackMessage,
   getReviewStatusLabel,
 } from "../provider-product-review-ui";
+import { canPreparePropellerPublicationDraft as canPreparePublicationDraft } from "./publication/provider-publication-draft-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -112,6 +113,7 @@ export default async function ProviderProductReviewDetailPage({
   });
   const viewModel = createReviewProductViewModel(product, activeMarket);
   const categoryOptions = getReviewCategoryOptions();
+  const canPreparePublication = canPreparePublicationDraft(product);
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -132,6 +134,14 @@ export default async function ProviderProductReviewDetailPage({
           <div className="mt-4">
             <StatusBadge status={product.reviewStatus} />
           </div>
+          {canPreparePublication ? (
+            <Link
+              href={`/review/${providerProductId}/publication`}
+              className="mt-4 inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 bg-zinc-950 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-white hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
+            >
+              Préparer la publication
+            </Link>
+          ) : null}
         </header>
 
         {feedbackMessage ? (
