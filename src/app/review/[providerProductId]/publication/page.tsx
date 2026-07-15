@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { createBuilderComponentDetailPath } from "@/app/builder/builder-component-detail";
+import { isProviderProductPublicationUiEnabled } from "@/server/provider-product-publication/provider-product-publication-ui-access";
+import type { ProviderProductPublicationUiState } from "@/server/provider-product-publication/provider-product-publication-ui-state";
 import {
   loadPropellerPublicationReadinessDraft,
   ProviderPublicationDraftError,
@@ -12,6 +15,7 @@ import { previewPropellerPublicationDraftAction } from "./actions";
 import { PublicationDraftForm } from "./publication-draft-form";
 import {
   createIdlePropellerPublicationDraftActionState,
+  getPropellerPublicationPageMode,
 } from "./provider-publication-draft-ui";
 
 export const dynamic = "force-dynamic";
@@ -62,6 +66,82 @@ function UnsupportedDraftMessage({
   );
 }
 
+function ExistingPublicationState({
+  providerProductId,
+  publicationState,
+}: {
+  providerProductId: string;
+  publicationState: Exclude<ProviderProductPublicationUiState, { kind: "none" }>;
+}) {
+  const href =
+    publicationState.publicationStatus === "published" &&
+    publicationState.publicComponentSlug &&
+    publicationState.publicComponentCategorySlug
+      ? createBuilderComponentDetailPath(
+          publicationState.publicComponentCategorySlug,
+          publicationState.publicComponentSlug,
+        )
+      : null;
+  const title =
+    publicationState.publicationStatus === "published"
+      ? "Composant publié"
+      : publicationState.publicationStatus === "withdrawn"
+        ? "Publication retirée"
+        : publicationState.publicComponentId
+          ? "Liaison existante"
+          : "Publication préparée";
+  const message =
+    publicationState.publicationStatus === "published"
+      ? "Ce produit fournisseur est déjà publié. Cette page ne propose pas une deuxième création."
+      : publicationState.publicationStatus === "withdrawn"
+        ? "Cette publication a été retirée et ne peut pas être republiée depuis cette interface."
+        : publicationState.publicComponentId
+          ? "Une liaison avec un composant public existe déjà. Cette interface ne crée pas de deuxième composant."
+          : "Une publication non publiée existe sans composant lié. Le formulaire peut encore être utilisé.";
+
+  if (
+    publicationState.publicationStatus === "unpublished" &&
+    !publicationState.publicComponentId
+  ) {
+    return null;
+  }
+
+  return (
+    <main className="min-h-screen px-6 py-10 sm:px-10">
+      <section className="mx-auto flex max-w-4xl flex-col gap-6">
+        <Link
+          href={`/review/${providerProductId}`}
+          className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+        >
+          Retour à la fiche review
+        </Link>
+        <div className="rounded-md border border-zinc-200 bg-white p-5">
+          <p className="text-sm font-semibold uppercase text-zinc-500">
+            Publication fournisseur
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-normal text-zinc-950">
+            {title}
+          </h1>
+          <p className="mt-4 text-sm font-semibold text-zinc-700">{message}</p>
+          {publicationState.publicComponentSlug ? (
+            <p className="mt-4 text-sm font-semibold text-zinc-700">
+              Slug public : {publicationState.publicComponentSlug}
+            </p>
+          ) : null}
+          {href ? (
+            <Link
+              href={href}
+              className="mt-5 inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 bg-zinc-950 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-white hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
+            >
+              Voir le composant public
+            </Link>
+          ) : null}
+        </div>
+      </section>
+    </main>
+  );
+}
+
 export default async function ProviderPublicationDraftPage({
   params,
 }: {
@@ -69,6 +149,22 @@ export default async function ProviderPublicationDraftPage({
 }) {
   const { providerProductId } = await params;
   const runtime = getRuntimeOrNotFound();
+  const publicationState =
+    await runtime.publicationReadModel.getPublicationUiState({
+      providerProductId,
+    });
+
+  const pageMode = getPropellerPublicationPageMode(publicationState);
+
+  if (publicationState.kind === "publication" && pageMode !== "form") {
+    return (
+      <ExistingPublicationState
+        providerProductId={providerProductId}
+        publicationState={publicationState}
+      />
+    );
+  }
+
   const draft = await loadPropellerPublicationReadinessDraft({
     repository: runtime.publicationReadinessRepository,
     providerProductId,
@@ -111,6 +207,7 @@ export default async function ProviderPublicationDraftPage({
     null,
     providerProductId,
   );
+  const publicationEnabled = isProviderProductPublicationUiEnabled(process.env);
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -133,7 +230,11 @@ export default async function ProviderPublicationDraftPage({
           </p>
         </header>
 
-        <PublicationDraftForm initialState={initialState} action={action} />
+        <PublicationDraftForm
+          initialState={initialState}
+          action={action}
+          publicationEnabled={publicationEnabled}
+        />
       </section>
     </main>
   );

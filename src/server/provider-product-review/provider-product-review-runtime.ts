@@ -2,6 +2,10 @@ import "server-only";
 
 import postgres, { type Sql } from "postgres";
 import type { ProductIngestionDatabaseConfig } from "../product-ingestion/database-config";
+import { createPostgresPropellerPublicationRepository } from "../propeller-publication/postgres-propeller-publication-repository";
+import type { PropellerPublicationRepository } from "../propeller-publication";
+import { createPostgresProviderProductPublicationReadModel } from "../provider-product-publication/postgres-provider-product-publication-read-model";
+import type { ProviderProductPublicationReadModel } from "../provider-product-publication/postgres-provider-product-publication-read-model";
 import { createPostgresProviderPublicationReadinessRepository } from "../provider-publication-readiness/postgres-provider-publication-readiness-repository";
 import type { ProviderPublicationReadinessRepository } from "../provider-publication-readiness";
 import { createPostgresProviderProductReviewRepository } from "./postgres-provider-product-review-repository";
@@ -13,6 +17,8 @@ type ProviderProductReviewRuntime = {
   sql: Sql;
   repository: ProviderProductReviewRepository;
   publicationReadinessRepository: ProviderPublicationReadinessRepository;
+  propellerPublicationRepository: PropellerPublicationRepository;
+  publicationReadModel: ProviderProductPublicationReadModel;
 };
 
 declare global {
@@ -36,6 +42,14 @@ function createRuntime(config: ProductIngestionDatabaseConfig) {
         config,
         sql,
       }),
+    propellerPublicationRepository: createPostgresPropellerPublicationRepository({
+      config,
+      sql,
+    }),
+    publicationReadModel: createPostgresProviderProductPublicationReadModel({
+      config,
+      sql,
+    }),
   };
 }
 

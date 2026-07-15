@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import Link from "next/link";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import type {
   PropellerPublicationDraftActionState,
@@ -8,16 +9,67 @@ import type {
   PropellerPublicationDraftViewModel,
 } from "./provider-publication-draft-ui";
 
-function SubmitButton() {
+type PublicationActionIntent = "preview" | "publish";
+
+export function getPublicationSubmitButtonPresentation({
+  intent,
+  pending,
+  pendingIntent,
+  label,
+  pendingLabel,
+}: {
+  intent: PublicationActionIntent;
+  pending: boolean;
+  pendingIntent: PublicationActionIntent | null;
+  label: string;
+  pendingLabel: string;
+}) {
+  return {
+    disabled: pending,
+    label: pending && pendingIntent === intent ? pendingLabel : label,
+  };
+}
+
+function SubmitButton({
+  intent,
+  label,
+  pendingLabel,
+  variant = "secondary",
+  onIntent,
+  pendingIntent,
+}: {
+  intent: PublicationActionIntent;
+  label: string;
+  pendingLabel: string;
+  variant?: "primary" | "secondary";
+  pendingIntent: PublicationActionIntent | null;
+  onIntent(intent: PublicationActionIntent): void;
+}) {
   const { pending } = useFormStatus();
+  const presentation = getPublicationSubmitButtonPresentation({
+    intent,
+    pending,
+    pendingIntent,
+    label,
+    pendingLabel,
+  });
+  const baseClass =
+    "inline-flex min-h-10 items-center justify-center rounded-md border px-4 py-2 text-sm font-semibold outline-none focus:ring-2 focus:ring-zinc-300 disabled:cursor-wait disabled:border-zinc-300 disabled:bg-zinc-200 disabled:text-zinc-600";
+  const variantClass =
+    variant === "primary"
+      ? "border-zinc-950 bg-zinc-950 text-white hover:bg-white hover:text-zinc-950"
+      : "border-zinc-950 bg-white text-zinc-950 hover:bg-zinc-950 hover:text-white";
 
   return (
     <button
       type="submit"
-      disabled={pending}
-      className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 bg-zinc-950 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-white hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300 disabled:cursor-wait disabled:border-zinc-300 disabled:bg-zinc-200 disabled:text-zinc-600"
+      name="intent"
+      value={intent}
+      disabled={presentation.disabled}
+      onClick={() => onIntent(intent)}
+      className={`${baseClass} ${variantClass}`}
     >
-      {pending ? "Recalcul en cours" : "Recalculer le brouillon"}
+      {presentation.label}
     </button>
   );
 }
@@ -141,15 +193,63 @@ function ReadinessSummary({ draft }: { draft: PropellerPublicationDraftViewModel
 export function PublicationDraftForm({
   initialState,
   action,
+  publicationEnabled,
 }: {
   initialState: PropellerPublicationDraftActionState;
   action: (
     state: PropellerPublicationDraftActionState,
     formData: FormData,
   ) => Promise<PropellerPublicationDraftActionState>;
+  publicationEnabled: boolean;
 }) {
   const [state, formAction] = useActionState(action, initialState);
+  const [pendingIntent, setPendingIntent] =
+    useState<PublicationActionIntent | null>(null);
   const draft = state.draft ?? initialState.draft;
+
+  if (state.status === "published" && state.publication) {
+    return (
+      <section className="rounded-md border border-emerald-200 bg-emerald-50 p-5">
+        <p className="text-sm font-semibold uppercase text-emerald-800">
+          Composant publié
+        </p>
+        <h2 className="mt-2 text-3xl font-bold tracking-normal text-zinc-950">
+          Publication enregistrée
+        </h2>
+        <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-medium text-emerald-900">Slug public</dt>
+            <dd className="mt-1 break-words font-bold text-zinc-950">
+              {state.publication.publicComponentSlug}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-emerald-900">Statut</dt>
+            <dd className="mt-1 font-bold text-zinc-950">Publié</dd>
+          </div>
+        </dl>
+        <p className="mt-4 text-sm font-semibold text-emerald-950">
+          {"Le prix public n'est pas encore défini. Il sera fourni ultérieurement à partir des offres du marché actif."}
+        </p>
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+          {state.publication.publicComponentHref ? (
+            <Link
+              href={state.publication.publicComponentHref}
+              className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 bg-zinc-950 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-white hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
+            >
+              Voir le composant public
+            </Link>
+          ) : null}
+          <Link
+            href={`/review/${state.publication.providerProductId}`}
+            className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
+          >
+            Retour à la fiche review
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   if (!draft) {
     return (
@@ -160,10 +260,10 @@ export function PublicationDraftForm({
   }
 
   return (
-    <form key={`${state.status}-${draft.readiness.status}`} action={formAction} className="flex flex-col gap-6">
+    <form action={formAction} className="flex flex-col gap-6">
       {state.message ? (
         <p
-          role="status"
+          role={state.status === "error" ? "alert" : "status"}
           className={`rounded-md border p-4 text-sm font-semibold ${
             state.status === "error"
               ? "border-red-200 bg-red-50 text-red-900"
@@ -217,8 +317,58 @@ export function PublicationDraftForm({
         </p>
       </section>
 
+      <section className="rounded-md border border-zinc-200 bg-white p-4">
+        <h2 className="text-xl font-bold tracking-normal text-zinc-950">
+          Publication
+        </h2>
+        <p className="mt-2 text-sm font-semibold text-zinc-700">
+          {"Cette action crée le composant dans le catalogue public et enregistre la publication fournisseur. Elle ne peut pas être annulée depuis cette page."}
+        </p>
+        <p className="mt-2 text-sm font-semibold text-zinc-700">
+          Le composant public sera créé avec un prix vide. Les prix viendront
+          plus tard des offres du marché actif.
+        </p>
+        {publicationEnabled ? (
+          <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3">
+            <input
+              id="confirm-publication"
+              name="confirmPublication"
+              type="checkbox"
+              className="h-4 w-4 rounded border-zinc-400"
+            />
+            <label
+              htmlFor="confirm-publication"
+              className="ml-2 align-middle text-sm font-semibold text-amber-950"
+            >
+              Je confirme la création et la publication de ce composant dans le
+              catalogue public.
+            </label>
+          </div>
+        ) : (
+          <p className="mt-4 rounded-md border border-zinc-200 bg-zinc-50 p-3 text-sm font-semibold text-zinc-700">
+            Publication désactivée par configuration.
+          </p>
+        )}
+      </section>
+
       <div className="flex flex-col gap-2 sm:flex-row">
-        <SubmitButton />
+        <SubmitButton
+          intent="preview"
+          label="Recalculer le brouillon"
+          pendingLabel="Recalcul en cours"
+          pendingIntent={pendingIntent}
+          onIntent={setPendingIntent}
+        />
+        {publicationEnabled ? (
+          <SubmitButton
+            intent="publish"
+            label="Publier le composant"
+            pendingLabel="Publication en cours"
+            variant="primary"
+            pendingIntent={pendingIntent}
+            onIntent={setPendingIntent}
+          />
+        ) : null}
       </div>
     </form>
   );

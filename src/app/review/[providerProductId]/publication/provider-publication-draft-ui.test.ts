@@ -5,17 +5,29 @@ import {
   preparePropellerPublicationDraft,
   type DraftField,
 } from "../../../../server/provider-publication-readiness";
+import {
+  PropellerPublicationError,
+  createInMemoryPropellerPublicationRepository,
+  type PropellerPublicationRepository,
+} from "../../../../server/propeller-publication";
+import { parseProviderProductPublicationUiStateRow } from "../../../../server/provider-product-publication/provider-product-publication-ui-state";
 import { FPV_PRODUCT_SPEC_EXTRACTOR_VERSION } from "../../../../server/product-spec-extraction/product-spec-extractor";
 import type { ProviderProductReviewProduct } from "../../../../server/provider-product-review/provider-product-review-types";
-import { previewPropellerPublicationDraft } from "./provider-publication-draft-action";
+import {
+  previewPropellerPublicationDraft,
+  submitPropellerPublicationDraft,
+} from "./provider-publication-draft-action";
 import {
   canPreparePropellerPublicationDraft,
   createPropellerPublicationDraftViewModel,
+  type PropellerPublicationDraftActionState,
   getDraftConfidenceLabel,
   getDraftFieldStatusLabel,
+  getPropellerPublicationPageMode,
   getReadinessStatusLabel,
   parsePropellerPublicationDraftOverrides,
 } from "./provider-publication-draft-ui";
+import { getPublicationSubmitButtonPresentation } from "./publication-draft-form";
 
 function formData(values: Record<string, string>) {
   const data = new FormData();
@@ -79,33 +91,122 @@ function fullOverrides() {
   };
 }
 
-function repository() {
-  return createInMemoryProviderPublicationReadinessRepository({
-    sources: [
+function readinessSource() {
+  return {
+    providerProduct: {
+      id: "provider-product-1",
+      reviewStatus: "approved" as const,
+      reviewedCategory: "propeller" as const,
+      title: "HQProp 5x4.3x3 propeller",
+      imageUrl: null,
+    },
+    extractions: [
       {
-        providerProduct: {
-          id: "provider-product-1",
-          reviewStatus: "approved",
-          reviewedCategory: "propeller",
-          title: "HQProp 5x4.3x3 propeller",
-          imageUrl: null,
-        },
-        extractions: [
-          {
-            extractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
-            category: "propeller",
-            specifications: {
-              diameterIn: {
-                value: 5,
-                confidence: "high",
-                evidence: "5 inch",
-              },
-            },
+        extractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
+        category: "propeller" as const,
+        specifications: {
+          diameterIn: {
+            value: 5,
+            confidence: "high" as const,
+            evidence: "5 inch",
           },
-        ],
+        },
       },
     ],
+  };
+}
+
+function repository() {
+  return createInMemoryProviderPublicationReadinessRepository({
+    sources: [readinessSource()],
   });
+}
+
+function publicationStore(
+  options: Parameters<typeof createInMemoryPropellerPublicationRepository>[0] = {},
+) {
+  return createInMemoryPropellerPublicationRepository({
+    readinessSources: [readinessSource()],
+    ...options,
+  });
+}
+
+function previousActionState(
+  draft = createPropellerPublicationDraftViewModel(baseDraft()),
+): PropellerPublicationDraftActionState {
+  return {
+    status: "idle",
+    draft,
+    message: null,
+    publication: null,
+  };
+}
+
+function fullFormData({
+  intent = "publish",
+  confirm = true,
+  extra = {},
+}: {
+  intent?: string;
+  confirm?: boolean;
+  extra?: Record<string, string>;
+} = {}) {
+  const data = formData({
+    intent,
+    brand: "HQProp",
+    model: "Ethix S5",
+    slug: "hqprop-ethix-s5",
+    diameter_inches: "5",
+    pitch_inches: "4.3",
+    blade_count: "3",
+    shaft_hole_mm: "5",
+    hub_thickness_mm: "6",
+    propeller_weight_grams: "4.2",
+    material: "polycarbonate",
+    mount_type: "t-mount",
+    ...extra,
+  });
+
+  if (confirm) {
+    data.set("confirmPublication", "on");
+  }
+
+  return data;
+}
+
+function failingPublicationRepository(
+  code: ConstructorParameters<typeof PropellerPublicationError>[0],
+): PropellerPublicationRepository {
+  return {
+    async withTransaction() {
+      throw new PropellerPublicationError(code, "safe failure");
+    },
+  };
+}
+
+async function submitDraft({
+  readiness = repository(),
+  publication = publicationStore(),
+  form = fullFormData(),
+  previousState = previousActionState(),
+  publicationFeatureEnabled = true,
+}: {
+  readiness?: ReturnType<typeof repository>;
+  publication?: ReturnType<typeof publicationStore>;
+  form?: FormData;
+  previousState?: PropellerPublicationDraftActionState;
+  publicationFeatureEnabled?: boolean;
+} = {}) {
+  const result = await submitPropellerPublicationDraft({
+    readinessRepository: readiness.repository,
+    publicationRepository: publication.repository,
+    providerProductId: "provider-product-1",
+    previousState,
+    formData: form,
+    publicationFeatureEnabled,
+  });
+
+  return { result, readiness, publication };
 }
 
 function product(
@@ -314,7 +415,7 @@ describe("provider publication draft server action service", () => {
       formData: formData({ brand: "HQProp" }),
     });
 
-    expect(result.status).toBe("success");
+    expect(result.status).toBe("preview-success");
     expect(store.reads).toHaveLength(1);
   });
 
@@ -418,7 +519,7 @@ describe("provider publication draft eligibility and safety", () => {
     expect(result).toMatchObject({ status: "error" });
   });
 
-  it("does not include a publication write path", () => {
+  it("does not include direct SQL mutation in page or action", () => {
     const actionSource = readFileSync(
       "src/app/review/[providerProductId]/publication/actions.ts",
       "utf8",
@@ -428,11 +529,479 @@ describe("provider publication draft eligibility and safety", () => {
       "utf8",
     );
 
-    expect(`${actionSource}\n${pageSource}`).not.toContain(
-      "changeProviderProductPublication",
-    );
     expect(`${actionSource}\n${pageSource}`).not.toMatch(
-      /\b(insert|update|delete)\b/i,
+      /\b(insert|update|delete)\s+/i,
     );
+  });
+});
+
+describe("propeller publication action intent and confirmation", () => {
+  it("accepts preview intent", async () => {
+    const { result } = await submitDraft({
+      form: fullFormData({ intent: "preview", confirm: false }),
+    });
+
+    expect(result.status).toBe("preview-success");
+    expect(
+      getPublicationSubmitButtonPresentation({
+        intent: "preview",
+        pending: true,
+        pendingIntent: "preview",
+        label: "Recalculer le brouillon",
+        pendingLabel: "Recalcul en cours",
+      }).label,
+    ).toBe("Recalcul en cours");
+    expect(
+      getPublicationSubmitButtonPresentation({
+        intent: "publish",
+        pending: true,
+        pendingIntent: "preview",
+        label: "Publier le composant",
+        pendingLabel: "Publication en cours",
+      }).label,
+    ).toBe("Publier le composant");
+  });
+
+  it("accepts publish intent", async () => {
+    const { result } = await submitDraft();
+
+    expect(result.status).toBe("published");
+    expect(
+      getPublicationSubmitButtonPresentation({
+        intent: "publish",
+        pending: true,
+        pendingIntent: "publish",
+        label: "Publier le composant",
+        pendingLabel: "Publication en cours",
+      }).label,
+    ).toBe("Publication en cours");
+    expect(
+      getPublicationSubmitButtonPresentation({
+        intent: "preview",
+        pending: true,
+        pendingIntent: "publish",
+        label: "Recalculer le brouillon",
+        pendingLabel: "Recalcul en cours",
+      }).label,
+    ).toBe("Recalculer le brouillon");
+  });
+
+  it("rejects missing intent", async () => {
+    const data = fullFormData();
+    data.delete("intent");
+    const { result } = await submitDraft({ form: data });
+
+    expect(result.status).toBe("error");
+  });
+
+  it("rejects unknown intent", async () => {
+    const { result } = await submitDraft({
+      form: fullFormData({ intent: "delete" }),
+    });
+
+    expect(result.status).toBe("error");
+  });
+
+  it("rejects publish without explicit confirmation", async () => {
+    const publication = publicationStore();
+    const { result } = await submitDraft({
+      publication,
+      form: fullFormData({ confirm: false }),
+    });
+
+    expect(result.status).toBe("error");
+    expect(publication.components).toHaveLength(0);
+  });
+
+  it("accepts publish with explicit confirmation", async () => {
+    const { result } = await submitDraft({
+      form: fullFormData({ confirm: true }),
+    });
+
+    expect(result.status).toBe("published");
+  });
+});
+
+describe("propeller publication action preview behaviour", () => {
+  it("calls the read-only loader for preview", async () => {
+    const { readiness } = await submitDraft({
+      form: fullFormData({ intent: "preview", confirm: false }),
+    });
+
+    expect(readiness.reads).toHaveLength(1);
+  });
+
+  it("does not publish during preview", async () => {
+    const publication = publicationStore();
+
+    await submitDraft({
+      publication,
+      form: fullFormData({ intent: "preview", confirm: false }),
+    });
+
+    expect(publication.components).toHaveLength(0);
+  });
+
+  it("preserves overrides in preview", async () => {
+    const { result } = await submitDraft({
+      form: fullFormData({
+        intent: "preview",
+        confirm: false,
+        extra: { brand: "Gemfan" },
+      }),
+    });
+
+    expect(
+      result.draft?.identityFields.find((field) => field.name === "brand")
+        ?.value,
+    ).toBe("Gemfan");
+  });
+
+  it("keeps the previous draft on parsing error", async () => {
+    const previousState = previousActionState();
+    const { result } = await submitDraft({
+      previousState,
+      form: fullFormData({
+        intent: "preview",
+        confirm: false,
+        extra: { diameter_inches: "5abc" },
+      }),
+    });
+
+    expect(result.status).toBe("error");
+    expect(result.draft).toBe(previousState.draft);
+  });
+
+  it("returns the new readiness after preview", async () => {
+    const { result } = await submitDraft({
+      form: fullFormData({ intent: "preview", confirm: false }),
+    });
+
+    expect(result.draft?.readiness.status).toBe(
+      "ready-for-publication-validation",
+    );
+  });
+});
+
+describe("propeller publication action publish behaviour", () => {
+  it("calls the transactional publication service", async () => {
+    const publication = publicationStore();
+
+    await submitDraft({ publication });
+
+    expect(publication.components).toHaveLength(1);
+  });
+
+  it("passes the bound providerProductId", async () => {
+    const { result } = await submitDraft();
+
+    expect(result.publication?.providerProductId).toBe("provider-product-1");
+  });
+
+  it("passes overrides to the publication service", async () => {
+    const publication = publicationStore();
+
+    await submitDraft({
+      publication,
+      form: fullFormData({ extra: { brand: "Gemfan" } }),
+    });
+
+    expect(publication.components[0]?.brand).toBe("Gemfan");
+  });
+
+  it("maps the published result", async () => {
+    const { result } = await submitDraft();
+
+    expect(result).toMatchObject({
+      status: "published",
+      publication: { publicationStatus: "published" },
+    });
+  });
+
+  it("returns the public slug", async () => {
+    const { result } = await submitDraft();
+
+    expect(result.publication?.publicComponentSlug).toBe("hqprop-ethix-s5");
+  });
+
+  it("does not accept a client draft as publication truth", async () => {
+    const { result } = await submitDraft({
+      form: formData({
+        intent: "publish",
+        confirmPublication: "on",
+        readiness: "ready-for-publication-validation",
+        brand: "HQProp",
+      }),
+    });
+
+    expect(result.status).toBe("error");
+    expect(result.message).toContain("brouillon");
+  });
+
+  it("returns a safe already-published state on a second call", async () => {
+    const publication = publicationStore();
+
+    await submitDraft({ publication });
+    const { result } = await submitDraft({ publication });
+
+    expect(result).toMatchObject({
+      status: "error",
+      message: "Ce produit fournisseur est déjà publié.",
+    });
+  });
+
+  it("rejects publish when the publication feature gate is disabled", async () => {
+    const { result } = await submitDraft({ publicationFeatureEnabled: false });
+
+    expect(result).toMatchObject({
+      status: "error",
+      message: "Publication fournisseur désactivée.",
+    });
+  });
+});
+
+describe("propeller publication action business errors", () => {
+  it("maps publication-not-ready", async () => {
+    const { result } = await submitDraft({
+      form: formData({ intent: "publish", confirmPublication: "on" }),
+    });
+
+    expect(result.message).toBe(
+      "Le brouillon doit être entièrement complété et confirmé avant publication.",
+    );
+  });
+
+  it("maps slug-conflict", async () => {
+    const { result } = await submitDraft({
+      publication: publicationStore({
+        slugConflicts: [{ id: "component-existing", slug: "hqprop-ethix-s5" }],
+      }),
+    });
+
+    expect(result.message).toBe("Ce slug est déjà utilisé. Choisissez un autre slug.");
+  });
+
+  it("maps already-published", async () => {
+    const { result } = await submitDraft({
+      publication: {
+        repository: failingPublicationRepository("already-published"),
+      } as ReturnType<typeof publicationStore>,
+    });
+
+    expect(result.message).toBe("Ce produit fournisseur est déjà publié.");
+  });
+
+  it("maps withdrawn republication", async () => {
+    const { result } = await submitDraft({
+      publication: {
+        repository: failingPublicationRepository(
+          "withdrawn-republication-not-supported",
+        ),
+      } as ReturnType<typeof publicationStore>,
+    });
+
+    expect(result.message).toContain("publication retirée");
+  });
+
+  it("maps existing component links", async () => {
+    const { result } = await submitDraft({
+      publication: {
+        repository: failingPublicationRepository("existing-component-link"),
+      } as ReturnType<typeof publicationStore>,
+    });
+
+    expect(result.message).toBe("Une liaison avec un composant public existe déjà.");
+  });
+
+  it("maps not-found", async () => {
+    const { result } = await submitDraft({
+      publication: {
+        repository: failingPublicationRepository("not-found"),
+      } as ReturnType<typeof publicationStore>,
+    });
+
+    expect(result.message).toBe("Le produit fournisseur est introuvable.");
+  });
+
+  it("maps repository-error without leaking internals", async () => {
+    const { result } = await submitDraft({
+      publication: {
+        repository: failingPublicationRepository("repository-error"),
+      } as ReturnType<typeof publicationStore>,
+    });
+
+    expect(result.message).toBe("Publication impossible pour le moment.");
+    expect(result.message).not.toContain("DATABASE_URL");
+  });
+});
+
+describe("propeller publication existing page state", () => {
+  it("shows the form when no publication exists", () => {
+    expect(getPropellerPublicationPageMode({ kind: "none" })).toBe("form");
+  });
+
+  it("shows the form for unpublished without link", () => {
+    expect(() =>
+      parseProviderProductPublicationUiStateRow({
+        publication_id: "publication-1",
+        publication_status: "unpublished",
+        public_component_id: null,
+        public_component_slug: "hqprop-ethix-s5",
+        public_component_category_slug: null,
+      }),
+    ).toThrowError();
+    expect(() =>
+      parseProviderProductPublicationUiStateRow({
+        publication_id: "publication-1",
+        publication_status: "unpublished",
+        public_component_id: null,
+        public_component_slug: null,
+        public_component_category_slug: "propeller",
+      }),
+    ).toThrowError();
+    expect(
+      parseProviderProductPublicationUiStateRow({
+        publication_id: "publication-1",
+        publication_status: "unpublished",
+        public_component_id: null,
+        public_component_slug: null,
+        public_component_category_slug: null,
+      }),
+    ).toMatchObject({
+      kind: "publication",
+      publicationStatus: "unpublished",
+      publicComponentSlug: null,
+    });
+    expect(
+      getPropellerPublicationPageMode({
+        kind: "publication",
+        publicationStatus: "unpublished",
+        publicComponentId: null,
+      }),
+    ).toBe("form");
+  });
+
+  it("shows the published state for published publications", () => {
+    expect(() =>
+      parseProviderProductPublicationUiStateRow({
+        publication_id: "publication-1",
+        publication_status: "published",
+        public_component_id: null,
+        public_component_slug: null,
+        public_component_category_slug: null,
+      }),
+    ).toThrowError();
+    expect(
+      parseProviderProductPublicationUiStateRow({
+        publication_id: "publication-1",
+        publication_status: "published",
+        public_component_id: "component-1",
+        public_component_slug: "hqprop-ethix-s5",
+        public_component_category_slug: "propeller",
+      }),
+    ).toMatchObject({
+      kind: "publication",
+      publicationStatus: "published",
+      publicComponentSlug: "hqprop-ethix-s5",
+    });
+    expect(
+      getPropellerPublicationPageMode({
+        kind: "publication",
+        publicationStatus: "published",
+        publicComponentId: "component-1",
+      }),
+    ).toBe("published");
+  });
+
+  it("shows the withdrawn state for withdrawn publications", () => {
+    expect(() =>
+      parseProviderProductPublicationUiStateRow({
+        publication_id: "publication-1",
+        publication_status: "withdrawn",
+        public_component_id: "component-1",
+        public_component_slug: null,
+        public_component_category_slug: "propeller",
+      }),
+    ).toThrowError();
+    expect(() =>
+      parseProviderProductPublicationUiStateRow({
+        publication_id: "publication-1",
+        publication_status: "withdrawn",
+        public_component_id: "component-1",
+        public_component_slug: "hqprop-ethix-s5",
+        public_component_category_slug: null,
+      }),
+    ).toThrowError();
+    expect(
+      getPropellerPublicationPageMode({
+        kind: "publication",
+        publicationStatus: "withdrawn",
+        publicComponentId: "component-1",
+      }),
+    ).toBe("withdrawn");
+  });
+
+  it("shows the linked state for unpublished component links", () => {
+    expect(() =>
+      parseProviderProductPublicationUiStateRow({
+        publication_id: "publication-1",
+        publication_status: "unpublished",
+        public_component_id: "component-1",
+        public_component_slug: "hqprop-ethix-s5",
+        public_component_category_slug: "not-a-category",
+      }),
+    ).toThrowError();
+    expect(
+      getPropellerPublicationPageMode({
+        kind: "publication",
+        publicationStatus: "unpublished",
+        publicComponentId: "component-1",
+      }),
+    ).toBe("existing-component-link");
+  });
+});
+
+describe("propeller publication action safety", () => {
+  it("has no mutation SQL in the page or action", () => {
+    const source = `${readFileSync("src/app/review/[providerProductId]/publication/page.tsx", "utf8")}\n${readFileSync("src/app/review/[providerProductId]/publication/actions.ts", "utf8")}`;
+
+    expect(source).not.toMatch(/\b(insert|update|delete)\s+/i);
+  });
+
+  it("reuses the transactional publication service", () => {
+    const source = readFileSync(
+      "src/app/review/[providerProductId]/publication/provider-publication-draft-action.ts",
+      "utf8",
+    );
+
+    expect(source).toContain("publishPropellerProviderProduct");
+  });
+
+  it("does not read provider global prices", () => {
+    const source = readFileSync(
+      "src/app/review/[providerProductId]/publication/provider-publication-draft-action.ts",
+      "utf8",
+    );
+
+    expect(source).not.toContain("price_amount");
+    expect(source).not.toContain("price_currency");
+  });
+
+  it("does not read market offers", () => {
+    const source = readFileSync(
+      "src/app/review/[providerProductId]/publication/provider-publication-draft-action.ts",
+      "utf8",
+    );
+
+    expect(source).not.toContain("provider_product_market");
+  });
+
+  it("does not expose raw payload", () => {
+    const source = readFileSync(
+      "src/app/review/[providerProductId]/publication/provider-publication-draft-action.ts",
+      "utf8",
+    );
+
+    expect(source).not.toContain("raw_payload");
   });
 });

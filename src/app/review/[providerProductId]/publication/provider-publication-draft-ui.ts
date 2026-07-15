@@ -3,6 +3,7 @@ import type {
   PropellerProviderProductPublicationDraft,
   PropellerPublicationDraftOverrides,
 } from "../../../../server/provider-publication-readiness";
+import type { PublishPropellerProviderProductResult } from "../../../../server/propeller-publication";
 import type { ProviderProductReviewProduct } from "../../../../server/provider-product-review/provider-product-review-types";
 
 export type PropellerDraftFieldName =
@@ -54,11 +55,47 @@ export type PropellerPublicationDraftViewModel = {
   imagePreviewUrl: string | null;
 };
 
+export type PropellerPublicationActionIntent = "preview" | "publish";
+
+export type PropellerPublicationPublishedViewModel = PublishPropellerProviderProductResult & {
+  publicComponentHref: string | null;
+};
+
 export type PropellerPublicationDraftActionState = {
-  status: "idle" | "success" | "error";
+  status: "idle" | "preview-success" | "error" | "published";
   draft: PropellerPublicationDraftViewModel | null;
   message: string | null;
+  publication: PropellerPublicationPublishedViewModel | null;
 };
+
+export type PropellerPublicationPageMode =
+  | "form"
+  | "published"
+  | "withdrawn"
+  | "existing-component-link";
+
+export function getPropellerPublicationPageMode(publicationState: {
+  kind: "none" | "publication";
+  publicationStatus?: "unpublished" | "published" | "withdrawn";
+  publicComponentId?: string | null;
+}): PropellerPublicationPageMode {
+  if (publicationState.kind === "none") {
+    return "form";
+  }
+
+  switch (publicationState.publicationStatus) {
+    case "published":
+      return "published";
+    case "withdrawn":
+      return "withdrawn";
+    case "unpublished":
+      return publicationState.publicComponentId
+        ? "existing-component-link"
+        : "form";
+    default:
+      return "form";
+  }
+}
 
 const IDENTITY_FIELD_LABELS = {
   brand: "Marque",
@@ -254,6 +291,22 @@ export function canPreparePropellerPublicationDraft(
   return product.reviewStatus === "approved" && product.reviewedCategory === "propeller";
 }
 
+export function parsePropellerPublicationActionIntent(
+  formData: FormData,
+): PropellerPublicationActionIntent {
+  const intent = formData.get("intent");
+
+  if (intent === "preview" || intent === "publish") {
+    return intent;
+  }
+
+  throw new Error("Intention de publication invalide.");
+}
+
+export function parsePropellerPublicationConfirmation(formData: FormData) {
+  return formData.get("confirmPublication") === "on";
+}
+
 export function getFieldValue(formData: FormData, name: string) {
   const value = formData.get(name);
 
@@ -366,5 +419,6 @@ export function createIdlePropellerPublicationDraftActionState(
     status: "idle",
     draft: createPropellerPublicationDraftViewModel(draft),
     message: null,
+    publication: null,
   };
 }
