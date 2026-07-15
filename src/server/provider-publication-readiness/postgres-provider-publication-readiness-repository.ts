@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import postgres, { type Sql } from "postgres";
+import postgres, { type Sql, type TransactionSql } from "postgres";
 import {
   BUILDER_COMPONENT_ROUTE_SLUGS,
 } from "../../features/builder/builder-component-routes";
@@ -28,6 +28,8 @@ type ReadinessRow = {
   extraction_category: unknown;
   extraction_specs: unknown;
 };
+
+type ReadinessQueryExecutor = Sql | TransactionSql;
 
 const ExtractedSpecConfidenceSchema = z.enum(["high", "medium", "low"]);
 const ExtractedNumberSpecSchema = z
@@ -158,7 +160,7 @@ export function createPostgresProviderPublicationReadinessRepository({
   sql = postgres(config.databaseUrl, { max: 1 }),
 }: {
   config: ProductIngestionDatabaseConfig;
-  sql?: Sql;
+  sql?: ReadinessQueryExecutor;
 }): ProviderPublicationReadinessRepository {
   return {
     async getPropellerReadinessSource(input) {
