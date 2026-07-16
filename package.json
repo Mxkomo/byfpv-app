@@ -21,7 +21,8 @@
     "provider-market-offers:smoke": "vitest run --config vitest.provider-market-offers-smoke.config.ts",
     "provider-product-publication:smoke": "vitest run --config vitest.provider-product-publication-smoke.config.ts",
     "provider-publication-readiness:smoke": "vitest run --config vitest.provider-publication-readiness-smoke.config.ts",
-    "propeller-publication:smoke": "vitest run --config vitest.propeller-publication-smoke.config.ts"
+    "propeller-publication:smoke": "vitest run --config vitest.propeller-publication-smoke.config.ts",
+    "public-component-market-offers:smoke": "vitest run --config vitest.public-component-market-offers-smoke.config.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",
