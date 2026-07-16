@@ -4,6 +4,10 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isBuilderComponentRouteSlug } from "@/features/builder/builder-component-routes";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
+import { getActiveMarketCountryCode } from "@/lib/market/market-server";
+import { PublicComponentMarketOffersError } from "@/server/public-component-market-offers";
+import { getPublicComponentMarketOffersRuntime } from "@/server/public-component-market-offers/public-component-market-offers-runtime";
+import { isPublicComponentMarketOffersUiEnabled } from "@/server/public-component-market-offers/public-component-market-offers-ui-access";
 import {
   resolveBuilderComponentDetail,
   type BuilderComponentDetail,
@@ -11,6 +15,10 @@ import {
 import { createBuilderComponentComparisonPath } from "../../../builder-component-comparison";
 import { loadBuilderCatalogs } from "../../../load-builder-catalogs";
 import { ComponentCompatibilityPanel } from "./component-compatibility-panel";
+import {
+  loadPublicComponentMarketOffersSectionViewModel,
+  PublicComponentMarketOffersSection,
+} from "./public-component-market-offers-section";
 
 function truncateDescription(description: string) {
   const text = description.replaceAll(/<[^>]*>/g, "").trim();
@@ -92,6 +100,29 @@ export default async function BuilderComponentDetailPage({
 
   if (!detail) {
     notFound();
+  }
+
+  const marketOffersUiEnabled = isPublicComponentMarketOffersUiEnabled();
+  let marketOffersViewModel = null;
+
+  if (marketOffersUiEnabled) {
+    try {
+      marketOffersViewModel = await loadPublicComponentMarketOffersSectionViewModel({
+        enabled: marketOffersUiEnabled,
+        repository: getPublicComponentMarketOffersRuntime().repository,
+        publicComponentId: detail.componentId,
+        market: await getActiveMarketCountryCode(),
+      });
+    } catch (error) {
+      if (
+        error instanceof PublicComponentMarketOffersError &&
+        error.code === "public-component-not-found"
+      ) {
+        notFound();
+      }
+
+      throw error;
+    }
   }
 
   return (
@@ -198,6 +229,10 @@ export default async function BuilderComponentDetailPage({
             ))}
           </dl>
         </section>
+
+        {marketOffersViewModel ? (
+          <PublicComponentMarketOffersSection viewModel={marketOffersViewModel} />
+        ) : null}
 
         <ComponentCompatibilityPanel detail={detail} catalogs={catalogs} />
       </section>
