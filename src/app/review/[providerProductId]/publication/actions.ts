@@ -5,7 +5,15 @@ import { notFound } from "next/navigation";
 import { assertProviderProductPublicationUiEnabled } from "@/server/provider-product-publication/provider-product-publication-ui-access";
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
-import type { PropellerPublicationDraftActionState } from "./provider-publication-draft-ui";
+import {
+  PropellerPublicationWithdrawalError,
+  isPropellerPublicationWithdrawalReasonCode,
+  withdrawPublishedPropeller,
+} from "@/server/propeller-publication-withdrawal";
+import type {
+  PropellerPublicationDraftActionState,
+  PropellerPublicationWithdrawalActionState,
+} from "./provider-publication-draft-ui";
 import { submitPropellerPublicationDraft } from "./provider-publication-draft-action";
 
 function revalidatePropellerPublicationPaths({
@@ -24,6 +32,31 @@ function revalidatePropellerPublicationPaths({
   if (publicComponentHref) {
     revalidatePath(publicComponentHref);
   }
+}
+
+function withdrawalMessageFor(error: unknown) {
+  if (error instanceof PropellerPublicationWithdrawalError) {
+    switch (error.code) {
+      case "invalid-withdrawal-reason":
+        return "Choisissez un motif de retrait valide.";
+      case "withdrawal-confirmation-required":
+        return "Confirmez explicitement le retrait du catalogue.";
+      case "publication-not-found":
+      case "publication-not-published":
+        return "Aucune publication publiée ne peut être retirée.";
+      case "publication-component-link-missing":
+      case "public-component-not-found":
+      case "public-component-not-propeller":
+      case "public-component-already-withdrawn-inconsistent":
+      case "publication-withdrawal-state-inconsistent":
+      case "repository-error":
+      case "invalid-input":
+      case "not-found":
+        return "Retrait impossible pour le moment.";
+    }
+  }
+
+  return "Retrait impossible pour le moment.";
 }
 
 export async function previewPropellerPublicationDraftAction(
@@ -76,5 +109,67 @@ export async function previewPropellerPublicationDraftAction(
     }
 
     throw error;
+  }
+}
+
+export async function withdrawPropellerPublicationAction(
+  providerProductId: string,
+  publicComponentHref: string | null,
+  previousState: PropellerPublicationWithdrawalActionState,
+  formData: FormData,
+): Promise<PropellerPublicationWithdrawalActionState> {
+  void previousState;
+
+  try {
+    assertProviderProductPublicationUiEnabled();
+
+    if (formData.get("confirmWithdrawal") !== "on") {
+      return {
+        status: "error",
+        message: "Confirmez explicitement le retrait du catalogue.",
+      };
+    }
+
+    const reason = formData.get("reasonCode");
+
+    if (typeof reason !== "string" || !isPropellerPublicationWithdrawalReasonCode(reason)) {
+      return {
+        status: "error",
+        message: "Choisissez un motif de retrait valide.",
+      };
+    }
+
+    const runtime = getProviderProductReviewRuntime();
+    const result = await withdrawPublishedPropeller({
+      repository: runtime.propellerPublicationWithdrawalRepository,
+      input: {
+        providerProductId,
+        reasonCode: reason,
+      },
+    });
+
+    if (result.changed) {
+      revalidatePropellerPublicationPaths({
+        providerProductId,
+        publicComponentHref,
+      });
+    }
+
+    return {
+      status: "withdrawn",
+      message: "Composant retiré du catalogue public.",
+    };
+  } catch (error) {
+    if (error instanceof ProviderProductReviewUiAccessError) {
+      return {
+        status: "error",
+        message: "Publication fournisseur désactivée.",
+      };
+    }
+
+    return {
+      status: "error",
+      message: withdrawalMessageFor(error),
+    };
   }
 }

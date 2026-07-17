@@ -89,6 +89,11 @@ export type PropellerPublicationDraftActionState = {
   publication: PropellerPublicationPublishedViewModel | null;
 };
 
+export type PropellerPublicationWithdrawalActionState = {
+  status: "idle" | "error" | "withdrawn";
+  message: string | null;
+};
+
 export type PropellerPublicationPageMode =
   | "form"
   | "published"

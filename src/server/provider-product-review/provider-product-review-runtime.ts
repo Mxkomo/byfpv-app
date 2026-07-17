@@ -4,6 +4,10 @@ import postgres, { type Sql } from "postgres";
 import type { ProductIngestionDatabaseConfig } from "../product-ingestion/database-config";
 import { createPostgresPropellerPublicationRepository } from "../propeller-publication/postgres-propeller-publication-repository";
 import type { PropellerPublicationRepository } from "../propeller-publication";
+import {
+  createPostgresPropellerPublicationWithdrawalRepository,
+  type PropellerPublicationWithdrawalRepository,
+} from "../propeller-publication-withdrawal";
 import { createPostgresProviderProductPublicationReadModel } from "../provider-product-publication/postgres-provider-product-publication-read-model";
 import type { ProviderProductPublicationReadModel } from "../provider-product-publication/postgres-provider-product-publication-read-model";
 import { createPostgresProviderPublicationReadinessRepository } from "../provider-publication-readiness/postgres-provider-publication-readiness-repository";
@@ -18,6 +22,7 @@ type ProviderProductReviewRuntime = {
   repository: ProviderProductReviewRepository;
   publicationReadinessRepository: ProviderPublicationReadinessRepository;
   propellerPublicationRepository: PropellerPublicationRepository;
+  propellerPublicationWithdrawalRepository: PropellerPublicationWithdrawalRepository;
   publicationReadModel: ProviderProductPublicationReadModel;
 };
 
@@ -46,6 +51,11 @@ function createRuntime(config: ProductIngestionDatabaseConfig) {
       config,
       sql,
     }),
+    propellerPublicationWithdrawalRepository:
+      createPostgresPropellerPublicationWithdrawalRepository({
+        config,
+        sql,
+      }),
     publicationReadModel: createPostgresProviderProductPublicationReadModel({
       config,
       sql,

@@ -12,8 +12,12 @@ import {
 import { evaluatePropellerPublicationQuality } from "@/server/propeller-publication-quality";
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
-import { previewPropellerPublicationDraftAction } from "./actions";
+import {
+  previewPropellerPublicationDraftAction,
+  withdrawPropellerPublicationAction,
+} from "./actions";
 import { PublicationDraftForm } from "./publication-draft-form";
+import { PublicationWithdrawalForm } from "./publication-withdrawal-form";
 import {
   createIdlePropellerPublicationDraftActionState,
   getPropellerPublicationPageMode,
@@ -70,9 +74,11 @@ function UnsupportedDraftMessage({
 function ExistingPublicationState({
   providerProductId,
   publicationState,
+  publicationEnabled,
 }: {
   providerProductId: string;
   publicationState: Exclude<ProviderProductPublicationUiState, { kind: "none" }>;
+  publicationEnabled: boolean;
 }) {
   const href =
     publicationState.publicationStatus === "published" &&
@@ -138,6 +144,16 @@ function ExistingPublicationState({
             </Link>
           ) : null}
         </div>
+        {publicationState.publicationStatus === "published" && publicationEnabled ? (
+          <PublicationWithdrawalForm
+            action={withdrawPropellerPublicationAction.bind(
+              null,
+              providerProductId,
+              href,
+            )}
+            initialState={{ status: "idle", message: null }}
+          />
+        ) : null}
       </section>
     </main>
   );
@@ -154,6 +170,7 @@ export default async function ProviderPublicationDraftPage({
     await runtime.publicationReadModel.getPublicationUiState({
       providerProductId,
     });
+  const publicationEnabled = isProviderProductPublicationUiEnabled(process.env);
 
   const pageMode = getPropellerPublicationPageMode(publicationState);
 
@@ -162,6 +179,7 @@ export default async function ProviderPublicationDraftPage({
       <ExistingPublicationState
         providerProductId={providerProductId}
         publicationState={publicationState}
+        publicationEnabled={publicationEnabled}
       />
     );
   }
@@ -217,8 +235,6 @@ export default async function ProviderPublicationDraftPage({
     null,
     providerProductId,
   );
-  const publicationEnabled = isProviderProductPublicationUiEnabled(process.env);
-
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
       <section className="mx-auto flex max-w-6xl flex-col gap-8">

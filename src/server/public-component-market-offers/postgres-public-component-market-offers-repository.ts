@@ -46,6 +46,7 @@ export function createPostgresPublicComponentMarketOffersRepository({
             on offer.provider_product_id = publication.provider_product_id
            and offer.country_code = ${input.market}
           where component.id = ${input.publicComponentId}
+            and component.catalog_status = 'active'
           order by
             product.provider asc nulls last,
             publication.provider_product_id asc nulls last
