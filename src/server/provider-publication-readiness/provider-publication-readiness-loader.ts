@@ -7,6 +7,15 @@ import {
   toSafeProviderPublicationReadinessRepositoryError,
 } from "./provider-publication-readiness-errors";
 import type { ProviderPublicationReadinessRepository } from "./provider-publication-readiness-types";
+import type {
+  ProviderPublicationReadinessSource,
+  PropellerReadinessExtractionSource,
+} from "./provider-publication-readiness-types";
+
+export type PropellerPublicationReadinessDraftSource = {
+  providerProduct: ProviderPublicationReadinessSource["providerProduct"];
+  extraction: PropellerReadinessExtractionSource | null;
+};
 
 function normalizeProviderProductId(providerProductId: string) {
   const normalized = providerProductId.trim();
@@ -21,15 +30,13 @@ function normalizeProviderProductId(providerProductId: string) {
   return normalized;
 }
 
-export async function loadPropellerPublicationReadinessDraft({
+async function loadPropellerPublicationReadinessSource({
   repository,
   providerProductId,
-  overrides,
 }: {
   repository: ProviderPublicationReadinessRepository;
   providerProductId: string;
-  overrides?: PropellerPublicationDraftOverrides;
-}): Promise<PropellerProviderProductPublicationDraft> {
+}): Promise<ProviderPublicationReadinessSource> {
   const normalizedProviderProductId = normalizeProviderProductId(providerProductId);
   let source;
 
@@ -52,6 +59,26 @@ export async function loadPropellerPublicationReadinessDraft({
     );
   }
 
+  return source;
+}
+
+export async function loadPropellerPublicationReadinessDraftWithSource({
+  repository,
+  providerProductId,
+  overrides,
+}: {
+  repository: ProviderPublicationReadinessRepository;
+  providerProductId: string;
+  overrides?: PropellerPublicationDraftOverrides;
+}): Promise<{
+  source: PropellerPublicationReadinessDraftSource;
+  draft: PropellerProviderProductPublicationDraft;
+}> {
+  const source = await loadPropellerPublicationReadinessSource({
+    repository,
+    providerProductId,
+  });
+
   if (source.extraction?.category !== undefined && source.extraction.category !== "propeller") {
     throw new ProviderPublicationDraftError(
       "unsupported-category",
@@ -59,9 +86,33 @@ export async function loadPropellerPublicationReadinessDraft({
     );
   }
 
-  return preparePropellerPublicationDraft({
-    providerProduct: source.providerProduct,
-    extraction: source.extraction,
+  return {
+    source: {
+      providerProduct: source.providerProduct,
+      extraction: source.extraction,
+    },
+    draft: preparePropellerPublicationDraft({
+      providerProduct: source.providerProduct,
+      extraction: source.extraction,
+      overrides,
+    }),
+  };
+}
+
+export async function loadPropellerPublicationReadinessDraft({
+  repository,
+  providerProductId,
+  overrides,
+}: {
+  repository: ProviderPublicationReadinessRepository;
+  providerProductId: string;
+  overrides?: PropellerPublicationDraftOverrides;
+}): Promise<PropellerProviderProductPublicationDraft> {
+  const { draft } = await loadPropellerPublicationReadinessDraftWithSource({
+    repository,
+    providerProductId,
     overrides,
   });
+
+  return draft;
 }

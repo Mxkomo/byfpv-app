@@ -7,14 +7,21 @@ import {
 import {
   ProviderPublicationDraftError,
   ProviderPublicationReadinessError,
-  loadPropellerPublicationReadinessDraft,
+  loadPropellerPublicationReadinessDraftWithSource,
   type ProviderPublicationReadinessRepository,
 } from "../../../../server/provider-publication-readiness";
+import {
+  evaluatePropellerPublicationQuality,
+  PropellerPublicationQualityError,
+  type PropellerPublicationQualityAssessment,
+  type PropellerPublicationQualityIssueCode,
+} from "../../../../server/propeller-publication-quality";
 import {
   createPropellerPublicationDraftViewModel,
   parsePropellerPublicationActionIntent,
   parsePropellerPublicationConfirmation,
   parsePropellerPublicationDraftOverrides,
+  parsePropellerPublicationQualityAcknowledgements,
   type PropellerPublicationDraftActionState,
   type PropellerPublicationDraftViewModel,
 } from "./provider-publication-draft-ui";
@@ -52,6 +59,10 @@ function draftErrorMessageFor(error: unknown) {
 }
 
 export function publicationErrorMessageFor(error: unknown) {
+  if (error instanceof PropellerPublicationQualityError) {
+    return "Les confirmations qualité ne sont plus valides. Recalculez le brouillon.";
+  }
+
   if (error instanceof PropellerPublicationError) {
     switch (error.code) {
       case "invalid-input":
@@ -60,6 +71,12 @@ export function publicationErrorMessageFor(error: unknown) {
         return "Le produit fournisseur est introuvable.";
       case "publication-not-ready":
         return "Le brouillon doit être entièrement complété et confirmé avant publication.";
+      case "publication-quality-blocked":
+        return "La qualité du brouillon bloque la publication. Corrigez les points obligatoires.";
+      case "publication-quality-warning-unacknowledged":
+        return "Confirmez tous les points qualité avant publication.";
+      case "invalid-quality-acknowledgement":
+        return "Les confirmations qualité ne sont plus valides. Recalculez le brouillon.";
       case "public-category-not-found":
         return "La catégorie publique hélice est introuvable.";
       case "slug-conflict":
@@ -96,25 +113,83 @@ function errorState({
   };
 }
 
+type PreparedDraftAction = {
+  overrides: ReturnType<typeof parsePropellerPublicationDraftOverrides>;
+  draft: PropellerPublicationDraftViewModel;
+  qualityAssessment: PropellerPublicationQualityAssessment;
+} & (
+  | {
+      ok: true;
+    }
+  | {
+      ok: false;
+      message: string;
+    }
+);
+
 async function loadDraftViewModel({
   repository,
   providerProductId,
   formData,
+  acknowledgementMode = "filter-stale",
 }: {
   repository: ProviderPublicationReadinessRepository;
   providerProductId: string;
   formData: FormData;
-}) {
+  acknowledgementMode?: "filter-stale" | "strict";
+}): Promise<PreparedDraftAction> {
   const overrides = parsePropellerPublicationDraftOverrides(formData);
-  const draft = await loadPropellerPublicationReadinessDraft({
+  const { source, draft } = await loadPropellerPublicationReadinessDraftWithSource({
     repository,
     providerProductId,
     overrides,
   });
+  const submittedAcknowledgements =
+    parsePropellerPublicationQualityAcknowledgements(formData);
+  const baseQualityAssessment = evaluatePropellerPublicationQuality({
+    providerTitle: source.providerProduct.title,
+    reviewedCategory: source.providerProduct.reviewedCategory,
+    draft,
+    extraction: source.extraction,
+  });
+  const applicableWarningCodes = new Set(
+    baseQualityAssessment.warnings.map((warning) => warning.code),
+  );
+  const acknowledgedWarningCodes = submittedAcknowledgements.filter(
+    (code): code is PropellerPublicationQualityIssueCode =>
+      applicableWarningCodes.has(code as PropellerPublicationQualityIssueCode),
+  );
+
+  if (
+    acknowledgementMode === "strict" &&
+    acknowledgedWarningCodes.length !== submittedAcknowledgements.length
+  ) {
+    return {
+      ok: false,
+      overrides,
+      qualityAssessment: baseQualityAssessment,
+      draft: createPropellerPublicationDraftViewModel(
+        draft,
+        baseQualityAssessment,
+      ),
+      message:
+        "Les confirmations qualité ne sont plus valides. Recalculez le brouillon.",
+    };
+  }
+
+  const qualityAssessment = evaluatePropellerPublicationQuality({
+    providerTitle: source.providerProduct.title,
+    reviewedCategory: source.providerProduct.reviewedCategory,
+    draft,
+    extraction: source.extraction,
+    acknowledgedWarningCodes,
+  });
 
   return {
+    ok: true,
     overrides,
-    draft: createPropellerPublicationDraftViewModel(draft),
+    qualityAssessment,
+    draft: createPropellerPublicationDraftViewModel(draft, qualityAssessment),
   };
 }
 
@@ -155,7 +230,7 @@ export async function submitPropellerPublicationDraft({
 
   if (intent === "preview") {
     try {
-      const { draft } = await loadDraftViewModel({
+      const prepared = await loadDraftViewModel({
         repository: readinessRepository,
         providerProductId,
         formData,
@@ -163,7 +238,7 @@ export async function submitPropellerPublicationDraft({
 
       return {
         status: "preview-success",
-        draft,
+        draft: prepared.draft,
         message:
           "Brouillon recalculé. Aucune modification n'a été enregistrée.",
         publication: null,
@@ -171,7 +246,10 @@ export async function submitPropellerPublicationDraft({
     } catch (error) {
       return errorState({
         previousState,
-        message: draftErrorMessageFor(error),
+        message:
+          error instanceof PropellerPublicationQualityError
+            ? "Les confirmations qualité ne sont plus valides. Recalculez le brouillon."
+            : draftErrorMessageFor(error),
       });
     }
   }
@@ -194,17 +272,31 @@ export async function submitPropellerPublicationDraft({
   let currentDraft = previousState.draft;
 
   try {
-    const { overrides, draft } = await loadDraftViewModel({
+    const prepared = await loadDraftViewModel({
       repository: readinessRepository,
       providerProductId,
       formData,
+      acknowledgementMode: "strict",
     });
-    currentDraft = draft;
+    currentDraft = prepared.draft;
+
+    if (!prepared.ok) {
+      return errorState({
+        previousState,
+        draft: currentDraft,
+        message: prepared.message,
+      });
+    }
+
     const result = await publishPropellerProviderProduct({
       repository: publicationRepository,
       input: {
         providerProductId,
-        overrides,
+        overrides: prepared.overrides,
+        acknowledgedQualityWarningCodes:
+          prepared.draft.quality?.warnings
+            .filter((warning) => warning.acknowledged)
+            .map((warning) => warning.code) ?? [],
       },
     });
 

@@ -120,6 +120,7 @@ function createPublicationRepository(
       providerProductId: string;
       publicComponentId: string;
       publishedAt: Date;
+      note: string | null;
     }): Promise<ProviderProductPublicationResult> {
       operationLog.push("publish");
       if (failureMode === "publication") {
@@ -198,7 +199,7 @@ function createPublicationRepository(
         nextStatus: "published",
         previousPublicComponentId,
         nextPublicComponentId: input.publicComponentId,
-        note: null,
+        note: input.note,
         createdAt: input.publishedAt,
       });
 

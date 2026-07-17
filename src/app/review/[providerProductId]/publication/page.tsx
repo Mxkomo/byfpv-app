@@ -5,10 +5,11 @@ import { createBuilderComponentDetailPath } from "@/app/builder/builder-componen
 import { isProviderProductPublicationUiEnabled } from "@/server/provider-product-publication/provider-product-publication-ui-access";
 import type { ProviderProductPublicationUiState } from "@/server/provider-product-publication/provider-product-publication-ui-state";
 import {
-  loadPropellerPublicationReadinessDraft,
+  loadPropellerPublicationReadinessDraftWithSource,
   ProviderPublicationDraftError,
   ProviderPublicationReadinessError,
 } from "@/server/provider-publication-readiness";
+import { evaluatePropellerPublicationQuality } from "@/server/propeller-publication-quality";
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
 import { previewPropellerPublicationDraftAction } from "./actions";
@@ -165,7 +166,7 @@ export default async function ProviderPublicationDraftPage({
     );
   }
 
-  const draft = await loadPropellerPublicationReadinessDraft({
+  const draftResult = await loadPropellerPublicationReadinessDraftWithSource({
     repository: runtime.publicationReadinessRepository,
     providerProductId,
   }).catch((error) => {
@@ -193,7 +194,7 @@ export default async function ProviderPublicationDraftPage({
     throw error;
   });
 
-  if (!draft) {
+  if (!draftResult) {
     return (
       <UnsupportedDraftMessage
         providerProductId={providerProductId}
@@ -202,7 +203,16 @@ export default async function ProviderPublicationDraftPage({
     );
   }
 
-  const initialState = createIdlePropellerPublicationDraftActionState(draft);
+  const qualityAssessment = evaluatePropellerPublicationQuality({
+    providerTitle: draftResult.source.providerProduct.title,
+    reviewedCategory: draftResult.source.providerProduct.reviewedCategory,
+    draft: draftResult.draft,
+    extraction: draftResult.source.extraction,
+  });
+  const initialState = createIdlePropellerPublicationDraftActionState(
+    draftResult.draft,
+    qualityAssessment,
+  );
   const action = previewPropellerPublicationDraftAction.bind(
     null,
     providerProductId,

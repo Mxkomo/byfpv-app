@@ -237,6 +237,7 @@ function createTransactionContext({
         providerProductId: input.providerProductId,
         nextStatus: "published",
         publicComponentId: input.publicComponentId,
+        note: input.note,
         clock: { now: () => input.publishedAt },
       });
     },

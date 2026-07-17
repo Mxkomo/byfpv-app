@@ -3,6 +3,10 @@ import type {
   PropellerProviderProductPublicationDraft,
   PropellerPublicationDraftOverrides,
 } from "../../../../server/provider-publication-readiness";
+import type {
+  PropellerPublicationQualityAssessment,
+  PropellerPublicationQualityIssueCode,
+} from "../../../../server/propeller-publication-quality";
 import type { PublishPropellerProviderProductResult } from "../../../../server/propeller-publication";
 import type { ProviderProductReviewProduct } from "../../../../server/provider-product-review/provider-product-review-types";
 
@@ -51,8 +55,25 @@ export type PropellerPublicationDraftViewModel = {
   };
   identityFields: readonly PropellerPublicationDraftFieldViewModel[];
   specificationFields: readonly PropellerPublicationDraftFieldViewModel[];
+  quality: {
+    blockerCount: number;
+    warningCount: number;
+    missingAcknowledgementCount: number;
+    canPublish: boolean;
+    blockers: readonly PropellerPublicationQualityIssueViewModel[];
+    warnings: readonly PropellerPublicationQualityIssueViewModel[];
+  } | null;
   priceLabel: string;
   imagePreviewUrl: string | null;
+};
+
+export type PropellerPublicationQualityIssueViewModel = {
+  code: PropellerPublicationQualityIssueCode;
+  severity: "blocking" | "warning";
+  field: string | null;
+  message: string;
+  evidence: readonly string[];
+  acknowledged: boolean;
 };
 
 export type PropellerPublicationActionIntent = "preview" | "publish";
@@ -204,6 +225,7 @@ function createFieldViewModel<T>({
 
 export function createPropellerPublicationDraftViewModel(
   draft: PropellerProviderProductPublicationDraft,
+  qualityAssessment: PropellerPublicationQualityAssessment | null = null,
 ): PropellerPublicationDraftViewModel {
   const identityFields = [
     createFieldViewModel({
@@ -276,6 +298,24 @@ export function createPropellerPublicationDraftViewModel(
     },
     identityFields,
     specificationFields,
+    quality: qualityAssessment
+      ? {
+          blockerCount: qualityAssessment.blockers.length,
+          warningCount: qualityAssessment.warnings.length,
+          missingAcknowledgementCount:
+            qualityAssessment.missingAcknowledgementCodes.length,
+          canPublish: qualityAssessment.canPublish,
+          blockers: qualityAssessment.blockers.map((issue) => ({
+            ...issue,
+            acknowledged: false,
+          })),
+          warnings: qualityAssessment.warnings.map((issue) => ({
+            ...issue,
+            acknowledged:
+              qualityAssessment.acknowledgedWarningCodes.includes(issue.code),
+          })),
+        }
+      : null,
     priceLabel:
       "Le prix public n'est pas défini dans ce brouillon. Les prix seront lus ultérieurement depuis les offres du marché actif.",
     imagePreviewUrl:
@@ -289,6 +329,12 @@ export function canPreparePropellerPublicationDraft(
   product: Pick<ProviderProductReviewProduct, "reviewStatus" | "reviewedCategory">,
 ) {
   return product.reviewStatus === "approved" && product.reviewedCategory === "propeller";
+}
+
+export function canSubmitPropellerPublication(
+  draft: PropellerPublicationDraftViewModel,
+) {
+  return !draft.quality || draft.quality.blockerCount === 0;
 }
 
 export function parsePropellerPublicationActionIntent(
@@ -305,6 +351,14 @@ export function parsePropellerPublicationActionIntent(
 
 export function parsePropellerPublicationConfirmation(formData: FormData) {
   return formData.get("confirmPublication") === "on";
+}
+
+export function parsePropellerPublicationQualityAcknowledgements(
+  formData: FormData,
+) {
+  return formData
+    .getAll("qualityWarningAcknowledgement")
+    .filter((value): value is string => typeof value === "string");
 }
 
 export function getFieldValue(formData: FormData, name: string) {
@@ -414,10 +468,11 @@ export function parsePropellerPublicationDraftOverrides(
 
 export function createIdlePropellerPublicationDraftActionState(
   draft: PropellerProviderProductPublicationDraft,
+  qualityAssessment: PropellerPublicationQualityAssessment | null = null,
 ): PropellerPublicationDraftActionState {
   return {
     status: "idle",
-    draft: createPropellerPublicationDraftViewModel(draft),
+    draft: createPropellerPublicationDraftViewModel(draft, qualityAssessment),
     message: null,
     publication: null,
   };

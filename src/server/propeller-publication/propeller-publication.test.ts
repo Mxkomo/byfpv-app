@@ -6,6 +6,7 @@ import type {
   InMemoryProviderPublicationReadinessSource,
   PropellerPublicationDraftOverrides,
 } from "../provider-publication-readiness";
+import type { PropellerPublicationQualityIssueCode } from "../propeller-publication-quality";
 import type { ProviderProductPublication } from "../provider-product-publication";
 import { PropellerPublicationError } from "./propeller-publication-errors";
 import { createInMemoryPropellerPublicationRepository } from "./in-memory-propeller-publication-repository";
@@ -100,12 +101,14 @@ function store({
 async function publish(
   repository: PropellerPublicationRepository,
   overrides = fullOverrides(),
+  acknowledgedQualityWarningCodes: readonly PropellerPublicationQualityIssueCode[] = [],
 ) {
   return publishPropellerProviderProduct({
     repository,
     input: {
       providerProductId: "provider-product-1",
       overrides,
+      acknowledgedQualityWarningCodes,
     },
     clock: { now: () => now },
   });
@@ -482,6 +485,93 @@ describe("propeller transactional publication atomicity", () => {
       "create-component",
       "publish",
     ]);
+  });
+});
+
+describe("propeller transactional publication quality", () => {
+  it("recalculates quality after the provider lock", async () => {
+    const memory = store({
+      readinessSources: [source({ title: "5 inch freestyle frame kit" })],
+    });
+
+    await expectPublicationError(
+      publish(memory.repository),
+      "publication-quality-blocked",
+    );
+
+    expect(memory.operationLog).toEqual(["lock-provider", "read-publication"]);
+  });
+
+  it("prevents inserts when blockers are present", async () => {
+    const memory = store();
+
+    await expectPublicationError(
+      publish(memory.repository, { ...fullOverrides(), brand: "todo" }),
+      "publication-quality-blocked",
+    );
+
+    expect(memory.components).toHaveLength(0);
+  });
+
+  it("prevents inserts when warnings are not acknowledged", async () => {
+    const memory = store({
+      readinessSources: [source({ title: "FPV spare parts" })],
+    });
+
+    await expectPublicationError(
+      publish(memory.repository),
+      "publication-quality-warning-unacknowledged",
+    );
+
+    expect(memory.components).toHaveLength(0);
+  });
+
+  it("continues when warnings are acknowledged", async () => {
+    const memory = store({
+      readinessSources: [source({ title: "FPV spare parts" })],
+    });
+
+    await publish(memory.repository, fullOverrides(), [
+      "missing-propeller-title-signal",
+    ]);
+
+    expect(memory.components).toHaveLength(1);
+    expect(memory.events[0]?.note).toBe(
+      "quality-warnings-acknowledged:missing-propeller-title-signal",
+    );
+  });
+
+  it("does not let the client hide a recalculated blocker", async () => {
+    const memory = store({
+      readinessSources: [source({ title: "5 inch freestyle frame kit" })],
+    });
+
+    await expectPublicationError(
+      publish(memory.repository, fullOverrides(), [
+        "missing-propeller-title-signal",
+      ]),
+      "invalid-quality-acknowledgement",
+    );
+
+    expect(memory.components).toHaveLength(0);
+  });
+
+  it("rolls back components, publications and events after a quality-approved failure", async () => {
+    const memory = store({
+      readinessSources: [source({ title: "FPV spare parts" })],
+      failAfterComponentCreate: "event",
+    });
+
+    await expectPublicationError(
+      publish(memory.repository, fullOverrides(), [
+        "missing-propeller-title-signal",
+      ]),
+      "repository-error",
+    );
+
+    expect(memory.components).toHaveLength(0);
+    expect(memory.publications).toHaveLength(0);
+    expect(memory.events).toHaveLength(0);
   });
 });
 

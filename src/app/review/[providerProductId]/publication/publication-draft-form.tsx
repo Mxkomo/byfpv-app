@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { canSubmitPropellerPublication } from "./provider-publication-draft-ui";
 import type {
   PropellerPublicationDraftActionState,
   PropellerPublicationDraftFieldViewModel,
@@ -37,6 +38,7 @@ function SubmitButton({
   variant = "secondary",
   onIntent,
   pendingIntent,
+  disabledByState = false,
 }: {
   intent: PublicationActionIntent;
   label: string;
@@ -44,6 +46,7 @@ function SubmitButton({
   variant?: "primary" | "secondary";
   pendingIntent: PublicationActionIntent | null;
   onIntent(intent: PublicationActionIntent): void;
+  disabledByState?: boolean;
 }) {
   const { pending } = useFormStatus();
   const presentation = getPublicationSubmitButtonPresentation({
@@ -65,7 +68,7 @@ function SubmitButton({
       type="submit"
       name="intent"
       value={intent}
-      disabled={presentation.disabled}
+      disabled={presentation.disabled || disabledByState}
       onClick={() => onIntent(intent)}
       className={`${baseClass} ${variantClass}`}
     >
@@ -190,6 +193,95 @@ function ReadinessSummary({ draft }: { draft: PropellerPublicationDraftViewModel
   );
 }
 
+function QualitySection({ draft }: { draft: PropellerPublicationDraftViewModel }) {
+  const quality = draft.quality;
+
+  if (!quality) {
+    return null;
+  }
+
+  return (
+    <section className="rounded-md border border-zinc-200 bg-white p-4">
+      <h2 className="text-xl font-bold tracking-normal text-zinc-950">
+        Qualité de la publication
+      </h2>
+      {quality.blockers.length > 0 ? (
+        <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3">
+          <h3 className="text-sm font-bold text-red-950">
+            Corrections obligatoires
+          </h3>
+          <ul className="mt-3 grid gap-3 text-sm text-red-950">
+            {quality.blockers.map((issue) => (
+              <li key={`${issue.code}-${issue.field ?? "global"}`}>
+                <p className="font-semibold">{issue.message}</p>
+                {issue.field ? <p>Champ : {issue.field}</p> : null}
+                {issue.evidence.length > 0 ? (
+                  <p>Evidence : {issue.evidence.join(", ")}</p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm font-semibold text-red-950">
+            La publication est bloquée tant que ces corrections ne sont pas
+            effectuées.
+          </p>
+        </div>
+      ) : null}
+
+      {quality.warnings.length > 0 ? (
+        <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3">
+          <h3 className="text-sm font-bold text-amber-950">
+            Points à confirmer
+          </h3>
+          <ul className="mt-3 grid gap-3 text-sm text-amber-950">
+            {quality.warnings.map((issue) => {
+              const id = `quality-warning-${issue.code}`;
+
+              return (
+                <li key={`${issue.code}-${issue.field ?? "global"}`}>
+                  <p className="font-semibold">{issue.message}</p>
+                  {issue.field ? <p>Champ : {issue.field}</p> : null}
+                  {issue.evidence.length > 0 ? (
+                    <p>Evidence : {issue.evidence.join(", ")}</p>
+                  ) : null}
+                  <div className="mt-2">
+                    <input
+                      id={id}
+                      type="checkbox"
+                      name="qualityWarningAcknowledgement"
+                      value={issue.code}
+                      defaultChecked={issue.acknowledged}
+                      className="h-4 w-4 rounded border-zinc-400"
+                    />
+                    <label
+                      htmlFor={id}
+                      className="ml-2 align-middle font-semibold"
+                    >
+                      Je confirme avoir vérifié ce point.
+                    </label>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+
+      {quality.blockers.length === 0 && quality.warnings.length === 0 ? (
+        <p className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
+          Aucun problème de qualité détecté.
+        </p>
+      ) : null}
+
+      {quality.warnings.length > 0 && quality.missingAcknowledgementCount === 0 ? (
+        <p className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
+          Les avertissements qualité affichés ont été confirmés.
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 export function PublicationDraftForm({
   initialState,
   action,
@@ -275,6 +367,7 @@ export function PublicationDraftForm({
       ) : null}
 
       <ReadinessSummary draft={draft} />
+      <QualitySection draft={draft} />
 
       <section className="rounded-md border border-zinc-200 bg-zinc-50 p-4">
         <h2 className="text-xl font-bold tracking-normal text-zinc-950">
@@ -367,6 +460,7 @@ export function PublicationDraftForm({
             variant="primary"
             pendingIntent={pendingIntent}
             onIntent={setPendingIntent}
+            disabledByState={!canSubmitPropellerPublication(draft)}
           />
         ) : null}
       </div>

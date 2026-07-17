@@ -20,6 +20,7 @@ import {
 import {
   canPreparePropellerPublicationDraft,
   createPropellerPublicationDraftViewModel,
+  canSubmitPropellerPublication,
   type PropellerPublicationDraftActionState,
   getDraftConfidenceLabel,
   getDraftFieldStatusLabel,
@@ -91,7 +92,19 @@ function fullOverrides() {
   };
 }
 
-function readinessSource() {
+function readinessSource(
+  overrides: Partial<ReturnType<typeof readinessSourceBase>["providerProduct"]> = {},
+) {
+  return {
+    ...readinessSourceBase(),
+    providerProduct: {
+      ...readinessSourceBase().providerProduct,
+      ...overrides,
+    },
+  };
+}
+
+function readinessSourceBase() {
   return {
     providerProduct: {
       id: "provider-product-1",
@@ -643,18 +656,25 @@ describe("propeller publication action preview behaviour", () => {
   });
 
   it("preserves overrides in preview", async () => {
-    const { result } = await submitDraft({
-      form: fullFormData({
+    const form = fullFormData({
         intent: "preview",
         confirm: false,
         extra: { brand: "Gemfan" },
-      }),
+      });
+    form.append(
+      "qualityWarningAcknowledgement",
+      "missing-propeller-title-signal",
+    );
+    const { result } = await submitDraft({
+      form,
     });
 
     expect(
       result.draft?.identityFields.find((field) => field.name === "brand")
         ?.value,
     ).toBe("Gemfan");
+    expect(result.status).toBe("preview-success");
+    expect(result.draft?.quality?.warnings.some((warning) => warning.acknowledged)).toBe(false);
   });
 
   it("keeps the previous draft on parsing error", async () => {
@@ -831,6 +851,143 @@ describe("propeller publication action business errors", () => {
     });
 
     expect(result.message).toBe("Publication impossible pour le moment.");
+    expect(result.message).not.toContain("DATABASE_URL");
+  });
+});
+
+describe("propeller publication quality UI and action", () => {
+  it("exposes blockers in the draft view model", () => {
+    const viewModel = createPropellerPublicationDraftViewModel(
+      baseDraft({ ...fullOverrides(), brand: "todo" }),
+      {
+        blockers: [
+          {
+            code: "placeholder-brand",
+            severity: "blocking",
+            field: "brand",
+            message: "Marque placeholder.",
+            evidence: ["brand"],
+          },
+        ],
+        warnings: [],
+        acknowledgedWarningCodes: [],
+        missingAcknowledgementCodes: [],
+        canPublish: false,
+      },
+    );
+
+    expect(viewModel.quality?.blockers[0]?.code).toBe("placeholder-brand");
+  });
+
+  it("exposes warning checkboxes by stable code", () => {
+    const viewModel = createPropellerPublicationDraftViewModel(baseDraft(), {
+      blockers: [],
+      warnings: [
+        {
+          code: "missing-propeller-title-signal",
+          severity: "warning",
+          field: "providerProduct.title",
+          message: "Signal hélice manquant.",
+          evidence: ["signal insuffisant"],
+        },
+      ],
+      acknowledgedWarningCodes: ["missing-propeller-title-signal"],
+      missingAcknowledgementCodes: [],
+      canPublish: true,
+    });
+
+    expect(viewModel.quality?.warnings[0]).toMatchObject({
+      code: "missing-propeller-title-signal",
+      acknowledged: true,
+    });
+  });
+
+  it("disables publish when blockers are present", () => {
+    const viewModel = createPropellerPublicationDraftViewModel(baseDraft(), {
+      blockers: [
+        {
+          code: "placeholder-brand",
+          severity: "blocking",
+          field: "brand",
+          message: "Marque placeholder.",
+          evidence: ["brand"],
+        },
+      ],
+      warnings: [],
+      acknowledgedWarningCodes: [],
+      missingAcknowledgementCodes: [],
+      canPublish: false,
+    });
+
+    expect(canSubmitPropellerPublication(viewModel)).toBe(false);
+  });
+
+  it("transmits acknowledged warnings by code", async () => {
+    const source = readinessSource({ title: "FPV spare parts" });
+    const readiness = createInMemoryProviderPublicationReadinessRepository({
+      sources: [source],
+    });
+    const publication = publicationStore({ readinessSources: [source] });
+    const form = fullFormData({
+      extra: {
+        qualityWarningAcknowledgement: "missing-propeller-title-signal",
+      },
+    });
+
+    form.append(
+      "qualityWarningAcknowledgement",
+      "missing-propeller-title-signal",
+    );
+    const { result } = await submitDraft({ readiness, publication, form });
+
+    expect(result.status).toBe("published");
+    expect(publication.events[0]?.note).toBe(
+      "quality-warnings-acknowledged:missing-propeller-title-signal",
+    );
+  });
+
+  it("keeps user values after a stale quality acknowledgement error", async () => {
+    const source = readinessSource();
+    const readiness = createInMemoryProviderPublicationReadinessRepository({
+      sources: [source],
+    });
+    const publication = publicationStore({ readinessSources: [source] });
+    const form = fullFormData({
+      extra: { brand: "Gemfan" },
+    });
+    form.append(
+      "qualityWarningAcknowledgement",
+      "missing-propeller-title-signal",
+    );
+    const { result } = await submitDraft({
+      readiness,
+      publication,
+      form,
+    });
+
+    expect(result.status).toBe("error");
+    expect(result.message).toBe(
+      "Les confirmations qualité ne sont plus valides. Recalculez le brouillon.",
+    );
+    expect(
+      result.draft?.identityFields.find((field) => field.name === "brand")
+        ?.value,
+    ).toBe("Gemfan");
+    expect(result.draft?.quality?.warnings.some((warning) => warning.acknowledged)).toBe(false);
+    expect(publication.operationLog).toEqual([]);
+  });
+
+  it("returns safe quality errors without leaking internals", async () => {
+    const source = readinessSource({ title: "5 inch freestyle frame kit" });
+    const readiness = createInMemoryProviderPublicationReadinessRepository({
+      sources: [source],
+    });
+    const publication = publicationStore({ readinessSources: [source] });
+    const { result } = await submitDraft({ readiness, publication });
+
+    expect(result.message).toBe(
+      "La qualité du brouillon bloque la publication. Corrigez les points obligatoires.",
+    );
     expect(result.message).not.toContain("DATABASE_URL");
   });
 });

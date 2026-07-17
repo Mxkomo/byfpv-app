@@ -28,6 +28,8 @@ export {
 } from "./propeller-publication-draft";
 export {
   loadPropellerPublicationReadinessDraft,
+  loadPropellerPublicationReadinessDraftWithSource,
+  type PropellerPublicationReadinessDraftSource,
 } from "./provider-publication-readiness-loader";
 export {
   createInMemoryProviderPublicationReadinessRepository,

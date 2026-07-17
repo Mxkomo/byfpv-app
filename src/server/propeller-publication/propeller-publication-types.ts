@@ -1,5 +1,6 @@
 import type { PropellerSpecifications } from "../../features/catalog/propeller-specifications";
 import type { PropellerPublicationDraftOverrides } from "../provider-publication-readiness";
+import type { PropellerPublicationQualityIssueCode } from "../propeller-publication-quality";
 import type {
   ProviderProductPublication,
   ProviderProductPublicationRepository,
@@ -10,6 +11,7 @@ import type { ProviderPublicationReadinessRepository } from "../provider-publica
 export type PublishPropellerProviderProductInput = {
   providerProductId: string;
   overrides: PropellerPublicationDraftOverrides;
+  acknowledgedQualityWarningCodes?: readonly PropellerPublicationQualityIssueCode[];
 };
 
 export type PublishPropellerProviderProductResult = {
@@ -76,6 +78,7 @@ export type PropellerPublicationTransaction = {
     providerProductId: string;
     publicComponentId: string;
     publishedAt: Date;
+    note: string | null;
   }): Promise<ProviderProductPublicationResult>;
 };
 

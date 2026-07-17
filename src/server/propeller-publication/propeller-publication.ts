@@ -1,6 +1,6 @@
 import type { PropellerSpecifications } from "../../features/catalog/propeller-specifications";
 import {
-  loadPropellerPublicationReadinessDraft,
+  loadPropellerPublicationReadinessDraftWithSource,
   validateReadyPropellerDraftSpecifications,
   type DraftField,
 } from "../provider-publication-readiness";
@@ -9,6 +9,11 @@ import {
 } from "../provider-publication-readiness/provider-publication-draft-errors";
 import { ProviderPublicationReadinessError } from "../provider-publication-readiness";
 import type { ProviderProductPublication } from "../provider-product-publication";
+import {
+  evaluatePropellerPublicationQuality,
+  PropellerPublicationQualityError,
+  type PropellerPublicationQualityIssueCode,
+} from "../propeller-publication-quality";
 import { PropellerPublicationError } from "./propeller-publication-errors";
 import type {
   PropellerPublicationRepository,
@@ -61,7 +66,7 @@ function optionalHumanNullableString(
 function mapDraftIdentity({
   identity,
 }: {
-  identity: Awaited<ReturnType<typeof loadPropellerPublicationReadinessDraft>>["identity"];
+  identity: Awaited<ReturnType<typeof loadPropellerPublicationReadinessDraftWithSource>>["draft"]["identity"];
 }) {
   return {
     brand: requiredHumanString(identity.brand, "brand"),
@@ -122,6 +127,13 @@ function mapPublicationReadinessError(error: unknown): never {
     }
   }
 
+  if (error instanceof PropellerPublicationQualityError) {
+    throw new PropellerPublicationError(
+      "invalid-quality-acknowledgement",
+      "Acquittement qualité invalide.",
+    );
+  }
+
   throw error;
 }
 
@@ -155,7 +167,7 @@ function assertNoBlockingPublication(
 }
 
 function assertDraftReady(
-  draft: Awaited<ReturnType<typeof loadPropellerPublicationReadinessDraft>>,
+  draft: Awaited<ReturnType<typeof loadPropellerPublicationReadinessDraftWithSource>>["draft"],
 ): PropellerSpecifications {
   if (draft.readiness.status !== "ready-for-publication-validation") {
     throw new PropellerPublicationError(
@@ -169,6 +181,14 @@ function assertDraftReady(
   } catch (error) {
     return mapPublicationReadinessError(error);
   }
+}
+
+function createQualityWarningNote(
+  codes: readonly PropellerPublicationQualityIssueCode[],
+) {
+  return codes.length > 0
+    ? `quality-warnings-acknowledged:${codes.join(",")}`
+    : null;
 }
 
 export async function publishPropellerProviderProduct({
@@ -201,12 +221,40 @@ export async function publishPropellerProviderProduct({
 
     assertNoBlockingPublication(existingPublication);
 
-    const draft = await loadPropellerPublicationReadinessDraft({
+    const { source, draft } = await loadPropellerPublicationReadinessDraftWithSource({
       repository: transaction.readinessRepository,
       providerProductId,
       overrides: input.overrides,
     }).catch((error) => mapPublicationReadinessError(error));
     const specifications = assertDraftReady(draft);
+    const qualityAssessment = (() => {
+      try {
+        return evaluatePropellerPublicationQuality({
+          providerTitle: source.providerProduct.title,
+          reviewedCategory: source.providerProduct.reviewedCategory,
+          draft,
+          extraction: source.extraction,
+          acknowledgedWarningCodes: input.acknowledgedQualityWarningCodes ?? [],
+        });
+      } catch (error) {
+        return mapPublicationReadinessError(error);
+      }
+    })();
+
+    if (qualityAssessment.blockers.length > 0) {
+      throw new PropellerPublicationError(
+        "publication-quality-blocked",
+        "La qualité du brouillon bloque la publication.",
+      );
+    }
+
+    if (qualityAssessment.missingAcknowledgementCodes.length > 0) {
+      throw new PropellerPublicationError(
+        "publication-quality-warning-unacknowledged",
+        "Des avertissements qualité doivent être confirmés.",
+      );
+    }
+
     const identity = mapDraftIdentity({ identity: draft.identity });
     const category = await transaction.getPublicCategoryBySlug({
       slug: "propeller",
@@ -246,6 +294,9 @@ export async function publishPropellerProviderProduct({
       providerProductId,
       publicComponentId: component.id,
       publishedAt: createdAt,
+      note: createQualityWarningNote(
+        qualityAssessment.acknowledgedWarningCodes,
+      ),
     });
 
     if (
