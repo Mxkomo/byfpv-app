@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
+import { isProviderProductPublicationUiEnabled } from "@/server/provider-product-publication/provider-product-publication-ui-access";
 import { getProviderProductReviewProduct } from "@/server/provider-product-review/provider-product-review";
 import { ProviderProductReviewError } from "@/server/provider-product-review/provider-product-review-errors";
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
@@ -14,7 +15,7 @@ import {
   getReviewFeedbackMessage,
   getReviewStatusLabel,
 } from "../provider-product-review-ui";
-import { canPreparePropellerPublicationDraft as canPreparePublicationDraft } from "./publication/provider-publication-draft-ui";
+import { canPrepareProviderProductPublicationDraft } from "./publication/provider-publication-draft-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -113,7 +114,12 @@ export default async function ProviderProductReviewDetailPage({
   });
   const viewModel = createReviewProductViewModel(product, activeMarket);
   const categoryOptions = getReviewCategoryOptions();
-  const canPreparePublication = canPreparePublicationDraft(product);
+  const publicationEnabled =
+    isProviderProductPublicationUiEnabled(process.env);
+  const canPreparePublication = canPrepareProviderProductPublicationDraft({
+    product,
+    publicationEnabled,
+  });
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">

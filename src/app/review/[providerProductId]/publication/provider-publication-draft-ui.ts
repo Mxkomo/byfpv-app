@@ -348,6 +348,21 @@ export function canPreparePropellerPublicationDraft(
   return product.reviewStatus === "approved" && product.reviewedCategory === "propeller";
 }
 
+export function canPrepareProviderProductPublicationDraft({
+  product,
+  publicationEnabled,
+}: {
+  product: Pick<ProviderProductReviewProduct, "reviewStatus" | "reviewedCategory">;
+  publicationEnabled: boolean;
+}) {
+  return (
+    publicationEnabled &&
+    product.reviewStatus === "approved" &&
+    (product.reviewedCategory === "propeller" ||
+      product.reviewedCategory === "motor")
+  );
+}
+
 export function canSubmitPropellerPublication(
   draft: PropellerPublicationDraftViewModel,
 ) {

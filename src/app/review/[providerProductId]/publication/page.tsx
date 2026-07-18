@@ -15,10 +15,18 @@ import {
 import { evaluatePropellerPublicationQuality } from "@/server/propeller-publication-quality";
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
+import { createPostgresMotorPublicationRepository } from "../../../../server/motor-publication/postgres-motor-publication-repository";
 import {
+  previewMotorPublicationDraftAction,
   previewPropellerPublicationDraftAction,
   withdrawPropellerPublicationAction,
 } from "./actions";
+import { MotorPublicationDraftForm } from "./motor-publication-draft-form";
+import {
+  loadMotorPublicationDraftViewModel,
+  motorPublicationDraftLoadFailureFor,
+  motorPublicationDraftLoadFailureMessageFor,
+} from "./motor-publication-draft-action";
 import { PublicationDraftForm } from "./publication-draft-form";
 import { PublicationWithdrawalForm } from "./publication-withdrawal-form";
 import {
@@ -149,7 +157,9 @@ function ExistingPublicationState({
           ) : null}
         </div>
         {canRenderPropellerPublicationWithdrawal({
-          withdrawalEnabled,
+          withdrawalEnabled:
+            withdrawalEnabled &&
+            publicationState.publicComponentCategorySlug === "propeller",
           publicationState,
         }) ? (
           <PublicationWithdrawalForm
@@ -221,10 +231,88 @@ export default async function ProviderPublicationDraftPage({
   });
 
   if (!draftResult) {
+    if (!publicationEnabled) {
+      return (
+        <UnsupportedDraftMessage
+          providerProductId={providerProductId}
+          message="Publication fournisseur désactivée."
+        />
+      );
+    }
+
+    const motorPublicationRepository = createPostgresMotorPublicationRepository({
+      config: { databaseUrl: runtime.databaseUrl },
+      sql: runtime.sql,
+    });
+    const motorDraftResult = await loadMotorPublicationDraftViewModel({
+      repository: motorPublicationRepository,
+      providerProductId,
+    }).then((result) => ({ kind: "draft" as const, result })).catch((error) => {
+      const failure = motorPublicationDraftLoadFailureFor(error);
+
+      if (failure === "not-found") {
+        notFound();
+      }
+
+      return {
+        kind: failure,
+        message: motorPublicationDraftLoadFailureMessageFor(failure),
+      } as const;
+    });
+
+    if (motorDraftResult.kind === "draft") {
+      return (
+        <main className="min-h-screen px-6 py-10 sm:px-10">
+          <section className="mx-auto flex max-w-6xl flex-col gap-8">
+            <header className="max-w-4xl">
+              <Link
+                href={`/review/${providerProductId}`}
+                className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+              >
+                Retour à la fiche review
+              </Link>
+              <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
+                Brouillon non enregistré
+              </p>
+              <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+                Préparer la publication moteur
+              </h1>
+              <p className="mt-4 text-base leading-7 text-zinc-700">
+                {"Aucune modification n'est enregistrée dans cette page. Le recalcul du brouillon ne publie aucun composant."}
+              </p>
+            </header>
+
+            <MotorPublicationDraftForm
+              initialState={{
+                status: "idle",
+                draft: motorDraftResult.result.draft,
+                message: null,
+                publication: null,
+              }}
+              action={previewMotorPublicationDraftAction.bind(
+                null,
+                providerProductId,
+              )}
+              publicationEnabled={publicationEnabled}
+            />
+          </section>
+        </main>
+      );
+    }
+
+    if (motorDraftResult.kind === "unavailable") {
+      return (
+        <UnsupportedDraftMessage
+          providerProductId={providerProductId}
+          message={motorDraftResult.message}
+        />
+      );
+    }
+
     return (
       <UnsupportedDraftMessage
         providerProductId={providerProductId}
-        message="Cette page supporte uniquement les produits approuvés avec la catégorie validée hélice."
+        message={motorDraftResult.message}
       />
     );
   }

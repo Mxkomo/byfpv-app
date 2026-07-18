@@ -13,11 +13,14 @@ import {
   isPropellerPublicationWithdrawalReasonCode,
   withdrawPublishedPropeller,
 } from "@/server/propeller-publication-withdrawal";
+import { createPostgresMotorPublicationRepository } from "../../../../server/motor-publication/postgres-motor-publication-repository";
 import type {
   PropellerPublicationDraftActionState,
   PropellerPublicationWithdrawalActionState,
 } from "./provider-publication-draft-ui";
+import type { MotorPublicationDraftActionState } from "./motor-publication-draft-ui";
 import { submitPropellerPublicationDraft } from "./provider-publication-draft-action";
+import { submitMotorPublicationDraft } from "./motor-publication-draft-action";
 
 function revalidatePropellerPublicationPaths({
   providerProductId,
@@ -29,6 +32,24 @@ function revalidatePropellerPublicationPaths({
   revalidatePath("/components");
   revalidatePath("/builder/catalog");
   revalidatePath("/builder/select/propeller");
+  revalidatePath(`/review/${providerProductId}`);
+  revalidatePath(`/review/${providerProductId}/publication`);
+
+  if (publicComponentHref) {
+    revalidatePath(publicComponentHref);
+  }
+}
+
+function revalidateMotorPublicationPaths({
+  providerProductId,
+  publicComponentHref,
+}: {
+  providerProductId: string;
+  publicComponentHref: string | null;
+}) {
+  revalidatePath("/components");
+  revalidatePath("/builder/catalog");
+  revalidatePath("/builder/select/motor");
   revalidatePath(`/review/${providerProductId}`);
   revalidatePath(`/review/${providerProductId}/publication`);
 
@@ -100,6 +121,57 @@ export async function previewPropellerPublicationDraftAction(
 
     if (result.status === "published") {
       revalidatePropellerPublicationPaths({
+        providerProductId,
+        publicComponentHref: result.publication?.publicComponentHref ?? null,
+      });
+    }
+
+    return result;
+  } catch (error) {
+    if (error instanceof ProviderProductReviewUiAccessError) {
+      notFound();
+    }
+
+    throw error;
+  }
+}
+
+export async function previewMotorPublicationDraftAction(
+  providerProductId: string,
+  previousState: MotorPublicationDraftActionState,
+  formData: FormData,
+): Promise<MotorPublicationDraftActionState> {
+  try {
+    try {
+      assertProviderProductPublicationUiEnabled();
+    } catch (error) {
+      if (error instanceof ProviderProductReviewUiAccessError) {
+        return {
+          status: "error",
+          draft: previousState.draft,
+          message: "Publication fournisseur désactivée.",
+          publication: null,
+        };
+      }
+
+      throw error;
+    }
+
+    const runtime = getProviderProductReviewRuntime();
+    const motorPublicationRepository = createPostgresMotorPublicationRepository({
+      config: { databaseUrl: runtime.databaseUrl },
+      sql: runtime.sql,
+    });
+    const result = await submitMotorPublicationDraft({
+      repository: motorPublicationRepository,
+      providerProductId,
+      previousState,
+      formData,
+      publicationFeatureEnabled: true,
+    });
+
+    if (result.status === "published") {
+      revalidateMotorPublicationPaths({
         providerProductId,
         publicComponentHref: result.publication?.publicComponentHref ?? null,
       });

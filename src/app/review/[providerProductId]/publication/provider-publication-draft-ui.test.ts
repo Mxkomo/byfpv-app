@@ -18,6 +18,7 @@ import {
   submitPropellerPublicationDraft,
 } from "./provider-publication-draft-action";
 import {
+  canPrepareProviderProductPublicationDraft,
   canPreparePropellerPublicationDraft,
   createPropellerPublicationDraftViewModel,
   canRenderPropellerPublicationWithdrawal,
@@ -506,6 +507,18 @@ describe("provider publication draft server action service", () => {
 describe("provider publication draft eligibility and safety", () => {
   it("shows the publication preparation link for approved propellers", () => {
     expect(canPreparePropellerPublicationDraft(product())).toBe(true);
+    expect(
+      canPrepareProviderProductPublicationDraft({
+        product: product({ reviewedCategory: "propeller" }),
+        publicationEnabled: true,
+      }),
+    ).toBe(true);
+    expect(
+      canPrepareProviderProductPublicationDraft({
+        product: product({ reviewedCategory: "motor" }),
+        publicationEnabled: true,
+      }),
+    ).toBe(true);
   });
 
   it("hides the publication preparation link for non-eligible products", () => {
@@ -519,6 +532,30 @@ describe("provider publication draft eligibility and safety", () => {
       canPreparePropellerPublicationDraft(
         product({ reviewedCategory: "motor" }),
       ),
+    ).toBe(false);
+    expect(
+      canPrepareProviderProductPublicationDraft({
+        product: product({ reviewStatus: "pending", reviewedCategory: "motor" }),
+        publicationEnabled: true,
+      }),
+    ).toBe(false);
+    expect(
+      canPrepareProviderProductPublicationDraft({
+        product: product({ reviewedCategory: "motor" }),
+        publicationEnabled: false,
+      }),
+    ).toBe(false);
+    expect(
+      canPrepareProviderProductPublicationDraft({
+        product: product({ reviewedCategory: null }),
+        publicationEnabled: true,
+      }),
+    ).toBe(false);
+    expect(
+      canPrepareProviderProductPublicationDraft({
+        product: product({ reviewedCategory: "frame" }),
+        publicationEnabled: true,
+      }),
     ).toBe(false);
   });
 
