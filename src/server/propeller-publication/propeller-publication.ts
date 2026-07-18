@@ -1,4 +1,10 @@
 import type { PropellerSpecifications } from "../../features/catalog/propeller-specifications";
+import type {
+  ComponentPublicationAdapter,
+} from "../component-publication";
+import {
+  publishProviderProductComponent,
+} from "../component-publication";
 import {
   loadPropellerPublicationReadinessDraftWithSource,
   validateReadyPropellerDraftSpecifications,
@@ -8,15 +14,18 @@ import {
   ProviderPublicationDraftError,
 } from "../provider-publication-readiness/provider-publication-draft-errors";
 import { ProviderPublicationReadinessError } from "../provider-publication-readiness";
-import type { ProviderProductPublication } from "../provider-product-publication";
 import {
   evaluatePropellerPublicationQuality,
   PropellerPublicationQualityError,
   type PropellerPublicationQualityIssueCode,
 } from "../propeller-publication-quality";
-import { PropellerPublicationError } from "./propeller-publication-errors";
+import {
+  PropellerPublicationError,
+  toPropellerPublicationError,
+} from "./propeller-publication-errors";
 import type {
   PropellerPublicationRepository,
+  PropellerPublicationTransaction,
   PublishPropellerProviderProductInput,
   PublishPropellerProviderProductResult,
 } from "./propeller-publication-types";
@@ -24,19 +33,6 @@ import type {
 type PropellerPublicationClock = {
   now(): Date;
 };
-
-function normalizeProviderProductId(providerProductId: string) {
-  const normalized = providerProductId.trim();
-
-  if (!normalized) {
-    throw new PropellerPublicationError(
-      "invalid-input",
-      "providerProductId is required.",
-    );
-  }
-
-  return normalized;
-}
 
 function requiredHumanString(field: DraftField<string>, fieldName: string) {
   if (field.status !== "confirmed" || field.source !== "human") {
@@ -137,35 +133,6 @@ function mapPublicationReadinessError(error: unknown): never {
   throw error;
 }
 
-function assertNoBlockingPublication(
-  publication: ProviderProductPublication | null,
-) {
-  if (!publication) {
-    return;
-  }
-
-  switch (publication.publicationStatus) {
-    case "published":
-      throw new PropellerPublicationError(
-        "already-published",
-        "Le produit fournisseur est déjà publié.",
-      );
-    case "withdrawn":
-      throw new PropellerPublicationError(
-        "withdrawn-republication-not-supported",
-        "La republication d'une publication retirée n'est pas supportée.",
-      );
-    case "unpublished":
-      if (publication.publicComponentId) {
-        throw new PropellerPublicationError(
-          "existing-component-link",
-          "Une liaison composant public existe déjà.",
-        );
-      }
-      return;
-  }
-}
-
 function assertDraftReady(
   draft: Awaited<ReturnType<typeof loadPropellerPublicationReadinessDraftWithSource>>["draft"],
 ): PropellerSpecifications {
@@ -191,49 +158,34 @@ function createQualityWarningNote(
     : null;
 }
 
-export async function publishPropellerProviderProduct({
-  repository,
-  input,
-  clock = { now: () => new Date() },
-}: {
-  repository: PropellerPublicationRepository;
-  input: PublishPropellerProviderProductInput;
-  clock?: PropellerPublicationClock;
-}): Promise<PublishPropellerProviderProductResult> {
-  const providerProductId = normalizeProviderProductId(input.providerProductId);
+type PropellerPublicationSourceWithDraft = Awaited<
+  ReturnType<typeof loadPropellerPublicationReadinessDraftWithSource>
+>;
 
-  return repository.withTransaction(async (transaction) => {
-    const providerLocked = await transaction.lockProviderProductForPublication({
-      providerProductId,
-    });
+type PreparedPropellerPublication = {
+  identity: ReturnType<typeof mapDraftIdentity>;
+  specifications: PropellerSpecifications;
+  acknowledgedWarningCodes: readonly PropellerPublicationQualityIssueCode[];
+};
 
-    if (!providerLocked) {
-      throw new PropellerPublicationError(
-        "not-found",
-        "Produit fournisseur introuvable.",
-      );
-    }
-
-    const existingPublication =
-      await transaction.getPublicationByProviderProductId({
-        providerProductId,
-      });
-
-    assertNoBlockingPublication(existingPublication);
-
-    const { source, draft } = await loadPropellerPublicationReadinessDraftWithSource({
+const propellerPublicationAdapter = {
+  category: "propeller",
+  loadSource({ transaction, providerProductId, input }) {
+    return loadPropellerPublicationReadinessDraftWithSource({
       repository: transaction.readinessRepository,
       providerProductId,
       overrides: input.overrides,
     }).catch((error) => mapPublicationReadinessError(error));
-    const specifications = assertDraftReady(draft);
+  },
+  preparePublication({ source, input }) {
+    const specifications = assertDraftReady(source.draft);
     const qualityAssessment = (() => {
       try {
         return evaluatePropellerPublicationQuality({
-          providerTitle: source.providerProduct.title,
-          reviewedCategory: source.providerProduct.reviewedCategory,
-          draft,
-          extraction: source.extraction,
+          providerTitle: source.source.providerProduct.title,
+          reviewedCategory: source.source.providerProduct.reviewedCategory,
+          draft: source.draft,
+          extraction: source.source.extraction,
           acknowledgedWarningCodes: input.acknowledgedQualityWarningCodes ?? [],
         });
       } catch (error) {
@@ -255,66 +207,80 @@ export async function publishPropellerProviderProduct({
       );
     }
 
-    const identity = mapDraftIdentity({ identity: draft.identity });
-    const category = await transaction.getPublicCategoryBySlug({
-      slug: "propeller",
-    });
-
-    if (!category) {
-      throw new PropellerPublicationError(
-        "public-category-not-found",
-        "Catégorie publique propeller introuvable.",
-      );
-    }
-
-    const slugConflict = await transaction.findPublicComponentSlugConflict({
-      slug: identity.slug,
-    });
-
-    if (slugConflict) {
-      throw new PropellerPublicationError(
-        "slug-conflict",
-        "Un composant public utilise déjà ce slug.",
-      );
-    }
-
-    const createdAt = clock.now();
-    const component = await transaction.createPublicComponent({
-      categoryId: category.id,
-      brand: identity.brand,
-      model: identity.model,
-      slug: identity.slug,
-      description: identity.description,
-      imageUrl: identity.imageUrl,
+    return {
+      identity: mapDraftIdentity({ identity: source.draft.identity }),
       specifications,
+      acknowledgedWarningCodes: qualityAssessment.acknowledgedWarningCodes,
+    };
+  },
+  getSlug(prepared) {
+    return prepared.identity.slug;
+  },
+  getPublicCategory({ transaction }) {
+    return transaction.getPublicCategoryBySlug({ slug: "propeller" });
+  },
+  toPublicComponentInsert({ prepared, categoryId, now }) {
+    return {
+      categoryId,
+      brand: prepared.identity.brand,
+      model: prepared.identity.model,
+      slug: prepared.identity.slug,
+      description: prepared.identity.description,
+      imageUrl: prepared.identity.imageUrl,
+      specifications: prepared.specifications,
       priceCents: null,
-      createdAt,
-    });
-    const publicationResult = await transaction.publishProviderProduct({
-      providerProductId,
-      publicComponentId: component.id,
-      publishedAt: createdAt,
-      note: createQualityWarningNote(
-        qualityAssessment.acknowledgedWarningCodes,
-      ),
-    });
-
-    if (
-      publicationResult.currentStatus !== "published" ||
-      !publicationResult.currentPublicComponentId
-    ) {
-      throw new PropellerPublicationError(
-        "repository-error",
-        "Publication propeller impossible.",
-      );
-    }
-
+      catalogStatus: "active",
+      withdrawnAt: null,
+      createdAt: now,
+    };
+  },
+  createPublicComponent({ transaction, input }) {
+    return transaction.createPublicComponent(input);
+  },
+  getPublicationNote({ prepared }) {
+    return createQualityWarningNote(
+      prepared.acknowledgedWarningCodes,
+    );
+  },
+  toPublicResult({
+    providerProductId,
+    publicationId,
+    publicComponent,
+  }) {
     return {
       providerProductId,
-      publicComponentId: component.id,
-      publicComponentSlug: component.slug,
-      publicationId: publicationResult.publicationId,
+      publicComponentId: publicComponent.id,
+      publicComponentSlug: publicComponent.slug,
+      publicationId,
       publicationStatus: "published",
     };
-  });
+  },
+} satisfies ComponentPublicationAdapter<
+  PropellerPublicationTransaction,
+  PublishPropellerProviderProductInput,
+  PropellerPublicationSourceWithDraft,
+  PreparedPropellerPublication,
+  PropellerSpecifications,
+  PublishPropellerProviderProductResult
+>;
+
+export async function publishPropellerProviderProduct({
+  repository,
+  input,
+  clock = { now: () => new Date() },
+}: {
+  repository: PropellerPublicationRepository;
+  input: PublishPropellerProviderProductInput;
+  clock?: PropellerPublicationClock;
+}): Promise<PublishPropellerProviderProductResult> {
+  try {
+    return await publishProviderProductComponent({
+      repository,
+      adapter: propellerPublicationAdapter,
+      input,
+      clock,
+    });
+  } catch (error) {
+    throw toPropellerPublicationError(error);
+  }
 }

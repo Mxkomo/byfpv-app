@@ -1,3 +1,9 @@
+import {
+  ComponentPublicationDomainError,
+  ComponentPublicationError,
+  type ComponentPublicationErrorCode,
+} from "../component-publication/component-publication-errors";
+
 export type MotorPublicationErrorCode =
   | "invalid-input"
   | "provider-product-not-found"
@@ -18,7 +24,7 @@ export type MotorPublicationErrorCode =
   | "repository-error"
   | "invalid-database-data";
 
-export class MotorPublicationError extends Error {
+export class MotorPublicationError extends ComponentPublicationDomainError {
   readonly code: MotorPublicationErrorCode;
 
   constructor(code: MotorPublicationErrorCode, message: string) {
@@ -37,4 +43,80 @@ export function toSafeMotorPublicationRepositoryError(
   }
 
   return new MotorPublicationError("repository-error", message);
+}
+
+export function toMotorPublicationError(error: unknown) {
+  if (error instanceof MotorPublicationError) {
+    return error;
+  }
+
+  if (error instanceof ComponentPublicationError) {
+    return new MotorPublicationError(
+      toMotorPublicationErrorCode(error.code),
+      motorPublicationMessageForComponentError(error.code),
+    );
+  }
+
+  return new MotorPublicationError(
+    "repository-error",
+    "Publication moteur impossible.",
+  );
+}
+
+function toMotorPublicationErrorCode(
+  code: ComponentPublicationErrorCode,
+): MotorPublicationErrorCode {
+  switch (code) {
+    case "invalid-input":
+      return "invalid-input";
+    case "provider-product-not-found":
+      return "provider-product-not-found";
+    case "publication-already-linked":
+      return "publication-already-linked";
+    case "publication-already-published":
+      return "publication-already-published";
+    case "publication-withdrawn":
+      return "publication-withdrawn";
+    case "invalid-publication-state":
+      return "invalid-publication-state";
+    case "public-category-not-found":
+      return "public-category-not-found";
+    case "slug-conflict":
+      return "slug-conflict";
+    case "public-component-insert-failed":
+      return "public-component-insert-failed";
+    case "publication-foundation-failed":
+      return "publication-foundation-failed";
+    case "repository-error":
+      return "repository-error";
+  }
+}
+
+function motorPublicationMessageForComponentError(
+  code: ComponentPublicationErrorCode,
+) {
+  switch (code) {
+    case "invalid-input":
+      return "Entrée de publication moteur invalide.";
+    case "provider-product-not-found":
+      return "Produit fournisseur introuvable.";
+    case "publication-already-linked":
+      return "Une liaison composant public existe déjà.";
+    case "publication-already-published":
+      return "Le produit fournisseur est déjà publié.";
+    case "publication-withdrawn":
+      return "La republication d'une publication retirée n'est pas supportée.";
+    case "invalid-publication-state":
+      return "État de publication fournisseur incohérent.";
+    case "public-category-not-found":
+      return "Catégorie publique motor introuvable.";
+    case "slug-conflict":
+      return "Un composant public utilise déjà ce slug.";
+    case "public-component-insert-failed":
+      return "Création du composant public impossible.";
+    case "publication-foundation-failed":
+      return "Publication moteur impossible.";
+    case "repository-error":
+      return "Publication moteur impossible.";
+  }
 }

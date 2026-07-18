@@ -1,4 +1,10 @@
 import type { MotorSpecifications } from "../../features/catalog/motor-specifications";
+import type {
+  ComponentPublicationAdapter,
+} from "../component-publication";
+import {
+  publishProviderProductComponent,
+} from "../component-publication";
 import { FPV_PRODUCT_SPEC_EXTRACTOR_VERSION } from "../product-spec-extraction/product-spec-extractor";
 import {
   prepareMotorPublicationDraft,
@@ -7,14 +13,17 @@ import {
 } from "../provider-publication-readiness/motor-publication-draft";
 import { ProviderPublicationDraftError } from "../provider-publication-readiness/provider-publication-draft-errors";
 import type { DraftField } from "../provider-publication-readiness";
-import type { ProviderProductPublication } from "../provider-product-publication";
-import { ProviderProductPublicationError } from "../provider-product-publication/provider-product-publication-errors";
 import { evaluateMotorPublicationQuality } from "../motor-publication-quality/evaluate-motor-publication-quality";
 import type { MotorPublicationQualityWarningCode } from "../motor-publication-quality/motor-publication-quality-types";
-import { MotorPublicationError } from "./motor-publication-errors";
+import {
+  MotorPublicationError,
+  toMotorPublicationError,
+} from "./motor-publication-errors";
 import type {
   MotorPublicationExtractionSource,
   MotorPublicationRepository,
+  MotorPublicationSource,
+  MotorPublicationTransaction,
   PublishMotorProviderProductInput,
   PublishMotorProviderProductResult,
 } from "./motor-publication-types";
@@ -22,19 +31,6 @@ import type {
 type MotorPublicationClock = {
   now(): Date;
 };
-
-function normalizeProviderProductId(providerProductId: string) {
-  const normalized = providerProductId.trim();
-
-  if (!normalized) {
-    throw new MotorPublicationError(
-      "invalid-input",
-      "providerProductId is required.",
-    );
-  }
-
-  return normalized;
-}
 
 function requiredHumanString(field: DraftField<string>, fieldName: string) {
   if (field.status !== "confirmed" || field.source !== "human") {
@@ -95,40 +91,6 @@ function mapDraftError(error: unknown): never {
   throw error;
 }
 
-function assertNoBlockingPublication(
-  publication: ProviderProductPublication | null,
-) {
-  if (!publication) {
-    return;
-  }
-
-  switch (publication.publicationStatus) {
-    case "published":
-      throw new MotorPublicationError(
-        "publication-already-published",
-        "Le produit fournisseur est déjà publié.",
-      );
-    case "withdrawn":
-      throw new MotorPublicationError(
-        "publication-withdrawn",
-        "La republication d'une publication retirée n'est pas supportée.",
-      );
-    case "unpublished":
-      if (publication.publicComponentId) {
-        throw new MotorPublicationError(
-          "publication-already-linked",
-          "Une liaison composant public existe déjà.",
-        );
-      }
-      return;
-  }
-
-  throw new MotorPublicationError(
-    "invalid-publication-state",
-    "État de publication fournisseur incohérent.",
-  );
-}
-
 function assertMotorExtraction(
   extraction: MotorPublicationExtractionSource | null,
 ) {
@@ -180,66 +142,21 @@ function createQualityWarningNote(
   return qualityNote ?? normalizedNote;
 }
 
-function toMotorPublicationFoundationError(error: unknown): MotorPublicationError {
-  if (error instanceof MotorPublicationError) {
-    return error;
-  }
+type PreparedMotorPublication = {
+  identity: ReturnType<typeof mapDraftIdentity>;
+  specifications: MotorSpecifications;
+  acknowledgedWarningCodes: readonly MotorPublicationQualityWarningCode[];
+};
 
-  if (error instanceof ProviderProductPublicationError) {
-    return new MotorPublicationError(
-      "publication-foundation-failed",
-      "Publication moteur impossible.",
-    );
-  }
-
-  return new MotorPublicationError(
-    "publication-foundation-failed",
-    "Publication moteur impossible.",
-  );
-}
-
-export async function publishMotorProviderProduct({
-  repository,
-  input,
-  clock = { now: () => new Date() },
-}: {
-  repository: MotorPublicationRepository;
-  input: PublishMotorProviderProductInput;
-  clock?: MotorPublicationClock;
-}): Promise<PublishMotorProviderProductResult> {
-  const providerProductId = normalizeProviderProductId(input.providerProductId);
-
-  return repository.withTransaction(async (transaction) => {
-    const providerLocked = await transaction.lockProviderProductForPublication({
-      providerProductId,
-    });
-
-    if (!providerLocked) {
-      throw new MotorPublicationError(
-        "provider-product-not-found",
-        "Produit fournisseur introuvable.",
-      );
-    }
-
-    const source = await transaction.getMotorPublicationSource({
+const motorPublicationAdapter = {
+  category: "motor",
+  loadSource({ transaction, providerProductId }) {
+    return transaction.getMotorPublicationSource({
       providerProductId,
       extractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
     });
-
-    if (!source) {
-      throw new MotorPublicationError(
-        "provider-product-not-found",
-        "Produit fournisseur introuvable.",
-      );
-    }
-
-    const existingPublication =
-      await transaction.getPublicationByProviderProductId({
-        providerProductId,
-      });
-
-    assertNoBlockingPublication(existingPublication);
-
+  },
+  preparePublication({ source, input }) {
     if (source.providerProduct.reviewStatus !== "approved") {
       throw new MotorPublicationError(
         "review-not-approved",
@@ -310,77 +227,89 @@ export async function publishMotorProviderProduct({
       );
     }
 
-    const identity = mapDraftIdentity(draft);
-    const category = await transaction.getPublicCategoryBySlug({ slug: "motor" });
-
-    if (!category) {
-      throw new MotorPublicationError(
-        "public-category-not-found",
-        "Catégorie publique motor introuvable.",
-      );
-    }
-
-    const slugConflict = await transaction.findPublicComponentSlugConflict({
-      slug: identity.slug,
-    });
-
-    if (slugConflict) {
-      throw new MotorPublicationError(
-        "slug-conflict",
-        "Un composant public utilise déjà ce slug.",
-      );
-    }
-
-    const createdAt = clock.now();
-    const component = await transaction.createPublicComponent({
-      categoryId: category.id,
-      brand: identity.brand,
-      model: identity.model,
-      slug: identity.slug,
-      description: identity.description,
-      imageUrl: identity.imageUrl,
+    return {
+      identity: mapDraftIdentity(draft),
       specifications,
+      acknowledgedWarningCodes: qualityAssessment.acknowledgedWarnings.map(
+        (warning) => warning.code,
+      ),
+    };
+  },
+  getSlug(prepared) {
+    return prepared.identity.slug;
+  },
+  getPublicCategory({ transaction }) {
+    return transaction.getPublicCategoryBySlug({ slug: "motor" });
+  },
+  toPublicComponentInsert({ prepared, categoryId, now }) {
+    return {
+      categoryId,
+      brand: prepared.identity.brand,
+      model: prepared.identity.model,
+      slug: prepared.identity.slug,
+      description: prepared.identity.description,
+      imageUrl: prepared.identity.imageUrl,
+      specifications: prepared.specifications,
       priceCents: null,
       catalogStatus: "active",
       withdrawnAt: null,
-      createdAt,
-    });
-    const acknowledgedWarningCodes = qualityAssessment.acknowledgedWarnings.map(
-      (warning) => warning.code,
+      createdAt: now,
+    };
+  },
+  createPublicComponent({ transaction, input }) {
+    return transaction.createPublicComponent(input);
+  },
+  getPublicationNote({ prepared, input }) {
+    return createQualityWarningNote(
+      prepared.acknowledgedWarningCodes,
+      input.note,
     );
-    const publicationResult = await (async () => {
-      try {
-        return await transaction.publishProviderProduct({
-          providerProductId,
-          publicComponentId: component.id,
-          publishedAt: createdAt,
-          note: createQualityWarningNote(acknowledgedWarningCodes, input.note),
-        });
-      } catch (error) {
-        throw toMotorPublicationFoundationError(error);
-      }
-    })();
-
-    if (
-      publicationResult.currentStatus !== "published" ||
-      publicationResult.currentPublicComponentId !== component.id
-    ) {
-      throw new MotorPublicationError(
-        "publication-foundation-failed",
-        "Publication moteur impossible.",
-      );
-    }
-
+  },
+  toPublicResult({
+    providerProductId,
+    publicationId,
+    publicComponent,
+    prepared,
+    publicationChanged,
+  }) {
     return {
       providerProductId,
-      publicComponentId: component.id,
-      publicationId: publicationResult.publicationId,
+      publicComponentId: publicComponent.id,
+      publicationId,
       category: "motor",
-      slug: component.slug,
+      slug: publicComponent.slug,
       publicationStatus: "published",
-      componentCatalogStatus: component.catalogStatus,
-      acknowledgedWarningCodes,
-      changed: publicationResult.changed,
+      componentCatalogStatus: publicComponent.catalogStatus,
+      acknowledgedWarningCodes: prepared.acknowledgedWarningCodes,
+      changed: publicationChanged,
     };
-  });
+  },
+} satisfies ComponentPublicationAdapter<
+  MotorPublicationTransaction,
+  PublishMotorProviderProductInput,
+  MotorPublicationSource,
+  PreparedMotorPublication,
+  MotorSpecifications,
+  PublishMotorProviderProductResult
+>;
+
+export async function publishMotorProviderProduct({
+  repository,
+  input,
+  clock = { now: () => new Date() },
+}: {
+  repository: MotorPublicationRepository;
+  input: PublishMotorProviderProductInput;
+  clock?: MotorPublicationClock;
+}): Promise<PublishMotorProviderProductResult> {
+  try {
+    return await publishProviderProductComponent({
+      repository,
+      adapter: motorPublicationAdapter,
+      input,
+      clock,
+    });
+  } catch (error) {
+    throw toMotorPublicationError(error);
+  }
 }

@@ -1,3 +1,9 @@
+import {
+  ComponentPublicationDomainError,
+  ComponentPublicationError,
+  type ComponentPublicationErrorCode,
+} from "../component-publication/component-publication-errors";
+
 export type PropellerPublicationErrorCode =
   | "invalid-input"
   | "not-found"
@@ -13,7 +19,7 @@ export type PropellerPublicationErrorCode =
   | "repository-error"
   | "invalid-database-data";
 
-export class PropellerPublicationError extends Error {
+export class PropellerPublicationError extends ComponentPublicationDomainError {
   readonly code: PropellerPublicationErrorCode;
 
   constructor(code: PropellerPublicationErrorCode, message: string) {
@@ -32,4 +38,75 @@ export function toSafePropellerPublicationRepositoryError(
   }
 
   return new PropellerPublicationError("repository-error", message);
+}
+
+export function toPropellerPublicationError(error: unknown) {
+  if (error instanceof PropellerPublicationError) {
+    return error;
+  }
+
+  if (error instanceof ComponentPublicationError) {
+    return new PropellerPublicationError(
+      toPropellerPublicationErrorCode(error.code),
+      propellerPublicationMessageForComponentError(error.code),
+    );
+  }
+
+  return new PropellerPublicationError(
+    "repository-error",
+    "Publication propeller impossible.",
+  );
+}
+
+function toPropellerPublicationErrorCode(
+  code: ComponentPublicationErrorCode,
+): PropellerPublicationErrorCode {
+  switch (code) {
+    case "invalid-input":
+      return "invalid-input";
+    case "provider-product-not-found":
+      return "not-found";
+    case "publication-already-linked":
+      return "existing-component-link";
+    case "publication-already-published":
+      return "already-published";
+    case "publication-withdrawn":
+      return "withdrawn-republication-not-supported";
+    case "invalid-publication-state":
+      return "repository-error";
+    case "public-category-not-found":
+      return "public-category-not-found";
+    case "slug-conflict":
+      return "slug-conflict";
+    case "public-component-insert-failed":
+    case "publication-foundation-failed":
+    case "repository-error":
+      return "repository-error";
+  }
+}
+
+function propellerPublicationMessageForComponentError(
+  code: ComponentPublicationErrorCode,
+) {
+  switch (code) {
+    case "invalid-input":
+      return "Entrée de publication propeller invalide.";
+    case "provider-product-not-found":
+      return "Produit fournisseur introuvable.";
+    case "publication-already-linked":
+      return "Une liaison composant public existe déjà.";
+    case "publication-already-published":
+      return "Le produit fournisseur est déjà publié.";
+    case "publication-withdrawn":
+      return "La republication d'une publication retirée n'est pas supportée.";
+    case "public-category-not-found":
+      return "Catégorie publique propeller introuvable.";
+    case "slug-conflict":
+      return "Un composant public utilise déjà ce slug.";
+    case "invalid-publication-state":
+    case "public-component-insert-failed":
+    case "publication-foundation-failed":
+    case "repository-error":
+      return "Publication propeller impossible.";
+  }
 }

@@ -37,6 +37,8 @@ export type PropellerPublicationPublicComponent = {
   imageUrl: string | null;
   specifications: PropellerSpecifications;
   priceCents: null;
+  catalogStatus: "active";
+  withdrawnAt: null;
 };
 
 export type PropellerPublicationSlugConflict = {
@@ -53,6 +55,8 @@ export type CreatePropellerPublicationPublicComponentInput = {
   imageUrl: string | null;
   specifications: PropellerSpecifications;
   priceCents: null;
+  catalogStatus: "active";
+  withdrawnAt: null;
   createdAt: Date;
 };
 

@@ -5,6 +5,10 @@ import type { ProductIngestionDatabaseConfig } from "../product-ingestion/databa
 import { changeProviderProductPublication } from "../provider-product-publication";
 import { createPostgresProviderProductPublicationTransactionRepository } from "../provider-product-publication/postgres-provider-product-publication-repository";
 import {
+  runPostgresComponentPublicationTransaction,
+  runPostgresComponentPublicationTransactionBound,
+} from "../component-publication/postgres-component-publication-repository";
+import {
   MotorPublicationError,
   toSafeMotorPublicationRepositoryError,
 } from "./motor-publication-errors";
@@ -236,9 +240,17 @@ export function createPostgresMotorPublicationRepository({
 }): MotorPublicationRepository {
   return {
     async withTransaction<T>(operation: (transaction: MotorPublicationTransaction) => Promise<T>) {
-      return (await sql.begin(async (transaction) =>
-        operation(createTransactionContext({ transaction })),
-      )) as T;
+      return runPostgresComponentPublicationTransaction({
+        sql,
+        createTransactionContext: (transaction) =>
+          createTransactionContext({ transaction }),
+        operation,
+        toSafeError: (error) =>
+          toSafeMotorPublicationRepositoryError(
+            error,
+            "Transaction de publication moteur impossible.",
+          ),
+      });
     },
   };
 }
@@ -250,7 +262,17 @@ export function createPostgresMotorPublicationTransactionRepository({
 }): MotorPublicationRepository {
   return {
     withTransaction(operation) {
-      return operation(createTransactionContext({ transaction }));
+      return runPostgresComponentPublicationTransactionBound({
+        transaction,
+        createTransactionContext: (currentTransaction) =>
+          createTransactionContext({ transaction: currentTransaction }),
+        operation,
+        toSafeError: (error) =>
+          toSafeMotorPublicationRepositoryError(
+            error,
+            "Transaction de publication moteur impossible.",
+          ),
+      });
     },
   };
 }

@@ -327,6 +327,8 @@ export function createInMemoryPropellerPublicationRepository({
             imageUrl: input.imageUrl,
             specifications: { ...input.specifications } as PropellerSpecifications,
             priceCents: null,
+            catalogStatus: "active",
+            withdrawnAt: null,
           };
           transactionState.nextComponentId += 1;
           transactionState.components.push(component);

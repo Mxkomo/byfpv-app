@@ -6,6 +6,9 @@ import { MotorSpecificationsSchema } from "../../features/catalog/motor-specific
 import {
   PROVIDER_PRODUCT_REVIEW_STATUSES,
 } from "../provider-product-review/provider-product-review-types";
+import {
+  isComponentPublicationComponentsSlugUniqueViolation,
+} from "../component-publication";
 import { MotorPublicationError } from "./motor-publication-errors";
 import type {
   MotorPublicationPublicComponent,
@@ -39,7 +42,6 @@ export type MotorPublicationComponentRow = {
   withdrawn_at: Date | null;
 };
 
-const COMPONENTS_SLUG_UNIQUE_CONSTRAINT = "components_slug_key";
 const FpvProductCategorySchema = z.enum([
   ...BUILDER_COMPONENT_ROUTE_SLUGS,
   "unknown",
@@ -75,19 +77,7 @@ const SourceRowSchema = z.object({
 });
 
 export function isMotorPublicationComponentsSlugUniqueViolation(error: unknown) {
-  if (typeof error !== "object" || error === null) {
-    return false;
-  }
-
-  const postgresError = error as {
-    code?: unknown;
-    constraint?: unknown;
-  };
-
-  return (
-    postgresError.code === "23505" &&
-    postgresError.constraint === COMPONENTS_SLUG_UNIQUE_CONSTRAINT
-  );
+  return isComponentPublicationComponentsSlugUniqueViolation(error);
 }
 
 export function toMotorPublicationSourceFromPostgresRow(

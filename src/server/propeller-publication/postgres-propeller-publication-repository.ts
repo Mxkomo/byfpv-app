@@ -7,6 +7,13 @@ import { changeProviderProductPublication } from "../provider-product-publicatio
 import { createPostgresProviderProductPublicationTransactionRepository } from "../provider-product-publication/postgres-provider-product-publication-repository";
 import { createPostgresProviderPublicationReadinessRepository } from "../provider-publication-readiness/postgres-provider-publication-readiness-repository";
 import {
+  isComponentPublicationComponentsSlugUniqueViolation,
+} from "../component-publication";
+import {
+  runPostgresComponentPublicationTransaction,
+  runPostgresComponentPublicationTransactionBound,
+} from "../component-publication/postgres-component-publication-repository";
+import {
   PropellerPublicationError,
   toSafePropellerPublicationRepositoryError,
 } from "./propeller-publication-errors";
@@ -31,6 +38,8 @@ type ComponentRow = {
   image_url: string | null;
   specifications: unknown;
   price_cents: number | null;
+  catalog_status: string;
+  withdrawn_at: Date | null;
 };
 
 type SlugConflictRow = {
@@ -38,26 +47,16 @@ type SlugConflictRow = {
   slug: string;
 };
 
-const COMPONENTS_SLUG_UNIQUE_CONSTRAINT = "components_slug_key";
-
 function isComponentsSlugUniqueViolation(error: unknown) {
-  if (typeof error !== "object" || error === null) {
-    return false;
-  }
-
-  const postgresError = error as {
-    code?: unknown;
-    constraint?: unknown;
-  };
-
-  return (
-    postgresError.code === "23505" &&
-    postgresError.constraint === COMPONENTS_SLUG_UNIQUE_CONSTRAINT
-  );
+  return isComponentPublicationComponentsSlugUniqueViolation(error);
 }
 
 function toComponent(row: ComponentRow): PropellerPublicationPublicComponent {
-  if (row.price_cents !== null) {
+  if (
+    row.price_cents !== null ||
+    row.catalog_status !== "active" ||
+    row.withdrawn_at !== null
+  ) {
     throw new PropellerPublicationError(
       "invalid-database-data",
       "Composant public propeller incohérent.",
@@ -85,6 +84,8 @@ function toComponent(row: ComponentRow): PropellerPublicationPublicComponent {
     imageUrl: row.image_url,
     specifications: parsedSpecifications.data,
     priceCents: null,
+    catalogStatus: "active",
+    withdrawnAt: null,
   };
 }
 
@@ -179,6 +180,8 @@ function createTransactionContext({
             image_url,
             specifications,
             price_cents,
+            catalog_status,
+            withdrawn_at,
             created_at,
             updated_at
           )
@@ -191,6 +194,8 @@ function createTransactionContext({
             ${input.imageUrl},
             ${transaction.json(input.specifications as JSONValue)},
             ${input.priceCents},
+            ${input.catalogStatus},
+            ${input.withdrawnAt},
             ${input.createdAt},
             ${input.createdAt}
           )
@@ -203,7 +208,9 @@ function createTransactionContext({
             description,
             image_url,
             specifications,
-            price_cents
+            price_cents,
+            catalog_status,
+            withdrawn_at
         `) as ComponentRow[];
       } catch (error) {
         if (isComponentsSlugUniqueViolation(error)) {
@@ -253,9 +260,17 @@ export function createPostgresPropellerPublicationRepository({
 }): PropellerPublicationRepository {
   return {
     async withTransaction<T>(operation: (transaction: PropellerPublicationTransaction) => Promise<T>) {
-      return (await sql.begin(async (transaction) =>
-        operation(createTransactionContext({ config, transaction })),
-      )) as T;
+      return runPostgresComponentPublicationTransaction({
+        sql,
+        createTransactionContext: (transaction) =>
+          createTransactionContext({ config, transaction }),
+        operation,
+        toSafeError: (error) =>
+          toSafePropellerPublicationRepositoryError(
+            error,
+            "Transaction de publication propeller impossible.",
+          ),
+      });
     },
   };
 }
@@ -269,7 +284,17 @@ export function createPostgresPropellerPublicationTransactionRepository({
 }): PropellerPublicationRepository {
   return {
     withTransaction(operation) {
-      return operation(createTransactionContext({ config, transaction }));
+      return runPostgresComponentPublicationTransactionBound({
+        transaction,
+        createTransactionContext: (currentTransaction) =>
+          createTransactionContext({ config, transaction: currentTransaction }),
+        operation,
+        toSafeError: (error) =>
+          toSafePropellerPublicationRepositoryError(
+            error,
+            "Transaction de publication propeller impossible.",
+          ),
+      });
     },
   };
 }

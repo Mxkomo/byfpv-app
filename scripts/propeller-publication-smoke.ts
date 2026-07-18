@@ -1,9 +1,21 @@
+import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
 import postgres, { type Sql, type TransactionSql } from "postgres";
 import {
   isLocalProductIngestionDatabase,
   loadProductIngestionDatabaseConfig,
 } from "../src/server/product-ingestion/database-config";
+import { FPV_PRODUCT_SPEC_EXTRACTOR_VERSION } from "../src/server/product-spec-extraction/product-spec-extractor";
+import {
+  createPostgresProviderPublicationReadinessRepository,
+} from "../src/server/provider-publication-readiness/postgres-provider-publication-readiness-repository";
+import {
+  loadPropellerPublicationReadinessDraftWithSource,
+} from "../src/server/provider-publication-readiness";
+import {
+  evaluatePropellerPublicationQuality,
+} from "../src/server/propeller-publication-quality";
 import {
   publishPropellerProviderProduct,
 } from "../src/server/propeller-publication";
@@ -17,36 +29,76 @@ type CountExecutor = Sql | TransactionSql;
 
 type CountRow = {
   component_count: number;
+  provider_product_count: number;
+  extraction_count: number;
   publication_count: number;
   event_count: number;
 };
 
-type CandidateRow = {
-  provider_product_id: string;
-  existing_publication_id: string | null;
+type FixtureIds = {
+  ingestionRunId: string;
+  snapshotId: string;
+  providerProductId: string;
+  extractionId: string;
+  slug: string;
 };
 
-type ComponentRow = {
-  slug: string;
+type PublicationStateRow = {
+  component_count: number;
+  component_category_slug: string | null;
+  component_slug: string | null;
+  public_component_id: string | null;
+  linked_public_component_id: string | null;
   price_cents: number | null;
+  catalog_status: string | null;
+  withdrawn_at: Date | null;
+  specifications: unknown;
+  publication_status: string | null;
+  published_event_count: number;
+};
+
+type FixturePresenceRow = {
+  ingestion_run_count: number;
+  snapshot_count: number;
+  provider_product_count: number;
+  extraction_count: number;
+  component_count: number;
+  publication_count: number;
+  event_count: number;
 };
 
 type SmokeSummary = {
-  candidateFound: boolean;
-  draftReady: boolean;
-  publicCategoryFound: boolean;
-  existingPublicationFound: boolean;
-  componentCountBefore: number;
-  publicationCountBefore: number;
-  eventCountBefore: number;
-  componentCountInsideTransaction: number;
-  publicationCountInsideTransaction: number;
-  eventCountInsideTransaction: number;
+  isolatedFixture: true;
+  noRealProviderProductTargeted: true;
   publicComponentCreated: boolean;
-  publicationStatus: "published" | null;
+  publicCategory: "propeller";
+  catalogStatus: "active";
+  withdrawnAtIsNull: boolean;
+  specsExact: boolean;
   priceCentsIsNull: boolean;
+  slugMatchesFixture: boolean;
+  publicComponentLinked: boolean;
+  publicationStatus: "published";
+  publishedEventCreated: boolean;
+  componentPresentDuringTransaction: boolean;
+  noDeleteOccurred: boolean;
+  qualityWarningCodesBeforePublication: readonly string[];
+  acknowledgedWarningCodes: readonly string[];
   rolledBack: true;
+  fixtureAbsentAfterRollback: boolean;
+  remoteDbAllowed: false;
 };
+
+const expectedSpecs = {
+  diameter_inches: 5,
+  pitch_inches: 4.3,
+  blade_count: 3,
+  shaft_hole_mm: 5,
+  hub_thickness_mm: 6,
+  propeller_weight_grams: 4.2,
+  material: "polycarbonate",
+  mount_type: "t-mount",
+} as const;
 
 class SmokeRollback extends Error {
   constructor() {
@@ -55,10 +107,18 @@ class SmokeRollback extends Error {
   }
 }
 
-async function readPublicationCounts(executor: CountExecutor) {
+async function readCounts(executor: CountExecutor) {
   const rows = (await executor`
     select
       (select count(*)::int from public.components) as component_count,
+      (
+        select count(*)::int
+        from private.provider_products
+      ) as provider_product_count,
+      (
+        select count(*)::int
+        from private.provider_product_spec_extractions
+      ) as extraction_count,
       (
         select count(*)::int
         from private.provider_product_publications
@@ -68,68 +128,312 @@ async function readPublicationCounts(executor: CountExecutor) {
         from private.provider_product_publication_events
       ) as event_count
   `) as CountRow[];
-  const row = rows[0];
 
-  if (!row) {
+  if (!rows[0]) {
     throw new Error("Propeller publication smoke count failed.");
   }
 
-  return row;
+  return rows[0];
 }
 
-async function findSmokeCandidate(transaction: TransactionSql) {
-  const rows = (await transaction`
-    select
-      product.id as provider_product_id,
-      publication.id as existing_publication_id
-    from private.provider_products product
-    left join private.provider_product_publications publication
-      on publication.provider_product_id = product.id
-    where product.review_status = 'approved'
-      and product.reviewed_category = 'propeller'
-      and (
-        publication.id is null
-        or (
-          publication.publication_status = 'unpublished'
-          and publication.public_component_id is null
-        )
-      )
-    order by
-      case when publication.id is null then 0 else 1 end asc,
-      product.created_at asc,
-      product.id asc
-    limit 1
-  `) as CandidateRow[];
-
-  return rows[0] ?? null;
-}
-
-async function hasPropellerCategory(transaction: TransactionSql) {
+async function readPropellerCategoryId(transaction: TransactionSql) {
   const rows = (await transaction`
     select id
     from public.component_categories
     where slug = 'propeller'
-    limit 1
-  `) as { id: string }[];
+  `) as Array<{ id: string }>;
 
-  return rows.length === 1;
+  if (rows.length !== 1) {
+    throw new Error(
+      "Propeller publication smoke requires exactly one propeller category.",
+    );
+  }
+
+  const row = rows[0];
+
+  if (!row) {
+    throw new Error("Propeller publication smoke propeller category read failed.");
+  }
+
+  return row.id;
 }
 
-async function readCreatedComponent({
+async function createPropellerPublicationFixture(transaction: TransactionSql) {
+  await readPropellerCategoryId(transaction);
+
+  const now = new Date();
+  const suffix = randomUUID();
+  const ids: FixtureIds = {
+    ingestionRunId: randomUUID(),
+    snapshotId: randomUUID(),
+    providerProductId: randomUUID(),
+    extractionId: randomUUID(),
+    slug: `byfpv-propeller-publication-smoke-${suffix}`,
+  };
+  const externalProductId = `propeller-publication-smoke-${suffix}`;
+
+  await transaction`
+    insert into private.provider_ingestion_runs (
+      id,
+      provider,
+      source_query,
+      requested_limit,
+      status,
+      started_at,
+      finished_at,
+      fetched_count,
+      stored_count,
+      error_count
+    )
+    values (
+      ${ids.ingestionRunId},
+      'aliexpress',
+      'propeller-publication-smoke-fixture',
+      1,
+      'succeeded',
+      ${now},
+      ${now},
+      1,
+      1,
+      0
+    )
+  `;
+
+  await transaction`
+    insert into private.provider_product_snapshots (
+      id,
+      ingestion_run_id,
+      provider,
+      external_product_id,
+      raw_payload,
+      payload_hash,
+      fetched_at
+    )
+    values (
+      ${ids.snapshotId},
+      ${ids.ingestionRunId},
+      'aliexpress',
+      ${externalProductId},
+      ${transaction.json({ fixture: "propeller-publication-smoke" })},
+      ${`propeller-publication-smoke-${suffix}`},
+      ${now}
+    )
+  `;
+
+  await transaction`
+    insert into private.provider_products (
+      id,
+      provider,
+      external_product_id,
+      title,
+      image_url,
+      product_url,
+      affiliate_url,
+      price_amount,
+      price_currency,
+      review_status,
+      first_seen_at,
+      last_seen_at,
+      last_ingestion_run_id,
+      last_snapshot_id,
+      created_at,
+      updated_at,
+      reviewed_category,
+      classification_category,
+      classification_confidence,
+      classification_score,
+      classification_reasons,
+      classified_at,
+      classification_version
+    )
+    values (
+      ${ids.providerProductId},
+      'aliexpress',
+      ${externalProductId},
+      'HQProp Synthetic 5x4.3x3 FPV Propeller',
+      null,
+      null,
+      null,
+      null,
+      null,
+      'approved',
+      ${now},
+      ${now},
+      ${ids.ingestionRunId},
+      ${ids.snapshotId},
+      ${now},
+      ${now},
+      'propeller',
+      'propeller',
+      'high',
+      95,
+      ${transaction.json([
+        { code: "propeller.smoke", evidence: "5x4.3x3 FPV Propeller" },
+      ])},
+      ${now},
+      'rules-v1'
+    )
+  `;
+
+  await transaction`
+    insert into private.provider_product_spec_extractions (
+      id,
+      provider_product_id,
+      category,
+      extractor_version,
+      specs,
+      extracted_at,
+      created_at,
+      updated_at
+    )
+    values (
+      ${ids.extractionId},
+      ${ids.providerProductId},
+      'propeller',
+      ${FPV_PRODUCT_SPEC_EXTRACTOR_VERSION},
+      ${transaction.json({
+        diameterIn: { value: 5, confidence: "high", evidence: "5x4.3x3" },
+        pitchIn: { value: 4.3, confidence: "high", evidence: "5x4.3x3" },
+        bladeCount: { value: 3, confidence: "high", evidence: "5x4.3x3" },
+      })},
+      ${now},
+      ${now},
+      ${now}
+    )
+  `;
+
+  return ids;
+}
+
+async function readQualityWarningCodesBeforePublication({
   transaction,
-  publicComponentId,
+  fixture,
 }: {
   transaction: TransactionSql;
-  publicComponentId: string;
+  fixture: FixtureIds;
 }) {
-  const rows = (await transaction`
-    select slug, price_cents
-    from public.components
-    where id = ${publicComponentId}
-    limit 1
-  `) as ComponentRow[];
+  const readinessRepository = createPostgresProviderPublicationReadinessRepository({
+    config: { databaseUrl: "postgres://local-smoke-not-used" },
+    sql: transaction,
+  });
+  const { source, draft } = await loadPropellerPublicationReadinessDraftWithSource({
+    repository: readinessRepository,
+    providerProductId: fixture.providerProductId,
+    overrides: {
+      brand: "ByFPV Smoke",
+      model: "Rollback Propeller",
+      slug: fixture.slug,
+      description: null,
+      imageUrl: null,
+      specifications: expectedSpecs,
+    },
+  });
+  const quality = evaluatePropellerPublicationQuality({
+    providerTitle: source.providerProduct.title,
+    reviewedCategory: source.providerProduct.reviewedCategory,
+    draft,
+    extraction: source.extraction,
+  });
 
-  return rows[0] ?? null;
+  return quality.warnings.map((warning) => warning.code);
+}
+
+async function readPublicationState(
+  transaction: TransactionSql,
+  fixture: FixtureIds,
+) {
+  const rows = (await transaction`
+    select
+      (
+        select count(*)::int
+        from public.components component
+        where component.slug = ${fixture.slug}
+      ) as component_count,
+      category.slug as component_category_slug,
+      component.slug as component_slug,
+      component.id as public_component_id,
+      publication.public_component_id as linked_public_component_id,
+      component.price_cents,
+      component.catalog_status,
+      component.withdrawn_at,
+      component.specifications,
+      publication.publication_status,
+      (
+        select count(*)::int
+        from private.provider_product_publication_events event
+        where event.provider_product_id = ${fixture.providerProductId}
+          and event.next_status = 'published'
+      ) as published_event_count
+    from private.provider_product_publications publication
+    join public.components component
+      on component.id = publication.public_component_id
+    join public.component_categories category
+      on category.id = component.category_id
+    where publication.provider_product_id = ${fixture.providerProductId}
+  `) as PublicationStateRow[];
+
+  if (!rows[0]) {
+    throw new Error("Propeller publication smoke state read failed.");
+  }
+
+  return rows[0];
+}
+
+async function readFixturePresence(executor: CountExecutor, fixture: FixtureIds) {
+  const rows = (await executor`
+    select
+      (
+        select count(*)::int
+        from private.provider_ingestion_runs
+        where id = ${fixture.ingestionRunId}
+      ) as ingestion_run_count,
+      (
+        select count(*)::int
+        from private.provider_product_snapshots
+        where id = ${fixture.snapshotId}
+      ) as snapshot_count,
+      (
+        select count(*)::int
+        from private.provider_products
+        where id = ${fixture.providerProductId}
+      ) as provider_product_count,
+      (
+        select count(*)::int
+        from private.provider_product_spec_extractions
+        where id = ${fixture.extractionId}
+      ) as extraction_count,
+      (
+        select count(*)::int
+        from public.components
+        where slug = ${fixture.slug}
+      ) as component_count,
+      (
+        select count(*)::int
+        from private.provider_product_publications
+        where provider_product_id = ${fixture.providerProductId}
+      ) as publication_count,
+      (
+        select count(*)::int
+        from private.provider_product_publication_events
+        where provider_product_id = ${fixture.providerProductId}
+      ) as event_count
+  `) as FixturePresenceRow[];
+
+  if (!rows[0]) {
+    throw new Error("Propeller publication smoke fixture presence check failed.");
+  }
+
+  return rows[0];
+}
+
+function expectNoFixturePresence(presence: FixturePresenceRow) {
+  expect(presence.ingestion_run_count).toBe(0);
+  expect(presence.snapshot_count).toBe(0);
+  expect(presence.provider_product_count).toBe(0);
+  expect(presence.extraction_count).toBe(0);
+  expect(presence.component_count).toBe(0);
+  expect(presence.publication_count).toBe(0);
+  expect(presence.event_count).toBe(0);
 }
 
 describe("propeller publication smoke test", () => {
@@ -150,30 +454,28 @@ describe("propeller publication smoke test", () => {
     }
 
     const sql = postgres(dbConfig.databaseUrl, { max: 1 });
-    let summary: SmokeSummary | null = null;
+    let fixture: FixtureIds | null = null;
+    let summary: Omit<SmokeSummary, "rolledBack" | "fixtureAbsentAfterRollback"> | null = null;
 
     try {
-      const before = await readPublicationCounts(sql);
+      const before = await readCounts(sql);
 
       try {
         await sql.begin(async (transaction) => {
-          const candidate = await findSmokeCandidate(transaction);
+          fixture = await createPropellerPublicationFixture(transaction);
 
-          if (!candidate) {
+          const qualityWarningCodesBeforePublication =
+            await readQualityWarningCodesBeforePublication({
+              transaction,
+              fixture,
+            });
+
+          if (qualityWarningCodesBeforePublication.length > 0) {
             throw new Error(
-              "Propeller publication smoke requires an approved local propeller without a blocking publication.",
+              `Propeller publication smoke fixture produced quality warnings: ${qualityWarningCodesBeforePublication.join(",")}`,
             );
           }
 
-          const publicCategoryFound = await hasPropellerCategory(transaction);
-
-          if (!publicCategoryFound) {
-            throw new Error(
-              "Propeller publication smoke requires the public propeller category.",
-            );
-          }
-
-          const slug = `byfpv-propeller-smoke-${Date.now()}`;
           const repository =
             createPostgresPropellerPublicationTransactionRepository({
               config: dbConfig,
@@ -182,23 +484,14 @@ describe("propeller publication smoke test", () => {
           const result = await publishPropellerProviderProduct({
             repository,
             input: {
-              providerProductId: candidate.provider_product_id,
+              providerProductId: fixture.providerProductId,
               overrides: {
                 brand: "ByFPV Smoke",
                 model: "Rollback Propeller",
-                slug,
+                slug: fixture.slug,
                 description: null,
                 imageUrl: null,
-                specifications: {
-                  diameter_inches: 5,
-                  pitch_inches: 4.3,
-                  blade_count: 3,
-                  shaft_hole_mm: 5,
-                  hub_thickness_mm: 6,
-                  propeller_weight_grams: 4.2,
-                  material: "polycarbonate",
-                  mount_type: "t-mount",
-                },
+                specifications: expectedSpecs,
               },
             },
           });
@@ -206,50 +499,50 @@ describe("propeller publication smoke test", () => {
           expect(result.publicComponentId).toBeTruthy();
           expect(result.publicationStatus).toBe("published");
 
-          const component = await readCreatedComponent({
-            transaction,
-            publicComponentId: result.publicComponentId,
-          });
+          const state = await readPublicationState(transaction, fixture);
 
-          expect(component).not.toBeNull();
-          expect(component?.slug).toBe(slug);
-          expect(component?.price_cents).toBeNull();
+          expect(state.component_count).toBe(1);
+          expect(state.component_category_slug).toBe("propeller");
+          expect(state.component_slug).toBe(fixture.slug);
+          expect(state.public_component_id).toBe(result.publicComponentId);
+          expect(state.linked_public_component_id).toBe(result.publicComponentId);
+          expect(state.specifications).toEqual(expectedSpecs);
+          expect(state.price_cents).toBeNull();
+          expect(state.catalog_status).toBe("active");
+          expect(state.withdrawn_at).toBeNull();
+          expect(state.publication_status).toBe("published");
+          expect(state.published_event_count).toBe(1);
 
-          const insideTransaction = await readPublicationCounts(transaction);
+          const inside = await readCounts(transaction);
 
-          expect(insideTransaction.component_count).toBeGreaterThan(
-            before.component_count,
+          expect(inside.component_count).toBe(before.component_count + 1);
+          expect(inside.provider_product_count).toBe(
+            before.provider_product_count + 1,
           );
-          expect(insideTransaction.publication_count).toBeGreaterThanOrEqual(
-            before.publication_count,
-          );
-          expect(insideTransaction.event_count).toBeGreaterThan(
-            before.event_count,
-          );
-
-          if (!candidate.existing_publication_id) {
-            expect(insideTransaction.publication_count).toBeGreaterThan(
-              before.publication_count,
-            );
-          }
+          expect(inside.extraction_count).toBe(before.extraction_count + 1);
+          expect(inside.publication_count).toBe(before.publication_count + 1);
+          expect(inside.event_count).toBe(before.event_count + 1);
 
           summary = {
-            candidateFound: true,
-            draftReady: true,
-            publicCategoryFound,
-            existingPublicationFound: candidate.existing_publication_id !== null,
-            componentCountBefore: before.component_count,
-            publicationCountBefore: before.publication_count,
-            eventCountBefore: before.event_count,
-            componentCountInsideTransaction:
-              insideTransaction.component_count,
-            publicationCountInsideTransaction:
-              insideTransaction.publication_count,
-            eventCountInsideTransaction: insideTransaction.event_count,
-            publicComponentCreated: true,
-            publicationStatus: result.publicationStatus,
-            priceCentsIsNull: component?.price_cents === null,
-            rolledBack: true,
+            isolatedFixture: true,
+            noRealProviderProductTargeted: true,
+            publicComponentCreated: state.component_count === 1,
+            publicCategory: "propeller",
+            catalogStatus: "active",
+            withdrawnAtIsNull: state.withdrawn_at === null,
+            specsExact: isDeepStrictEqual(state.specifications, expectedSpecs),
+            priceCentsIsNull: state.price_cents === null,
+            slugMatchesFixture: state.component_slug === fixture.slug,
+            publicComponentLinked:
+              state.public_component_id === result.publicComponentId &&
+              state.linked_public_component_id === result.publicComponentId,
+            publicationStatus: "published",
+            publishedEventCreated: state.published_event_count === 1,
+            componentPresentDuringTransaction: state.component_count === 1,
+            noDeleteOccurred: inside.component_count === before.component_count + 1,
+            qualityWarningCodesBeforePublication,
+            acknowledgedWarningCodes: [],
+            remoteDbAllowed: false,
           };
 
           throw new SmokeRollback();
@@ -260,35 +553,37 @@ describe("propeller publication smoke test", () => {
         }
       }
 
-      const after = await readPublicationCounts(sql);
+      const after = await readCounts(sql);
+      const finalFixture = fixture;
 
       expect(after.component_count).toBe(before.component_count);
+      expect(after.provider_product_count).toBe(before.provider_product_count);
+      expect(after.extraction_count).toBe(before.extraction_count);
       expect(after.publication_count).toBe(before.publication_count);
       expect(after.event_count).toBe(before.event_count);
+
+      if (!finalFixture || summary === null) {
+        throw new Error("Propeller publication smoke fixture did not run.");
+      }
+
+      const finalSummary = summary as Omit<
+        SmokeSummary,
+        "rolledBack" | "fixtureAbsentAfterRollback"
+      >;
+
+      const finalPresence = await readFixturePresence(sql, finalFixture);
+      expectNoFixturePresence(finalPresence);
+      expect(finalSummary.specsExact).toBe(true);
+      expect(finalSummary.qualityWarningCodesBeforePublication).toEqual([]);
+      expect(finalSummary.acknowledgedWarningCodes).toEqual([]);
 
       console.info(
         JSON.stringify(
           {
-            ...(summary ?? {
-              candidateFound: false,
-              draftReady: false,
-              publicCategoryFound: false,
-              existingPublicationFound: false,
-              componentCountBefore: before.component_count,
-              publicationCountBefore: before.publication_count,
-              eventCountBefore: before.event_count,
-              componentCountInsideTransaction: before.component_count,
-              publicationCountInsideTransaction: before.publication_count,
-              eventCountInsideTransaction: before.event_count,
-              publicComponentCreated: false,
-              publicationStatus: null,
-              priceCentsIsNull: false,
-              rolledBack: true,
-            }),
-            componentCountAfter: after.component_count,
-            publicationCountAfter: after.publication_count,
-            eventCountAfter: after.event_count,
-          },
+            ...finalSummary,
+            rolledBack: true,
+            fixtureAbsentAfterRollback: true,
+          } satisfies SmokeSummary,
           null,
           2,
         ),
