@@ -27,6 +27,15 @@ export {
   validateReadyPropellerDraftSpecifications,
 } from "./propeller-publication-draft";
 export {
+  prepareFramePublicationDraft,
+  validateReadyFrameDraftSpecifications,
+  type FrameProviderProductPublicationDraft,
+  type FramePublicationDraftOverrides,
+  type FramePublicationReadinessStatus,
+  type FramePublicationSpecificationOverrides,
+  type PrepareFramePublicationDraftInput,
+} from "./frame-publication-draft";
+export {
   loadPropellerPublicationReadinessDraft,
   loadPropellerPublicationReadinessDraftWithSource,
   type PropellerPublicationReadinessDraftSource,
