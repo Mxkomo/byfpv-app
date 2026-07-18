@@ -58,6 +58,18 @@ function event(overrides: Partial<ProviderProductPublicationEvent> = {}) {
   } satisfies ProviderProductPublicationEvent;
 }
 
+function withdrawalEvent(overrides: Partial<ProviderProductPublicationEvent> = {}) {
+  return event({
+    id: "event-2",
+    previousStatus: "published",
+    nextStatus: "withdrawn",
+    previousPublicComponentId: "component-1",
+    nextPublicComponentId: "component-1",
+    note: "withdrawal-reason:test-data",
+    ...overrides,
+  });
+}
+
 function store(
   options: Parameters<typeof createInMemoryPropellerPublicationWithdrawalRepository>[0] = {},
 ) {
@@ -255,12 +267,13 @@ describe("propeller publication withdrawal transactional service", () => {
       publications: [
         publication({ publicationStatus: "withdrawn", withdrawnAt: now }),
       ],
+      events: [event(), withdrawalEvent()],
     });
 
     await expect(withdraw(memory.repository)).resolves.toMatchObject({
       changed: false,
     });
-    expect(memory.events).toHaveLength(1);
+    expect(memory.events).toHaveLength(2);
   });
 
   it("rolls back component, publication and event changes", async () => {

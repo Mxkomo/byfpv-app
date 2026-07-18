@@ -2,180 +2,39 @@ import "server-only";
 
 import postgres, { type Sql, type TransactionSql } from "postgres";
 import type { ProductIngestionDatabaseConfig } from "../product-ingestion/database-config";
-import { changeProviderProductPublication } from "../provider-product-publication/provider-product-publication";
-import { createPostgresProviderProductPublicationTransactionRepository } from "../provider-product-publication/postgres-provider-product-publication-repository";
+import {
+  createPostgresComponentPublicationWithdrawalRepository,
+  createPostgresComponentPublicationWithdrawalTransactionRepository,
+} from "../component-publication-withdrawal/postgres-component-publication-withdrawal-repository";
+import { ComponentPublicationWithdrawalError } from "../component-publication-withdrawal";
 import {
   MotorPublicationWithdrawalError,
-  toSafeMotorPublicationWithdrawalRepositoryError,
+  toMotorPublicationWithdrawalError,
 } from "./motor-publication-withdrawal-errors";
-import {
-  parseMotorPublicationWithdrawalEventReason,
-} from "./motor-publication-withdrawal-note";
 import type {
   MotorPublicationWithdrawalRepository,
-  MotorPublicationWithdrawalTransaction,
 } from "./motor-publication-withdrawal-types";
-import {
-  assertMotorWithdrawalUpdatedComponentRow,
-  toMotorWithdrawalComponentFromPostgresRow,
-  toMotorWithdrawalPublicationFromPostgresRow,
-  type MotorPublicationWithdrawalComponentRow,
-  type MotorPublicationWithdrawalPublicationRow,
-} from "./postgres-motor-publication-withdrawal-mappers";
 
-function createTransactionContext(
-  transaction: TransactionSql,
-): MotorPublicationWithdrawalTransaction {
-  const publicationRepository =
-    createPostgresProviderProductPublicationTransactionRepository({
-      transaction,
-    });
-
+function asMotorRepository(
+  repository: MotorPublicationWithdrawalRepository,
+): MotorPublicationWithdrawalRepository {
   return {
-    publicationRepository,
-    async lockProviderProductForWithdrawal(input) {
+    async withTransaction(operation) {
       try {
-        const rows = (await transaction`
-          select id
-          from private.provider_products
-          where id = ${input.providerProductId}
-          for update
-        `) as Array<{ id: string }>;
-
-        return rows.length === 1;
+        return await repository.withTransaction(operation);
       } catch (error) {
-        throw toSafeMotorPublicationWithdrawalRepositoryError(
-          error,
-          "Verrouillage du produit fournisseur impossible.",
-        );
-      }
-    },
-    async getPublicationByProviderProductId(input) {
-      try {
-        const rows = (await transaction`
-          select
-            id,
-            provider_product_id,
-            public_component_id,
-            publication_status,
-            created_at,
-            updated_at,
-            published_at,
-            withdrawn_at
-          from private.provider_product_publications
-          where provider_product_id = ${input.providerProductId}
-          for update
-        `) as MotorPublicationWithdrawalPublicationRow[];
-
-        return rows[0]
-          ? toMotorWithdrawalPublicationFromPostgresRow(rows[0])
-          : null;
-      } catch (error) {
-        throw toSafeMotorPublicationWithdrawalRepositoryError(
-          error,
-          "Lecture de la publication fournisseur impossible.",
-        );
-      }
-    },
-    async getPublicComponentForWithdrawal(input) {
-      try {
-        const rows = (await transaction`
-          select
-            component.id,
-            category.slug as category_slug,
-            component.catalog_status,
-            component.withdrawn_at
-          from public.components component
-          join public.component_categories category
-            on category.id = component.category_id
-          where component.id = ${input.publicComponentId}
-          for update of component
-        `) as MotorPublicationWithdrawalComponentRow[];
-
-        return rows[0] ? toMotorWithdrawalComponentFromPostgresRow(rows[0]) : null;
-      } catch (error) {
-        throw toSafeMotorPublicationWithdrawalRepositoryError(
-          error,
-          "Lecture du composant public impossible.",
-        );
-      }
-    },
-    async markPublicComponentWithdrawn(input) {
-      try {
-        const rows = (await transaction`
-          update public.components
-          set
-            catalog_status = 'withdrawn',
-            withdrawn_at = ${input.withdrawnAt}
-          where id = ${input.publicComponentId}
-            and catalog_status = 'active'
-            and withdrawn_at is null
-          returning
-            id,
-            (
-              select slug
-              from public.component_categories
-              where id = public.components.category_id
-            ) as category_slug,
-            catalog_status,
-            withdrawn_at
-        `) as MotorPublicationWithdrawalComponentRow[];
-
-        return assertMotorWithdrawalUpdatedComponentRow(rows[0]);
-      } catch (error) {
-        throw toSafeMotorPublicationWithdrawalRepositoryError(
-          error,
-          "Retrait du composant public impossible.",
-        );
-      }
-    },
-    async getLatestWithdrawalEventReason(input) {
-      try {
-        const rows = (await transaction`
-          select note
-          from private.provider_product_publication_events
-          where publication_id = ${input.publicationId}
-            and provider_product_id = ${input.providerProductId}
-            and next_status = 'withdrawn'
-          order by created_at desc, id desc
-          limit 2
-        `) as Array<{ note: string | null }>;
-
-        if (rows.length > 1) {
+        if (
+          error instanceof ComponentPublicationWithdrawalError &&
+          error.code === "repository-error" &&
+          error.message === "Transaction de retrait impossible."
+        ) {
           throw new MotorPublicationWithdrawalError(
-            "invalid-publication-state",
-            "Historique de retrait moteur incohérent.",
+            "repository-error",
+            "Transaction de retrait moteur impossible.",
           );
         }
 
-        return rows[0]
-          ? parseMotorPublicationWithdrawalEventReason(rows[0].note)
-          : null;
-      } catch (error) {
-        throw toSafeMotorPublicationWithdrawalRepositoryError(
-          error,
-          "Lecture de l'événement de retrait moteur impossible.",
-        );
-      }
-    },
-    async withdrawProviderProductPublication(input) {
-      try {
-        return await changeProviderProductPublication({
-          repository: publicationRepository,
-          providerProductId: input.providerProductId,
-          nextStatus: "withdrawn",
-          note: input.note,
-          clock: { now: () => input.withdrawnAt },
-        });
-      } catch (error) {
-        if (error instanceof MotorPublicationWithdrawalError) {
-          throw error;
-        }
-
-        throw new MotorPublicationWithdrawalError(
-          "publication-foundation-failed",
-          "Retrait de publication moteur impossible.",
-        );
+        throw toMotorPublicationWithdrawalError(error);
       }
     },
   };
@@ -188,24 +47,9 @@ export function createPostgresMotorPublicationWithdrawalRepository({
   config: ProductIngestionDatabaseConfig;
   sql?: Sql;
 }): MotorPublicationWithdrawalRepository {
-  return {
-    async withTransaction(operation) {
-      try {
-        return (await sql.begin(async (transaction) =>
-          operation(createTransactionContext(transaction)),
-        )) as Awaited<ReturnType<typeof operation>>;
-      } catch (error) {
-        if (error instanceof MotorPublicationWithdrawalError) {
-          throw error;
-        }
-
-        throw new MotorPublicationWithdrawalError(
-          "repository-error",
-          "Transaction de retrait moteur impossible.",
-        );
-      }
-    },
-  };
+  return asMotorRepository(
+    createPostgresComponentPublicationWithdrawalRepository({ config, sql }),
+  );
 }
 
 export function createPostgresMotorPublicationWithdrawalTransactionRepository({
@@ -213,20 +57,9 @@ export function createPostgresMotorPublicationWithdrawalTransactionRepository({
 }: {
   transaction: TransactionSql;
 }): MotorPublicationWithdrawalRepository {
-  return {
-    async withTransaction(operation) {
-      try {
-        return await operation(createTransactionContext(transaction));
-      } catch (error) {
-        if (error instanceof MotorPublicationWithdrawalError) {
-          throw error;
-        }
-
-        throw new MotorPublicationWithdrawalError(
-          "repository-error",
-          "Transaction de retrait moteur impossible.",
-        );
-      }
-    },
-  };
+  return asMotorRepository(
+    createPostgresComponentPublicationWithdrawalTransactionRepository({
+      transaction,
+    }),
+  );
 }

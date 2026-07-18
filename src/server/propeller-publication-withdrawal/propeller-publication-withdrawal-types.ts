@@ -1,10 +1,9 @@
-import type { BuilderComponentRouteSlug } from "../../features/builder/builder-component-routes";
-import type { PublicComponentCatalogStatus } from "../../features/catalog/component-catalog-status";
 import type {
-  ProviderProductPublication,
-  ProviderProductPublicationRepository,
-  ProviderProductPublicationResult,
-} from "../provider-product-publication";
+  ComponentPublicationWithdrawalPublicComponent,
+  ComponentPublicationWithdrawalReasonCode,
+  ComponentPublicationWithdrawalRepository,
+  ComponentPublicationWithdrawalTransaction,
+} from "../component-publication-withdrawal";
 
 export const PROPELLER_PUBLICATION_WITHDRAWAL_REASONS = [
   "incorrect-data",
@@ -15,7 +14,7 @@ export const PROPELLER_PUBLICATION_WITHDRAWAL_REASONS = [
 ] as const;
 
 export type PropellerPublicationWithdrawalReasonCode =
-  (typeof PROPELLER_PUBLICATION_WITHDRAWAL_REASONS)[number];
+  ComponentPublicationWithdrawalReasonCode;
 
 export type WithdrawPublishedPropellerInput = {
   providerProductId: string;
@@ -31,39 +30,11 @@ export type WithdrawPublishedPropellerResult = {
   changed: boolean;
 };
 
-export type PropellerPublicationWithdrawalPublicComponent = {
-  id: string;
-  categorySlug: BuilderComponentRouteSlug;
-  catalogStatus: PublicComponentCatalogStatus;
-  withdrawnAt: Date | null;
-};
+export type PropellerPublicationWithdrawalPublicComponent =
+  ComponentPublicationWithdrawalPublicComponent;
 
-export type PropellerPublicationWithdrawalTransaction = {
-  publicationRepository: ProviderProductPublicationRepository;
-  lockProviderProductForWithdrawal(input: {
-    providerProductId: string;
-  }): Promise<boolean>;
-  getPublicationByProviderProductId(input: {
-    providerProductId: string;
-  }): Promise<ProviderProductPublication | null>;
-  getPublicComponentForWithdrawal(input: {
-    publicComponentId: string;
-  }): Promise<PropellerPublicationWithdrawalPublicComponent | null>;
-  markPublicComponentWithdrawn(input: {
-    publicComponentId: string;
-    withdrawnAt: Date;
-  }): Promise<PropellerPublicationWithdrawalPublicComponent>;
-  withdrawProviderProductPublication(input: {
-    providerProductId: string;
-    withdrawnAt: Date;
-    note: string;
-  }): Promise<ProviderProductPublicationResult>;
-};
+export type PropellerPublicationWithdrawalTransaction =
+  ComponentPublicationWithdrawalTransaction;
 
-export type PropellerPublicationWithdrawalRepository = {
-  withTransaction<T>(
-    operation: (
-      transaction: PropellerPublicationWithdrawalTransaction,
-    ) => Promise<T>,
-  ): Promise<T>;
-};
+export type PropellerPublicationWithdrawalRepository =
+  ComponentPublicationWithdrawalRepository;
