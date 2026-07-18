@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
-import { assertProviderProductPublicationUiEnabled } from "@/server/provider-product-publication/provider-product-publication-ui-access";
+import {
+  assertProviderProductPublicationUiEnabled,
+  assertProviderProductWithdrawalUiEnabled,
+} from "@/server/provider-product-publication/provider-product-publication-ui-access";
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
 import {
@@ -121,7 +124,7 @@ export async function withdrawPropellerPublicationAction(
   void previousState;
 
   try {
-    assertProviderProductPublicationUiEnabled();
+    assertProviderProductWithdrawalUiEnabled();
 
     if (formData.get("confirmWithdrawal") !== "on") {
       return {
@@ -163,7 +166,7 @@ export async function withdrawPropellerPublicationAction(
     if (error instanceof ProviderProductReviewUiAccessError) {
       return {
         status: "error",
-        message: "Publication fournisseur désactivée.",
+        message: "Retrait du catalogue désactivé.",
       };
     }
 

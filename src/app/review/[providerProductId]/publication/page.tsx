@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createBuilderComponentDetailPath } from "@/app/builder/builder-component-detail";
-import { isProviderProductPublicationUiEnabled } from "@/server/provider-product-publication/provider-product-publication-ui-access";
+import {
+  canUseProviderProductWithdrawalUi,
+  isProviderProductPublicationUiEnabled,
+} from "@/server/provider-product-publication/provider-product-publication-ui-access";
 import type { ProviderProductPublicationUiState } from "@/server/provider-product-publication/provider-product-publication-ui-state";
 import {
   loadPropellerPublicationReadinessDraftWithSource,
@@ -19,6 +22,7 @@ import {
 import { PublicationDraftForm } from "./publication-draft-form";
 import { PublicationWithdrawalForm } from "./publication-withdrawal-form";
 import {
+  canRenderPropellerPublicationWithdrawal,
   createIdlePropellerPublicationDraftActionState,
   getPropellerPublicationPageMode,
 } from "./provider-publication-draft-ui";
@@ -74,11 +78,11 @@ function UnsupportedDraftMessage({
 function ExistingPublicationState({
   providerProductId,
   publicationState,
-  publicationEnabled,
+  withdrawalEnabled,
 }: {
   providerProductId: string;
   publicationState: Exclude<ProviderProductPublicationUiState, { kind: "none" }>;
-  publicationEnabled: boolean;
+  withdrawalEnabled: boolean;
 }) {
   const href =
     publicationState.publicationStatus === "published" &&
@@ -144,7 +148,10 @@ function ExistingPublicationState({
             </Link>
           ) : null}
         </div>
-        {publicationState.publicationStatus === "published" && publicationEnabled ? (
+        {canRenderPropellerPublicationWithdrawal({
+          withdrawalEnabled,
+          publicationState,
+        }) ? (
           <PublicationWithdrawalForm
             action={withdrawPropellerPublicationAction.bind(
               null,
@@ -171,6 +178,7 @@ export default async function ProviderPublicationDraftPage({
       providerProductId,
     });
   const publicationEnabled = isProviderProductPublicationUiEnabled(process.env);
+  const withdrawalEnabled = canUseProviderProductWithdrawalUi(process.env);
 
   const pageMode = getPropellerPublicationPageMode(publicationState);
 
@@ -179,7 +187,7 @@ export default async function ProviderPublicationDraftPage({
       <ExistingPublicationState
         providerProductId={providerProductId}
         publicationState={publicationState}
-        publicationEnabled={publicationEnabled}
+        withdrawalEnabled={withdrawalEnabled}
       />
     );
   }

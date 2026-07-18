@@ -123,6 +123,18 @@ export function getPropellerPublicationPageMode(publicationState: {
   }
 }
 
+export function canRenderPropellerPublicationWithdrawal(input: {
+  withdrawalEnabled: boolean;
+  publicationState: {
+    publicationStatus: "unpublished" | "published" | "withdrawn";
+  };
+}) {
+  return (
+    input.withdrawalEnabled &&
+    input.publicationState.publicationStatus === "published"
+  );
+}
+
 const IDENTITY_FIELD_LABELS = {
   brand: "Marque",
   model: "Modèle",

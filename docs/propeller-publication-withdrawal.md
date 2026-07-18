@@ -111,7 +111,22 @@ Le loader public des offres considère uniquement les composants actifs. Un comp
 
 ## Interface Interne
 
-La route `/review/[providerProductId]/publication` affiche une section `Retirer du catalogue` quand la publication est `published` et que le gate publication interne est actif.
+La route `/review/[providerProductId]/publication` affiche une section `Retirer du catalogue` quand la publication est `published` et que les deux gates serveur sont actifs:
+
+- `PROVIDER_PRODUCT_PUBLICATION_UI_ENABLED=1`
+- `PROVIDER_PRODUCT_WITHDRAWAL_UI_ENABLED=1`
+
+`PROVIDER_PRODUCT_PUBLICATION_UI_ENABLED` continue de contrôler l'interface de publication. `PROVIDER_PRODUCT_WITHDRAWAL_UI_ENABLED` contrôle uniquement le retrait.
+
+Matrice:
+
+| Publication | Withdrawal | Résultat |
+| --- | --- | --- |
+| `0` | `0` ou `1` | publication interne désactivée |
+| `1` | `0` | publication visible, retrait masqué et bloqué |
+| `1` | `1` | publication et retrait disponibles |
+
+Seule la valeur exacte `"1"` active un gate. Une variable absente, vide, `"0"` ou `"false"` désactive la fonctionnalité correspondante.
 
 La section demande:
 
@@ -124,7 +139,7 @@ Après succès, l'interface affiche `Retiré du catalogue`, ne présente plus de
 
 La Server Action dédiée:
 
-- vérifie le feature gate de publication
+- vérifie le feature gate de publication et le feature gate dédié au retrait
 - valide le `providerProductId` lié côté serveur
 - valide le motif
 - exige la confirmation
@@ -132,7 +147,7 @@ La Server Action dédiée:
 - mappe les erreurs vers des messages sûrs
 - revalide les routes internes, catalogue, builder et fiche publique concernée
 
-Elle ne fait aucune mutation SQL directe et ne reçoit pas de `publicComponentId` du formulaire.
+Elle ne fait aucune mutation SQL directe et ne reçoit pas de `publicComponentId` du formulaire. Si l'un des deux gates est désactivé, elle retourne une erreur sûre avant de lire le formulaire, d'ouvrir le runtime, d'appeler le service transactionnel ou de revalider les chemins.
 
 ## Smoke Local
 

@@ -21,6 +21,16 @@ Real publication requires both flags:
 The first flag protects the review UI and DB access. The second flag protects the
 write action that creates a public component and publication record.
 
+Withdrawal is controlled by an additional server-only flag:
+
+- `PROVIDER_PRODUCT_WITHDRAWAL_UI_ENABLED=1`.
+
+The withdrawal UI and action require both
+`PROVIDER_PRODUCT_PUBLICATION_UI_ENABLED=1` and
+`PROVIDER_PRODUCT_WITHDRAWAL_UI_ENABLED=1`. When publication is enabled but
+withdrawal is disabled, the published state remains visible and only the
+withdrawal section is hidden and blocked server-side.
+
 ## Preview vs Publish
 
 The form has two explicit intents:

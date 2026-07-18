@@ -349,9 +349,30 @@ describe("propeller publication withdrawal UI and action", () => {
       "src/app/review/[providerProductId]/publication/page.tsx",
       "utf8",
     );
+    const ui = readFileSync(
+      "src/app/review/[providerProductId]/publication/provider-publication-draft-ui.ts",
+      "utf8",
+    );
 
     expect(page).toContain("PublicationWithdrawalForm");
-    expect(page).toContain('publicationStatus === "published"');
+    expect(page).toContain("canRenderPropellerPublicationWithdrawal");
+    expect(ui).toContain('publicationStatus === "published"');
+    expect(page).toContain("withdrawalEnabled");
+    expect(page).toContain("canUseProviderProductWithdrawalUi(process.env)");
+  });
+
+  it("keeps publication information visible when only withdrawal is disabled", () => {
+    const page = readFileSync(
+      "src/app/review/[providerProductId]/publication/page.tsx",
+      "utf8",
+    );
+    const titleIndex = page.indexOf("Composant publié");
+    const withdrawalIndex = page.indexOf("withdrawalEnabled");
+
+    expect(titleIndex).toBeGreaterThan(-1);
+    expect(withdrawalIndex).toBeGreaterThan(-1);
+    expect(page).toContain("publicationEnabled={publicationEnabled}");
+    expect(page).toContain("withdrawalEnabled={withdrawalEnabled}");
   });
 
   it("shows withdrawn state without an active withdrawal action", () => {
@@ -431,7 +452,9 @@ describe("propeller publication withdrawal UI and action", () => {
     );
 
     expect(action).toContain("Retrait impossible pour le moment.");
+    expect(action).toContain("Retrait du catalogue désactivé.");
     expect(action).not.toContain("error.message");
+    expect(action).not.toContain("PROVIDER_PRODUCT_WITHDRAWAL_UI_ENABLED");
   });
 });
 

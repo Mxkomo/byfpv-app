@@ -20,6 +20,7 @@ import {
 import {
   canPreparePropellerPublicationDraft,
   createPropellerPublicationDraftViewModel,
+  canRenderPropellerPublicationWithdrawal,
   canSubmitPropellerPublication,
   type PropellerPublicationDraftActionState,
   getDraftConfidenceLabel,
@@ -1115,6 +1116,50 @@ describe("propeller publication existing page state", () => {
         publicComponentId: "component-1",
       }),
     ).toBe("existing-component-link");
+  });
+});
+
+describe("propeller publication withdrawal gate rendering", () => {
+  it("hides withdrawal when publication is active but withdrawal is disabled", () => {
+    expect(
+      canRenderPropellerPublicationWithdrawal({
+        withdrawalEnabled: false,
+        publicationState: { publicationStatus: "published" },
+      }),
+    ).toBe(false);
+  });
+
+  it("shows withdrawal when publication and withdrawal are active", () => {
+    expect(
+      canRenderPropellerPublicationWithdrawal({
+        withdrawalEnabled: true,
+        publicationState: { publicationStatus: "published" },
+      }),
+    ).toBe(true);
+  });
+
+  it("preserves publication-disabled behavior by hiding withdrawal", () => {
+    expect(
+      canRenderPropellerPublicationWithdrawal({
+        withdrawalEnabled: false,
+        publicationState: { publicationStatus: "published" },
+      }),
+    ).toBe(false);
+  });
+
+  it("does not render withdrawal for non-published states", () => {
+    expect(
+      canRenderPropellerPublicationWithdrawal({
+        withdrawalEnabled: true,
+        publicationState: { publicationStatus: "withdrawn" },
+      }),
+    ).toBe(false);
+    expect(
+      canRenderPropellerPublicationWithdrawal({
+        withdrawalEnabled: true,
+        publicationState: { publicationStatus: "unpublished" },
+      }),
+    ).toBe(false);
   });
 });
 
