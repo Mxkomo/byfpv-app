@@ -27,6 +27,12 @@ import {
   motorPublicationDraftLoadFailureFor,
   motorPublicationDraftLoadFailureMessageFor,
 } from "./motor-publication-draft-action";
+import { withdrawMotorPublicationAction } from "./motor-publication-withdrawal-action";
+import { MotorPublicationWithdrawalForm } from "./motor-publication-withdrawal-form";
+import {
+  canRenderMotorPublicationWithdrawal,
+  createIdleMotorPublicationWithdrawalActionState,
+} from "./motor-publication-withdrawal-ui";
 import { PublicationDraftForm } from "./publication-draft-form";
 import { PublicationWithdrawalForm } from "./publication-withdrawal-form";
 import {
@@ -86,10 +92,12 @@ function UnsupportedDraftMessage({
 function ExistingPublicationState({
   providerProductId,
   publicationState,
+  publicationEnabled,
   withdrawalEnabled,
 }: {
   providerProductId: string;
   publicationState: Exclude<ProviderProductPublicationUiState, { kind: "none" }>;
+  publicationEnabled: boolean;
   withdrawalEnabled: boolean;
 }) {
   const href =
@@ -171,6 +179,21 @@ function ExistingPublicationState({
             initialState={{ status: "idle", message: null }}
           />
         ) : null}
+        {canRenderMotorPublicationWithdrawal({
+          publicationEnabled,
+          withdrawalEnabled,
+          publicationStatus: publicationState.publicationStatus,
+          publicComponentId: publicationState.publicComponentId,
+          publicComponentCategory: publicationState.publicComponentCategorySlug,
+        }) ? (
+          <MotorPublicationWithdrawalForm
+            action={withdrawMotorPublicationAction.bind(
+              null,
+              providerProductId,
+            )}
+            initialState={createIdleMotorPublicationWithdrawalActionState()}
+          />
+        ) : null}
       </section>
     </main>
   );
@@ -197,6 +220,7 @@ export default async function ProviderPublicationDraftPage({
       <ExistingPublicationState
         providerProductId={providerProductId}
         publicationState={publicationState}
+        publicationEnabled={publicationEnabled}
         withdrawalEnabled={withdrawalEnabled}
       />
     );
