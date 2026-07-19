@@ -23,6 +23,7 @@
     "provider-publication-readiness:smoke": "vitest run --config vitest.provider-publication-readiness-smoke.config.ts",
     "propeller-publication:smoke": "vitest run --config vitest.propeller-publication-smoke.config.ts",
     "motor-publication:smoke": "vitest run --config vitest.motor-publication-smoke.config.ts",
+    "frame-publication:smoke": "vitest run --config vitest.frame-publication-smoke.config.ts",
     "public-component-market-offers:smoke": "vitest run --config vitest.public-component-market-offers-smoke.config.ts",
     "propeller-publication-withdrawal:smoke": "vitest run --config vitest.propeller-publication-withdrawal-smoke.config.ts",
     "motor-publication-withdrawal:smoke": "vitest run --config vitest.motor-publication-withdrawal-smoke.config.ts"
