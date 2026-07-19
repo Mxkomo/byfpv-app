@@ -1,0 +1,225 @@
+import {
+  ComponentPublicationRegistryError,
+  requireAvailableComponentPublicationCategoryDefinition,
+  type AvailableComponentPublicationCategory,
+} from "../component-publication-registry";
+import { FramePublicationError } from "../frame-publication";
+import { MotorPublicationError } from "../motor-publication";
+import {
+  parseProviderProductComponentPublicationForm,
+  ProviderProductComponentPublicationFormError,
+} from "../provider-product-component-publication-form";
+import { PropellerPublicationError } from "../propeller-publication";
+import {
+  createProviderProductComponentPublicationRevalidationPaths,
+} from "./provider-product-component-publication-action-support";
+import type {
+  ExecuteProviderProductComponentPublicationActionInput,
+  ExecuteProviderProductComponentPublicationActionResult,
+  ProviderProductComponentPublicationActionErrorCode,
+  ProviderProductComponentPublicationActionState,
+} from "./provider-product-component-publication-action-types";
+
+const UNKNOWN_PUBLICATION_MESSAGE =
+  "Publication du composant impossible pour le moment.";
+
+export const PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE =
+  Object.freeze({
+    kind: "idle",
+  } as const);
+
+function errorState({
+  error,
+  category,
+}: {
+  error: unknown;
+  category?: AvailableComponentPublicationCategory;
+}): ProviderProductComponentPublicationActionState {
+  if (error instanceof ProviderProductComponentPublicationFormError) {
+    return {
+      kind: "error",
+      category,
+      code: error.code,
+      message: error.message,
+      issues: error.issues,
+    };
+  }
+
+  if (
+    error instanceof ComponentPublicationRegistryError ||
+    error instanceof FramePublicationError ||
+    error instanceof MotorPublicationError ||
+    error instanceof PropellerPublicationError
+  ) {
+    return {
+      kind: "error",
+      category,
+      code: error.code,
+      message: error.message,
+      issues: [],
+    };
+  }
+
+  return {
+    kind: "error",
+    category,
+    code: "publication-failed",
+    message: UNKNOWN_PUBLICATION_MESSAGE,
+    issues: [],
+  };
+}
+
+function confirmationRequiredState(
+  category: AvailableComponentPublicationCategory,
+): ProviderProductComponentPublicationActionState {
+  return {
+    kind: "error",
+    category,
+    code: "confirmation-required",
+    message: "Confirmez explicitement la publication.",
+    issues: [
+      {
+        field: "confirmPublication",
+        code: "confirmation-required",
+        message: "Confirmation de publication requise.",
+      },
+    ],
+  };
+}
+
+export async function executeProviderProductComponentPublicationAction({
+  category,
+  providerProductId,
+  formData,
+  lifecycleService,
+}: ExecuteProviderProductComponentPublicationActionInput): Promise<ExecuteProviderProductComponentPublicationActionResult> {
+  let parsedCategory: AvailableComponentPublicationCategory | undefined;
+
+  try {
+    const definition =
+      requireAvailableComponentPublicationCategoryDefinition(category);
+
+    if (typeof providerProductId !== "string") {
+      throw new ProviderProductComponentPublicationFormError(
+        "invalid-provider-product-id",
+        "Identifiant du produit fournisseur invalide.",
+      );
+    }
+
+    const parsedForm = parseProviderProductComponentPublicationForm({
+      category: definition.category,
+      providerProductId,
+      formData,
+    });
+    parsedCategory = parsedForm.category;
+
+    if (parsedForm.intent === "preview") {
+      switch (parsedForm.category) {
+        case "frame":
+          return {
+            state: {
+              kind: "validated-preview",
+              category: "frame",
+              parsedForm,
+            },
+            revalidationPaths: [],
+          };
+        case "motor":
+          return {
+            state: {
+              kind: "validated-preview",
+              category: "motor",
+              parsedForm,
+            },
+            revalidationPaths: [],
+          };
+        case "propeller":
+          return {
+            state: {
+              kind: "validated-preview",
+              category: "propeller",
+              parsedForm,
+            },
+            revalidationPaths: [],
+          };
+        default:
+          return assertNever(parsedForm);
+      }
+    }
+
+    if (!parsedForm.confirmed) {
+      return {
+        state: confirmationRequiredState(parsedForm.category),
+        revalidationPaths: [],
+      };
+    }
+
+    switch (parsedForm.category) {
+      case "frame": {
+        const result = await lifecycleService.executePublication({
+          category: "frame",
+          executionArguments: parsedForm.executionArguments,
+        });
+
+        return {
+          state: { kind: "published", category: "frame", result },
+          revalidationPaths:
+            createProviderProductComponentPublicationRevalidationPaths({
+              category: "frame",
+              providerProductId:
+                parsedForm.executionArguments.input.providerProductId,
+              result,
+            }),
+        };
+      }
+      case "motor": {
+        const result = await lifecycleService.executePublication({
+          category: "motor",
+          executionArguments: parsedForm.executionArguments,
+        });
+
+        return {
+          state: { kind: "published", category: "motor", result },
+          revalidationPaths:
+            createProviderProductComponentPublicationRevalidationPaths({
+              category: "motor",
+              providerProductId:
+                parsedForm.executionArguments.input.providerProductId,
+              result,
+            }),
+        };
+      }
+      case "propeller": {
+        const result = await lifecycleService.executePublication({
+          category: "propeller",
+          executionArguments: parsedForm.executionArguments,
+        });
+
+        return {
+          state: { kind: "published", category: "propeller", result },
+          revalidationPaths:
+            createProviderProductComponentPublicationRevalidationPaths({
+              category: "propeller",
+              providerProductId:
+                parsedForm.executionArguments.input.providerProductId,
+              result,
+            }),
+        };
+      }
+      default:
+        return assertNever(parsedForm);
+    }
+  } catch (error) {
+    return {
+      state: errorState({ error, category: parsedCategory }),
+      revalidationPaths: [],
+    };
+  }
+}
+
+function assertNever(value: never): never {
+  void value;
+  throw new Error("Unsupported component publication action category.");
+}
+
+export type { ProviderProductComponentPublicationActionErrorCode };
