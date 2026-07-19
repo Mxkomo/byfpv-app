@@ -1,0 +1,118 @@
+import { createBuilderComponentDetailPath } from "../../app/builder/builder-component-detail";
+import type {
+  ProviderProductComponentPublicationActionState,
+  ProviderProductComponentPublishedActionState,
+} from "../../server/provider-product-component-publication-action";
+import type {
+  ProviderProductComponentPublicationPresentation,
+  ProviderProductComponentPublicationPublishedPresentation,
+} from "./provider-product-component-publication-presentation-types";
+
+const PREVIEW_TITLE = "Formulaire validé";
+const PREVIEW_MESSAGE =
+  "Les valeurs du formulaire sont valides. Le composant n'a pas encore été publié.";
+const PUBLISHED_TITLE = "Publication enregistrée";
+const PUBLISHED_MESSAGE =
+  "Le composant a été publié dans le catalogue public.";
+const ERROR_TITLE = "Publication impossible";
+
+function presentPublishedState(
+  state: ProviderProductComponentPublishedActionState,
+): ProviderProductComponentPublicationPublishedPresentation {
+  switch (state.category) {
+    case "frame":
+      return {
+        kind: "published",
+        category: "frame",
+        title: PUBLISHED_TITLE,
+        message: PUBLISHED_MESSAGE,
+        publicHref: createBuilderComponentDetailPath(
+          "frame",
+          state.result.slug,
+        ),
+        result: state.result,
+      };
+    case "motor":
+      return {
+        kind: "published",
+        category: "motor",
+        title: PUBLISHED_TITLE,
+        message: PUBLISHED_MESSAGE,
+        publicHref: createBuilderComponentDetailPath(
+          "motor",
+          state.result.slug,
+        ),
+        result: state.result,
+      };
+    case "propeller":
+      return {
+        kind: "published",
+        category: "propeller",
+        title: PUBLISHED_TITLE,
+        message: PUBLISHED_MESSAGE,
+        publicHref: createBuilderComponentDetailPath(
+          "propeller",
+          state.result.publicComponentSlug,
+        ),
+        result: state.result,
+      };
+    default:
+      return assertNever(state);
+  }
+}
+
+export function presentProviderProductComponentPublicationActionState(
+  state: ProviderProductComponentPublicationActionState,
+): ProviderProductComponentPublicationPresentation {
+  switch (state.kind) {
+    case "idle":
+      return { kind: "hidden" };
+    case "validated-preview":
+      switch (state.category) {
+        case "frame":
+          return {
+            kind: "preview",
+            category: "frame",
+            title: PREVIEW_TITLE,
+            message: PREVIEW_MESSAGE,
+            parsedForm: state.parsedForm,
+          };
+        case "motor":
+          return {
+            kind: "preview",
+            category: "motor",
+            title: PREVIEW_TITLE,
+            message: PREVIEW_MESSAGE,
+            parsedForm: state.parsedForm,
+          };
+        case "propeller":
+          return {
+            kind: "preview",
+            category: "propeller",
+            title: PREVIEW_TITLE,
+            message: PREVIEW_MESSAGE,
+            parsedForm: state.parsedForm,
+          };
+        default:
+          return assertNever(state);
+      }
+    case "published":
+      return presentPublishedState(state);
+    case "error":
+      return {
+        kind: "error",
+        category: state.category,
+        title: ERROR_TITLE,
+        message: state.message,
+        code: state.code,
+        issues: state.issues,
+      };
+    default:
+      return assertNever(state);
+  }
+}
+
+function assertNever(value: never): never {
+  void value;
+  throw new Error("Unsupported component publication presentation state.");
+}
