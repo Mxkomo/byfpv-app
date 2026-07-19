@@ -1,4 +1,5 @@
 import {
+  beforeEach,
   describe,
   expect,
   expectTypeOf,
@@ -82,6 +83,10 @@ import {
   createPostgresComponentPublicationTransactionRepository,
 } from "./postgres-component-publication-repository";
 import type {
+  CreatePostgresComponentPublicationSourceReaderOptions,
+  PostgresComponentPublicationSourceReader,
+} from "./postgres-component-publication-source-reader";
+import type {
   ComponentPublicationComponentRow,
   ComponentPublicationProviderSourceRow,
   PostgresComponentPublicationRepositoryConfiguration,
@@ -89,6 +94,61 @@ import type {
 } from "./postgres-component-publication-types";
 
 vi.mock("server-only", () => ({}));
+
+const sourceReaderMocks = vi.hoisted(() => {
+  let replacement:
+    | PostgresComponentPublicationSourceReader
+    | undefined;
+
+  return {
+    factory:
+      vi.fn<
+        (
+          options: CreatePostgresComponentPublicationSourceReaderOptions,
+        ) => void
+      >(),
+    replace(reader: PostgresComponentPublicationSourceReader) {
+      replacement = reader;
+    },
+    takeReplacement() {
+      const reader = replacement;
+      replacement = undefined;
+      return reader;
+    },
+    reset() {
+      replacement = undefined;
+    },
+  };
+});
+
+vi.mock(
+  "./postgres-component-publication-source-reader",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("./postgres-component-publication-source-reader")
+      >();
+
+    return {
+      ...actual,
+      createPostgresComponentPublicationSourceReader(
+        options: Parameters<
+          typeof actual.createPostgresComponentPublicationSourceReader
+        >[0],
+      ) {
+        sourceReaderMocks.factory(options);
+
+        return sourceReaderMocks.takeReplacement() ??
+          actual.createPostgresComponentPublicationSourceReader(options);
+      },
+    };
+  },
+);
+
+beforeEach(() => {
+  sourceReaderMocks.factory.mockClear();
+  sourceReaderMocks.reset();
+});
 
 type TestSpecifications = {
   value: number;
@@ -748,6 +808,200 @@ describe("generic PostgreSQL component publication factories", () => {
     ).rejects.toEqual(
       new TestPublicationError("repository-error", "Transaction impossible."),
     );
+  });
+});
+
+describe("historical transaction context source reader delegation", () => {
+  it("constructs the shared reader with the exact TransactionSql", async () => {
+    const fake = createFakeTransaction();
+
+    await createBoundTestRepository(fake).withTransaction(async () => null);
+
+    expect(sourceReaderMocks.factory).toHaveBeenCalledOnce();
+    expect(sourceReaderMocks.factory.mock.calls[0]?.[0].sql).toBe(
+      fake.transaction,
+    );
+  });
+
+  it("delegates the historical source method to the shared reader", async () => {
+    const read = vi.fn();
+    sourceReaderMocks.replace({
+      async getProviderProductPublicationSource(input) {
+        read(input);
+        return null;
+      },
+    });
+    const fake = createFakeTransaction();
+
+    await createBoundTestRepository(fake).withTransaction((transaction) =>
+      transaction.getProviderProductPublicationSource({
+        providerProductId: "provider-product-1",
+        extractorVersion: "extractor-v1",
+      }),
+    );
+
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it("preserves providerProductId when delegating to the reader", async () => {
+    const read = vi.fn();
+    sourceReaderMocks.replace({
+      async getProviderProductPublicationSource(input) {
+        read(input);
+        return null;
+      },
+    });
+    const fake = createFakeTransaction();
+
+    await createBoundTestRepository(fake).withTransaction((transaction) =>
+      transaction.getProviderProductPublicationSource({
+        providerProductId: "provider-product-exact",
+        extractorVersion: "extractor-v1",
+      }),
+    );
+
+    expect(read).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerProductId: "provider-product-exact",
+      }),
+    );
+  });
+
+  it("preserves extractorVersion when delegating to the reader", async () => {
+    const read = vi.fn();
+    sourceReaderMocks.replace({
+      async getProviderProductPublicationSource(input) {
+        read(input);
+        return null;
+      },
+    });
+    const fake = createFakeTransaction();
+
+    await createBoundTestRepository(fake).withTransaction((transaction) =>
+      transaction.getProviderProductPublicationSource({
+        providerProductId: "provider-product-1",
+        extractorVersion: "extractor-exact",
+      }),
+    );
+
+    expect(read).toHaveBeenCalledWith(
+      expect.objectContaining({
+        extractorVersion: "extractor-exact",
+      }),
+    );
+  });
+
+  it("returns the shared reader source by identity", async () => {
+    const source = mapSource(validSourceRow());
+    sourceReaderMocks.replace({
+      async getProviderProductPublicationSource() {
+        return source;
+      },
+    });
+    const fake = createFakeTransaction();
+
+    const result = await createBoundTestRepository(fake).withTransaction(
+      (transaction) =>
+        transaction.getProviderProductPublicationSource({
+          providerProductId: "provider-product-1",
+          extractorVersion: "extractor-v1",
+        }),
+    );
+
+    expect(result).toBe(source);
+  });
+
+  it("preserves a null result from the shared reader", async () => {
+    sourceReaderMocks.replace({
+      async getProviderProductPublicationSource() {
+        return null;
+      },
+    });
+    const fake = createFakeTransaction();
+
+    const result = await createBoundTestRepository(fake).withTransaction(
+      (transaction) =>
+        transaction.getProviderProductPublicationSource({
+          providerProductId: "provider-product-1",
+          extractorVersion: "extractor-v1",
+        }),
+    );
+
+    expect(result).toBeNull();
+  });
+
+  it("preserves a nominal reader error by identity", async () => {
+    const readerError = new TestPublicationError(
+      "invalid-database-data",
+      "Source PostgreSQL invalide.",
+    );
+    sourceReaderMocks.replace({
+      async getProviderProductPublicationSource() {
+        throw readerError;
+      },
+    });
+    const fake = createFakeTransaction();
+
+    await expect(
+      createBoundTestRepository(fake).withTransaction((transaction) =>
+        transaction.getProviderProductPublicationSource({
+          providerProductId: "provider-product-1",
+          extractorVersion: "extractor-v1",
+        }),
+      ),
+    ).rejects.toBe(readerError);
+  });
+
+  it("keeps the autonomous repository transaction around the shared reader", async () => {
+    const fake = createFakeTransaction();
+    const sql = {
+      begin: vi.fn(
+        async (
+          operation: (transaction: TransactionSql) => Promise<unknown>,
+        ) => operation(fake.transaction),
+      ),
+    };
+    const repository = createPostgresComponentPublicationRepository({
+      config: { databaseUrl: "postgres://local-test/not-contacted" },
+      configuration,
+      sql: sql as unknown as Sql,
+    });
+
+    await repository.withTransaction(async () => null);
+
+    expect(sql.begin).toHaveBeenCalledOnce();
+    expect(sourceReaderMocks.factory.mock.calls[0]?.[0].sql).toBe(
+      fake.transaction,
+    );
+  });
+
+  it("keeps historical writes on the TransactionSql supplied to the reader", async () => {
+    const fake = createFakeTransaction([{ rows: [validComponentRow()] }]);
+
+    await createBoundTestRepository(fake).withTransaction((transaction) =>
+      transaction.createPublicComponent(componentInsert()),
+    );
+
+    expect(sourceReaderMocks.factory.mock.calls[0]?.[0].sql).toBe(
+      fake.transaction,
+    );
+    expect(fake.queries).toHaveLength(1);
+    expect(fake.queries[0]).toContain("insert into public.components");
+  });
+
+  it("uses one shared reader and one source query without a concurrent copy", async () => {
+    const fake = createFakeTransaction([{ rows: [validSourceRow()] }]);
+
+    await createBoundTestRepository(fake).withTransaction((transaction) =>
+      transaction.getProviderProductPublicationSource({
+        providerProductId: "provider-product-1",
+        extractorVersion: "extractor-v1",
+      }),
+    );
+
+    expect(sourceReaderMocks.factory).toHaveBeenCalledOnce();
+    expect(fake.executor).toHaveBeenCalledOnce();
+    expect(fake.queries).toHaveLength(1);
   });
 });
 

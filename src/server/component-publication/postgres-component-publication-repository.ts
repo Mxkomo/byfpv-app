@@ -21,17 +21,18 @@ import {
   isComponentPublicationComponentsSlugUniqueViolation,
   toComponentPublicationCategoryFromPostgresRow,
   toComponentPublicationComponentFromPostgresRow,
-  toComponentPublicationProviderSourceFromPostgresRow,
   toComponentPublicationSlugConflictFromPostgresRow,
 } from "./postgres-component-publication-mappers";
 import type {
   ComponentPublicationCategoryRow,
   ComponentPublicationComponentRow,
-  ComponentPublicationProviderSourceRow,
   ComponentPublicationSlugConflictRow,
   PostgresComponentPublicationRepositoryConfiguration,
   PostgresComponentPublicationTransaction,
 } from "./postgres-component-publication-types";
+import {
+  createPostgresComponentPublicationSourceReader,
+} from "./postgres-component-publication-source-reader";
 
 function toSafeRepositoryError(
   error: unknown,
@@ -65,6 +66,11 @@ function createPostgresComponentPublicationTransactionContext<
       transaction,
     });
   const { errors, messages } = configuration;
+  const sourceReader = createPostgresComponentPublicationSourceReader({
+    sql: transaction,
+    errors,
+    messages,
+  });
 
   const commonTransaction: PostgresComponentPublicationTransaction<
     TCategory,
@@ -92,53 +98,8 @@ function createPostgresComponentPublicationTransactionContext<
     },
 
     async getProviderProductPublicationSource(input) {
-      let rows: ComponentPublicationProviderSourceRow[];
-
       try {
-        rows = (await transaction`
-          select
-            product.id,
-            product.review_status,
-            product.reviewed_category,
-            product.title,
-            product.image_url,
-            product.classification_category,
-            product.classification_confidence,
-            extraction.extractor_version as extraction_extractor_version,
-            extraction.category as extraction_category,
-            extraction.specs as extraction_specs
-          from private.provider_products product
-          left join lateral (
-            select
-              spec.extractor_version,
-              spec.category,
-              spec.specs
-            from private.provider_product_spec_extractions spec
-            where spec.provider_product_id = product.id
-              and spec.extractor_version = ${input.extractorVersion}
-            order by spec.extracted_at desc, spec.id asc
-            limit 1
-          ) extraction on true
-          where product.id = ${input.providerProductId}
-          limit 1
-        `) as ComponentPublicationProviderSourceRow[];
-      } catch (error) {
-        throw toSafeRepositoryError(error, messages.readSource, configuration);
-      }
-
-      const row = rows[0];
-
-      if (!row) {
-        return null;
-      }
-
-      try {
-        return toComponentPublicationProviderSourceFromPostgresRow({
-          row,
-          expectedProviderProductId: input.providerProductId,
-          errors,
-          messages,
-        });
+        return await sourceReader.getProviderProductPublicationSource(input);
       } catch (error) {
         throw toSafeRepositoryError(error, messages.readSource, configuration);
       }
