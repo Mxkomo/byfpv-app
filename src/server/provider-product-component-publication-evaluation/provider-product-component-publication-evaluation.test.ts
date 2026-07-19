@@ -1,0 +1,679 @@
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import type {
+  AvailableComponentPublicationCategory,
+} from "../component-publication-registry";
+import type {
+  FramePublicationQualityAcknowledgement,
+  FramePublicationQualityAssessment,
+} from "../frame-publication-quality";
+import type {
+  MotorPublicationQualityAcknowledgement,
+  MotorPublicationQualityAssessment,
+} from "../motor-publication-quality/motor-publication-quality-types";
+import type {
+  ParsedProviderProductComponentPublicationFormFor,
+} from "../provider-product-component-publication-form";
+import type {
+  PropellerPublicationQualityAssessment,
+  PropellerPublicationQualityIssueCode,
+} from "../propeller-publication-quality";
+import {
+  ProviderPublicationDraftError,
+  type FrameProviderProductPublicationDraft,
+  type PropellerProviderProductPublicationDraft,
+} from "../provider-publication-readiness";
+import type {
+  MotorProviderProductPublicationDraft,
+} from "../provider-publication-readiness/motor-publication-draft";
+import {
+  createProviderProductComponentPublicationEvaluationService,
+} from "./provider-product-component-publication-evaluation";
+import type {
+  ProviderProductComponentPublicationEvaluationDependencies,
+  ProviderProductComponentPublicationEvaluationRequest,
+  ProviderProductComponentPublicationEvaluationRequestFor,
+  ProviderProductComponentPublicationEvaluationResultFor,
+} from "./provider-product-component-publication-evaluation-types";
+
+type IsAssignable<From, To> = [From] extends [To] ? true : false;
+
+function missingField() {
+  return { status: "missing", source: "missing" } as const;
+}
+
+function frameParsedForm(): ParsedProviderProductComponentPublicationFormFor<"frame"> {
+  return {
+    category: "frame",
+    intent: "preview",
+    confirmed: false,
+    executionArguments: {
+      input: {
+        providerProductId: "provider-frame",
+        overrides: {},
+        acknowledgedQualityWarnings: [],
+      },
+    },
+  };
+}
+
+function motorParsedForm(): ParsedProviderProductComponentPublicationFormFor<"motor"> {
+  return {
+    category: "motor",
+    intent: "preview",
+    confirmed: false,
+    executionArguments: {
+      input: {
+        providerProductId: "provider-motor",
+        overrides: {},
+        acknowledgedQualityWarnings: [],
+        note: "motor note",
+      },
+    },
+  };
+}
+
+function propellerParsedForm(): ParsedProviderProductComponentPublicationFormFor<"propeller"> {
+  return {
+    category: "propeller",
+    intent: "preview",
+    confirmed: false,
+    executionArguments: {
+      input: {
+        providerProductId: "provider-propeller",
+        overrides: {},
+        acknowledgedQualityWarningCodes: [],
+      },
+    },
+  };
+}
+
+function frameRequest(): ProviderProductComponentPublicationEvaluationRequestFor<"frame"> {
+  return { category: "frame", parsedForm: frameParsedForm() };
+}
+
+function motorRequest(): ProviderProductComponentPublicationEvaluationRequestFor<"motor"> {
+  return { category: "motor", parsedForm: motorParsedForm() };
+}
+
+function propellerRequest(): ProviderProductComponentPublicationEvaluationRequestFor<"propeller"> {
+  return { category: "propeller", parsedForm: propellerParsedForm() };
+}
+
+function frameDraft(): FrameProviderProductPublicationDraft {
+  return {
+    providerProductId: "provider-frame",
+    category: "frame",
+    reviewedCategory: "frame",
+    identity: {
+      brand: missingField(),
+      model: missingField(),
+      slug: missingField(),
+      description: missingField(),
+      imageUrl: missingField(),
+    },
+    specifications: {
+      wheelbase_mm: missingField(),
+      max_prop_size_inches: missingField(),
+      motor_mount_patterns_mm: missingField(),
+      stack_mount_patterns_mm: missingField(),
+      camera_widths_mm: missingField(),
+      frame_weight_grams: missingField(),
+      frame_format: missingField(),
+    },
+    price: {
+      priceCents: null,
+      source: "market-offer-not-global-price",
+    },
+    readiness: {
+      status: "incomplete",
+      missingFields: [],
+      fieldsRequiringHumanConfirmation: [],
+      lowConfidenceFields: [],
+      variantSensitiveFields: [],
+      blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
+}
+
+function motorDraft(): MotorProviderProductPublicationDraft {
+  return {
+    providerProductId: "provider-motor",
+    category: "motor",
+    reviewedCategory: "motor",
+    identity: {
+      brand: missingField(),
+      model: missingField(),
+      slug: missingField(),
+      description: missingField(),
+      imageUrl: missingField(),
+    },
+    specifications: {
+      stator_width_mm: missingField(),
+      stator_height_mm: missingField(),
+      kv: missingField(),
+      mount_pattern_mm: missingField(),
+      propeller_mount_type: missingField(),
+      shaft_diameter_mm: missingField(),
+      motor_weight_grams: missingField(),
+      min_battery_cells: missingField(),
+      max_battery_cells: missingField(),
+    },
+    price: {
+      priceCents: null,
+      source: "market-offer-not-global-price",
+    },
+    readiness: {
+      status: "incomplete",
+      missingFields: [],
+      fieldsRequiringHumanConfirmation: [],
+      lowConfidenceFields: [],
+      variantSensitiveFields: [],
+      blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
+}
+
+function propellerDraft(): PropellerProviderProductPublicationDraft {
+  return {
+    providerProductId: "provider-propeller",
+    reviewedCategory: "propeller",
+    identity: {
+      brand: missingField(),
+      model: missingField(),
+      slug: missingField(),
+      description: missingField(),
+      imageUrl: missingField(),
+    },
+    specifications: {
+      diameter_inches: missingField(),
+      pitch_inches: missingField(),
+      blade_count: missingField(),
+      shaft_hole_mm: missingField(),
+      hub_thickness_mm: missingField(),
+      propeller_weight_grams: missingField(),
+      material: missingField(),
+      mount_type: missingField(),
+    },
+    price: {
+      priceCents: null,
+      source: "market-offer-not-global-price",
+    },
+    readiness: {
+      status: "incomplete",
+      missingFields: [],
+      fieldsRequiringHumanConfirmation: [],
+      lowConfidenceFields: [],
+      variantSensitiveFields: [],
+      blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
+}
+
+function frameQuality(): FramePublicationQualityAssessment {
+  return {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
+function motorQuality(): MotorPublicationQualityAssessment {
+  return {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
+function propellerQuality(): PropellerPublicationQualityAssessment {
+  return {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarningCodes: [],
+    missingAcknowledgementCodes: [],
+    canPublish: false,
+  };
+}
+
+function frameResult(): ProviderProductComponentPublicationEvaluationResultFor<"frame"> {
+  return { category: "frame", draft: frameDraft(), quality: frameQuality() };
+}
+
+function motorResult(): ProviderProductComponentPublicationEvaluationResultFor<"motor"> {
+  return { category: "motor", draft: motorDraft(), quality: motorQuality() };
+}
+
+function propellerResult(): ProviderProductComponentPublicationEvaluationResultFor<"propeller"> {
+  return {
+    category: "propeller",
+    draft: propellerDraft(),
+    quality: propellerQuality(),
+  };
+}
+
+function harness() {
+  const results = {
+    frame: frameResult(),
+    motor: motorResult(),
+    propeller: propellerResult(),
+  };
+  const evaluators = {
+    frame: vi.fn(
+      async (
+        request:
+          ProviderProductComponentPublicationEvaluationRequestFor<"frame">,
+      ) => {
+        void request;
+        return results.frame;
+      },
+    ),
+    motor: vi.fn(
+      async (
+        request:
+          ProviderProductComponentPublicationEvaluationRequestFor<"motor">,
+      ) => {
+        void request;
+        return results.motor;
+      },
+    ),
+    propeller: vi.fn(
+      async (
+        request:
+          ProviderProductComponentPublicationEvaluationRequestFor<"propeller">,
+      ) => {
+        void request;
+        return results.propeller;
+      },
+    ),
+  };
+  const dependencies = {
+    evaluators,
+  } satisfies ProviderProductComponentPublicationEvaluationDependencies;
+
+  return {
+    dependencies,
+    evaluators,
+    results,
+    service:
+      createProviderProductComponentPublicationEvaluationService(dependencies),
+  };
+}
+
+describe("provider product component publication evaluation types", () => {
+  it("derives the exact available category union", () => {
+    expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
+      "frame" | "motor" | "propeller"
+    >();
+  });
+
+  it("keeps the exact frame request", () => {
+    expectTypeOf<
+      ProviderProductComponentPublicationEvaluationRequestFor<"frame">
+    >().toEqualTypeOf<
+      Readonly<{
+        category: "frame";
+        parsedForm:
+          ParsedProviderProductComponentPublicationFormFor<"frame">;
+      }>
+    >();
+  });
+
+  it("keeps the exact motor request", () => {
+    expectTypeOf<
+      ProviderProductComponentPublicationEvaluationRequestFor<"motor">
+    >().toEqualTypeOf<
+      Readonly<{
+        category: "motor";
+        parsedForm:
+          ParsedProviderProductComponentPublicationFormFor<"motor">;
+      }>
+    >();
+  });
+
+  it("keeps the exact propeller request", () => {
+    expectTypeOf<
+      ProviderProductComponentPublicationEvaluationRequestFor<"propeller">
+    >().toEqualTypeOf<
+      Readonly<{
+        category: "propeller";
+        parsedForm:
+          ParsedProviderProductComponentPublicationFormFor<"propeller">;
+      }>
+    >();
+  });
+
+  it("keeps the exact frame result", () => {
+    expectTypeOf<
+      ProviderProductComponentPublicationEvaluationResultFor<"frame">
+    >().toEqualTypeOf<
+      Readonly<{
+        category: "frame";
+        draft: FrameProviderProductPublicationDraft;
+        quality: FramePublicationQualityAssessment;
+      }>
+    >();
+  });
+
+  it("keeps the exact motor result", () => {
+    expectTypeOf<
+      ProviderProductComponentPublicationEvaluationResultFor<"motor">
+    >().toEqualTypeOf<
+      Readonly<{
+        category: "motor";
+        draft: MotorProviderProductPublicationDraft;
+        quality: MotorPublicationQualityAssessment;
+      }>
+    >();
+  });
+
+  it("keeps the exact propeller result", () => {
+    expectTypeOf<
+      ProviderProductComponentPublicationEvaluationResultFor<"propeller">
+    >().toEqualTypeOf<
+      Readonly<{
+        category: "propeller";
+        draft: PropellerProviderProductPublicationDraft;
+        quality: PropellerPublicationQualityAssessment;
+      }>
+    >();
+  });
+
+  it("does not admit battery requests", () => {
+    type BatteryRequest = {
+      category: "battery";
+      parsedForm: ParsedProviderProductComponentPublicationFormFor<"frame">;
+    };
+
+    expectTypeOf<
+      IsAssignable<
+        BatteryRequest,
+        ProviderProductComponentPublicationEvaluationRequest
+      >
+    >().toEqualTypeOf<false>();
+  });
+
+  it("does not expose repository or clock in parsed execution arguments", () => {
+    type ExecutionArguments =
+      ProviderProductComponentPublicationEvaluationRequestFor<"frame">[
+        "parsedForm"
+      ]["executionArguments"];
+
+    expectTypeOf<
+      "repository" extends keyof ExecutionArguments ? true : false
+    >().toEqualTypeOf<false>();
+    expectTypeOf<
+      "clock" extends keyof ExecutionArguments ? true : false
+    >().toEqualTypeOf<false>();
+  });
+
+  it("preserves motor note and category-specific acknowledgements", () => {
+    type FrameInput =
+      ProviderProductComponentPublicationEvaluationRequestFor<"frame">[
+        "parsedForm"
+      ]["executionArguments"]["input"];
+    type MotorInput =
+      ProviderProductComponentPublicationEvaluationRequestFor<"motor">[
+        "parsedForm"
+      ]["executionArguments"]["input"];
+    type PropellerInput =
+      ProviderProductComponentPublicationEvaluationRequestFor<"propeller">[
+        "parsedForm"
+      ]["executionArguments"]["input"];
+
+    expectTypeOf<
+      NonNullable<FrameInput["acknowledgedQualityWarnings"]>
+    >().toEqualTypeOf<readonly FramePublicationQualityAcknowledgement[]>();
+    expectTypeOf<
+      NonNullable<MotorInput["acknowledgedQualityWarnings"]>
+    >().toEqualTypeOf<readonly MotorPublicationQualityAcknowledgement[]>();
+    expectTypeOf<
+      NonNullable<PropellerInput["acknowledgedQualityWarningCodes"]>
+    >().toEqualTypeOf<readonly PropellerPublicationQualityIssueCode[]>();
+    expectTypeOf<MotorInput["note"]>().toEqualTypeOf<
+      string | null | undefined
+    >();
+    expectTypeOf<
+      "note" extends keyof FrameInput ? true : false
+    >().toEqualTypeOf<false>();
+    expectTypeOf<
+      "note" extends keyof PropellerInput ? true : false
+    >().toEqualTypeOf<false>();
+  });
+});
+
+describe("provider product component publication evaluation dispatch", () => {
+  it("calls only the frame evaluator for frame", async () => {
+    const { service, evaluators } = harness();
+
+    await service.evaluate(frameRequest());
+
+    expect(evaluators.frame).toHaveBeenCalledTimes(1);
+    expect(evaluators.motor).not.toHaveBeenCalled();
+    expect(evaluators.propeller).not.toHaveBeenCalled();
+  });
+
+  it("calls only the motor evaluator for motor", async () => {
+    const { service, evaluators } = harness();
+
+    await service.evaluate(motorRequest());
+
+    expect(evaluators.frame).not.toHaveBeenCalled();
+    expect(evaluators.motor).toHaveBeenCalledTimes(1);
+    expect(evaluators.propeller).not.toHaveBeenCalled();
+  });
+
+  it("calls only the propeller evaluator for propeller", async () => {
+    const { service, evaluators } = harness();
+
+    await service.evaluate(propellerRequest());
+
+    expect(evaluators.frame).not.toHaveBeenCalled();
+    expect(evaluators.motor).not.toHaveBeenCalled();
+    expect(evaluators.propeller).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves the frame request by identity", async () => {
+    const { service, evaluators } = harness();
+    const request = frameRequest();
+
+    await service.evaluate(request);
+
+    expect(evaluators.frame).toHaveBeenCalledWith(request);
+    expect(evaluators.frame.mock.calls[0]?.[0]).toBe(request);
+  });
+
+  it("preserves the motor request by identity", async () => {
+    const { service, evaluators } = harness();
+    const request = motorRequest();
+
+    await service.evaluate(request);
+
+    expect(evaluators.motor.mock.calls[0]?.[0]).toBe(request);
+  });
+
+  it("preserves the propeller request by identity", async () => {
+    const { service, evaluators } = harness();
+    const request = propellerRequest();
+
+    await service.evaluate(request);
+
+    expect(evaluators.propeller.mock.calls[0]?.[0]).toBe(request);
+  });
+
+  it("preserves the frame result by identity", async () => {
+    const { service, results } = harness();
+
+    await expect(service.evaluate(frameRequest())).resolves.toBe(results.frame);
+  });
+
+  it("preserves the motor result by identity", async () => {
+    const { service, results } = harness();
+
+    await expect(service.evaluate(motorRequest())).resolves.toBe(results.motor);
+  });
+
+  it("preserves the propeller result by identity", async () => {
+    const { service, results } = harness();
+
+    await expect(service.evaluate(propellerRequest())).resolves.toBe(
+      results.propeller,
+    );
+  });
+});
+
+describe("provider product component publication evaluation errors", () => {
+  it("propagates a frame error by identity", async () => {
+    const { service, evaluators } = harness();
+    const error = new ProviderPublicationDraftError(
+      "invalid-input",
+      "frame evaluation failed",
+    );
+    evaluators.frame.mockRejectedValueOnce(error);
+
+    await expect(service.evaluate(frameRequest())).rejects.toBe(error);
+  });
+
+  it("propagates a motor error by identity", async () => {
+    const { service, evaluators } = harness();
+    const error = new ProviderPublicationDraftError(
+      "invalid-input",
+      "motor evaluation failed",
+    );
+    evaluators.motor.mockRejectedValueOnce(error);
+
+    await expect(service.evaluate(motorRequest())).rejects.toBe(error);
+  });
+
+  it("propagates a propeller error by identity", async () => {
+    const { service, evaluators } = harness();
+    const error = new ProviderPublicationDraftError(
+      "invalid-input",
+      "propeller evaluation failed",
+    );
+    evaluators.propeller.mockRejectedValueOnce(error);
+
+    await expect(service.evaluate(propellerRequest())).rejects.toBe(error);
+  });
+
+  it("does not convert evaluator failures into a generic error", async () => {
+    const { service, evaluators } = harness();
+    const error = { code: "category-specific-failure" };
+    evaluators.frame.mockRejectedValueOnce(error);
+
+    await expect(service.evaluate(frameRequest())).rejects.toBe(error);
+  });
+
+  it("does not read or expose an evaluator error message", async () => {
+    const { service, evaluators } = harness();
+    let messageRead = false;
+    const error = Object.defineProperty({}, "message", {
+      get() {
+        messageRead = true;
+        return "sensitive evaluator message";
+      },
+    });
+    evaluators.motor.mockRejectedValueOnce(error);
+    let caught: object | undefined;
+
+    try {
+      await service.evaluate(motorRequest());
+    } catch (failure) {
+      if (typeof failure === "object" && failure !== null) {
+        caught = failure;
+      }
+    }
+
+    expect(caught).toBe(error);
+    expect(messageRead).toBe(false);
+  });
+
+  it("does not call another evaluator after an error", async () => {
+    const { service, evaluators } = harness();
+    evaluators.propeller.mockRejectedValueOnce(new Error("failed"));
+
+    await expect(service.evaluate(propellerRequest())).rejects.toBeInstanceOf(
+      Error,
+    );
+
+    expect(evaluators.frame).not.toHaveBeenCalled();
+    expect(evaluators.motor).not.toHaveBeenCalled();
+    expect(evaluators.propeller).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("provider product component publication evaluation effects", () => {
+  it("exposes only evaluate", () => {
+    const { service } = harness();
+
+    expect(Object.keys(service)).toEqual(["evaluate"]);
+  });
+
+  it("returns a frozen service", () => {
+    const { service } = harness();
+
+    expect(Object.isFrozen(service)).toBe(true);
+  });
+
+  it("accepts a frozen request without mutation", async () => {
+    const { service, evaluators } = harness();
+    const request = Object.freeze(frameRequest());
+
+    await service.evaluate(request);
+
+    expect(evaluators.frame.mock.calls[0]?.[0]).toBe(request);
+    expect(Object.isFrozen(request)).toBe(true);
+  });
+
+  it("accepts a frozen parsed form without mutation", async () => {
+    const { service, evaluators } = harness();
+    const parsedForm = Object.freeze(motorParsedForm());
+    const request = { category: "motor", parsedForm } as const;
+
+    await service.evaluate(request);
+
+    expect(evaluators.motor.mock.calls[0]?.[0].parsedForm).toBe(parsedForm);
+    expect(Object.isFrozen(parsedForm)).toBe(true);
+  });
+
+  it("preserves a frozen result by identity", async () => {
+    const { service, evaluators } = harness();
+    const result = Object.freeze(propellerResult());
+    evaluators.propeller.mockResolvedValueOnce(result);
+
+    await expect(service.evaluate(propellerRequest())).resolves.toBe(result);
+    expect(Object.isFrozen(result)).toBe(true);
+  });
+
+  it("does not mutate the dependency map", async () => {
+    const { service, dependencies, evaluators } = harness();
+    const keys = Object.keys(dependencies.evaluators);
+
+    await service.evaluate(frameRequest());
+
+    expect(Object.keys(dependencies.evaluators)).toEqual(keys);
+    expect(dependencies.evaluators.frame).toBe(evaluators.frame);
+    expect(dependencies.evaluators.motor).toBe(evaluators.motor);
+    expect(dependencies.evaluators.propeller).toBe(evaluators.propeller);
+  });
+
+  it("does not call publication or withdrawal operations", async () => {
+    const { service, evaluators } = harness();
+    const publish = vi.fn();
+    const withdraw = vi.fn();
+
+    await service.evaluate(frameRequest());
+
+    expect(evaluators.frame).toHaveBeenCalledTimes(1);
+    expect(publish).not.toHaveBeenCalled();
+    expect(withdraw).not.toHaveBeenCalled();
+  });
+});

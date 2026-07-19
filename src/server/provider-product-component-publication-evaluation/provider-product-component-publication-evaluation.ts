@@ -1,0 +1,43 @@
+import type {
+  ProviderProductComponentPublicationEvaluationDependencies,
+  ProviderProductComponentPublicationEvaluationRequest,
+  ProviderProductComponentPublicationEvaluationResult,
+  ProviderProductComponentPublicationEvaluationResultFor,
+  ProviderProductComponentPublicationEvaluationService,
+} from "./provider-product-component-publication-evaluation-types";
+
+export function createProviderProductComponentPublicationEvaluationService(
+  dependencies: ProviderProductComponentPublicationEvaluationDependencies,
+): ProviderProductComponentPublicationEvaluationService {
+  function evaluate<
+    const TRequest extends
+      ProviderProductComponentPublicationEvaluationRequest,
+  >(
+    request: TRequest,
+  ): Promise<
+    ProviderProductComponentPublicationEvaluationResultFor<
+      TRequest["category"]
+    >
+  >;
+  function evaluate(
+    request: ProviderProductComponentPublicationEvaluationRequest,
+  ): Promise<ProviderProductComponentPublicationEvaluationResult> {
+    switch (request.category) {
+      case "frame":
+        return dependencies.evaluators.frame(request);
+      case "motor":
+        return dependencies.evaluators.motor(request);
+      case "propeller":
+        return dependencies.evaluators.propeller(request);
+      default:
+        return assertNever(request);
+    }
+  }
+
+  return Object.freeze({ evaluate });
+}
+
+function assertNever(value: never): never {
+  void value;
+  throw new Error("Unsupported component publication evaluation category.");
+}
