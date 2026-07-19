@@ -1,0 +1,138 @@
+import {
+  isBuilderComponentRouteSlug,
+  type BuilderComponentRouteSlug,
+} from "../../features/builder/builder-component-routes";
+import { BatterySpecificationsSchema } from "../../features/catalog/battery-specifications";
+import { BuzzerSpecificationsSchema } from "../../features/catalog/buzzer-specifications";
+import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
+import { FlightControllerSpecificationsSchema } from "../../features/catalog/flight-controller-specifications";
+import { FpvCameraSpecificationsSchema } from "../../features/catalog/fpv-camera-specifications";
+import { FrameSpecificationsSchema } from "../../features/catalog/frame-specifications";
+import { GpsModuleSpecificationsSchema } from "../../features/catalog/gps-module-specifications";
+import { MotorSpecificationsSchema } from "../../features/catalog/motor-specifications";
+import { PropellerSpecificationsSchema } from "../../features/catalog/propeller-specifications";
+import { RadioReceiverSpecificationsSchema } from "../../features/catalog/radio-receiver-specifications";
+import { VideoAntennaSpecificationsSchema } from "../../features/catalog/video-antenna-specifications";
+import { VideoTransmitterSpecificationsSchema } from "../../features/catalog/video-transmitter-specifications";
+import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
+import { publishMotorProviderProduct } from "../motor-publication/motor-publication";
+import { publishPropellerProviderProduct } from "../propeller-publication/propeller-publication";
+import { ComponentPublicationRegistryError } from "./component-publication-registry-errors";
+import type {
+  AnyAvailableComponentPublicationCategoryDefinition,
+  ComponentPublicationCategoryDefinition,
+  ComponentPublicationCategoryRegistry,
+} from "./component-publication-registry-types";
+
+export const COMPONENT_PUBLICATION_CATEGORY_REGISTRY: Readonly<ComponentPublicationCategoryRegistry> =
+  Object.freeze({
+    frame: {
+      status: "available",
+      category: "frame",
+      specificationsSchema: FrameSpecificationsSchema,
+      publish: publishFrameProviderProduct,
+    },
+    propeller: {
+      status: "available",
+      category: "propeller",
+      specificationsSchema: PropellerSpecificationsSchema,
+      publish: publishPropellerProviderProduct,
+    },
+    motor: {
+      status: "available",
+      category: "motor",
+      specificationsSchema: MotorSpecificationsSchema,
+      publish: publishMotorProviderProduct,
+    },
+    battery: {
+      status: "unavailable",
+      category: "battery",
+      specificationsSchema: BatterySpecificationsSchema,
+      reason: "publication-not-implemented",
+    },
+    esc: {
+      status: "unavailable",
+      category: "esc",
+      specificationsSchema: EscSpecificationsSchema,
+      reason: "publication-not-implemented",
+    },
+    "flight-controller": {
+      status: "unavailable",
+      category: "flight-controller",
+      specificationsSchema: FlightControllerSpecificationsSchema,
+      reason: "publication-not-implemented",
+    },
+    "radio-receiver": {
+      status: "unavailable",
+      category: "radio-receiver",
+      specificationsSchema: RadioReceiverSpecificationsSchema,
+      reason: "publication-not-implemented",
+    },
+    "video-transmitter": {
+      status: "unavailable",
+      category: "video-transmitter",
+      specificationsSchema: VideoTransmitterSpecificationsSchema,
+      reason: "publication-not-implemented",
+    },
+    "gps-module": {
+      status: "unavailable",
+      category: "gps-module",
+      specificationsSchema: GpsModuleSpecificationsSchema,
+      reason: "publication-not-implemented",
+    },
+    buzzer: {
+      status: "unavailable",
+      category: "buzzer",
+      specificationsSchema: BuzzerSpecificationsSchema,
+      reason: "publication-not-implemented",
+    },
+    "fpv-camera": {
+      status: "unavailable",
+      category: "fpv-camera",
+      specificationsSchema: FpvCameraSpecificationsSchema,
+      reason: "publication-not-implemented",
+    },
+    "video-antenna": {
+      status: "unavailable",
+      category: "video-antenna",
+      specificationsSchema: VideoAntennaSpecificationsSchema,
+      reason: "publication-not-implemented",
+    },
+  } satisfies ComponentPublicationCategoryRegistry);
+
+export function getComponentPublicationCategoryDefinition<
+  K extends BuilderComponentRouteSlug,
+>(category: K): ComponentPublicationCategoryRegistry[K] {
+  return COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category];
+}
+
+export function resolveComponentPublicationCategoryDefinition(
+  value: unknown,
+): ComponentPublicationCategoryDefinition {
+  if (
+    typeof value !== "string" ||
+    !isBuilderComponentRouteSlug(value)
+  ) {
+    throw new ComponentPublicationRegistryError(
+      "invalid-category",
+      "Categorie de publication invalide.",
+    );
+  }
+
+  return getComponentPublicationCategoryDefinition(value);
+}
+
+export function requireAvailableComponentPublicationCategoryDefinition(
+  value: unknown,
+): AnyAvailableComponentPublicationCategoryDefinition {
+  const definition = resolveComponentPublicationCategoryDefinition(value);
+
+  if (definition.status !== "available") {
+    throw new ComponentPublicationRegistryError(
+      "publication-unavailable",
+      "Publication indisponible pour cette categorie.",
+    );
+  }
+
+  return definition;
+}

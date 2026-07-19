@@ -1,0 +1,339 @@
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import {
+  BUILDER_COMPONENT_ROUTE_SLUGS,
+  type BuilderComponentRouteSlug,
+} from "../../features/builder/builder-component-routes";
+import { BatterySpecificationsSchema } from "../../features/catalog/battery-specifications";
+import { BuzzerSpecificationsSchema } from "../../features/catalog/buzzer-specifications";
+import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
+import { FlightControllerSpecificationsSchema } from "../../features/catalog/flight-controller-specifications";
+import { FpvCameraSpecificationsSchema } from "../../features/catalog/fpv-camera-specifications";
+import { FrameSpecificationsSchema } from "../../features/catalog/frame-specifications";
+import { GpsModuleSpecificationsSchema } from "../../features/catalog/gps-module-specifications";
+import { MotorSpecificationsSchema } from "../../features/catalog/motor-specifications";
+import { PropellerSpecificationsSchema } from "../../features/catalog/propeller-specifications";
+import { RadioReceiverSpecificationsSchema } from "../../features/catalog/radio-receiver-specifications";
+import { VideoAntennaSpecificationsSchema } from "../../features/catalog/video-antenna-specifications";
+import { VideoTransmitterSpecificationsSchema } from "../../features/catalog/video-transmitter-specifications";
+import { ComponentPublicationDomainError } from "../component-publication/component-publication-errors";
+import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
+import type {
+  FramePublicationRepository,
+  PublishFrameProviderProductInput,
+  PublishFrameProviderProductResult,
+} from "../frame-publication/frame-publication-types";
+import { publishMotorProviderProduct } from "../motor-publication/motor-publication";
+import type {
+  MotorPublicationRepository,
+  PublishMotorProviderProductInput,
+  PublishMotorProviderProductResult,
+} from "../motor-publication/motor-publication-types";
+import { publishPropellerProviderProduct } from "../propeller-publication/propeller-publication";
+import type {
+  PropellerPublicationRepository,
+  PublishPropellerProviderProductInput,
+  PublishPropellerProviderProductResult,
+} from "../propeller-publication/propeller-publication-types";
+import { ComponentPublicationRegistryError } from "./component-publication-registry-errors";
+import {
+  COMPONENT_PUBLICATION_CATEGORY_REGISTRY,
+  getComponentPublicationCategoryDefinition,
+  requireAvailableComponentPublicationCategoryDefinition,
+  resolveComponentPublicationCategoryDefinition,
+} from "./component-publication-registry";
+import type {
+  AvailableComponentPublicationCategory,
+  AvailableComponentPublicationContracts,
+  ComponentSpecificationContracts,
+  UnavailableComponentPublicationCategory,
+} from "./component-publication-registry-types";
+
+const publisherMocks = vi.hoisted(() => ({
+  frame: vi.fn(),
+  motor: vi.fn(),
+  propeller: vi.fn(),
+}));
+
+vi.mock("../frame-publication/frame-publication", () => ({
+  publishFrameProviderProduct: publisherMocks.frame,
+}));
+vi.mock("../motor-publication/motor-publication", () => ({
+  publishMotorProviderProduct: publisherMocks.motor,
+}));
+vi.mock("../propeller-publication/propeller-publication", () => ({
+  publishPropellerProviderProduct: publisherMocks.propeller,
+}));
+
+const availableCategories = [
+  "frame",
+  "propeller",
+  "motor",
+] as const satisfies readonly AvailableComponentPublicationCategory[];
+
+const unavailableCategories = [
+  "battery",
+  "esc",
+  "flight-controller",
+  "radio-receiver",
+  "video-transmitter",
+  "gps-module",
+  "buzzer",
+  "fpv-camera",
+  "video-antenna",
+] as const satisfies readonly UnavailableComponentPublicationCategory[];
+
+const specificationSchemas = {
+  frame: FrameSpecificationsSchema,
+  propeller: PropellerSpecificationsSchema,
+  motor: MotorSpecificationsSchema,
+  battery: BatterySpecificationsSchema,
+  esc: EscSpecificationsSchema,
+  "flight-controller": FlightControllerSpecificationsSchema,
+  "radio-receiver": RadioReceiverSpecificationsSchema,
+  "video-transmitter": VideoTransmitterSpecificationsSchema,
+  "gps-module": GpsModuleSpecificationsSchema,
+  buzzer: BuzzerSpecificationsSchema,
+  "fpv-camera": FpvCameraSpecificationsSchema,
+  "video-antenna": VideoAntennaSpecificationsSchema,
+} as const;
+
+describe("component publication category registry structure", () => {
+  it("contains exactly the twelve canonical keys in canonical order", () => {
+    expect(Object.keys(COMPONENT_PUBLICATION_CATEGORY_REGISTRY)).toEqual(
+      BUILDER_COMPONENT_ROUTE_SLUGS,
+    );
+  });
+
+  it("repeats each registry key exactly in its category discriminator", () => {
+    for (const category of BUILDER_COMPONENT_ROUTE_SLUGS) {
+      expect(COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category].category).toBe(
+        category,
+      );
+    }
+  });
+
+  it("freezes the registry at the top level", () => {
+    expect(Object.isFrozen(COMPONENT_PUBLICATION_CATEGORY_REGISTRY)).toBe(true);
+  });
+
+  it("marks exactly propeller, motor, and frame as available", () => {
+    const actual = BUILDER_COMPONENT_ROUTE_SLUGS.filter(
+      (category) =>
+        COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category].status ===
+        "available",
+    );
+
+    expect(actual).toEqual(availableCategories);
+  });
+
+  it("marks exactly the other nine canonical categories as unavailable", () => {
+    const actual = BUILDER_COMPONENT_ROUTE_SLUGS.filter(
+      (category) =>
+        COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category].status ===
+        "unavailable",
+    );
+
+    expect(actual).toEqual(unavailableCategories);
+  });
+
+  it("does not duplicate categories across registry values", () => {
+    const categories = Object.values(
+      COMPONENT_PUBLICATION_CATEGORY_REGISTRY,
+    ).map((definition) => definition.category);
+
+    expect(new Set(categories).size).toBe(BUILDER_COMPONENT_ROUTE_SLUGS.length);
+  });
+
+  it("covers exactly all builder slugs in the specification contract map", () => {
+    type MissingCategory = Exclude<
+      BuilderComponentRouteSlug,
+      keyof ComponentSpecificationContracts
+    >;
+    type ExtraCategory = Exclude<
+      keyof ComponentSpecificationContracts,
+      BuilderComponentRouteSlug
+    >;
+
+    expectTypeOf<MissingCategory>().toEqualTypeOf<never>();
+    expectTypeOf<ExtraCategory>().toEqualTypeOf<never>();
+  });
+
+  it("references the exact public specification schema for every category", () => {
+    for (const category of BUILDER_COMPONENT_ROUTE_SLUGS) {
+      expect(
+        COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category].specificationsSchema,
+      ).toBe(specificationSchemas[category]);
+    }
+  });
+});
+
+describe("available component publication contracts", () => {
+  it("references the exact historical propeller publisher", () => {
+    expect(COMPONENT_PUBLICATION_CATEGORY_REGISTRY.propeller.publish).toBe(
+      publishPropellerProviderProduct,
+    );
+  });
+
+  it("references the exact historical motor publisher", () => {
+    expect(COMPONENT_PUBLICATION_CATEGORY_REGISTRY.motor.publish).toBe(
+      publishMotorProviderProduct,
+    );
+  });
+
+  it("references the exact historical frame publisher", () => {
+    expect(COMPONENT_PUBLICATION_CATEGORY_REGISTRY.frame.publish).toBe(
+      publishFrameProviderProduct,
+    );
+  });
+
+  it("preserves propeller input, result, and repository types", () => {
+    type Contract = AvailableComponentPublicationContracts["propeller"];
+
+    expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishPropellerProviderProductInput>();
+    expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishPropellerProviderProductResult>();
+    expectTypeOf<Contract["repository"]>().toEqualTypeOf<PropellerPublicationRepository>();
+    expectTypeOf<Contract["publish"]>().toEqualTypeOf<
+      typeof publishPropellerProviderProduct
+    >();
+  });
+
+  it("preserves motor input, result, and repository types", () => {
+    type Contract = AvailableComponentPublicationContracts["motor"];
+
+    expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishMotorProviderProductInput>();
+    expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishMotorProviderProductResult>();
+    expectTypeOf<Contract["repository"]>().toEqualTypeOf<MotorPublicationRepository>();
+    expectTypeOf<Contract["publish"]>().toEqualTypeOf<
+      typeof publishMotorProviderProduct
+    >();
+  });
+
+  it("preserves frame input, result, and repository types", () => {
+    type Contract = AvailableComponentPublicationContracts["frame"];
+
+    expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishFrameProviderProductInput>();
+    expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishFrameProviderProductResult>();
+    expectTypeOf<Contract["repository"]>().toEqualTypeOf<FramePublicationRepository>();
+    expectTypeOf<Contract["publish"]>().toEqualTypeOf<
+      typeof publishFrameProviderProduct
+    >();
+  });
+});
+
+describe("component publication category resolution", () => {
+  it("returns the exact frame definition through the typed accessor", () => {
+    expect(getComponentPublicationCategoryDefinition("frame")).toBe(
+      COMPONENT_PUBLICATION_CATEGORY_REGISTRY.frame,
+    );
+  });
+
+  it("returns the exact motor definition through the typed accessor", () => {
+    expect(getComponentPublicationCategoryDefinition("motor")).toBe(
+      COMPONENT_PUBLICATION_CATEGORY_REGISTRY.motor,
+    );
+  });
+
+  it("resolves an available canonical category at runtime", () => {
+    expect(resolveComponentPublicationCategoryDefinition("propeller")).toBe(
+      COMPONENT_PUBLICATION_CATEGORY_REGISTRY.propeller,
+    );
+  });
+
+  it("resolves an unavailable canonical category at runtime", () => {
+    expect(resolveComponentPublicationCategoryDefinition("battery")).toBe(
+      COMPONENT_PUBLICATION_CATEGORY_REGISTRY.battery,
+    );
+  });
+
+  it("rejects an arbitrary string without exposing its value", () => {
+    const unsafeValue = "postgres://user:secret@remote.example/not-a-category";
+
+    expect(() =>
+      resolveComponentPublicationCategoryDefinition(unsafeValue),
+    ).toThrowError(
+      new ComponentPublicationRegistryError(
+        "invalid-category",
+        "Categorie de publication invalide.",
+      ),
+    );
+
+    try {
+      resolveComponentPublicationCategoryDefinition(unsafeValue);
+    } catch (error) {
+      expect(error).toBeInstanceOf(ComponentPublicationRegistryError);
+      expect((error as Error).message).not.toContain(unsafeValue);
+    }
+  });
+
+  it("rejects non-text runtime values", () => {
+    for (const value of [null, undefined, 12, {}, []]) {
+      expect(() =>
+        resolveComponentPublicationCategoryDefinition(value),
+      ).toThrowError(
+        new ComponentPublicationRegistryError(
+          "invalid-category",
+          "Categorie de publication invalide.",
+        ),
+      );
+    }
+  });
+});
+
+describe("component publication category availability", () => {
+  it("requires and returns an available definition", () => {
+    const definition =
+      requireAvailableComponentPublicationCategoryDefinition("frame");
+
+    expect(definition).toBe(COMPONENT_PUBLICATION_CATEGORY_REGISTRY.frame);
+    expect(definition.status).toBe("available");
+  });
+
+  it("rejects every unavailable category with publication-unavailable", () => {
+    for (const category of unavailableCategories) {
+      try {
+        requireAvailableComponentPublicationCategoryDefinition(category);
+        throw new Error("Expected publication-unavailable.");
+      } catch (error) {
+        expect(error).toBeInstanceOf(ComponentPublicationRegistryError);
+        expect(error).toMatchObject({
+          code: "publication-unavailable",
+          message: "Publication indisponible pour cette categorie.",
+        });
+      }
+    }
+  });
+
+  it("uses nominal registry errors and rejects a spoofed name and code", () => {
+    const error = new ComponentPublicationRegistryError(
+      "publication-unavailable",
+      "Publication indisponible pour cette categorie.",
+    );
+    const spoofedError = Object.assign(new Error("unsafe"), {
+      name: "ComponentPublicationRegistryError",
+      code: "publication-unavailable",
+    });
+
+    expect(error).toBeInstanceOf(ComponentPublicationRegistryError);
+    expect(error).toBeInstanceOf(ComponentPublicationDomainError);
+    expect(spoofedError).not.toBeInstanceOf(ComponentPublicationRegistryError);
+    expect(spoofedError).not.toBeInstanceOf(ComponentPublicationDomainError);
+  });
+
+  it("keeps unavailable entries publisher-free and never invokes publishers", () => {
+    for (const category of unavailableCategories) {
+      expect(
+        "publish" in COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category],
+      ).toBe(false);
+      resolveComponentPublicationCategoryDefinition(category);
+    }
+
+    for (const category of availableCategories) {
+      resolveComponentPublicationCategoryDefinition(category);
+      requireAvailableComponentPublicationCategoryDefinition(category);
+    }
+
+    expect(publisherMocks.frame).not.toHaveBeenCalled();
+    expect(publisherMocks.motor).not.toHaveBeenCalled();
+    expect(publisherMocks.propeller).not.toHaveBeenCalled();
+  });
+});

@@ -1,0 +1,116 @@
+import type { BuilderComponentRouteSlug } from "../../features/builder/builder-component-routes";
+import type { BatterySpecifications } from "../../features/catalog/battery-specifications";
+import type { BuzzerSpecifications } from "../../features/catalog/buzzer-specifications";
+import type { EscSpecifications } from "../../features/catalog/esc-specifications";
+import type { FlightControllerSpecifications } from "../../features/catalog/flight-controller-specifications";
+import type { FpvCameraSpecifications } from "../../features/catalog/fpv-camera-specifications";
+import type { FrameSpecifications } from "../../features/catalog/frame-specifications";
+import type { GpsModuleSpecifications } from "../../features/catalog/gps-module-specifications";
+import type { MotorSpecifications } from "../../features/catalog/motor-specifications";
+import type { PropellerSpecifications } from "../../features/catalog/propeller-specifications";
+import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
+import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
+import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
+import type { ZodType } from "zod";
+import type { publishFrameProviderProduct } from "../frame-publication/frame-publication";
+import type {
+  FramePublicationRepository,
+  PublishFrameProviderProductInput,
+  PublishFrameProviderProductResult,
+} from "../frame-publication/frame-publication-types";
+import type { publishMotorProviderProduct } from "../motor-publication/motor-publication";
+import type {
+  MotorPublicationRepository,
+  PublishMotorProviderProductInput,
+  PublishMotorProviderProductResult,
+} from "../motor-publication/motor-publication-types";
+import type { publishPropellerProviderProduct } from "../propeller-publication/propeller-publication";
+import type {
+  PropellerPublicationRepository,
+  PublishPropellerProviderProductInput,
+  PublishPropellerProviderProductResult,
+} from "../propeller-publication/propeller-publication-types";
+
+export type ComponentSpecificationContracts = {
+  frame: FrameSpecifications;
+  propeller: PropellerSpecifications;
+  motor: MotorSpecifications;
+  battery: BatterySpecifications;
+  esc: EscSpecifications;
+  "flight-controller": FlightControllerSpecifications;
+  "radio-receiver": RadioReceiverSpecifications;
+  "video-transmitter": VideoTransmitterSpecifications;
+  "gps-module": GpsModuleSpecifications;
+  buzzer: BuzzerSpecifications;
+  "fpv-camera": FpvCameraSpecifications;
+  "video-antenna": VideoAntennaSpecifications;
+};
+
+export type AvailableComponentPublicationContracts = {
+  propeller: {
+    specifications: PropellerSpecifications;
+    input: PublishPropellerProviderProductInput;
+    result: PublishPropellerProviderProductResult;
+    repository: PropellerPublicationRepository;
+    publish: typeof publishPropellerProviderProduct;
+  };
+  motor: {
+    specifications: MotorSpecifications;
+    input: PublishMotorProviderProductInput;
+    result: PublishMotorProviderProductResult;
+    repository: MotorPublicationRepository;
+    publish: typeof publishMotorProviderProduct;
+  };
+  frame: {
+    specifications: FrameSpecifications;
+    input: PublishFrameProviderProductInput;
+    result: PublishFrameProviderProductResult;
+    repository: FramePublicationRepository;
+    publish: typeof publishFrameProviderProduct;
+  };
+};
+
+export type AvailableComponentPublicationCategory =
+  keyof AvailableComponentPublicationContracts;
+
+export type UnavailableComponentPublicationCategory = Exclude<
+  BuilderComponentRouteSlug,
+  AvailableComponentPublicationCategory
+>;
+
+export type AvailableComponentPublicationCategoryDefinition<
+  K extends AvailableComponentPublicationCategory,
+> = Readonly<{
+  status: "available";
+  category: K;
+  specificationsSchema: ZodType<
+    AvailableComponentPublicationContracts[K]["specifications"]
+  >;
+  publish: AvailableComponentPublicationContracts[K]["publish"];
+}>;
+
+export type UnavailableComponentPublicationCategoryDefinition<
+  K extends UnavailableComponentPublicationCategory,
+> = Readonly<{
+  status: "unavailable";
+  category: K;
+  specificationsSchema: ZodType<ComponentSpecificationContracts[K]>;
+  reason: "publication-not-implemented";
+}>;
+
+export type ComponentPublicationCategoryRegistry = {
+  readonly [K in BuilderComponentRouteSlug]:
+    K extends AvailableComponentPublicationCategory
+      ? AvailableComponentPublicationCategoryDefinition<K>
+      : K extends UnavailableComponentPublicationCategory
+        ? UnavailableComponentPublicationCategoryDefinition<K>
+        : never;
+};
+
+export type ComponentPublicationCategoryDefinition =
+  ComponentPublicationCategoryRegistry[BuilderComponentRouteSlug];
+
+export type AnyAvailableComponentPublicationCategoryDefinition = {
+  [K in AvailableComponentPublicationCategory]:
+    AvailableComponentPublicationCategoryDefinition<K>;
+}[AvailableComponentPublicationCategory];
