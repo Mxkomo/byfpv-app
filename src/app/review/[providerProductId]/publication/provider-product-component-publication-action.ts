@@ -9,6 +9,9 @@ import {
   createPostgresProviderProductComponentLifecycleService,
 } from "@/server/provider-product-component-lifecycle";
 import {
+  assertProviderProductPublicationUiEnabled,
+} from "@/server/provider-product-publication/provider-product-publication-ui-access";
+import {
   getProviderProductReviewRuntime,
 } from "@/server/provider-product-review/provider-product-review-runtime";
 
@@ -19,6 +22,8 @@ export async function submitProviderProductComponentPublicationAction(
   formData: FormData,
 ): Promise<ProviderProductComponentPublicationActionState> {
   void previousState;
+
+  assertProviderProductPublicationUiEnabled();
 
   const runtime = getProviderProductReviewRuntime();
   const lifecycleService =
