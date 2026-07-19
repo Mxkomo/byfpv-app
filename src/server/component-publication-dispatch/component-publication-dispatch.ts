@@ -1,0 +1,56 @@
+import {
+  requireAvailableComponentPublicationCategoryDefinition,
+  type AvailableComponentPublicationCategoryDefinition,
+  type AnyAvailableComponentPublicationCategoryDefinition,
+  type AvailableComponentPublicationCategory,
+} from "../component-publication-registry";
+import type {
+  RegisteredComponentPublicationRequest,
+  RegisteredComponentPublicationResult,
+  RegisteredComponentPublicationResultFor,
+} from "./component-publication-dispatch-types";
+
+export function resolveRegisteredComponentPublisher<
+  K extends AvailableComponentPublicationCategory,
+>(
+  value: K,
+): AvailableComponentPublicationCategoryDefinition<K>;
+export function resolveRegisteredComponentPublisher(
+  value: unknown,
+): AnyAvailableComponentPublicationCategoryDefinition;
+export function resolveRegisteredComponentPublisher(
+  value: unknown,
+): AnyAvailableComponentPublicationCategoryDefinition {
+  return requireAvailableComponentPublicationCategoryDefinition(value);
+}
+
+export function publishRegisteredProviderProduct<
+  const TRequest extends RegisteredComponentPublicationRequest,
+>(
+  request: TRequest,
+): Promise<RegisteredComponentPublicationResultFor<TRequest>>;
+export function publishRegisteredProviderProduct(
+  request: RegisteredComponentPublicationRequest,
+): Promise<RegisteredComponentPublicationResult> {
+  switch (request.category) {
+    case "frame":
+      return resolveRegisteredComponentPublisher("frame").publish(
+        request.publicationArguments,
+      );
+    case "motor":
+      return resolveRegisteredComponentPublisher("motor").publish(
+        request.publicationArguments,
+      );
+    case "propeller":
+      return resolveRegisteredComponentPublisher("propeller").publish(
+        request.publicationArguments,
+      );
+    default:
+      return assertNever(request);
+  }
+}
+
+function assertNever(value: never): never {
+  void value;
+  throw new Error("Catégorie de publication enregistrée non prise en charge.");
+}
