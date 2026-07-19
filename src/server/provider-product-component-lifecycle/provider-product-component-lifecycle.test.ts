@@ -1,0 +1,1022 @@
+import {
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from "vitest";
+import type {
+  AvailableComponentPublicationCategory,
+} from "../component-publication-registry";
+import { ComponentPublicationRegistryError } from "../component-publication-registry";
+import type {
+  ComponentPublicationArguments,
+  ComponentPublicationResult,
+} from "../component-publication-dispatch";
+import type {
+  AvailableComponentPublicationWithdrawalCategory,
+} from "../component-publication-withdrawal-registry";
+import {
+  ComponentPublicationWithdrawalRegistryError,
+} from "../component-publication-withdrawal-registry";
+import type {
+  ComponentPublicationWithdrawalArguments,
+  ComponentPublicationWithdrawalResult,
+} from "../component-publication-withdrawal-dispatch";
+import { FramePublicationError } from "../frame-publication/frame-publication-errors";
+import type {
+  FramePublicationRepository,
+  FramePublicationTransaction,
+  PublishFrameProviderProductResult,
+} from "../frame-publication/frame-publication-types";
+import {
+  FramePublicationWithdrawalError,
+} from "../frame-publication-withdrawal/frame-publication-withdrawal-errors";
+import type {
+  FramePublicationWithdrawalRepository,
+  WithdrawPublishedFrameResult,
+} from "../frame-publication-withdrawal/frame-publication-withdrawal-types";
+import { MotorPublicationError } from "../motor-publication/motor-publication-errors";
+import type {
+  MotorPublicationRepository,
+  MotorPublicationTransaction,
+  PublishMotorProviderProductResult,
+} from "../motor-publication/motor-publication-types";
+import {
+  MotorPublicationWithdrawalError,
+} from "../motor-publication-withdrawal/motor-publication-withdrawal-errors";
+import type {
+  MotorPublicationWithdrawalRepository,
+  WithdrawPublishedMotorResult,
+} from "../motor-publication-withdrawal/motor-publication-withdrawal-types";
+import { PropellerPublicationError } from "../propeller-publication/propeller-publication-errors";
+import type {
+  PropellerPublicationRepository,
+  PropellerPublicationTransaction,
+  PublishPropellerProviderProductResult,
+} from "../propeller-publication/propeller-publication-types";
+import {
+  PropellerPublicationWithdrawalError,
+} from "../propeller-publication-withdrawal/propeller-publication-withdrawal-errors";
+import type {
+  PropellerPublicationWithdrawalRepository,
+  WithdrawPublishedPropellerResult,
+} from "../propeller-publication-withdrawal/propeller-publication-withdrawal-types";
+import {
+  createProviderProductComponentLifecycleService,
+} from "./provider-product-component-lifecycle";
+import type {
+  ComponentPublicationExecutionArguments,
+  ComponentPublicationRepositoryFor,
+  ComponentPublicationWithdrawalExecutionArguments,
+  ComponentPublicationWithdrawalRepositoryFor,
+  ProviderProductComponentLifecycleDependencies,
+  ProviderProductComponentLifecycleService,
+  ProviderProductComponentPublicationRequest,
+  ProviderProductComponentPublicationRequestFor,
+  ProviderProductComponentPublicationResultFor,
+  ProviderProductComponentWithdrawalRequest,
+  ProviderProductComponentWithdrawalRequestFor,
+  ProviderProductComponentWithdrawalResultFor,
+} from "./provider-product-component-lifecycle-types";
+
+const dispatcherMocks = vi.hoisted(() => ({
+  publish: vi.fn(),
+  withdraw: vi.fn(),
+}));
+
+vi.mock("../component-publication-dispatch", () => ({
+  publishRegisteredProviderProduct: dispatcherMocks.publish,
+}));
+
+vi.mock("../component-publication-withdrawal-dispatch", () => ({
+  withdrawRegisteredProviderProductPublication: dispatcherMocks.withdraw,
+}));
+
+type IsAssignable<From, To> = [From] extends [To] ? true : false;
+
+const repositoryExecutions = {
+  framePublication: vi.fn(),
+  motorPublication: vi.fn(),
+  propellerPublication: vi.fn(),
+  frameWithdrawal: vi.fn(),
+  motorWithdrawal: vi.fn(),
+  propellerWithdrawal: vi.fn(),
+};
+
+function createFramePublicationRepository(): FramePublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (transaction: FramePublicationTransaction) => Promise<T>,
+    ): Promise<T> {
+      repositoryExecutions.framePublication();
+      void operation;
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
+
+function createMotorPublicationRepository(): MotorPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (transaction: MotorPublicationTransaction) => Promise<T>,
+    ): Promise<T> {
+      repositoryExecutions.motorPublication();
+      void operation;
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
+
+function createPropellerPublicationRepository(): PropellerPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (transaction: PropellerPublicationTransaction) => Promise<T>,
+    ): Promise<T> {
+      repositoryExecutions.propellerPublication();
+      void operation;
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
+
+function createWithdrawalRepository(
+  execution: () => void,
+): FramePublicationWithdrawalRepository {
+  return {
+    withTransaction<T>(): Promise<T> {
+      execution();
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
+
+function createDependencies() {
+  const repositories = {
+    framePublication: createFramePublicationRepository(),
+    motorPublication: createMotorPublicationRepository(),
+    propellerPublication: createPropellerPublicationRepository(),
+    frameWithdrawal: createWithdrawalRepository(
+      repositoryExecutions.frameWithdrawal,
+    ),
+    motorWithdrawal: createWithdrawalRepository(
+      repositoryExecutions.motorWithdrawal,
+    ),
+    propellerWithdrawal: createWithdrawalRepository(
+      repositoryExecutions.propellerWithdrawal,
+    ),
+  };
+  const dependencies: ProviderProductComponentLifecycleDependencies = {
+    publicationRepositories: {
+      frame: repositories.framePublication,
+      motor: repositories.motorPublication,
+      propeller: repositories.propellerPublication,
+    },
+    withdrawalRepositories: {
+      frame: repositories.frameWithdrawal,
+      motor: repositories.motorWithdrawal,
+      propeller: repositories.propellerWithdrawal,
+    },
+  };
+
+  return { dependencies, repositories };
+}
+
+const publishedAt = new Date("2026-07-19T10:00:00.000Z");
+const withdrawnAt = new Date("2026-07-19T11:00:00.000Z");
+
+function framePublicationExecutionArguments(): ComponentPublicationExecutionArguments<"frame"> {
+  return {
+    input: {
+      providerProductId: "provider-product-frame",
+      overrides: {},
+    },
+    clock: { now: () => publishedAt },
+  };
+}
+
+function motorPublicationExecutionArguments(): ComponentPublicationExecutionArguments<"motor"> {
+  const acknowledgedQualityWarnings = [] as const;
+
+  return {
+    input: {
+      providerProductId: "provider-product-motor",
+      overrides: {},
+      acknowledgedQualityWarnings,
+      note: "internal motor note",
+    },
+    clock: { now: () => publishedAt },
+  };
+}
+
+function propellerPublicationExecutionArguments(): ComponentPublicationExecutionArguments<"propeller"> {
+  return {
+    input: {
+      providerProductId: "provider-product-propeller",
+      overrides: {},
+      acknowledgedQualityWarningCodes: [],
+    },
+    clock: { now: () => publishedAt },
+  };
+}
+
+function frameWithdrawalExecutionArguments(): ComponentPublicationWithdrawalExecutionArguments<"frame"> {
+  return {
+    input: {
+      providerProductId: "provider-product-frame",
+      reasonCode: "test-data",
+      note: "frame withdrawal note",
+    },
+    clock: { now: () => withdrawnAt },
+  };
+}
+
+function motorWithdrawalExecutionArguments(): ComponentPublicationWithdrawalExecutionArguments<"motor"> {
+  return {
+    input: {
+      providerProductId: "provider-product-motor",
+      reasonCode: "duplicate",
+      note: "motor withdrawal note",
+    },
+    clock: { now: () => withdrawnAt },
+  };
+}
+
+function propellerWithdrawalExecutionArguments(): ComponentPublicationWithdrawalExecutionArguments<"propeller"> {
+  return {
+    input: {
+      providerProductId: "provider-product-propeller",
+      reasonCode: "discontinued",
+    },
+    clock: { now: () => withdrawnAt },
+  };
+}
+
+function framePublicationResult(): PublishFrameProviderProductResult {
+  return {
+    providerProductId: "provider-product-frame",
+    publicComponentId: "component-frame",
+    publicationId: "publication-frame",
+    category: "frame",
+    slug: "frame-slug",
+    publicationStatus: "published",
+    componentCatalogStatus: "active",
+    acknowledgedWarningCodes: [],
+    changed: true,
+  };
+}
+
+function motorPublicationResult(): PublishMotorProviderProductResult {
+  return {
+    providerProductId: "provider-product-motor",
+    publicComponentId: "component-motor",
+    publicationId: "publication-motor",
+    category: "motor",
+    slug: "motor-slug",
+    publicationStatus: "published",
+    componentCatalogStatus: "active",
+    acknowledgedWarningCodes: [],
+    changed: true,
+  };
+}
+
+function propellerPublicationResult(): PublishPropellerProviderProductResult {
+  return {
+    providerProductId: "provider-product-propeller",
+    publicComponentId: "component-propeller",
+    publicComponentSlug: "propeller-slug",
+    publicationId: "publication-propeller",
+    publicationStatus: "published",
+  };
+}
+
+function frameWithdrawalResult(): WithdrawPublishedFrameResult {
+  return {
+    providerProductId: "provider-product-frame",
+    publicationId: "publication-frame",
+    publicComponentId: "component-frame",
+    category: "frame",
+    publicationStatus: "withdrawn",
+    componentCatalogStatus: "withdrawn",
+    reasonCode: "test-data",
+    changed: true,
+    withdrawnAt,
+  };
+}
+
+function motorWithdrawalResult(): WithdrawPublishedMotorResult {
+  return {
+    providerProductId: "provider-product-motor",
+    publicationId: "publication-motor",
+    publicComponentId: "component-motor",
+    category: "motor",
+    publicationStatus: "withdrawn",
+    componentCatalogStatus: "withdrawn",
+    reasonCode: "duplicate",
+    changed: true,
+    withdrawnAt,
+  };
+}
+
+function propellerWithdrawalResult(): WithdrawPublishedPropellerResult {
+  return {
+    providerProductId: "provider-product-propeller",
+    publicationId: "publication-propeller",
+    publicComponentId: "component-propeller",
+    publicationStatus: "withdrawn",
+    catalogStatus: "withdrawn",
+    changed: true,
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("provider product component lifecycle types and dependencies", () => {
+  it("keeps the exact publication category union", () => {
+    expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
+      "frame" | "motor" | "propeller"
+    >();
+  });
+
+  it("keeps the exact withdrawal category union", () => {
+    expectTypeOf<
+      AvailableComponentPublicationWithdrawalCategory
+    >().toEqualTypeOf<"frame" | "motor" | "propeller">();
+  });
+
+  it("derives the frame publication repository", () => {
+    expectTypeOf<
+      ComponentPublicationRepositoryFor<"frame">
+    >().toEqualTypeOf<FramePublicationRepository>();
+  });
+
+  it("derives the motor publication repository", () => {
+    expectTypeOf<
+      ComponentPublicationRepositoryFor<"motor">
+    >().toEqualTypeOf<MotorPublicationRepository>();
+  });
+
+  it("derives the propeller publication repository", () => {
+    expectTypeOf<
+      ComponentPublicationRepositoryFor<"propeller">
+    >().toEqualTypeOf<PropellerPublicationRepository>();
+  });
+
+  it("derives the frame withdrawal repository", () => {
+    expectTypeOf<
+      ComponentPublicationWithdrawalRepositoryFor<"frame">
+    >().toEqualTypeOf<FramePublicationWithdrawalRepository>();
+  });
+
+  it("derives the motor withdrawal repository", () => {
+    expectTypeOf<
+      ComponentPublicationWithdrawalRepositoryFor<"motor">
+    >().toEqualTypeOf<MotorPublicationWithdrawalRepository>();
+  });
+
+  it("derives the propeller withdrawal repository", () => {
+    expectTypeOf<
+      ComponentPublicationWithdrawalRepositoryFor<"propeller">
+    >().toEqualTypeOf<PropellerPublicationWithdrawalRepository>();
+  });
+
+  it("derives publication execution arguments without repositories", () => {
+    expectTypeOf<
+      ComponentPublicationExecutionArguments<"frame">
+    >().toEqualTypeOf<Omit<ComponentPublicationArguments<"frame">, "repository">>();
+    expectTypeOf<
+      ComponentPublicationExecutionArguments<"motor">
+    >().toEqualTypeOf<Omit<ComponentPublicationArguments<"motor">, "repository">>();
+    expectTypeOf<
+      ComponentPublicationExecutionArguments<"propeller">
+    >().toEqualTypeOf<
+      Omit<ComponentPublicationArguments<"propeller">, "repository">
+    >();
+    expectTypeOf<
+      "repository" extends keyof ComponentPublicationExecutionArguments<"frame">
+        ? true
+        : false
+    >().toEqualTypeOf<false>();
+  });
+
+  it("derives withdrawal execution arguments without server-only fields", () => {
+    expectTypeOf<
+      ComponentPublicationWithdrawalExecutionArguments<"frame">
+    >().toEqualTypeOf<
+      Omit<ComponentPublicationWithdrawalArguments<"frame">, "repository">
+    >();
+    expectTypeOf<
+      "repository" extends keyof ComponentPublicationWithdrawalExecutionArguments<"frame">
+        ? true
+        : false
+    >().toEqualTypeOf<false>();
+    expectTypeOf<
+      "expectedCategory" extends keyof ComponentPublicationWithdrawalExecutionArguments<"frame">
+        ? true
+        : false
+    >().toEqualTypeOf<false>();
+  });
+
+  it("defines the exact discriminated publication request", () => {
+    type ExpectedRequest =
+      | Readonly<{
+          category: "frame";
+          executionArguments: ComponentPublicationExecutionArguments<"frame">;
+        }>
+      | Readonly<{
+          category: "motor";
+          executionArguments: ComponentPublicationExecutionArguments<"motor">;
+        }>
+      | Readonly<{
+          category: "propeller";
+          executionArguments:
+            ComponentPublicationExecutionArguments<"propeller">;
+        }>;
+
+    expectTypeOf<
+      ProviderProductComponentPublicationRequest
+    >().toEqualTypeOf<ExpectedRequest>();
+  });
+
+  it("defines the exact discriminated withdrawal request", () => {
+    type ExpectedRequest =
+      | Readonly<{
+          category: "frame";
+          executionArguments:
+            ComponentPublicationWithdrawalExecutionArguments<"frame">;
+        }>
+      | Readonly<{
+          category: "motor";
+          executionArguments:
+            ComponentPublicationWithdrawalExecutionArguments<"motor">;
+        }>
+      | Readonly<{
+          category: "propeller";
+          executionArguments:
+            ComponentPublicationWithdrawalExecutionArguments<"propeller">;
+        }>;
+
+    expectTypeOf<
+      ProviderProductComponentWithdrawalRequest
+    >().toEqualTypeOf<ExpectedRequest>();
+  });
+
+  it("derives exact publication and withdrawal results", () => {
+    expectTypeOf<
+      ProviderProductComponentPublicationResultFor<
+        ProviderProductComponentPublicationRequestFor<"frame">
+      >
+    >().toEqualTypeOf<ComponentPublicationResult<"frame">>();
+    expectTypeOf<
+      ProviderProductComponentPublicationResultFor<
+        ProviderProductComponentPublicationRequestFor<"motor">
+      >
+    >().toEqualTypeOf<ComponentPublicationResult<"motor">>();
+    expectTypeOf<
+      ProviderProductComponentPublicationResultFor<
+        ProviderProductComponentPublicationRequestFor<"propeller">
+      >
+    >().toEqualTypeOf<ComponentPublicationResult<"propeller">>();
+    expectTypeOf<
+      ProviderProductComponentWithdrawalResultFor<
+        ProviderProductComponentWithdrawalRequestFor<"frame">
+      >
+    >().toEqualTypeOf<ComponentPublicationWithdrawalResult<"frame">>();
+    expectTypeOf<
+      ProviderProductComponentWithdrawalResultFor<
+        ProviderProductComponentWithdrawalRequestFor<"motor">
+      >
+    >().toEqualTypeOf<ComponentPublicationWithdrawalResult<"motor">>();
+    expectTypeOf<
+      ProviderProductComponentWithdrawalResultFor<
+        ProviderProductComponentWithdrawalRequestFor<"propeller">
+      >
+    >().toEqualTypeOf<ComponentPublicationWithdrawalResult<"propeller">>();
+  });
+
+  it("requires exhaustive dependency maps without unavailable categories", () => {
+    type PublicationKeys =
+      keyof ProviderProductComponentLifecycleDependencies["publicationRepositories"];
+    type WithdrawalKeys =
+      keyof ProviderProductComponentLifecycleDependencies["withdrawalRepositories"];
+    type MissingFrameDependencies = Readonly<{
+      publicationRepositories: Omit<
+        ProviderProductComponentLifecycleDependencies["publicationRepositories"],
+        "frame"
+      >;
+      withdrawalRepositories:
+        ProviderProductComponentLifecycleDependencies["withdrawalRepositories"];
+    }>;
+
+    expectTypeOf<PublicationKeys>().toEqualTypeOf<
+      "frame" | "motor" | "propeller"
+    >();
+    expectTypeOf<WithdrawalKeys>().toEqualTypeOf<
+      "frame" | "motor" | "propeller"
+    >();
+    expectTypeOf<
+      "battery" extends PublicationKeys | WithdrawalKeys ? true : false
+    >().toEqualTypeOf<false>();
+    expectTypeOf<
+      IsAssignable<
+        MissingFrameDependencies,
+        ProviderProductComponentLifecycleDependencies
+      >
+    >().toEqualTypeOf<false>();
+  });
+});
+
+describe("provider product component lifecycle construction", () => {
+  it("returns executePublication", () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+
+    expect(typeof service.executePublication).toBe("function");
+  });
+
+  it("returns executeWithdrawal", () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+
+    expect(typeof service.executeWithdrawal).toBe("function");
+  });
+
+  it("returns a readonly frozen service with exactly two operations", () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+
+    expect(Object.keys(service)).toEqual([
+      "executePublication",
+      "executeWithdrawal",
+    ]);
+    expect(Object.isFrozen(service)).toBe(true);
+    expectTypeOf(service).toEqualTypeOf<ProviderProductComponentLifecycleService>();
+  });
+
+  it("does not publish while constructing the service", () => {
+    createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+
+    expect(dispatcherMocks.publish).not.toHaveBeenCalled();
+  });
+
+  it("does not withdraw while constructing the service", () => {
+    createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+
+    expect(dispatcherMocks.withdraw).not.toHaveBeenCalled();
+  });
+
+  it("does not mutate the injected dependency maps", () => {
+    const { dependencies, repositories } = createDependencies();
+    const publicationKeys = Object.keys(dependencies.publicationRepositories);
+    const withdrawalKeys = Object.keys(dependencies.withdrawalRepositories);
+
+    createProviderProductComponentLifecycleService(dependencies);
+
+    expect(Object.keys(dependencies.publicationRepositories)).toEqual(
+      publicationKeys,
+    );
+    expect(Object.keys(dependencies.withdrawalRepositories)).toEqual(
+      withdrawalKeys,
+    );
+    expect(dependencies.publicationRepositories.frame).toBe(
+      repositories.framePublication,
+    );
+    expect(dependencies.withdrawalRepositories.propeller).toBe(
+      repositories.propellerWithdrawal,
+    );
+  });
+});
+
+describe("provider product component lifecycle publication", () => {
+  it("dispatches frame publication", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    dispatcherMocks.publish.mockResolvedValueOnce(framePublicationResult());
+
+    await service.executePublication({
+      category: "frame",
+      executionArguments: framePublicationExecutionArguments(),
+    });
+
+    expect(dispatcherMocks.publish).toHaveBeenCalledOnce();
+    expect(dispatcherMocks.publish.mock.calls[0]?.[0].category).toBe("frame");
+  });
+
+  it("injects the exact frame publication repository", async () => {
+    const { dependencies, repositories } = createDependencies();
+    const service = createProviderProductComponentLifecycleService(dependencies);
+    dispatcherMocks.publish.mockResolvedValueOnce(framePublicationResult());
+
+    await service.executePublication({
+      category: "frame",
+      executionArguments: framePublicationExecutionArguments(),
+    });
+
+    expect(
+      dispatcherMocks.publish.mock.calls[0]?.[0].publicationArguments.repository,
+    ).toBe(repositories.framePublication);
+  });
+
+  it("preserves frame input and clock identities", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    const executionArguments = framePublicationExecutionArguments();
+    dispatcherMocks.publish.mockResolvedValueOnce(framePublicationResult());
+
+    await service.executePublication({
+      category: "frame",
+      executionArguments,
+    });
+
+    const dispatched =
+      dispatcherMocks.publish.mock.calls[0]?.[0].publicationArguments;
+    expect(dispatched.input).toBe(executionArguments.input);
+    expect(dispatched.clock).toBe(executionArguments.clock);
+  });
+
+  it("returns the frame publication result by identity", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    const result = framePublicationResult();
+    dispatcherMocks.publish.mockResolvedValueOnce(result);
+
+    await expect(
+      service.executePublication({
+        category: "frame",
+        executionArguments: framePublicationExecutionArguments(),
+      }),
+    ).resolves.toBe(result);
+  });
+
+  it("injects only the motor publication repository", async () => {
+    const { dependencies, repositories } = createDependencies();
+    const service = createProviderProductComponentLifecycleService(dependencies);
+    dispatcherMocks.publish.mockResolvedValueOnce(motorPublicationResult());
+
+    await service.executePublication({
+      category: "motor",
+      executionArguments: motorPublicationExecutionArguments(),
+    });
+
+    const repository =
+      dispatcherMocks.publish.mock.calls[0]?.[0].publicationArguments.repository;
+    expect(repository).toBe(repositories.motorPublication);
+    expect(repository).not.toBe(repositories.framePublication);
+    expect(repository).not.toBe(repositories.propellerPublication);
+  });
+
+  it("preserves motor-specific publication arguments", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    const executionArguments = motorPublicationExecutionArguments();
+    const acknowledgements =
+      executionArguments.input.acknowledgedQualityWarnings;
+    dispatcherMocks.publish.mockResolvedValueOnce(motorPublicationResult());
+
+    await service.executePublication({
+      category: "motor",
+      executionArguments,
+    });
+
+    const dispatched =
+      dispatcherMocks.publish.mock.calls[0]?.[0].publicationArguments;
+    expect(dispatched.input).toBe(executionArguments.input);
+    expect(dispatched.input.acknowledgedQualityWarnings).toBe(acknowledgements);
+    expect(dispatched.input.note).toBe("internal motor note");
+  });
+
+  it("injects only the propeller publication repository", async () => {
+    const { dependencies, repositories } = createDependencies();
+    const service = createProviderProductComponentLifecycleService(dependencies);
+    const executionArguments = propellerPublicationExecutionArguments();
+    dispatcherMocks.publish.mockResolvedValueOnce(propellerPublicationResult());
+
+    await service.executePublication({
+      category: "propeller",
+      executionArguments,
+    });
+
+    const dispatched =
+      dispatcherMocks.publish.mock.calls[0]?.[0].publicationArguments;
+    expect(dispatched.repository).toBe(repositories.propellerPublication);
+    expect(dispatched.input).toBe(executionArguments.input);
+    expect(dispatched.clock).toBe(executionArguments.clock);
+  });
+
+  it("preserves publication errors by identity", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    const cases = [
+      {
+        category: "frame" as const,
+        executionArguments: framePublicationExecutionArguments(),
+        error: new FramePublicationError("repository-error", "safe frame"),
+      },
+      {
+        category: "motor" as const,
+        executionArguments: motorPublicationExecutionArguments(),
+        error: new MotorPublicationError("repository-error", "safe motor"),
+      },
+      {
+        category: "propeller" as const,
+        executionArguments: propellerPublicationExecutionArguments(),
+        error: new PropellerPublicationError(
+          "repository-error",
+          "safe propeller",
+        ),
+      },
+    ] as const;
+
+    for (const testCase of cases) {
+      dispatcherMocks.publish.mockRejectedValueOnce(testCase.error);
+
+      await expect(
+        service.executePublication(testCase),
+      ).rejects.toBe(testCase.error);
+    }
+
+    const registryError = new ComponentPublicationRegistryError(
+      "publication-unavailable",
+      "safe registry",
+    );
+    dispatcherMocks.publish.mockRejectedValueOnce(registryError);
+    await expect(
+      service.executePublication({
+        category: "frame",
+        executionArguments: framePublicationExecutionArguments(),
+      }),
+    ).rejects.toBe(registryError);
+  });
+});
+
+describe("provider product component lifecycle withdrawal", () => {
+  it("dispatches frame withdrawal", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    dispatcherMocks.withdraw.mockResolvedValueOnce(frameWithdrawalResult());
+
+    await service.executeWithdrawal({
+      category: "frame",
+      executionArguments: frameWithdrawalExecutionArguments(),
+    });
+
+    expect(dispatcherMocks.withdraw).toHaveBeenCalledOnce();
+    expect(dispatcherMocks.withdraw.mock.calls[0]?.[0].category).toBe("frame");
+  });
+
+  it("injects the exact frame withdrawal repository", async () => {
+    const { dependencies, repositories } = createDependencies();
+    const service = createProviderProductComponentLifecycleService(dependencies);
+    dispatcherMocks.withdraw.mockResolvedValueOnce(frameWithdrawalResult());
+
+    await service.executeWithdrawal({
+      category: "frame",
+      executionArguments: frameWithdrawalExecutionArguments(),
+    });
+
+    expect(
+      dispatcherMocks.withdraw.mock.calls[0]?.[0].withdrawalArguments.repository,
+    ).toBe(repositories.frameWithdrawal);
+  });
+
+  it("preserves frame withdrawal input and clock identities", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    const executionArguments = frameWithdrawalExecutionArguments();
+    dispatcherMocks.withdraw.mockResolvedValueOnce(frameWithdrawalResult());
+
+    await service.executeWithdrawal({
+      category: "frame",
+      executionArguments,
+    });
+
+    const dispatched =
+      dispatcherMocks.withdraw.mock.calls[0]?.[0].withdrawalArguments;
+    expect(dispatched.input).toBe(executionArguments.input);
+    expect(dispatched.clock).toBe(executionArguments.clock);
+  });
+
+  it("returns the frame withdrawal result by identity", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    const result = frameWithdrawalResult();
+    dispatcherMocks.withdraw.mockResolvedValueOnce(result);
+
+    await expect(
+      service.executeWithdrawal({
+        category: "frame",
+        executionArguments: frameWithdrawalExecutionArguments(),
+      }),
+    ).resolves.toBe(result);
+  });
+
+  it("injects only the motor withdrawal repository", async () => {
+    const { dependencies, repositories } = createDependencies();
+    const service = createProviderProductComponentLifecycleService(dependencies);
+    dispatcherMocks.withdraw.mockResolvedValueOnce(motorWithdrawalResult());
+
+    await service.executeWithdrawal({
+      category: "motor",
+      executionArguments: motorWithdrawalExecutionArguments(),
+    });
+
+    const repository =
+      dispatcherMocks.withdraw.mock.calls[0]?.[0].withdrawalArguments.repository;
+    expect(repository).toBe(repositories.motorWithdrawal);
+    expect(repository).not.toBe(repositories.frameWithdrawal);
+    expect(repository).not.toBe(repositories.propellerWithdrawal);
+  });
+
+  it("preserves motor withdrawal note and reason", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    const executionArguments = motorWithdrawalExecutionArguments();
+    dispatcherMocks.withdraw.mockResolvedValueOnce(motorWithdrawalResult());
+
+    await service.executeWithdrawal({
+      category: "motor",
+      executionArguments,
+    });
+
+    const dispatched =
+      dispatcherMocks.withdraw.mock.calls[0]?.[0].withdrawalArguments;
+    expect(dispatched.input).toBe(executionArguments.input);
+    expect(dispatched.input.note).toBe("motor withdrawal note");
+    expect(dispatched.input.reasonCode).toBe("duplicate");
+  });
+
+  it("injects only the propeller withdrawal repository", async () => {
+    const { dependencies, repositories } = createDependencies();
+    const service = createProviderProductComponentLifecycleService(dependencies);
+    const executionArguments = propellerWithdrawalExecutionArguments();
+    dispatcherMocks.withdraw.mockResolvedValueOnce(propellerWithdrawalResult());
+
+    await service.executeWithdrawal({
+      category: "propeller",
+      executionArguments,
+    });
+
+    const dispatched =
+      dispatcherMocks.withdraw.mock.calls[0]?.[0].withdrawalArguments;
+    expect(dispatched.repository).toBe(repositories.propellerWithdrawal);
+    expect(dispatched.input).toBe(executionArguments.input);
+    expect(dispatched.clock).toBe(executionArguments.clock);
+  });
+
+  it("preserves withdrawal errors by identity", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    const cases = [
+      {
+        category: "frame" as const,
+        executionArguments: frameWithdrawalExecutionArguments(),
+        error: new FramePublicationWithdrawalError(
+          "repository-error",
+          "safe frame withdrawal",
+        ),
+      },
+      {
+        category: "motor" as const,
+        executionArguments: motorWithdrawalExecutionArguments(),
+        error: new MotorPublicationWithdrawalError(
+          "repository-error",
+          "safe motor withdrawal",
+        ),
+      },
+      {
+        category: "propeller" as const,
+        executionArguments: propellerWithdrawalExecutionArguments(),
+        error: new PropellerPublicationWithdrawalError(
+          "repository-error",
+          "safe propeller withdrawal",
+        ),
+      },
+    ] as const;
+
+    for (const testCase of cases) {
+      dispatcherMocks.withdraw.mockRejectedValueOnce(testCase.error);
+
+      await expect(
+        service.executeWithdrawal(testCase),
+      ).rejects.toBe(testCase.error);
+    }
+
+    const registryError = new ComponentPublicationWithdrawalRegistryError(
+      "withdrawal-unavailable",
+      "safe registry",
+    );
+    dispatcherMocks.withdraw.mockRejectedValueOnce(registryError);
+    await expect(
+      service.executeWithdrawal({
+        category: "frame",
+        executionArguments: frameWithdrawalExecutionArguments(),
+      }),
+    ).rejects.toBe(registryError);
+  });
+});
+
+describe("provider product component lifecycle effects and safety", () => {
+  it("never calls the other dispatcher for an operation", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    dispatcherMocks.publish.mockResolvedValueOnce(framePublicationResult());
+    await service.executePublication({
+      category: "frame",
+      executionArguments: framePublicationExecutionArguments(),
+    });
+    expect(dispatcherMocks.withdraw).not.toHaveBeenCalled();
+
+    vi.clearAllMocks();
+    dispatcherMocks.withdraw.mockResolvedValueOnce(frameWithdrawalResult());
+    await service.executeWithdrawal({
+      category: "frame",
+      executionArguments: frameWithdrawalExecutionArguments(),
+    });
+    expect(dispatcherMocks.publish).not.toHaveBeenCalled();
+  });
+
+  it("does not execute injected repositories itself", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    dispatcherMocks.publish.mockResolvedValueOnce(framePublicationResult());
+    dispatcherMocks.withdraw.mockResolvedValueOnce(motorWithdrawalResult());
+
+    await service.executePublication({
+      category: "frame",
+      executionArguments: framePublicationExecutionArguments(),
+    });
+    await service.executeWithdrawal({
+      category: "motor",
+      executionArguments: motorWithdrawalExecutionArguments(),
+    });
+
+    for (const execution of Object.values(repositoryExecutions)) {
+      expect(execution).not.toHaveBeenCalled();
+    }
+  });
+
+  it("does not admit unavailable categories", () => {
+    type BatteryPublicationRequest = {
+      category: "battery";
+      executionArguments: ComponentPublicationExecutionArguments<"frame">;
+    };
+    type BatteryWithdrawalRequest = {
+      category: "battery";
+      executionArguments:
+        ComponentPublicationWithdrawalExecutionArguments<"frame">;
+    };
+
+    expectTypeOf<
+      IsAssignable<
+        BatteryPublicationRequest,
+        ProviderProductComponentPublicationRequest
+      >
+    >().toEqualTypeOf<false>();
+    expectTypeOf<
+      IsAssignable<
+        BatteryWithdrawalRequest,
+        ProviderProductComponentWithdrawalRequest
+      >
+    >().toEqualTypeOf<false>();
+  });
+
+  it("does not create or enrich rejected errors with payload data", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    const rejectedError = Object.assign(new Error("already sanitized"), {
+      opaquePayload: "must-remain-opaque",
+    });
+    dispatcherMocks.publish.mockRejectedValueOnce(rejectedError);
+
+    await expect(
+      service.executePublication({
+        category: "motor",
+        executionArguments: motorPublicationExecutionArguments(),
+      }),
+    ).rejects.toBe(rejectedError);
+    expect(rejectedError.message).toBe("already sanitized");
+  });
+});

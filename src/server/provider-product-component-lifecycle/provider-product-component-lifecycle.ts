@@ -1,0 +1,114 @@
+import {
+  publishRegisteredProviderProduct,
+} from "../component-publication-dispatch";
+import {
+  withdrawRegisteredProviderProductPublication,
+} from "../component-publication-withdrawal-dispatch";
+import type {
+  ProviderProductComponentLifecycleDependencies,
+  ProviderProductComponentLifecycleService,
+  ProviderProductComponentPublicationRequest,
+  ProviderProductComponentPublicationResultFor,
+  ProviderProductComponentWithdrawalRequest,
+  ProviderProductComponentWithdrawalResultFor,
+} from "./provider-product-component-lifecycle-types";
+
+type AnyPublicationResult =
+  ProviderProductComponentPublicationResultFor<
+    ProviderProductComponentPublicationRequest
+  >;
+
+type AnyWithdrawalResult =
+  ProviderProductComponentWithdrawalResultFor<
+    ProviderProductComponentWithdrawalRequest
+  >;
+
+export function createProviderProductComponentLifecycleService(
+  dependencies: ProviderProductComponentLifecycleDependencies,
+): ProviderProductComponentLifecycleService {
+  function executePublication<
+    const TRequest extends ProviderProductComponentPublicationRequest,
+  >(
+    request: TRequest,
+  ): Promise<ProviderProductComponentPublicationResultFor<TRequest>>;
+  function executePublication(
+    request: ProviderProductComponentPublicationRequest,
+  ): Promise<AnyPublicationResult> {
+    switch (request.category) {
+      case "frame":
+        return publishRegisteredProviderProduct({
+          category: "frame",
+          publicationArguments: {
+            ...request.executionArguments,
+            repository: dependencies.publicationRepositories.frame,
+          },
+        });
+      case "motor":
+        return publishRegisteredProviderProduct({
+          category: "motor",
+          publicationArguments: {
+            ...request.executionArguments,
+            repository: dependencies.publicationRepositories.motor,
+          },
+        });
+      case "propeller":
+        return publishRegisteredProviderProduct({
+          category: "propeller",
+          publicationArguments: {
+            ...request.executionArguments,
+            repository: dependencies.publicationRepositories.propeller,
+          },
+        });
+      default:
+        return assertNever(request);
+    }
+  }
+
+  function executeWithdrawal<
+    const TRequest extends ProviderProductComponentWithdrawalRequest,
+  >(
+    request: TRequest,
+  ): Promise<ProviderProductComponentWithdrawalResultFor<TRequest>>;
+  function executeWithdrawal(
+    request: ProviderProductComponentWithdrawalRequest,
+  ): Promise<AnyWithdrawalResult> {
+    switch (request.category) {
+      case "frame":
+        return withdrawRegisteredProviderProductPublication({
+          category: "frame",
+          withdrawalArguments: {
+            ...request.executionArguments,
+            repository: dependencies.withdrawalRepositories.frame,
+          },
+        });
+      case "motor":
+        return withdrawRegisteredProviderProductPublication({
+          category: "motor",
+          withdrawalArguments: {
+            ...request.executionArguments,
+            repository: dependencies.withdrawalRepositories.motor,
+          },
+        });
+      case "propeller":
+        return withdrawRegisteredProviderProductPublication({
+          category: "propeller",
+          withdrawalArguments: {
+            ...request.executionArguments,
+            repository: dependencies.withdrawalRepositories.propeller,
+          },
+        });
+      default:
+        return assertNever(request);
+    }
+  }
+
+  return Object.freeze({
+    executePublication,
+    executeWithdrawal,
+  });
+}
+
+function assertNever(value: never): never {
+  void value;
+  throw new Error("Unsupported registered component lifecycle category.");
+}
