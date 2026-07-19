@@ -1,0 +1,115 @@
+import "server-only";
+
+import type { Sql, TransactionSql } from "postgres";
+import {
+  createPostgresComponentPublicationWithdrawalRepository,
+  createPostgresComponentPublicationWithdrawalTransactionRepository,
+} from "../component-publication-withdrawal/postgres-component-publication-withdrawal-repository";
+import {
+  createPostgresFramePublicationRepository,
+  createPostgresFramePublicationTransactionRepository,
+} from "../frame-publication/postgres-frame-publication-repository";
+import {
+  createPostgresMotorPublicationRepository,
+  createPostgresMotorPublicationTransactionRepository,
+} from "../motor-publication/postgres-motor-publication-repository";
+import {
+  createPostgresMotorPublicationWithdrawalRepository,
+  createPostgresMotorPublicationWithdrawalTransactionRepository,
+} from "../motor-publication-withdrawal/postgres-motor-publication-withdrawal-repository";
+import {
+  createPostgresPropellerPublicationRepository,
+  createPostgresPropellerPublicationTransactionRepository,
+} from "../propeller-publication/postgres-propeller-publication-repository";
+import {
+  createPostgresPropellerPublicationWithdrawalRepository,
+  createPostgresPropellerPublicationWithdrawalTransactionRepository,
+} from "../propeller-publication-withdrawal/postgres-propeller-publication-withdrawal-repository";
+import {
+  createProviderProductComponentLifecycleService,
+} from "./provider-product-component-lifecycle";
+import type {
+  ProviderProductComponentLifecycleDependencies,
+  ProviderProductComponentLifecycleService,
+} from "./provider-product-component-lifecycle-types";
+
+type PublicationRepositoryOptions =
+  Parameters<typeof createPostgresFramePublicationRepository>[0];
+
+type TransactionPublicationRepositoryOptions =
+  Parameters<typeof createPostgresPropellerPublicationTransactionRepository>[0];
+
+export type CreatePostgresProviderProductComponentLifecycleServiceOptions =
+  Readonly<{
+    config: PublicationRepositoryOptions["config"];
+    sql: Sql;
+  }>;
+
+export type CreatePostgresProviderProductComponentLifecycleTransactionServiceOptions =
+  Readonly<{
+    config: TransactionPublicationRepositoryOptions["config"];
+    transaction: TransactionSql;
+  }>;
+
+export function createPostgresProviderProductComponentLifecycleService({
+  config,
+  sql,
+}: CreatePostgresProviderProductComponentLifecycleServiceOptions): ProviderProductComponentLifecycleService {
+  const dependencies = {
+    publicationRepositories: {
+      frame: createPostgresFramePublicationRepository({ config, sql }),
+      motor: createPostgresMotorPublicationRepository({ config, sql }),
+      propeller: createPostgresPropellerPublicationRepository({ config, sql }),
+    },
+    withdrawalRepositories: {
+      frame: createPostgresComponentPublicationWithdrawalRepository({
+        config,
+        sql,
+      }),
+      motor: createPostgresMotorPublicationWithdrawalRepository({
+        config,
+        sql,
+      }),
+      propeller: createPostgresPropellerPublicationWithdrawalRepository({
+        config,
+        sql,
+      }),
+    },
+  } satisfies ProviderProductComponentLifecycleDependencies;
+
+  return createProviderProductComponentLifecycleService(dependencies);
+}
+
+export function createPostgresProviderProductComponentLifecycleTransactionService({
+  config,
+  transaction,
+}: CreatePostgresProviderProductComponentLifecycleTransactionServiceOptions): ProviderProductComponentLifecycleService {
+  const dependencies = {
+    publicationRepositories: {
+      frame: createPostgresFramePublicationTransactionRepository({
+        transaction,
+      }),
+      motor: createPostgresMotorPublicationTransactionRepository({
+        transaction,
+      }),
+      propeller: createPostgresPropellerPublicationTransactionRepository({
+        config,
+        transaction,
+      }),
+    },
+    withdrawalRepositories: {
+      frame: createPostgresComponentPublicationWithdrawalTransactionRepository({
+        transaction,
+      }),
+      motor: createPostgresMotorPublicationWithdrawalTransactionRepository({
+        transaction,
+      }),
+      propeller:
+        createPostgresPropellerPublicationWithdrawalTransactionRepository({
+          transaction,
+        }),
+    },
+  } satisfies ProviderProductComponentLifecycleDependencies;
+
+  return createProviderProductComponentLifecycleService(dependencies);
+}
