@@ -1,0 +1,478 @@
+import type { z } from "zod";
+import {
+  requireAvailableComponentPublicationCategoryDefinition,
+  type AvailableComponentPublicationCategory,
+} from "../component-publication-registry";
+import {
+  ProviderProductComponentPublicationFormError,
+  type ProviderProductComponentPublicationFormErrorCode,
+  type ProviderProductComponentPublicationFormIssue,
+} from "./provider-product-component-publication-form-errors";
+import {
+  FramePublicationFormPublishSchema,
+  FramePublicationFormSchema,
+  MotorPublicationFormPublishSchema,
+  MotorPublicationFormSchema,
+  PropellerPublicationFormPublishSchema,
+  PropellerPublicationFormSchema,
+  ProviderProductComponentPublicationFormIntentSchema,
+  type ParsedFramePublicationFormFields,
+  type ParsedMotorPublicationFormFields,
+  type ParsedPropellerPublicationFormFields,
+} from "./provider-product-component-publication-form-schemas";
+import type {
+  ParsedProviderProductComponentPublicationForm,
+  ParsedProviderProductComponentPublicationFormFor,
+  ProviderProductComponentPublicationFormIntent,
+} from "./provider-product-component-publication-form-types";
+
+type ParseProviderProductComponentPublicationFormInput<
+  K extends AvailableComponentPublicationCategory,
+> = Readonly<{
+  category: K;
+  providerProductId: string;
+  formData: FormData;
+}>;
+
+function safeIssues(
+  issues: readonly z.core.$ZodIssue[],
+): readonly ProviderProductComponentPublicationFormIssue[] {
+  return issues.map((issue) => ({
+    field: issue.path.length > 0 ? issue.path.join(".") : "form",
+    code: issue.code,
+    message: "Valeur de formulaire invalide.",
+  }));
+}
+
+function formErrorFromZod(error: z.ZodError) {
+  const issues = safeIssues(error.issues);
+  const code: ProviderProductComponentPublicationFormErrorCode =
+    error.issues.some(
+      (issue) => issue.path[0] === "qualityWarningAcknowledgement",
+    )
+      ? "invalid-acknowledgement"
+      : "invalid-form-data";
+
+  return new ProviderProductComponentPublicationFormError(
+    code,
+    code === "invalid-acknowledgement"
+      ? "Confirmation qualité invalide."
+      : "Les valeurs du formulaire de publication sont invalides.",
+    issues,
+  );
+}
+
+function parseFields<TOutput>(
+  schema: z.ZodType<TOutput>,
+  value: unknown,
+): TOutput {
+  const parsed = schema.safeParse(value);
+
+  if (!parsed.success) {
+    throw formErrorFromZod(parsed.error);
+  }
+
+  return parsed.data;
+}
+
+function resolveCategory(value: unknown) {
+  try {
+    return requireAvailableComponentPublicationCategoryDefinition(value);
+  } catch {
+    throw new ProviderProductComponentPublicationFormError(
+      "invalid-category",
+      "Catégorie de publication invalide ou indisponible.",
+    );
+  }
+}
+
+function normalizeProviderProductId(value: unknown) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new ProviderProductComponentPublicationFormError(
+      "invalid-provider-product-id",
+      "Identifiant du produit fournisseur invalide.",
+    );
+  }
+
+  return value.trim();
+}
+
+function parseIntent(
+  formData: FormData,
+): ProviderProductComponentPublicationFormIntent {
+  const parsed = ProviderProductComponentPublicationFormIntentSchema.safeParse(
+    formData.get("intent"),
+  );
+
+  if (!parsed.success) {
+    throw new ProviderProductComponentPublicationFormError(
+      "invalid-intent",
+      "Intention de publication invalide.",
+      [
+        {
+          field: "intent",
+          code: "invalid-value",
+          message: "Intention de publication invalide.",
+        },
+      ],
+    );
+  }
+
+  return parsed.data;
+}
+
+function repeatedValues(formData: FormData, name: string) {
+  const values = formData.getAll(name);
+  return values.length > 0 ? values : undefined;
+}
+
+function commonRawFields(formData: FormData) {
+  return {
+    brand: formData.get("brand"),
+    model: formData.get("model"),
+    slug: formData.get("slug"),
+    description: formData.get("description"),
+    imageUrl: formData.get("imageUrl"),
+  };
+}
+
+function frameRawFields(formData: FormData) {
+  return {
+    ...commonRawFields(formData),
+    wheelbase_mm: formData.get("wheelbase_mm"),
+    max_prop_size_inches: formData.get("max_prop_size_inches"),
+    motor_mount_patterns_mm: repeatedValues(
+      formData,
+      "motor_mount_patterns_mm",
+    ),
+    stack_mount_patterns_mm: repeatedValues(
+      formData,
+      "stack_mount_patterns_mm",
+    ),
+    camera_widths_mm: repeatedValues(formData, "camera_widths_mm"),
+    frame_weight_grams: formData.get("frame_weight_grams"),
+    frame_format: formData.get("frame_format"),
+    qualityWarningAcknowledgement: formData.getAll(
+      "qualityWarningAcknowledgement",
+    ),
+  };
+}
+
+function motorRawFields(formData: FormData) {
+  return {
+    ...commonRawFields(formData),
+    stator_width_mm: formData.get("stator_width_mm"),
+    stator_height_mm: formData.get("stator_height_mm"),
+    kv: formData.get("kv"),
+    mount_pattern_mm: formData.get("mount_pattern_mm"),
+    propeller_mount_type: formData.get("propeller_mount_type"),
+    shaft_diameter_mm: formData.get("shaft_diameter_mm"),
+    motor_weight_grams: formData.get("motor_weight_grams"),
+    min_battery_cells: formData.get("min_battery_cells"),
+    max_battery_cells: formData.get("max_battery_cells"),
+    note: formData.get("note"),
+    qualityWarningAcknowledgement: formData.getAll(
+      "qualityWarningAcknowledgement",
+    ),
+  };
+}
+
+function propellerRawFields(formData: FormData) {
+  return {
+    ...commonRawFields(formData),
+    diameter_inches: formData.get("diameter_inches"),
+    pitch_inches: formData.get("pitch_inches"),
+    blade_count: formData.get("blade_count"),
+    shaft_hole_mm: formData.get("shaft_hole_mm"),
+    hub_thickness_mm: formData.get("hub_thickness_mm"),
+    propeller_weight_grams: formData.get("propeller_weight_grams"),
+    material: formData.get("material"),
+    mount_type: formData.get("mount_type"),
+    qualityWarningAcknowledgement: formData.getAll(
+      "qualityWarningAcknowledgement",
+    ),
+  };
+}
+
+function frameOverrides(fields: ParsedFramePublicationFormFields) {
+  const specifications: NonNullable<
+    ParsedProviderProductComponentPublicationFormFor<"frame">[
+      "executionArguments"
+    ]["input"]["overrides"]["specifications"]
+  > = {};
+  const overrides: ParsedProviderProductComponentPublicationFormFor<"frame">[
+    "executionArguments"
+  ]["input"]["overrides"] = {
+    description: fields.description,
+    imageUrl: fields.imageUrl,
+  };
+
+  if (fields.brand !== undefined) overrides.brand = fields.brand;
+  if (fields.model !== undefined) overrides.model = fields.model;
+  if (fields.slug !== undefined) overrides.slug = fields.slug;
+  if (fields.wheelbase_mm !== undefined) {
+    specifications.wheelbase_mm = fields.wheelbase_mm;
+  }
+  if (fields.max_prop_size_inches !== undefined) {
+    specifications.max_prop_size_inches = fields.max_prop_size_inches;
+  }
+  if (fields.motor_mount_patterns_mm !== undefined) {
+    specifications.motor_mount_patterns_mm = fields.motor_mount_patterns_mm;
+  }
+  if (fields.stack_mount_patterns_mm !== undefined) {
+    specifications.stack_mount_patterns_mm = fields.stack_mount_patterns_mm;
+  }
+  if (fields.camera_widths_mm !== undefined) {
+    specifications.camera_widths_mm = fields.camera_widths_mm;
+  }
+  if (fields.frame_weight_grams !== undefined) {
+    specifications.frame_weight_grams = fields.frame_weight_grams;
+  }
+  if (fields.frame_format !== undefined) {
+    specifications.frame_format = fields.frame_format;
+  }
+  if (Object.keys(specifications).length > 0) {
+    overrides.specifications = specifications;
+  }
+
+  return overrides;
+}
+
+function motorOverrides(fields: ParsedMotorPublicationFormFields) {
+  const specifications: NonNullable<
+    ParsedProviderProductComponentPublicationFormFor<"motor">[
+      "executionArguments"
+    ]["input"]["overrides"]["specifications"]
+  > = {};
+  const overrides: ParsedProviderProductComponentPublicationFormFor<"motor">[
+    "executionArguments"
+  ]["input"]["overrides"] = {
+    description: fields.description,
+    imageUrl: fields.imageUrl,
+  };
+
+  if (fields.brand !== undefined) overrides.brand = fields.brand;
+  if (fields.model !== undefined) overrides.model = fields.model;
+  if (fields.slug !== undefined) overrides.slug = fields.slug;
+  if (fields.stator_width_mm !== undefined) {
+    specifications.stator_width_mm = fields.stator_width_mm;
+  }
+  if (fields.stator_height_mm !== undefined) {
+    specifications.stator_height_mm = fields.stator_height_mm;
+  }
+  if (fields.kv !== undefined) specifications.kv = fields.kv;
+  if (fields.mount_pattern_mm !== undefined) {
+    specifications.mount_pattern_mm = fields.mount_pattern_mm;
+  }
+  if (fields.propeller_mount_type !== undefined) {
+    specifications.propeller_mount_type = fields.propeller_mount_type;
+  }
+  if (fields.shaft_diameter_mm !== undefined) {
+    specifications.shaft_diameter_mm = fields.shaft_diameter_mm;
+  }
+  if (fields.motor_weight_grams !== undefined) {
+    specifications.motor_weight_grams = fields.motor_weight_grams;
+  }
+  if (fields.min_battery_cells !== undefined) {
+    specifications.min_battery_cells = fields.min_battery_cells;
+  }
+  if (fields.max_battery_cells !== undefined) {
+    specifications.max_battery_cells = fields.max_battery_cells;
+  }
+  if (Object.keys(specifications).length > 0) {
+    overrides.specifications = specifications;
+  }
+
+  return overrides;
+}
+
+function propellerOverrides(fields: ParsedPropellerPublicationFormFields) {
+  const specifications: NonNullable<
+    ParsedProviderProductComponentPublicationFormFor<"propeller">[
+      "executionArguments"
+    ]["input"]["overrides"]["specifications"]
+  > = {};
+  const overrides: ParsedProviderProductComponentPublicationFormFor<"propeller">[
+    "executionArguments"
+  ]["input"]["overrides"] = {
+    description: fields.description,
+    imageUrl: fields.imageUrl,
+  };
+
+  if (fields.brand !== undefined) overrides.brand = fields.brand;
+  if (fields.model !== undefined) overrides.model = fields.model;
+  if (fields.slug !== undefined) overrides.slug = fields.slug;
+  if (fields.diameter_inches !== undefined) {
+    specifications.diameter_inches = fields.diameter_inches;
+  }
+  if (fields.pitch_inches !== undefined) {
+    specifications.pitch_inches = fields.pitch_inches;
+  }
+  if (fields.blade_count !== undefined) {
+    specifications.blade_count = fields.blade_count;
+  }
+  if (fields.shaft_hole_mm !== undefined) {
+    specifications.shaft_hole_mm = fields.shaft_hole_mm;
+  }
+  if (fields.hub_thickness_mm !== undefined) {
+    specifications.hub_thickness_mm = fields.hub_thickness_mm;
+  }
+  if (fields.propeller_weight_grams !== undefined) {
+    specifications.propeller_weight_grams = fields.propeller_weight_grams;
+  }
+  if (fields.material !== undefined) specifications.material = fields.material;
+  if (fields.mount_type !== undefined) {
+    specifications.mount_type = fields.mount_type;
+  }
+  if (Object.keys(specifications).length > 0) {
+    overrides.specifications = specifications;
+  }
+
+  return overrides;
+}
+
+function parseFrameForm({
+  providerProductId,
+  formData,
+  intent,
+  confirmed,
+}: {
+  providerProductId: string;
+  formData: FormData;
+  intent: ProviderProductComponentPublicationFormIntent;
+  confirmed: boolean;
+}): ParsedProviderProductComponentPublicationFormFor<"frame"> {
+  const fields = parseFields(
+    intent === "publish"
+      ? FramePublicationFormPublishSchema
+      : FramePublicationFormSchema,
+    frameRawFields(formData),
+  );
+
+  return {
+    category: "frame",
+    intent,
+    confirmed,
+    executionArguments: {
+      input: {
+        providerProductId,
+        overrides: frameOverrides(fields),
+        acknowledgedQualityWarnings:
+          fields.qualityWarningAcknowledgement,
+      },
+    },
+  };
+}
+
+function parseMotorForm({
+  providerProductId,
+  formData,
+  intent,
+  confirmed,
+}: {
+  providerProductId: string;
+  formData: FormData;
+  intent: ProviderProductComponentPublicationFormIntent;
+  confirmed: boolean;
+}): ParsedProviderProductComponentPublicationFormFor<"motor"> {
+  const fields = parseFields(
+    intent === "publish"
+      ? MotorPublicationFormPublishSchema
+      : MotorPublicationFormSchema,
+    motorRawFields(formData),
+  );
+
+  return {
+    category: "motor",
+    intent,
+    confirmed,
+    executionArguments: {
+      input: {
+        providerProductId,
+        overrides: motorOverrides(fields),
+        acknowledgedQualityWarnings:
+          fields.qualityWarningAcknowledgement,
+        note: fields.note,
+      },
+    },
+  };
+}
+
+function parsePropellerForm({
+  providerProductId,
+  formData,
+  intent,
+  confirmed,
+}: {
+  providerProductId: string;
+  formData: FormData;
+  intent: ProviderProductComponentPublicationFormIntent;
+  confirmed: boolean;
+}): ParsedProviderProductComponentPublicationFormFor<"propeller"> {
+  const fields = parseFields(
+    intent === "publish"
+      ? PropellerPublicationFormPublishSchema
+      : PropellerPublicationFormSchema,
+    propellerRawFields(formData),
+  );
+
+  return {
+    category: "propeller",
+    intent,
+    confirmed,
+    executionArguments: {
+      input: {
+        providerProductId,
+        overrides: propellerOverrides(fields),
+        acknowledgedQualityWarningCodes:
+          fields.qualityWarningAcknowledgement,
+      },
+    },
+  };
+}
+
+export function parseProviderProductComponentPublicationForm<
+  const K extends AvailableComponentPublicationCategory,
+>(
+  input: ParseProviderProductComponentPublicationFormInput<K>,
+): ParsedProviderProductComponentPublicationFormFor<K>;
+export function parseProviderProductComponentPublicationForm({
+  category,
+  providerProductId,
+  formData,
+}: {
+  category: unknown;
+  providerProductId: unknown;
+  formData: FormData;
+}): ParsedProviderProductComponentPublicationForm {
+  const definition = resolveCategory(category);
+  const normalizedProviderProductId =
+    normalizeProviderProductId(providerProductId);
+  const intent = parseIntent(formData);
+  const confirmed = formData.get("confirmPublication") === "on";
+
+  switch (definition.category) {
+    case "frame":
+      return parseFrameForm({
+        providerProductId: normalizedProviderProductId,
+        formData,
+        intent,
+        confirmed,
+      });
+    case "motor":
+      return parseMotorForm({
+        providerProductId: normalizedProviderProductId,
+        formData,
+        intent,
+        confirmed,
+      });
+    case "propeller":
+      return parsePropellerForm({
+        providerProductId: normalizedProviderProductId,
+        formData,
+        intent,
+        confirmed,
+      });
+  }
+}
+

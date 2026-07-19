@@ -1,0 +1,303 @@
+import { z } from "zod";
+import {
+  FrameSpecificationsSchema,
+} from "../../features/catalog/frame-specifications";
+import {
+  MotorSpecificationsSchema,
+} from "../../features/catalog/motor-specifications";
+import {
+  PropellerSpecificationsSchema,
+} from "../../features/catalog/propeller-specifications";
+import {
+  FRAME_PUBLICATION_QUALITY_WARNING_CODES,
+} from "../frame-publication-quality";
+import {
+  MOTOR_PUBLICATION_QUALITY_WARNING_CODES,
+} from "../motor-publication-quality/motor-publication-quality-types";
+import {
+  PROPELLER_PUBLICATION_QUALITY_ISSUE_CODES,
+} from "../propeller-publication-quality";
+
+export const ProviderProductComponentPublicationFormIntentSchema = z.enum([
+  "preview",
+  "publish",
+]);
+
+const optionalText = z.preprocess(
+  (value) =>
+    value === null ||
+    (typeof value === "string" && value.trim().length === 0)
+      ? undefined
+      : value,
+  z.string().trim().min(1).optional(),
+);
+
+const nullableText = z.preprocess(
+  (value) => (value === null || value === "" ? null : value),
+  z
+    .string()
+    .trim()
+    .transform((value) => value || null)
+    .nullable(),
+);
+
+const nullableHttpUrl = z.preprocess(
+  (value) =>
+    value === null ||
+    (typeof value === "string" && value.trim().length === 0)
+      ? null
+      : value,
+  z
+    .string()
+    .trim()
+    .refine((value) => {
+      try {
+        const url = new URL(value);
+        return url.protocol === "http:" || url.protocol === "https:";
+      } catch {
+        return false;
+      }
+    })
+    .nullable(),
+);
+
+const finiteNumericText = z
+  .string()
+  .trim()
+  .regex(/^\+?(?:\d+(?:\.\d+)?|\.\d+)$/)
+  .transform(Number)
+  .pipe(z.number().finite());
+
+function numericText(schema: z.ZodType<number, number>) {
+  return finiteNumericText.pipe(schema);
+}
+
+function optionalNumericText(schema: z.ZodType<number, number>) {
+  return z.preprocess(
+    (value) =>
+      value === null ||
+      (typeof value === "string" && value.trim().length === 0)
+        ? undefined
+        : value,
+    numericText(schema).optional(),
+  );
+}
+
+function optionalSpecificationText(
+  schema: z.ZodType<string, string>,
+) {
+  return z.preprocess(
+    (value) =>
+      value === null ||
+      (typeof value === "string" && value.trim().length === 0)
+        ? undefined
+        : value,
+    z.string().pipe(schema).optional(),
+  );
+}
+
+function acknowledgementJson<TSchema extends z.ZodType>(
+  schema: TSchema,
+) {
+  return z
+    .string()
+    .transform((value, context): unknown => {
+      try {
+        return JSON.parse(value) as unknown;
+      } catch {
+        context.addIssue({
+          code: "custom",
+          message: "Confirmation qualité invalide.",
+        });
+        return z.NEVER;
+      }
+    })
+    .pipe(schema);
+}
+
+const commonShape = {
+  brand: optionalText,
+  model: optionalText,
+  slug: optionalText,
+  description: nullableText,
+  imageUrl: nullableHttpUrl,
+};
+
+const FrameAcknowledgementSchema = acknowledgementJson(
+  z
+    .object({
+      code: z.enum(FRAME_PUBLICATION_QUALITY_WARNING_CODES),
+      fingerprint: z
+        .string()
+        .regex(/^frame-quality-v1:[a-f0-9]{64}$/),
+    })
+    .strict(),
+);
+
+const MotorAcknowledgementSchema = acknowledgementJson(
+  z
+    .object({
+      code: z.enum(MOTOR_PUBLICATION_QUALITY_WARNING_CODES),
+      fingerprint: z
+        .string()
+        .regex(/^motor-quality-v1:[a-f0-9]{64}$/),
+    })
+    .strict(),
+);
+
+const frameShape = {
+  ...commonShape,
+  wheelbase_mm: optionalNumericText(
+    FrameSpecificationsSchema.shape.wheelbase_mm,
+  ),
+  max_prop_size_inches: optionalNumericText(
+    FrameSpecificationsSchema.shape.max_prop_size_inches,
+  ),
+  motor_mount_patterns_mm: z
+    .array(z.string())
+    .pipe(FrameSpecificationsSchema.shape.motor_mount_patterns_mm)
+    .optional(),
+  stack_mount_patterns_mm: z
+    .array(z.string())
+    .pipe(FrameSpecificationsSchema.shape.stack_mount_patterns_mm)
+    .optional(),
+  camera_widths_mm: z
+    .array(finiteNumericText)
+    .pipe(FrameSpecificationsSchema.shape.camera_widths_mm)
+    .optional(),
+  frame_weight_grams: optionalNumericText(
+    FrameSpecificationsSchema.shape.frame_weight_grams,
+  ),
+  frame_format: optionalSpecificationText(
+    FrameSpecificationsSchema.shape.frame_format,
+  ),
+  qualityWarningAcknowledgement: z.array(FrameAcknowledgementSchema),
+};
+
+const motorShape = {
+  ...commonShape,
+  stator_width_mm: optionalNumericText(
+    MotorSpecificationsSchema.shape.stator_width_mm,
+  ),
+  stator_height_mm: optionalNumericText(
+    MotorSpecificationsSchema.shape.stator_height_mm,
+  ),
+  kv: optionalNumericText(MotorSpecificationsSchema.shape.kv),
+  mount_pattern_mm: optionalSpecificationText(
+    MotorSpecificationsSchema.shape.mount_pattern_mm,
+  ),
+  propeller_mount_type: optionalSpecificationText(
+    MotorSpecificationsSchema.shape.propeller_mount_type,
+  ),
+  shaft_diameter_mm: optionalNumericText(
+    MotorSpecificationsSchema.shape.shaft_diameter_mm,
+  ),
+  motor_weight_grams: optionalNumericText(
+    MotorSpecificationsSchema.shape.motor_weight_grams,
+  ),
+  min_battery_cells: optionalNumericText(
+    MotorSpecificationsSchema.shape.min_battery_cells,
+  ),
+  max_battery_cells: optionalNumericText(
+    MotorSpecificationsSchema.shape.max_battery_cells,
+  ),
+  note: nullableText,
+  qualityWarningAcknowledgement: z.array(MotorAcknowledgementSchema),
+};
+
+const propellerShape = {
+  ...commonShape,
+  diameter_inches: optionalNumericText(
+    PropellerSpecificationsSchema.shape.diameter_inches,
+  ),
+  pitch_inches: optionalNumericText(
+    PropellerSpecificationsSchema.shape.pitch_inches,
+  ),
+  blade_count: optionalNumericText(
+    PropellerSpecificationsSchema.shape.blade_count,
+  ),
+  shaft_hole_mm: optionalNumericText(
+    PropellerSpecificationsSchema.shape.shaft_hole_mm,
+  ),
+  hub_thickness_mm: optionalNumericText(
+    PropellerSpecificationsSchema.shape.hub_thickness_mm,
+  ),
+  propeller_weight_grams: optionalNumericText(
+    PropellerSpecificationsSchema.shape.propeller_weight_grams,
+  ),
+  material: optionalSpecificationText(
+    PropellerSpecificationsSchema.shape.material,
+  ),
+  mount_type: optionalSpecificationText(
+    PropellerSpecificationsSchema.shape.mount_type,
+  ),
+  qualityWarningAcknowledgement: z.array(
+    z.enum(PROPELLER_PUBLICATION_QUALITY_ISSUE_CODES),
+  ),
+};
+
+export const FramePublicationFormSchema = z.object(frameShape).strict();
+export const FramePublicationFormPublishSchema =
+  FramePublicationFormSchema.required({
+    brand: true,
+    model: true,
+    slug: true,
+    wheelbase_mm: true,
+    max_prop_size_inches: true,
+    motor_mount_patterns_mm: true,
+    stack_mount_patterns_mm: true,
+    camera_widths_mm: true,
+    frame_weight_grams: true,
+    frame_format: true,
+  });
+
+export const MotorPublicationFormSchema = z.object(motorShape).strict();
+export const MotorPublicationFormPublishSchema =
+  MotorPublicationFormSchema.required({
+    brand: true,
+    model: true,
+    slug: true,
+    stator_width_mm: true,
+    stator_height_mm: true,
+    kv: true,
+    mount_pattern_mm: true,
+    propeller_mount_type: true,
+    shaft_diameter_mm: true,
+    motor_weight_grams: true,
+    min_battery_cells: true,
+    max_battery_cells: true,
+  }).refine(
+    (value) => value.max_battery_cells >= value.min_battery_cells,
+    {
+      path: ["max_battery_cells"],
+      message: "Plage de cellules moteur invalide.",
+    },
+  );
+
+export const PropellerPublicationFormSchema = z
+  .object(propellerShape)
+  .strict();
+export const PropellerPublicationFormPublishSchema =
+  PropellerPublicationFormSchema.required({
+    brand: true,
+    model: true,
+    slug: true,
+    diameter_inches: true,
+    pitch_inches: true,
+    blade_count: true,
+    shaft_hole_mm: true,
+    hub_thickness_mm: true,
+    propeller_weight_grams: true,
+    material: true,
+    mount_type: true,
+  });
+
+export type ParsedFramePublicationFormFields = z.infer<
+  typeof FramePublicationFormSchema
+>;
+export type ParsedMotorPublicationFormFields = z.infer<
+  typeof MotorPublicationFormSchema
+>;
+export type ParsedPropellerPublicationFormFields = z.infer<
+  typeof PropellerPublicationFormSchema
+>;
