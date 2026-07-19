@@ -1,57 +1,30 @@
 import { z } from "zod";
-import {
-  BUILDER_COMPONENT_ROUTE_SLUGS,
-} from "../../features/builder/builder-component-routes";
 import { MotorSpecificationsSchema } from "../../features/catalog/motor-specifications";
 import {
-  PROVIDER_PRODUCT_REVIEW_STATUSES,
-} from "../provider-product-review/provider-product-review-types";
-import {
   isComponentPublicationComponentsSlugUniqueViolation,
+  toComponentPublicationComponentFromPostgresRow,
+  toComponentPublicationProviderSourceFromPostgresRow,
+  type ComponentPublicationComponentRow,
+  type ComponentPublicationProviderSource,
+  type ComponentPublicationProviderSourceRow,
+  type PostgresComponentPublicationErrorAdapter,
+  type PostgresComponentPublicationMessages,
 } from "../component-publication";
+import type { MotorSpecs } from "../product-spec-extraction/product-spec-types";
 import { MotorPublicationError } from "./motor-publication-errors";
 import type {
   MotorPublicationPublicComponent,
   MotorPublicationSource,
 } from "./motor-publication-types";
 
-export type MotorPublicationSourceRow = {
-  id: unknown;
-  review_status: unknown;
-  reviewed_category: unknown;
-  title: unknown;
-  image_url: unknown;
-  classification_category: unknown;
-  classification_confidence: unknown;
-  extraction_extractor_version: unknown;
-  extraction_category: unknown;
-  extraction_specs: unknown;
-};
+export type MotorPublicationSourceRow = ComponentPublicationProviderSourceRow;
+export type MotorPublicationComponentRow = ComponentPublicationComponentRow;
 
-export type MotorPublicationComponentRow = {
-  id: string;
-  category_id: string;
-  brand: string;
-  model: string;
-  slug: string;
-  description: string | null;
-  image_url: string | null;
-  specifications: unknown;
-  price_cents: number | null;
-  catalog_status: string;
-  withdrawn_at: Date | null;
-};
-
-const FpvProductCategorySchema = z.enum([
-  ...BUILDER_COMPONENT_ROUTE_SLUGS,
-  "unknown",
-] as const);
-const BuilderCategorySchema = z.enum(BUILDER_COMPONENT_ROUTE_SLUGS);
-const ExtractedSpecConfidenceSchema = z.enum(["high", "medium", "low"]);
+const ConfidenceSchema = z.enum(["high", "medium", "low"]);
 const ExtractedNumberSpecSchema = z
   .object({
     value: z.number(),
-    confidence: ExtractedSpecConfidenceSchema,
+    confidence: ConfidenceSchema,
     evidence: z.string(),
   })
   .strict();
@@ -62,19 +35,105 @@ const MotorSpecsSchema = z
     statorHeightMm: ExtractedNumberSpecSchema.optional(),
   })
   .strict();
-const JsonObjectSchema = z.record(z.string(), z.unknown());
-const SourceRowSchema = z.object({
-  id: z.string().trim().min(1),
-  review_status: z.enum(PROVIDER_PRODUCT_REVIEW_STATUSES),
-  reviewed_category: BuilderCategorySchema.nullable(),
-  title: z.string().nullable(),
-  image_url: z.string().nullable(),
-  classification_category: FpvProductCategorySchema.nullable(),
-  classification_confidence: ExtractedSpecConfidenceSchema.nullable(),
-  extraction_extractor_version: z.string().trim().min(1).nullable(),
-  extraction_category: BuilderCategorySchema.nullable(),
-  extraction_specs: JsonObjectSchema.nullable(),
-});
+
+export const MOTOR_POSTGRES_PUBLICATION_ERRORS = {
+  invalidDatabaseData(message) {
+    return new MotorPublicationError("invalid-database-data", message);
+  },
+  slugConflict() {
+    return new MotorPublicationError(
+      "slug-conflict",
+      "Un composant public utilise déjà ce slug.",
+    );
+  },
+  componentInsertFailed() {
+    return new MotorPublicationError(
+      "public-component-insert-failed",
+      "Création du composant public impossible.",
+    );
+  },
+  toSafeError(error, message) {
+    return error instanceof MotorPublicationError
+      ? error
+      : new MotorPublicationError("repository-error", message);
+  },
+} satisfies PostgresComponentPublicationErrorAdapter;
+
+export const MOTOR_POSTGRES_PUBLICATION_MESSAGES = {
+  transaction: "Transaction de publication moteur impossible.",
+  lockProviderProduct: "Verrouillage du produit fournisseur impossible.",
+  readSource: "Lecture des données de publication moteur impossible.",
+  readCategory: "Lecture de la catégorie publique impossible.",
+  readSlugConflict: "Lecture du slug du composant public impossible.",
+  createComponent: "Création du composant public impossible.",
+  invalidSource: "Données PostgreSQL de publication moteur incohérentes.",
+  incompleteClassification:
+    "Classification PostgreSQL de publication moteur incomplète.",
+  incompleteExtraction:
+    "Extraction PostgreSQL de publication moteur incomplète.",
+  sourceIdentityMismatch:
+    "Identité PostgreSQL du produit fournisseur moteur incohérente.",
+  invalidCategory: "Catégorie publique moteur incohérente.",
+  invalidSlugConflict: "Slug de composant public incohérent.",
+  invalidComponent: "Composant public moteur incohérent.",
+} satisfies PostgresComponentPublicationMessages;
+
+export function parseMotorPublicationExtractionSpecifications(
+  value: unknown,
+): MotorSpecs {
+  const parsed = MotorSpecsSchema.safeParse(value);
+
+  if (!parsed.success) {
+    throw new MotorPublicationError(
+      "invalid-database-data",
+      "Specs moteur PostgreSQL de publication incohérentes.",
+    );
+  }
+
+  return parsed.data;
+}
+
+export function parseMotorPublicationPublicSpecifications(value: unknown) {
+  const parsed = MotorSpecificationsSchema.safeParse(value);
+
+  if (!parsed.success) {
+    throw new MotorPublicationError(
+      "invalid-database-data",
+      "Spécifications du composant public moteur incohérentes.",
+    );
+  }
+
+  return parsed.data;
+}
+
+export function toMotorPublicationSourceFromProviderSource(
+  source: ComponentPublicationProviderSource,
+): MotorPublicationSource {
+  if (!source.extraction) {
+    return { providerProduct: source.providerProduct, extraction: null };
+  }
+
+  if (source.extraction.category !== "motor") {
+    return {
+      providerProduct: source.providerProduct,
+      extraction: {
+        extractorVersion: source.extraction.extractorVersion,
+        category: source.extraction.category,
+      },
+    };
+  }
+
+  return {
+    providerProduct: source.providerProduct,
+    extraction: {
+      extractorVersion: source.extraction.extractorVersion,
+      category: "motor",
+      specifications: parseMotorPublicationExtractionSpecifications(
+        source.extraction.specifications,
+      ),
+    },
+  };
+}
 
 export function isMotorPublicationComponentsSlugUniqueViolation(error: unknown) {
   return isComponentPublicationComponentsSlugUniqueViolation(error);
@@ -83,141 +142,22 @@ export function isMotorPublicationComponentsSlugUniqueViolation(error: unknown) 
 export function toMotorPublicationSourceFromPostgresRow(
   row: MotorPublicationSourceRow,
 ): MotorPublicationSource {
-  const parsed = SourceRowSchema.safeParse(row);
-
-  if (!parsed.success) {
-    throw new MotorPublicationError(
-      "invalid-database-data",
-      "Données PostgreSQL de publication moteur incohérentes.",
-    );
-  }
-
-  const data = parsed.data;
-
-  if (
-    (data.classification_category === null) !==
-    (data.classification_confidence === null)
-  ) {
-    throw new MotorPublicationError(
-      "invalid-database-data",
-      "Classification PostgreSQL de publication moteur incomplète.",
-    );
-  }
-
-  const extractionFields = [
-    data.extraction_extractor_version,
-    data.extraction_category,
-    data.extraction_specs,
-  ];
-  const hasExtraction = extractionFields.some((value) => value !== null);
-  const hasCompleteExtraction = extractionFields.every((value) => value !== null);
-
-  if (hasExtraction && !hasCompleteExtraction) {
-    throw new MotorPublicationError(
-      "invalid-database-data",
-      "Extraction PostgreSQL de publication moteur incomplète.",
-    );
-  }
-
-  const providerProduct = {
-    id: data.id,
-    reviewStatus: data.review_status,
-    reviewedCategory: data.reviewed_category,
-    title: data.title,
-    imageUrl: data.image_url,
-    classification:
-      data.classification_category && data.classification_confidence
-        ? {
-            category: data.classification_category,
-            confidence: data.classification_confidence,
-          }
-        : null,
-  };
-
-  if (!hasExtraction) {
-    return { providerProduct, extraction: null };
-  }
-
-  const extractorVersion = data.extraction_extractor_version;
-  const extractionCategory = data.extraction_category;
-  const extractionSpecs = data.extraction_specs;
-
-  if (
-    extractorVersion === null ||
-    extractionCategory === null ||
-    extractionSpecs === null
-  ) {
-    throw new MotorPublicationError(
-      "invalid-database-data",
-      "Extraction PostgreSQL de publication moteur incomplète.",
-    );
-  }
-
-  if (extractionCategory !== "motor") {
-    return {
-      providerProduct,
-      extraction: {
-        extractorVersion,
-        category: extractionCategory,
-      },
-    };
-  }
-
-  const parsedSpecs = MotorSpecsSchema.safeParse(extractionSpecs);
-
-  if (!parsedSpecs.success) {
-    throw new MotorPublicationError(
-      "invalid-database-data",
-      "Specs moteur PostgreSQL de publication incohérentes.",
-    );
-  }
-
-  return {
-    providerProduct,
-    extraction: {
-      extractorVersion,
-      category: "motor",
-      specifications: parsedSpecs.data,
-    },
-  };
+  return toMotorPublicationSourceFromProviderSource(
+    toComponentPublicationProviderSourceFromPostgresRow({
+      row,
+      errors: MOTOR_POSTGRES_PUBLICATION_ERRORS,
+      messages: MOTOR_POSTGRES_PUBLICATION_MESSAGES,
+    }),
+  );
 }
 
 export function toMotorPublicationComponentFromPostgresRow(
   row: MotorPublicationComponentRow,
 ): MotorPublicationPublicComponent {
-  if (
-    row.price_cents !== null ||
-    row.catalog_status !== "active" ||
-    row.withdrawn_at !== null
-  ) {
-    throw new MotorPublicationError(
-      "invalid-database-data",
-      "Composant public moteur incohérent.",
-    );
-  }
-
-  const parsedSpecifications = MotorSpecificationsSchema.safeParse(
-    row.specifications,
-  );
-
-  if (!parsedSpecifications.success) {
-    throw new MotorPublicationError(
-      "invalid-database-data",
-      "Spécifications du composant public moteur incohérentes.",
-    );
-  }
-
-  return {
-    id: row.id,
-    categoryId: row.category_id,
-    brand: row.brand,
-    model: row.model,
-    slug: row.slug,
-    description: row.description,
-    imageUrl: row.image_url,
-    specifications: parsedSpecifications.data,
-    priceCents: null,
-    catalogStatus: "active",
-    withdrawnAt: null,
-  };
+  return toComponentPublicationComponentFromPostgresRow({
+    row,
+    parsePublicSpecifications: parseMotorPublicationPublicSpecifications,
+    errors: MOTOR_POSTGRES_PUBLICATION_ERRORS,
+    messages: MOTOR_POSTGRES_PUBLICATION_MESSAGES,
+  });
 }

@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { TransactionSql } from "postgres";
 import { PropellerSpecificationsSchema } from "../../features/catalog/propeller-specifications";
 import { FPV_PRODUCT_SPEC_EXTRACTOR_VERSION } from "../product-spec-extraction/product-spec-extractor";
 import type {
@@ -11,6 +11,11 @@ import type { ProviderProductPublication } from "../provider-product-publication
 import { PropellerPublicationError } from "./propeller-publication-errors";
 import { createInMemoryPropellerPublicationRepository } from "./in-memory-propeller-publication-repository";
 import { publishPropellerProviderProduct } from "./propeller-publication";
+import {
+  parsePropellerPublicationExtractionSpecifications,
+  parsePropellerPublicationPublicSpecifications,
+  toPropellerPublicationReadinessSource,
+} from "./postgres-propeller-publication-mappers";
 import type {
   PropellerPublicationRepository,
   PropellerPublicationTransaction,
@@ -576,47 +581,68 @@ describe("propeller transactional publication quality", () => {
 });
 
 describe("propeller transactional publication security", () => {
-  it("does not read provider global prices", () => {
-    const source = readFileSync(
-      "src/server/propeller-publication/propeller-publication.ts",
-      "utf8",
-    );
-    const postgresSource = readFileSync(
-      "src/server/propeller-publication/postgres-propeller-publication-repository.ts",
-      "utf8",
-    );
+  it("maps only validated public specifications without provider prices", () => {
+    const specifications = fullOverrides().specifications;
 
-    expect(`${source}\n${postgresSource}`).not.toContain("price_amount");
-    expect(`${source}\n${postgresSource}`).not.toContain("price_currency");
+    expect(
+      parsePropellerPublicationPublicSpecifications(specifications),
+    ).toEqual(PropellerSpecificationsSchema.parse(specifications));
   });
 
-  it("does not read market offers", () => {
-    const combined = readFileSync(
-      "src/server/propeller-publication/postgres-propeller-publication-repository.ts",
-      "utf8",
-    );
+  it("maps the common provider source without market or price data", () => {
+    const mapped = toPropellerPublicationReadinessSource({
+      providerProduct: {
+        id: "provider-product-1",
+        reviewStatus: "approved",
+        reviewedCategory: "propeller",
+        title: "HQProp 5x4.3x3 propeller",
+        imageUrl: null,
+        classification: { category: "propeller", confidence: "high" },
+      },
+      extraction: null,
+    });
 
-    expect(combined).not.toContain("provider_product_market_offers");
+    expect(mapped.providerProduct).toEqual({
+      id: "provider-product-1",
+      reviewStatus: "approved",
+      reviewedCategory: "propeller",
+      title: "HQProp 5x4.3x3 propeller",
+      imageUrl: null,
+    });
   });
 
-  it("does not read raw payload", () => {
-    const combined = readFileSync(
-      "src/server/propeller-publication/postgres-propeller-publication-repository.ts",
-      "utf8",
+  it("rejects extraction payload fields outside the propeller contract", () => {
+    expect(() =>
+      parsePropellerPublicationExtractionSpecifications({
+        diameterIn: { value: 5, confidence: "high", evidence: "5 inch" },
+        rawPayload: { secret: true },
+      }),
+    ).toThrowError(
+      expect.objectContaining({ code: "invalid-database-data" }),
     );
-
-    expect(combined).not.toContain("raw_payload");
   });
 
-  it("uses the existing publication foundation for publication mutation", () => {
-    const combined = readFileSync(
-      "src/server/propeller-publication/postgres-propeller-publication-repository.ts",
-      "utf8",
-    );
+  it("exposes the common transaction publication operation without invoking it", async () => {
+    vi.doMock("server-only", () => ({}));
+    const {
+      createPostgresPropellerPublicationTransactionRepository,
+    } = await import("./postgres-propeller-publication-repository");
+    const transaction = Object.assign(vi.fn(), {
+      json: vi.fn((value: unknown) => value),
+      begin: vi.fn(),
+    });
+    const repository =
+      createPostgresPropellerPublicationTransactionRepository({
+        config: { databaseUrl: "postgres://local-test/not-contacted" },
+        transaction: transaction as unknown as TransactionSql,
+      });
 
-    expect(combined).toContain("changeProviderProductPublication");
-    expect(combined).toContain(
-      "createPostgresProviderProductPublicationTransactionRepository",
-    );
+    await repository.withTransaction(async (context) => {
+      expect(context.publicationRepository).toBeDefined();
+      expect(context.publishProviderProduct).toBeTypeOf("function");
+    });
+
+    expect(transaction).not.toHaveBeenCalled();
+    expect(transaction.begin).not.toHaveBeenCalled();
   });
 });

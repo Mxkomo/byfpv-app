@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { TransactionSql } from "postgres";
+import type { MotorSpecifications } from "../../features/catalog/motor-specifications";
 import { FPV_PRODUCT_SPEC_EXTRACTOR_VERSION } from "../product-spec-extraction/product-spec-extractor";
 import {
   MotorPublicationError,
@@ -11,10 +12,7 @@ import {
   type MotorPublicationSourceRow,
 } from "./postgres-motor-publication-mappers";
 
-const repositorySource = readFileSync(
-  new URL("./postgres-motor-publication-repository.ts", import.meta.url),
-  "utf8",
-);
+vi.mock("server-only", () => ({}));
 
 function validSourceRow(
   overrides: Partial<MotorPublicationSourceRow> = {},
@@ -118,16 +116,66 @@ describe("postgres motor publication repository", () => {
     );
   });
 
-  it("keeps the motor component insertion parameterized without provider prices", () => {
-    expect(repositorySource).toContain("insert into public.components");
-    expect(repositorySource).toContain("${input.categoryId}");
-    expect(repositorySource).toContain("${input.slug}");
-    expect(repositorySource).toContain(
-      "${transaction.json(input.specifications as JSONValue)}",
+  it("inserts a validated motor component without a provider price", async () => {
+    const specifications: MotorSpecifications = {
+      stator_width_mm: 22,
+      stator_height_mm: 7,
+      kv: 1950,
+      mount_pattern_mm: "16x16",
+      propeller_mount_type: "shaft",
+      shaft_diameter_mm: 5,
+      motor_weight_grams: 32,
+      min_battery_cells: 4,
+      max_battery_cells: 6,
+    };
+    const transaction = Object.assign(
+      vi.fn(() =>
+        Promise.resolve([
+          {
+            id: "component-motor",
+            category_id: "category-motor",
+            brand: "T-Motor",
+            model: "F60",
+            slug: "t-motor-f60",
+            description: null,
+            image_url: null,
+            specifications,
+            price_cents: null,
+            catalog_status: "active",
+            withdrawn_at: null,
+          },
+        ]),
+      ),
+      {
+        json: vi.fn((value: unknown) => value),
+        begin: vi.fn(),
+      },
     );
-    expect(repositorySource).toContain("${input.priceCents}");
-    expect(repositorySource).toContain("catalog_status");
-    expect(repositorySource).not.toContain("price_amount");
-    expect(repositorySource).not.toContain("price_currency");
+    const { createPostgresMotorPublicationTransactionRepository } =
+      await import("./postgres-motor-publication-repository");
+    const repository = createPostgresMotorPublicationTransactionRepository({
+      transaction: transaction as unknown as TransactionSql,
+    });
+
+    const component = await repository.withTransaction((context) =>
+      context.createPublicComponent({
+        categoryId: "category-motor",
+        brand: "T-Motor",
+        model: "F60",
+        slug: "t-motor-f60",
+        description: null,
+        imageUrl: null,
+        specifications,
+        priceCents: null,
+        catalogStatus: "active",
+        withdrawnAt: null,
+        createdAt: new Date("2026-07-19T12:00:00.000Z"),
+      }),
+    );
+
+    expect(transaction.json).toHaveBeenCalledWith(specifications);
+    expect(component.priceCents).toBeNull();
+    expect(component.catalogStatus).toBe("active");
+    expect(component.withdrawnAt).toBeNull();
   });
 });

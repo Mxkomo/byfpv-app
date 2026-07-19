@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { TransactionSql } from "postgres";
 import type { FrameSpecifications } from "../../features/catalog/frame-specifications";
 import { FPV_PRODUCT_SPEC_EXTRACTOR_VERSION } from "../product-spec-extraction/product-spec-extractor";
 import { FramePublicationError } from "./frame-publication-errors";
@@ -182,7 +183,7 @@ describe("postgres frame publication repository", () => {
       { json: vi.fn((value: unknown) => value), begin: vi.fn() },
     );
     const repository = createPostgresFramePublicationTransactionRepository({
-      transaction: transaction as never,
+      transaction: transaction as unknown as TransactionSql,
     });
 
     await expect(
@@ -219,7 +220,7 @@ describe("postgres frame publication repository", () => {
     });
     const transactionBound =
       createPostgresFramePublicationTransactionRepository({
-        transaction: transaction as never,
+        transaction: transaction as unknown as TransactionSql,
       });
 
     await expect(
