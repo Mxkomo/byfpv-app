@@ -3,6 +3,9 @@ import type {
   ProviderProductComponentPublicationActionState,
 } from "@/server/provider-product-component-publication-action";
 import {
+  prepareFramePublicationDraft,
+} from "../../../../server/provider-publication-readiness";
+import {
   ProviderProductReviewUiAccessError,
 } from "../../../../server/provider-product-review/provider-product-review-ui-access";
 
@@ -11,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   getProviderProductReviewRuntime: vi.fn(),
   createLifecycle: vi.fn(),
+  createEvaluation: vi.fn(),
   executeAction: vi.fn(),
 }));
 
@@ -33,6 +37,13 @@ vi.mock("@/server/provider-product-component-lifecycle", () => ({
   createPostgresProviderProductComponentLifecycleService:
     mocks.createLifecycle,
 }));
+vi.mock(
+  "@/server/provider-product-component-publication-evaluation",
+  () => ({
+    createPostgresProviderProductComponentPublicationEvaluationService:
+      mocks.createEvaluation,
+  }),
+);
 vi.mock("@/server/provider-product-component-publication-action", () => ({
   executeProviderProductComponentPublicationAction: mocks.executeAction,
 }));
@@ -43,10 +54,48 @@ import {
 
 const previousState = { kind: "idle" } satisfies
   ProviderProductComponentPublicationActionState;
+const previewState = {
+  kind: "validated-preview",
+  category: "frame",
+  parsedForm: {
+    category: "frame",
+    intent: "preview",
+    confirmed: false,
+    executionArguments: {
+      input: {
+        providerProductId: "provider-product-preview",
+        overrides: {},
+        acknowledgedQualityWarnings: [],
+      },
+    },
+  },
+  evaluation: {
+    category: "frame",
+    draft: prepareFramePublicationDraft({
+      providerProduct: {
+        providerProductId: "provider-product-preview",
+        reviewStatus: "approved",
+        reviewedCategory: "frame",
+        title: "ByFPV Frame",
+        imageUrl: null,
+      },
+      extraction: null,
+    }),
+    quality: {
+      blockers: [],
+      warnings: [],
+      acknowledgedWarnings: [],
+      unacknowledgedWarnings: [],
+      staleAcknowledgements: [],
+      canProceedToPublicationValidation: false,
+    },
+  },
+} satisfies ProviderProductComponentPublicationActionState;
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.assertPublicationUiEnabled.mockImplementation(() => undefined);
+  mocks.createEvaluation.mockReturnValue({ kind: "evaluation" });
 });
 
 describe("generic publication server action", () => {
@@ -72,11 +121,13 @@ describe("generic publication server action", () => {
   it("constructs the lifecycle once with the exact shared Sql and config", async () => {
     const sql = { kind: "shared-sql" };
     const lifecycleService = { kind: "lifecycle" };
+    const evaluationService = { kind: "evaluation" };
     mocks.getProviderProductReviewRuntime.mockReturnValue({
       databaseUrl: "postgres://local",
       sql,
     });
     mocks.createLifecycle.mockReturnValue(lifecycleService);
+    mocks.createEvaluation.mockReturnValue(evaluationService);
     mocks.executeAction.mockResolvedValue({
       state: previousState,
       revalidationPaths: [],
@@ -100,6 +151,7 @@ describe("generic publication server action", () => {
       providerProductId: "provider-product-2",
       formData,
       lifecycleService,
+      evaluationService,
     });
   });
 
@@ -296,6 +348,7 @@ describe("generic publication server action", () => {
     ).rejects.toBeInstanceOf(ProviderProductReviewUiAccessError);
 
     expect(mocks.createLifecycle).not.toHaveBeenCalled();
+    expect(mocks.createEvaluation).not.toHaveBeenCalled();
     expect(mocks.executeAction).not.toHaveBeenCalled();
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
@@ -323,6 +376,7 @@ describe("generic publication server action", () => {
     const events: string[] = [];
     const sql = { kind: "shared-sql" };
     const lifecycleService = { kind: "lifecycle" };
+    const evaluationService = { kind: "evaluation" };
     const state = {
       kind: "published",
       category: "frame",
@@ -349,6 +403,10 @@ describe("generic publication server action", () => {
       events.push("lifecycle");
       return lifecycleService;
     });
+    mocks.createEvaluation.mockImplementation(() => {
+      events.push("evaluation");
+      return evaluationService;
+    });
     mocks.executeAction.mockImplementation(() => {
       events.push("core");
       return Promise.resolve({
@@ -373,6 +431,7 @@ describe("generic publication server action", () => {
       "gate",
       "runtime",
       "lifecycle",
+      "evaluation",
       "core",
       "revalidate",
     ]);
@@ -385,6 +444,158 @@ describe("generic publication server action", () => {
       providerProductId: "provider-product-12",
       formData,
       lifecycleService,
+      evaluationService,
     });
+  });
+});
+
+describe("generic publication evaluation service wiring", () => {
+  it("runs the feature gate before acquiring the runtime", async () => {
+    const events: string[] = [];
+    mocks.assertPublicationUiEnabled.mockImplementation(() => {
+      events.push("gate");
+    });
+    mocks.getProviderProductReviewRuntime.mockImplementation(() => {
+      events.push("runtime");
+      return {
+        databaseUrl: "postgres://local",
+        sql: { kind: "sql" },
+      };
+    });
+    mocks.createLifecycle.mockReturnValue({ kind: "lifecycle" });
+    mocks.executeAction.mockResolvedValue({
+      state: previousState,
+      revalidationPaths: [],
+    });
+
+    await submitProviderProductComponentPublicationAction(
+      "frame",
+      "provider-product-gate-order",
+      previousState,
+      new FormData(),
+    );
+
+    expect(events).toEqual(["gate", "runtime"]);
+  });
+
+  it("does not construct evaluation when the feature gate refuses", async () => {
+    mocks.assertPublicationUiEnabled.mockImplementation(() => {
+      throw new ProviderProductReviewUiAccessError(
+        "disabled",
+        "Publication fournisseur désactivée.",
+      );
+    });
+
+    await expect(
+      submitProviderProductComponentPublicationAction(
+        "frame",
+        "provider-product-disabled",
+        previousState,
+        new FormData(),
+      ),
+    ).rejects.toBeInstanceOf(ProviderProductReviewUiAccessError);
+
+    expect(mocks.createEvaluation).not.toHaveBeenCalled();
+    expect(mocks.getProviderProductReviewRuntime).not.toHaveBeenCalled();
+  });
+
+  it("constructs evaluation once after acquiring the runtime", async () => {
+    const events: string[] = [];
+    mocks.getProviderProductReviewRuntime.mockImplementation(() => {
+      events.push("runtime");
+      return {
+        databaseUrl: "postgres://local",
+        sql: { kind: "sql" },
+      };
+    });
+    mocks.createLifecycle.mockReturnValue({ kind: "lifecycle" });
+    mocks.createEvaluation.mockImplementation(() => {
+      events.push("evaluation");
+      return { kind: "evaluation" };
+    });
+    mocks.executeAction.mockResolvedValue({
+      state: previousState,
+      revalidationPaths: [],
+    });
+
+    await submitProviderProductComponentPublicationAction(
+      "motor",
+      "provider-product-evaluation",
+      previousState,
+      new FormData(),
+    );
+
+    expect(mocks.createEvaluation).toHaveBeenCalledTimes(1);
+    expect(events).toEqual(["runtime", "evaluation"]);
+  });
+
+  it("constructs the lifecycle exactly once", async () => {
+    mocks.getProviderProductReviewRuntime.mockReturnValue({
+      databaseUrl: "postgres://local",
+      sql: { kind: "sql" },
+    });
+    mocks.createLifecycle.mockReturnValue({ kind: "lifecycle" });
+    mocks.executeAction.mockResolvedValue({
+      state: previousState,
+      revalidationPaths: [],
+    });
+
+    await submitProviderProductComponentPublicationAction(
+      "propeller",
+      "provider-product-lifecycle",
+      previousState,
+      new FormData(),
+    );
+
+    expect(mocks.createLifecycle).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes the same config and shared Sql to both factories", async () => {
+    const sql = { kind: "shared-sql" };
+    mocks.getProviderProductReviewRuntime.mockReturnValue({
+      databaseUrl: "postgres://local",
+      sql,
+    });
+    mocks.createLifecycle.mockReturnValue({ kind: "lifecycle" });
+    mocks.executeAction.mockResolvedValue({
+      state: previousState,
+      revalidationPaths: [],
+    });
+
+    await submitProviderProductComponentPublicationAction(
+      "frame",
+      "provider-product-shared-dependencies",
+      previousState,
+      new FormData(),
+    );
+
+    const lifecycleOptions = mocks.createLifecycle.mock.calls[0]?.[0];
+    const evaluationOptions = mocks.createEvaluation.mock.calls[0]?.[0];
+    expect(evaluationOptions?.config).toBe(lifecycleOptions?.config);
+    expect(lifecycleOptions?.sql).toBe(sql);
+    expect(evaluationOptions?.sql).toBe(sql);
+  });
+
+  it("does not revalidate when the core returns an evaluated preview", async () => {
+    mocks.getProviderProductReviewRuntime.mockReturnValue({
+      databaseUrl: "postgres://local",
+      sql: { kind: "sql" },
+    });
+    mocks.createLifecycle.mockReturnValue({ kind: "lifecycle" });
+    mocks.executeAction.mockResolvedValue({
+      state: previewState,
+      revalidationPaths: [],
+    });
+
+    const result =
+      await submitProviderProductComponentPublicationAction(
+        "frame",
+        "provider-product-preview",
+        previousState,
+        new FormData(),
+      );
+
+    expect(result).toBe(previewState);
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 });

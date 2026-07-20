@@ -34,6 +34,16 @@ export class FramePublicationError extends ComponentPublicationDomainError {
   }
 }
 
+const FRAME_PROVIDER_PRODUCT_NOT_FOUND_MESSAGE =
+  "Produit fournisseur introuvable.";
+
+export function createFramePublicationProviderProductNotFoundError() {
+  return new FramePublicationError(
+    "provider-product-not-found",
+    FRAME_PROVIDER_PRODUCT_NOT_FOUND_MESSAGE,
+  );
+}
+
 export function toSafeFramePublicationRepositoryError(
   error: unknown,
   message: string,
@@ -51,6 +61,10 @@ export function toFramePublicationError(error: unknown) {
   }
 
   if (error instanceof ComponentPublicationError) {
+    if (error.code === "provider-product-not-found") {
+      return createFramePublicationProviderProductNotFoundError();
+    }
+
     return new FramePublicationError(
       toFramePublicationErrorCode(error.code),
       framePublicationMessageForComponentError(error.code),
@@ -76,7 +90,7 @@ function framePublicationMessageForComponentError(
     case "invalid-input":
       return "Entrée de publication frame invalide.";
     case "provider-product-not-found":
-      return "Produit fournisseur introuvable.";
+      return FRAME_PROVIDER_PRODUCT_NOT_FOUND_MESSAGE;
     case "publication-already-linked":
       return "Une liaison composant public existe déjà.";
     case "publication-already-published":

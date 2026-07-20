@@ -7,7 +7,6 @@ import { formatComponentPrice } from "@/features/builder/format-component-price"
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import { PublicComponentMarketOffersError } from "@/server/public-component-market-offers";
 import { getPublicComponentMarketOffersRuntime } from "@/server/public-component-market-offers/public-component-market-offers-runtime";
-import { isPublicComponentMarketOffersUiEnabled } from "@/server/public-component-market-offers/public-component-market-offers-ui-access";
 import {
   resolveBuilderComponentDetail,
   type BuilderComponentDetail,
@@ -16,6 +15,8 @@ import { createBuilderComponentComparisonPath } from "../../../builder-component
 import { loadBuilderCatalogs } from "../../../load-builder-catalogs";
 import { ComponentCompatibilityPanel } from "./component-compatibility-panel";
 import {
+  createUnavailablePublicComponentMarketOffersViewModel,
+  isUnavailablePublicComponentMarketOffersError,
   loadPublicComponentMarketOffersSectionViewModel,
   PublicComponentMarketOffersSection,
 } from "./public-component-market-offers-section";
@@ -102,25 +103,27 @@ export default async function BuilderComponentDetailPage({
     notFound();
   }
 
-  const marketOffersUiEnabled = isPublicComponentMarketOffersUiEnabled();
-  let marketOffersViewModel = null;
+  const activeMarket = await getActiveMarketCountryCode();
+  let marketOffersViewModel =
+    createUnavailablePublicComponentMarketOffersViewModel(activeMarket);
 
-  if (marketOffersUiEnabled) {
-    try {
-      marketOffersViewModel = await loadPublicComponentMarketOffersSectionViewModel({
-        enabled: marketOffersUiEnabled,
+  try {
+    marketOffersViewModel =
+      (await loadPublicComponentMarketOffersSectionViewModel({
+        enabled: true,
         repository: getPublicComponentMarketOffersRuntime().repository,
         publicComponentId: detail.componentId,
-        market: await getActiveMarketCountryCode(),
-      });
-    } catch (error) {
-      if (
-        error instanceof PublicComponentMarketOffersError &&
-        error.code === "public-component-not-found"
-      ) {
-        notFound();
-      }
+        market: activeMarket,
+      })) ?? marketOffersViewModel;
+  } catch (error) {
+    if (
+      error instanceof PublicComponentMarketOffersError &&
+      error.code === "public-component-not-found"
+    ) {
+      notFound();
+    }
 
+    if (!isUnavailablePublicComponentMarketOffersError(error)) {
       throw error;
     }
   }
@@ -230,9 +233,7 @@ export default async function BuilderComponentDetailPage({
           </dl>
         </section>
 
-        {marketOffersViewModel ? (
-          <PublicComponentMarketOffersSection viewModel={marketOffersViewModel} />
-        ) : null}
+        <PublicComponentMarketOffersSection viewModel={marketOffersViewModel} />
 
         <ComponentCompatibilityPanel detail={detail} catalogs={catalogs} />
       </section>

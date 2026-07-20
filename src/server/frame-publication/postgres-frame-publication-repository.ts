@@ -14,8 +14,10 @@ import {
   FRAME_POSTGRES_PUBLICATION_ERRORS,
   FRAME_POSTGRES_PUBLICATION_MESSAGES,
   parseFramePublicationPublicSpecifications,
-  toFramePublicationSourceFromProviderSource,
 } from "./postgres-frame-publication-mappers";
+import {
+  createFramePublicationSourceReader,
+} from "./frame-publication-source";
 import type {
   FramePublicationRepository,
   FramePublicationTransaction,
@@ -27,16 +29,13 @@ const configuration = {
   messages: FRAME_POSTGRES_PUBLICATION_MESSAGES,
   errors: FRAME_POSTGRES_PUBLICATION_ERRORS,
   createCategoryTransaction({ commonTransaction }) {
+    const sourceReader = createFramePublicationSourceReader({
+      sourceReader: commonTransaction,
+    });
+
     return {
       ...commonTransaction,
-      async getFramePublicationSource(input) {
-        const source =
-          await commonTransaction.getProviderProductPublicationSource(input);
-
-        return source
-          ? toFramePublicationSourceFromProviderSource(source)
-          : null;
-      },
+      ...sourceReader,
     };
   },
 } satisfies PostgresComponentPublicationRepositoryConfiguration<

@@ -1,0 +1,170 @@
+import type {
+  loadFramePublicationSource,
+  narrowFramePublicationExtraction,
+  toFramePublicationDraftProviderProduct,
+} from "../frame-publication";
+import type {
+  evaluateFramePublicationQuality,
+} from "../frame-publication-quality";
+import type {
+  evaluateMotorPublicationQuality,
+} from "../motor-publication-quality/evaluate-motor-publication-quality";
+import type {
+  loadMotorPublicationSource,
+  narrowMotorPublicationExtraction,
+  toMotorPublicationDraftProviderProduct,
+} from "../motor-publication";
+import type {
+  loadPropellerPublicationReadinessDraftWithSource,
+  prepareFramePublicationDraft,
+} from "../provider-publication-readiness";
+import type {
+  prepareMotorPublicationDraft,
+} from "../provider-publication-readiness/motor-publication-draft";
+import type {
+  evaluatePropellerPublicationQuality,
+} from "../propeller-publication-quality";
+import type {
+  ProviderProductComponentPublicationEvaluationDependencies,
+  ProviderProductComponentPublicationEvaluator,
+} from "./provider-product-component-publication-evaluation-types";
+
+type FrameLoadSource = (
+  input: Pick<
+    Parameters<typeof loadFramePublicationSource>[0],
+    "providerProductId"
+  >,
+) => ReturnType<typeof loadFramePublicationSource>;
+
+type MotorLoadSource = (
+  input: Pick<
+    Parameters<typeof loadMotorPublicationSource>[0],
+    "providerProductId"
+  >,
+) => ReturnType<typeof loadMotorPublicationSource>;
+
+type PropellerLoadDraftWithSource = (
+  input: Omit<
+    Parameters<
+      typeof loadPropellerPublicationReadinessDraftWithSource
+    >[0],
+    "repository"
+  >,
+) => ReturnType<
+  typeof loadPropellerPublicationReadinessDraftWithSource
+>;
+
+export type ProviderProductComponentPublicationEvaluatorDependencies =
+  Readonly<{
+    frame: Readonly<{
+      loadSource: FrameLoadSource;
+      narrowExtraction: typeof narrowFramePublicationExtraction;
+      toDraftProviderProduct:
+        typeof toFramePublicationDraftProviderProduct;
+      prepareDraft: typeof prepareFramePublicationDraft;
+      evaluateQuality: typeof evaluateFramePublicationQuality;
+    }>;
+    motor: Readonly<{
+      loadSource: MotorLoadSource;
+      narrowExtraction: typeof narrowMotorPublicationExtraction;
+      toDraftProviderProduct:
+        typeof toMotorPublicationDraftProviderProduct;
+      prepareDraft: typeof prepareMotorPublicationDraft;
+      evaluateQuality: typeof evaluateMotorPublicationQuality;
+    }>;
+    propeller: Readonly<{
+      loadDraftWithSource: PropellerLoadDraftWithSource;
+      evaluateQuality: typeof evaluatePropellerPublicationQuality;
+    }>;
+  }>;
+
+export function createProviderProductComponentPublicationEvaluators(
+  dependencies: ProviderProductComponentPublicationEvaluatorDependencies,
+): ProviderProductComponentPublicationEvaluationDependencies["evaluators"] {
+  const frame: ProviderProductComponentPublicationEvaluator<"frame"> =
+    async (request) => {
+      const input =
+        request.parsedForm.executionArguments.input;
+      const source = await dependencies.frame.loadSource({
+        providerProductId: input.providerProductId,
+      });
+      const extraction =
+        dependencies.frame.narrowExtraction(source.extraction);
+      const providerProduct =
+        dependencies.frame.toDraftProviderProduct({
+          providerProduct: source.providerProduct,
+          providerProductId: input.providerProductId,
+        });
+      const draft = dependencies.frame.prepareDraft({
+        providerProduct,
+        extraction,
+        overrides: input.overrides,
+      });
+      const quality = dependencies.frame.evaluateQuality({
+        providerTitle: source.providerProduct.title,
+        reviewedCategory: draft.reviewedCategory,
+        classification: source.providerProduct.classification,
+        draft,
+        extraction,
+        acknowledgedWarnings:
+          input.acknowledgedQualityWarnings,
+      });
+
+      return { category: "frame", draft, quality };
+    };
+
+  const motor: ProviderProductComponentPublicationEvaluator<"motor"> =
+    async (request) => {
+      const input =
+        request.parsedForm.executionArguments.input;
+      const source = await dependencies.motor.loadSource({
+        providerProductId: input.providerProductId,
+      });
+      const extraction =
+        dependencies.motor.narrowExtraction(source.extraction);
+      const providerProduct =
+        dependencies.motor.toDraftProviderProduct(
+          source.providerProduct,
+        );
+      const draft = dependencies.motor.prepareDraft({
+        providerProduct,
+        extraction,
+        overrides: input.overrides,
+      });
+      const quality = dependencies.motor.evaluateQuality({
+        providerTitle: source.providerProduct.title,
+        classification: source.providerProduct.classification,
+        draft,
+        extraction,
+        acknowledgedWarnings:
+          input.acknowledgedQualityWarnings,
+      });
+
+      return { category: "motor", draft, quality };
+    };
+
+  const propeller:
+    ProviderProductComponentPublicationEvaluator<"propeller"> =
+    async (request) => {
+      const input =
+        request.parsedForm.executionArguments.input;
+      const { source, draft } =
+        await dependencies.propeller.loadDraftWithSource({
+          providerProductId: input.providerProductId,
+          overrides: input.overrides,
+        });
+      const quality = dependencies.propeller.evaluateQuality({
+        providerTitle: source.providerProduct.title,
+        reviewedCategory:
+          source.providerProduct.reviewedCategory,
+        draft,
+        extraction: source.extraction,
+        acknowledgedWarningCodes:
+          input.acknowledgedQualityWarningCodes,
+      });
+
+      return { category: "propeller", draft, quality };
+    };
+
+  return Object.freeze({ frame, motor, propeller });
+}

@@ -11,12 +11,27 @@ import {
 import type {
   ParsedProviderProductComponentPublicationFormFor,
 } from "../provider-product-component-publication-form";
+import {
+  createProviderProductComponentPublicationEvaluationService,
+} from "../provider-product-component-publication-evaluation/provider-product-component-publication-evaluation";
+import type {
+  ProviderProductComponentPublicationEvaluationDependencies,
+  ProviderProductComponentPublicationEvaluationResultFor,
+  ProviderProductComponentPublicationEvaluationService,
+} from "../provider-product-component-publication-evaluation/provider-product-component-publication-evaluation-types";
 import type {
   ProviderProductComponentLifecycleService,
   ProviderProductComponentPublicationResultFor,
   ProviderProductComponentPublicationRequestFor,
 } from "../provider-product-component-lifecycle";
 import { PropellerPublicationError } from "../propeller-publication";
+import {
+  prepareFramePublicationDraft,
+  preparePropellerPublicationDraft,
+} from "../provider-publication-readiness";
+import {
+  prepareMotorPublicationDraft,
+} from "../provider-publication-readiness/motor-publication-draft";
 import type {
   submitProviderProductComponentPublicationAction,
 } from "../../app/review/[providerProductId]/publication/provider-product-component-publication-action";
@@ -28,11 +43,14 @@ import {
   createProviderProductComponentPublicationRevalidationPaths,
 } from "./provider-product-component-publication-action-support";
 import type {
+  ExecuteProviderProductComponentPublicationActionInput,
   ProviderProductComponentPublicationActionParsedForm,
   ProviderProductComponentPublicationActionState,
   ProviderProductComponentPublicationPreviewActionState,
   ProviderProductComponentPublishedActionState,
 } from "./provider-product-component-publication-action-types";
+
+type IsAssignable<From, To> = [From] extends [To] ? true : false;
 
 const parserMocks = vi.hoisted(() => ({
   parse: vi.fn(),
@@ -133,11 +151,97 @@ const propellerResult = {
   ProviderProductComponentPublicationRequestFor<"propeller">
 >;
 
+const frameEvaluation = {
+  category: "frame",
+  draft: prepareFramePublicationDraft({
+    providerProduct: {
+      providerProductId: "provider-product-frame",
+      reviewStatus: "approved",
+      reviewedCategory: "frame",
+      title: "ByFPV Frame",
+      imageUrl: null,
+    },
+    extraction: null,
+  }),
+  quality: {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  },
+} satisfies ProviderProductComponentPublicationEvaluationResultFor<"frame">;
+
+const motorEvaluation = {
+  category: "motor",
+  draft: prepareMotorPublicationDraft({
+    providerProduct: {
+      providerProductId: "provider-product-motor",
+      reviewStatus: "approved",
+      reviewedCategory: "motor",
+      title: "ByFPV Motor",
+      imageUrl: null,
+    },
+    extraction: null,
+  }),
+  quality: {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  },
+} satisfies ProviderProductComponentPublicationEvaluationResultFor<"motor">;
+
+const propellerEvaluation = {
+  category: "propeller",
+  draft: preparePropellerPublicationDraft({
+    providerProduct: {
+      id: "provider-product-propeller",
+      reviewStatus: "approved",
+      reviewedCategory: "propeller",
+      title: "ByFPV Propeller",
+      imageUrl: null,
+    },
+    extraction: null,
+  }),
+  quality: {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarningCodes: [],
+    missingAcknowledgementCodes: [],
+    canPublish: false,
+  },
+} satisfies ProviderProductComponentPublicationEvaluationResultFor<"propeller">;
+
 function createLifecycleService() {
   return {
     executePublication: vi.fn(),
     executeWithdrawal: vi.fn(),
   } as unknown as ProviderProductComponentLifecycleService;
+}
+
+function createEvaluationService(): {
+  service: ProviderProductComponentPublicationEvaluationService;
+  evaluators:
+    ProviderProductComponentPublicationEvaluationDependencies["evaluators"];
+} {
+  const evaluators = {
+    frame: vi.fn(async () => frameEvaluation),
+    motor: vi.fn(async () => motorEvaluation),
+    propeller: vi.fn(async () => propellerEvaluation),
+  } satisfies
+    ProviderProductComponentPublicationEvaluationDependencies["evaluators"];
+
+  return {
+    evaluators,
+    service:
+      createProviderProductComponentPublicationEvaluationService({
+        evaluators,
+      }),
+  };
 }
 
 function formData() {
@@ -149,6 +253,7 @@ async function execute(
   result: typeof frameResult | typeof motorResult | typeof propellerResult,
 ) {
   const lifecycleService = createLifecycleService();
+  const evaluation = createEvaluationService();
   parserMocks.parse.mockReturnValue(parsed);
   vi.mocked(lifecycleService.executePublication).mockResolvedValue(result);
 
@@ -158,9 +263,15 @@ async function execute(
       providerProductId: parsed.executionArguments.input.providerProductId,
       formData: formData(),
       lifecycleService,
+      evaluationService: evaluation.service,
     });
 
-  return { actionResult, lifecycleService };
+  return {
+    actionResult,
+    evaluationService: evaluation.service,
+    evaluators: evaluation.evaluators,
+    lifecycleService,
+  };
 }
 
 beforeEach(() => {
@@ -434,6 +545,7 @@ describe("errors", () => {
       providerProductId: "provider-product-frame",
       formData: formData(),
       lifecycleService: createLifecycleService(),
+      evaluationService: createEvaluationService().service,
     });
 
     expect(result.state).toEqual({
@@ -460,6 +572,7 @@ describe("errors", () => {
       providerProductId: "provider-product-frame",
       formData: formData(),
       lifecycleService: createLifecycleService(),
+      evaluationService: createEvaluationService().service,
     });
 
     expect(result.state).toMatchObject({
@@ -482,6 +595,7 @@ describe("errors", () => {
       providerProductId: "provider-product-battery",
       formData: formData(),
       lifecycleService: createLifecycleService(),
+      evaluationService: createEvaluationService().service,
     });
 
     expect(result.state).toMatchObject({
@@ -501,6 +615,7 @@ describe("errors", () => {
       providerProductId: "provider-product-frame",
       formData: formData(),
       lifecycleService,
+      evaluationService: createEvaluationService().service,
     });
 
     expect(result.state).toMatchObject({
@@ -522,6 +637,7 @@ describe("errors", () => {
       providerProductId: "provider-product-motor",
       formData: formData(),
       lifecycleService,
+      evaluationService: createEvaluationService().service,
     });
 
     expect(result.state).toMatchObject({
@@ -545,6 +661,7 @@ describe("errors", () => {
       providerProductId: "provider-product-propeller",
       formData: formData(),
       lifecycleService,
+      evaluationService: createEvaluationService().service,
     });
 
     expect(result.state).toMatchObject({
@@ -568,6 +685,7 @@ describe("errors", () => {
       providerProductId: "provider-product-frame",
       formData: formData(),
       lifecycleService,
+      evaluationService: createEvaluationService().service,
     });
 
     expect(result.state).not.toBeInstanceOf(Error);
@@ -591,6 +709,7 @@ describe("errors", () => {
       providerProductId: "provider-product-frame",
       formData: formData(),
       lifecycleService,
+      evaluationService: createEvaluationService().service,
     });
     const serialized = JSON.stringify(result.state);
 
@@ -676,5 +795,431 @@ describe("revalidation", () => {
       "/builder/components/propeller/propeller-slug",
     );
     expect(new Set(paths).size).toBe(paths.length);
+  });
+});
+
+describe("preview evaluation contracts and dependencies", () => {
+  it("requires both parsedForm and evaluation in validated preview states", () => {
+    type FramePreview = Extract<
+      ProviderProductComponentPublicationPreviewActionState,
+      { category: "frame" }
+    >;
+
+    expectTypeOf<
+      IsAssignable<Omit<FramePreview, "parsedForm">, FramePreview>
+    >().toEqualTypeOf<false>();
+    expectTypeOf<
+      IsAssignable<Omit<FramePreview, "evaluation">, FramePreview>
+    >().toEqualTypeOf<false>();
+  });
+
+  it("correlates the frame preview evaluation result", () => {
+    expectTypeOf<
+      Extract<
+        ProviderProductComponentPublicationPreviewActionState,
+        { category: "frame" }
+      >["evaluation"]
+    >().toEqualTypeOf<
+      ProviderProductComponentPublicationEvaluationResultFor<"frame">
+    >();
+  });
+
+  it("correlates the motor preview evaluation result", () => {
+    expectTypeOf<
+      Extract<
+        ProviderProductComponentPublicationPreviewActionState,
+        { category: "motor" }
+      >["evaluation"]
+    >().toEqualTypeOf<
+      ProviderProductComponentPublicationEvaluationResultFor<"motor">
+    >();
+  });
+
+  it("correlates the propeller preview evaluation result", () => {
+    expectTypeOf<
+      Extract<
+        ProviderProductComponentPublicationPreviewActionState,
+        { category: "propeller" }
+      >["evaluation"]
+    >().toEqualTypeOf<
+      ProviderProductComponentPublicationEvaluationResultFor<"propeller">
+    >();
+  });
+
+  it("depends on the exact public evaluation service", () => {
+    expectTypeOf<
+      ExecuteProviderProductComponentPublicationActionInput["evaluationService"]
+    >().toEqualTypeOf<
+      ProviderProductComponentPublicationEvaluationService
+    >();
+  });
+
+  it("keeps preview state free of repository, Sql, and runtime", () => {
+    type Forbidden = "repository" | "sql" | "runtime";
+    type PreviewKeys =
+      keyof ProviderProductComponentPublicationPreviewActionState;
+
+    expectTypeOf<
+      Extract<Forbidden, PreviewKeys>
+    >().toEqualTypeOf<never>();
+  });
+});
+
+describe("real preview evaluation flow", () => {
+  it("parses a valid preview with the server arguments", async () => {
+    const parsed = {
+      ...frameParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const lifecycleService = createLifecycleService();
+    const evaluation = createEvaluationService();
+    const submittedFormData = formData();
+    parserMocks.parse.mockReturnValue(parsed);
+
+    await executeProviderProductComponentPublicationAction({
+      category: "frame",
+      providerProductId: "provider-product-frame",
+      formData: submittedFormData,
+      lifecycleService,
+      evaluationService: evaluation.service,
+    });
+
+    expect(parserMocks.parse).toHaveBeenCalledWith({
+      category: "frame",
+      providerProductId: "provider-product-frame",
+      formData: submittedFormData,
+    });
+  });
+
+  it("evaluates a preview exactly once", async () => {
+    const parsed = {
+      ...motorParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const { evaluators } = await execute(parsed, motorResult);
+
+    expect(evaluators.motor).toHaveBeenCalledTimes(1);
+    expect(evaluators.frame).not.toHaveBeenCalled();
+    expect(evaluators.propeller).not.toHaveBeenCalled();
+  });
+
+  it("passes the exact server-selected category to evaluation", async () => {
+    const parsed = {
+      ...propellerParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const { evaluators } = await execute(parsed, propellerResult);
+
+    expect(evaluators.propeller).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "propeller" }),
+    );
+  });
+
+  it("passes parsedForm to evaluation by identity", async () => {
+    const parsed = {
+      ...frameParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const { evaluators } = await execute(parsed, frameResult);
+
+    expect(
+      vi.mocked(evaluators.frame).mock.calls[0]?.[0].parsedForm,
+    ).toBe(parsed);
+  });
+
+  it("does not require confirmation for preview evaluation", async () => {
+    const parsed = {
+      ...motorParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const { actionResult, evaluators } = await execute(
+      parsed,
+      motorResult,
+    );
+
+    expect(evaluators.motor).toHaveBeenCalledTimes(1);
+    expect(actionResult.state.kind).toBe("validated-preview");
+  });
+
+  it("never calls the lifecycle during preview evaluation", async () => {
+    const parsed = {
+      ...propellerParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const { lifecycleService } = await execute(
+      parsed,
+      propellerResult,
+    );
+
+    expect(lifecycleService.executePublication).not.toHaveBeenCalled();
+    expect(lifecycleService.executeWithdrawal).not.toHaveBeenCalled();
+  });
+
+  it("returns the exact evaluation by identity", async () => {
+    const parsed = {
+      ...frameParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const { actionResult } = await execute(parsed, frameResult);
+
+    expect(
+      actionResult.state.kind === "validated-preview"
+        ? actionResult.state.evaluation
+        : null,
+    ).toBe(frameEvaluation);
+  });
+
+  it("returns no revalidation path for evaluated previews", async () => {
+    const parsed = {
+      ...motorParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const { actionResult } = await execute(parsed, motorResult);
+
+    expect(actionResult.revalidationPaths).toEqual([]);
+  });
+});
+
+describe("publication flow without preview evaluation", () => {
+  it("does not evaluate before publishing", async () => {
+    const { evaluators } = await execute(frameParsed, frameResult);
+
+    expect(evaluators.frame).not.toHaveBeenCalled();
+    expect(evaluators.motor).not.toHaveBeenCalled();
+    expect(evaluators.propeller).not.toHaveBeenCalled();
+  });
+
+  it("still requires explicit publication confirmation", async () => {
+    const parsed = { ...motorParsed, confirmed: false };
+    const { actionResult, evaluators, lifecycleService } =
+      await execute(parsed, motorResult);
+
+    expect(actionResult.state).toMatchObject({
+      kind: "error",
+      code: "confirmation-required",
+    });
+    expect(lifecycleService.executePublication).not.toHaveBeenCalled();
+    expect(evaluators.motor).not.toHaveBeenCalled();
+  });
+
+  it("calls the lifecycle exactly once for publish", async () => {
+    const { lifecycleService } = await execute(
+      propellerParsed,
+      propellerResult,
+    );
+
+    expect(lifecycleService.executePublication).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes historical executionArguments by identity", async () => {
+    const { lifecycleService } = await execute(
+      motorParsed,
+      motorResult,
+    );
+    const request =
+      vi.mocked(lifecycleService.executePublication).mock.calls[0]?.[0];
+
+    expect(request?.executionArguments).toBe(
+      motorParsed.executionArguments,
+    );
+  });
+
+  it("preserves the exact published result", async () => {
+    const { actionResult } = await execute(frameParsed, frameResult);
+
+    expect(
+      actionResult.state.kind === "published"
+        ? actionResult.state.result
+        : null,
+    ).toBe(frameResult);
+  });
+
+  it("preserves the historical publication revalidation paths", async () => {
+    const { actionResult } = await execute(
+      propellerParsed,
+      propellerResult,
+    );
+
+    expect(actionResult.revalidationPaths).toEqual(
+      createProviderProductComponentPublicationRevalidationPaths({
+        category: "propeller",
+        providerProductId: "provider-product-propeller",
+        result: propellerResult,
+      }),
+    );
+  });
+});
+
+describe("preview evaluation error sanitation", () => {
+  it("maps a nominal evaluation error to the historical safe state", async () => {
+    const error = new FramePublicationError(
+      "quality-blocked",
+      "Frame bloquee.",
+    );
+    const parsed = {
+      ...frameParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const evaluation = createEvaluationService();
+    vi.mocked(evaluation.evaluators.frame).mockRejectedValue(error);
+    parserMocks.parse.mockReturnValue(parsed);
+
+    const result =
+      await executeProviderProductComponentPublicationAction({
+        category: "frame",
+        providerProductId: "provider-product-frame",
+        formData: formData(),
+        lifecycleService: createLifecycleService(),
+        evaluationService: evaluation.service,
+      });
+
+    expect(result.state).toEqual({
+      kind: "error",
+      category: "frame",
+      code: "quality-blocked",
+      message: "Frame bloquee.",
+      issues: [],
+    });
+  });
+
+  it("uses the generic message for an unknown evaluation error", async () => {
+    const parsed = {
+      ...motorParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const evaluation = createEvaluationService();
+    vi.mocked(evaluation.evaluators.motor).mockRejectedValue(
+      new Error("internal evaluation failure"),
+    );
+    parserMocks.parse.mockReturnValue(parsed);
+
+    const result =
+      await executeProviderProductComponentPublicationAction({
+        category: "motor",
+        providerProductId: "provider-product-motor",
+        formData: formData(),
+        lifecycleService: createLifecycleService(),
+        evaluationService: evaluation.service,
+      });
+
+    expect(result.state).toMatchObject({
+      kind: "error",
+      code: "publication-failed",
+      message: "Publication du composant impossible pour le moment.",
+    });
+  });
+
+  it("does not expose a raw evaluation error message", async () => {
+    const secret =
+      "postgres://evaluation-user:secret@example.test/db SELECT private";
+    const parsed = {
+      ...propellerParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const evaluation = createEvaluationService();
+    vi.mocked(evaluation.evaluators.propeller).mockRejectedValue(
+      new Error(secret),
+    );
+    parserMocks.parse.mockReturnValue(parsed);
+
+    const result =
+      await executeProviderProductComponentPublicationAction({
+        category: "propeller",
+        providerProductId: "provider-product-propeller",
+        formData: formData(),
+        lifecycleService: createLifecycleService(),
+        evaluationService: evaluation.service,
+      });
+
+    expect(JSON.stringify(result.state)).not.toContain(secret);
+    expect(result.state).not.toHaveProperty("stack");
+  });
+
+  it("does not call the lifecycle after a preview evaluation error", async () => {
+    const parsed = {
+      ...frameParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const lifecycleService = createLifecycleService();
+    const evaluation = createEvaluationService();
+    vi.mocked(evaluation.evaluators.frame).mockRejectedValue(
+      new Error("evaluation failed"),
+    );
+    parserMocks.parse.mockReturnValue(parsed);
+
+    await executeProviderProductComponentPublicationAction({
+      category: "frame",
+      providerProductId: "provider-product-frame",
+      formData: formData(),
+      lifecycleService,
+      evaluationService: evaluation.service,
+    });
+
+    expect(lifecycleService.executePublication).not.toHaveBeenCalled();
+    expect(lifecycleService.executeWithdrawal).not.toHaveBeenCalled();
+  });
+
+  it("returns no revalidation after a preview evaluation error", async () => {
+    const parsed = {
+      ...motorParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const evaluation = createEvaluationService();
+    vi.mocked(evaluation.evaluators.motor).mockRejectedValue(
+      new Error("evaluation failed"),
+    );
+    parserMocks.parse.mockReturnValue(parsed);
+
+    const result =
+      await executeProviderProductComponentPublicationAction({
+        category: "motor",
+        providerProductId: "provider-product-motor",
+        formData: formData(),
+        lifecycleService: createLifecycleService(),
+        evaluationService: evaluation.service,
+      });
+
+    expect(result.revalidationPaths).toEqual([]);
+  });
+
+  it("keeps publish error sanitation unchanged", async () => {
+    const lifecycleService = createLifecycleService();
+    const evaluation = createEvaluationService();
+    parserMocks.parse.mockReturnValue(propellerParsed);
+    vi.mocked(lifecycleService.executePublication).mockRejectedValue(
+      new PropellerPublicationError(
+        "publication-not-ready",
+        "Publication incomplete.",
+      ),
+    );
+
+    const result =
+      await executeProviderProductComponentPublicationAction({
+        category: "propeller",
+        providerProductId: "provider-product-propeller",
+        formData: formData(),
+        lifecycleService,
+        evaluationService: evaluation.service,
+      });
+
+    expect(result.state).toMatchObject({
+      kind: "error",
+      category: "propeller",
+      code: "publication-not-ready",
+    });
+    expect(evaluation.evaluators.propeller).not.toHaveBeenCalled();
   });
 });

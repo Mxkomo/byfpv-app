@@ -1,0 +1,371 @@
+import type {
+  ParsedProviderProductComponentPublicationFormFor,
+} from "../../../../server/provider-product-component-publication-form";
+import type {
+  DraftField,
+  FrameProviderProductPublicationDraft,
+  PropellerProviderProductPublicationDraft,
+} from "../../../../server/provider-publication-readiness";
+import type {
+  MotorProviderProductPublicationDraft,
+} from "../../../../server/provider-publication-readiness/motor-publication-draft";
+
+export const PUBLICATION_SLUG_HELP =
+  "Le slug est l’identifiant lisible utilisé dans l’adresse publique du composant. Il doit être unique.";
+
+export type FramePublicationPrefillValues = Readonly<{
+  scalar: Readonly<{
+    brand: string;
+    model: string;
+    slug: string;
+    description: string;
+    imageUrl: string;
+    wheelbase_mm: string;
+    max_prop_size_inches: string;
+    frame_weight_grams: string;
+    frame_format: string;
+  }>;
+  repeated: Readonly<{
+    motor_mount_patterns_mm: readonly string[];
+    stack_mount_patterns_mm: readonly string[];
+    camera_widths_mm: readonly string[];
+  }>;
+}>;
+
+export type PropellerPublicationPrefillValues = Readonly<{
+  brand: string;
+  model: string;
+  slug: string;
+  description: string;
+  imageUrl: string;
+  diameter_inches: string;
+  pitch_inches: string;
+  blade_count: string;
+  shaft_hole_mm: string;
+  hub_thickness_mm: string;
+  propeller_weight_grams: string;
+  material: string;
+  mount_type: string;
+}>;
+
+export type MotorPublicationPrefillValues = Readonly<{
+  brand: string;
+  model: string;
+  slug: string;
+  description: string;
+  imageUrl: string;
+  stator_width_mm: string;
+  stator_height_mm: string;
+  kv: string;
+  mount_pattern_mm: string;
+  propeller_mount_type: string;
+  shaft_diameter_mm: string;
+  motor_weight_grams: string;
+  min_battery_cells: string;
+  max_battery_cells: string;
+}>;
+
+export function draftFieldInitialValue(
+  field: DraftField<string | number | null>,
+) {
+  return field.status === "missing" || field.value === null
+    ? ""
+    : String(field.value);
+}
+
+export function draftFieldInitialValues(
+  field: DraftField<readonly (string | number)[]>,
+) {
+  return field.status === "missing" || field.value.length === 0
+    ? [""]
+    : field.value.map(String);
+}
+
+export function normalizePublicationSlugSuggestion(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+export function createPublicationSlugSuggestion({
+  slug,
+  brand,
+  model,
+}: Readonly<{
+  slug: DraftField<string>;
+  brand: DraftField<string>;
+  model: DraftField<string>;
+}>) {
+  const draftSlug = draftFieldInitialValue(slug);
+
+  if (draftSlug) {
+    return draftSlug;
+  }
+
+  return normalizePublicationSlugSuggestion(
+    [draftFieldInitialValue(brand), draftFieldInitialValue(model)]
+      .filter(Boolean)
+      .join(" "),
+  );
+}
+
+export function draftFieldPrefillLabel(field: DraftField<unknown>) {
+  switch (field.status) {
+    case "confirmed":
+      return "Valeur confirmée";
+    case "suggested":
+      return "Prérempli par le scan — à vérifier";
+    case "missing":
+      return "Aucune valeur issue du scan";
+  }
+}
+
+export function resolveProviderProductPublicationFormPrefill<T>({
+  currentPreview,
+  lastSuccessfulPreview,
+  scanPrefill,
+}: Readonly<{
+  currentPreview: T | null;
+  lastSuccessfulPreview: T | null;
+  scanPrefill: T;
+}>) {
+  return currentPreview ?? lastSuccessfulPreview ?? scanPrefill;
+}
+
+export function createFramePublicationDraftPrefill(
+  draft: FrameProviderProductPublicationDraft,
+): FramePublicationPrefillValues {
+  return {
+    scalar: {
+      brand: draftFieldInitialValue(draft.identity.brand),
+      model: draftFieldInitialValue(draft.identity.model),
+      slug: createPublicationSlugSuggestion(draft.identity),
+      description: draftFieldInitialValue(draft.identity.description),
+      imageUrl: draftFieldInitialValue(draft.identity.imageUrl),
+      wheelbase_mm: draftFieldInitialValue(
+        draft.specifications.wheelbase_mm,
+      ),
+      max_prop_size_inches: draftFieldInitialValue(
+        draft.specifications.max_prop_size_inches,
+      ),
+      frame_weight_grams: draftFieldInitialValue(
+        draft.specifications.frame_weight_grams,
+      ),
+      frame_format: draftFieldInitialValue(
+        draft.specifications.frame_format,
+      ),
+    },
+    repeated: {
+      motor_mount_patterns_mm: draftFieldInitialValues(
+        draft.specifications.motor_mount_patterns_mm,
+      ),
+      stack_mount_patterns_mm: draftFieldInitialValues(
+        draft.specifications.stack_mount_patterns_mm,
+      ),
+      camera_widths_mm: draftFieldInitialValues(
+        draft.specifications.camera_widths_mm,
+      ),
+    },
+  };
+}
+
+export function createFramePublicationParsedFormPrefill(
+  parsedForm:
+    ParsedProviderProductComponentPublicationFormFor<"frame">,
+): FramePublicationPrefillValues {
+  const overrides = parsedForm.executionArguments.input.overrides;
+  const specifications = overrides.specifications;
+
+  return {
+    scalar: {
+      brand: overrides.brand ?? "",
+      model: overrides.model ?? "",
+      slug: overrides.slug ?? "",
+      description: overrides.description ?? "",
+      imageUrl: overrides.imageUrl ?? "",
+      wheelbase_mm:
+        specifications?.wheelbase_mm === undefined
+          ? ""
+          : String(specifications.wheelbase_mm),
+      max_prop_size_inches:
+        specifications?.max_prop_size_inches === undefined
+          ? ""
+          : String(specifications.max_prop_size_inches),
+      frame_weight_grams:
+        specifications?.frame_weight_grams === undefined
+          ? ""
+          : String(specifications.frame_weight_grams),
+      frame_format: specifications?.frame_format ?? "",
+    },
+    repeated: {
+      motor_mount_patterns_mm:
+        specifications?.motor_mount_patterns_mm?.map(String) ?? [""],
+      stack_mount_patterns_mm:
+        specifications?.stack_mount_patterns_mm?.map(String) ?? [""],
+      camera_widths_mm:
+        specifications?.camera_widths_mm?.map(String) ?? [""],
+    },
+  };
+}
+
+export function createMotorPublicationDraftPrefill(
+  draft: MotorProviderProductPublicationDraft,
+): MotorPublicationPrefillValues {
+  return {
+    brand: draftFieldInitialValue(draft.identity.brand),
+    model: draftFieldInitialValue(draft.identity.model),
+    slug: createPublicationSlugSuggestion(draft.identity),
+    description: draftFieldInitialValue(draft.identity.description),
+    imageUrl: draftFieldInitialValue(draft.identity.imageUrl),
+    stator_width_mm: draftFieldInitialValue(
+      draft.specifications.stator_width_mm,
+    ),
+    stator_height_mm: draftFieldInitialValue(
+      draft.specifications.stator_height_mm,
+    ),
+    kv: draftFieldInitialValue(draft.specifications.kv),
+    mount_pattern_mm: draftFieldInitialValue(
+      draft.specifications.mount_pattern_mm,
+    ),
+    propeller_mount_type: draftFieldInitialValue(
+      draft.specifications.propeller_mount_type,
+    ),
+    shaft_diameter_mm: draftFieldInitialValue(
+      draft.specifications.shaft_diameter_mm,
+    ),
+    motor_weight_grams: draftFieldInitialValue(
+      draft.specifications.motor_weight_grams,
+    ),
+    min_battery_cells: draftFieldInitialValue(
+      draft.specifications.min_battery_cells,
+    ),
+    max_battery_cells: draftFieldInitialValue(
+      draft.specifications.max_battery_cells,
+    ),
+  };
+}
+
+export function createMotorPublicationParsedFormPrefill(
+  parsedForm:
+    ParsedProviderProductComponentPublicationFormFor<"motor">,
+): MotorPublicationPrefillValues {
+  const overrides = parsedForm.executionArguments.input.overrides;
+  const specifications = overrides.specifications;
+
+  return {
+    brand: overrides.brand ?? "",
+    model: overrides.model ?? "",
+    slug: overrides.slug ?? "",
+    description: overrides.description ?? "",
+    imageUrl: overrides.imageUrl ?? "",
+    stator_width_mm:
+      specifications?.stator_width_mm === undefined
+        ? ""
+        : String(specifications.stator_width_mm),
+    stator_height_mm:
+      specifications?.stator_height_mm === undefined
+        ? ""
+        : String(specifications.stator_height_mm),
+    kv:
+      specifications?.kv === undefined
+        ? ""
+        : String(specifications.kv),
+    mount_pattern_mm: specifications?.mount_pattern_mm ?? "",
+    propeller_mount_type:
+      specifications?.propeller_mount_type ?? "",
+    shaft_diameter_mm:
+      specifications?.shaft_diameter_mm === undefined
+        ? ""
+        : String(specifications.shaft_diameter_mm),
+    motor_weight_grams:
+      specifications?.motor_weight_grams === undefined
+        ? ""
+        : String(specifications.motor_weight_grams),
+    min_battery_cells:
+      specifications?.min_battery_cells === undefined
+        ? ""
+        : String(specifications.min_battery_cells),
+    max_battery_cells:
+      specifications?.max_battery_cells === undefined
+        ? ""
+        : String(specifications.max_battery_cells),
+  };
+}
+
+export function createPropellerPublicationDraftPrefill(
+  draft: PropellerProviderProductPublicationDraft,
+): PropellerPublicationPrefillValues {
+  return {
+    brand: draftFieldInitialValue(draft.identity.brand),
+    model: draftFieldInitialValue(draft.identity.model),
+    slug: createPublicationSlugSuggestion(draft.identity),
+    description: draftFieldInitialValue(draft.identity.description),
+    imageUrl: draftFieldInitialValue(draft.identity.imageUrl),
+    diameter_inches: draftFieldInitialValue(
+      draft.specifications.diameter_inches,
+    ),
+    pitch_inches: draftFieldInitialValue(
+      draft.specifications.pitch_inches,
+    ),
+    blade_count: draftFieldInitialValue(
+      draft.specifications.blade_count,
+    ),
+    shaft_hole_mm: draftFieldInitialValue(
+      draft.specifications.shaft_hole_mm,
+    ),
+    hub_thickness_mm: draftFieldInitialValue(
+      draft.specifications.hub_thickness_mm,
+    ),
+    propeller_weight_grams: draftFieldInitialValue(
+      draft.specifications.propeller_weight_grams,
+    ),
+    material: draftFieldInitialValue(draft.specifications.material),
+    mount_type: draftFieldInitialValue(draft.specifications.mount_type),
+  };
+}
+
+export function createPropellerPublicationParsedFormPrefill(
+  parsedForm:
+    ParsedProviderProductComponentPublicationFormFor<"propeller">,
+): PropellerPublicationPrefillValues {
+  const overrides = parsedForm.executionArguments.input.overrides;
+  const specifications = overrides.specifications;
+
+  return {
+    brand: overrides.brand ?? "",
+    model: overrides.model ?? "",
+    slug: overrides.slug ?? "",
+    description: overrides.description ?? "",
+    imageUrl: overrides.imageUrl ?? "",
+    diameter_inches:
+      specifications?.diameter_inches === undefined
+        ? ""
+        : String(specifications.diameter_inches),
+    pitch_inches:
+      specifications?.pitch_inches === undefined
+        ? ""
+        : String(specifications.pitch_inches),
+    blade_count:
+      specifications?.blade_count === undefined
+        ? ""
+        : String(specifications.blade_count),
+    shaft_hole_mm:
+      specifications?.shaft_hole_mm === undefined
+        ? ""
+        : String(specifications.shaft_hole_mm),
+    hub_thickness_mm:
+      specifications?.hub_thickness_mm === undefined
+        ? ""
+        : String(specifications.hub_thickness_mm),
+    propeller_weight_grams:
+      specifications?.propeller_weight_grams === undefined
+        ? ""
+        : String(specifications.propeller_weight_grams),
+    material: specifications?.material ?? "",
+    mount_type: specifications?.mount_type ?? "",
+  };
+}

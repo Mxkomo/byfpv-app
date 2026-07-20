@@ -6,6 +6,9 @@ import {
   type ProviderProductComponentPublicationActionState,
 } from "@/server/provider-product-component-publication-action";
 import {
+  createPostgresProviderProductComponentPublicationEvaluationService,
+} from "@/server/provider-product-component-publication-evaluation";
+import {
   createPostgresProviderProductComponentLifecycleService,
 } from "@/server/provider-product-component-lifecycle";
 import {
@@ -26,9 +29,15 @@ export async function submitProviderProductComponentPublicationAction(
   assertProviderProductPublicationUiEnabled();
 
   const runtime = getProviderProductReviewRuntime();
+  const config = { databaseUrl: runtime.databaseUrl };
   const lifecycleService =
     createPostgresProviderProductComponentLifecycleService({
-      config: { databaseUrl: runtime.databaseUrl },
+      config,
+      sql: runtime.sql,
+    });
+  const evaluationService =
+    createPostgresProviderProductComponentPublicationEvaluationService({
+      config,
       sql: runtime.sql,
     });
   const result = await executeProviderProductComponentPublicationAction({
@@ -36,6 +45,7 @@ export async function submitProviderProductComponentPublicationAction(
     providerProductId,
     formData,
     lifecycleService,
+    evaluationService,
   });
 
   for (const path of result.revalidationPaths) {

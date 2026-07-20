@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
+  ProviderProductMarketOfferCard,
+  type ProviderProductMarketOfferPresentation,
+} from "../../../../features/provider-product-market-offer-presentation/provider-product-market-offer-card";
+import {
   canSubmitMotorPublication,
   type MotorPublicationActionIntent,
   type MotorPublicationDraftActionState,
@@ -267,6 +271,7 @@ export function MotorPublicationDraftForm({
   initialState,
   action,
   publicationEnabled,
+  marketOffer,
 }: {
   initialState: MotorPublicationDraftActionState;
   action: (
@@ -274,6 +279,7 @@ export function MotorPublicationDraftForm({
     formData: FormData,
   ) => Promise<MotorPublicationDraftActionState>;
   publicationEnabled: boolean;
+  marketOffer: ProviderProductMarketOfferPresentation;
 }) {
   const [state, formAction] = useActionState(action, initialState);
   const [pendingIntent, setPendingIntent] =
@@ -347,6 +353,7 @@ export function MotorPublicationDraftForm({
         </p>
       ) : null}
 
+      <ProviderProductMarketOfferCard offer={marketOffer} />
       <ReadinessSummary draft={draft} />
       <QualitySection draft={draft} />
 

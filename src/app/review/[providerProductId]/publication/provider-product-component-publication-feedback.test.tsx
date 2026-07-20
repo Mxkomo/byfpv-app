@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import type {
   ProviderProductComponentPublicationActionState,
 } from "@/server/provider-product-component-publication-action";
+import {
+  prepareFramePublicationDraft,
+} from "../../../../server/provider-publication-readiness";
 import { ProviderProductComponentPublicationFeedback } from "./provider-product-component-publication-feedback";
 
 const previewState = {
@@ -21,6 +24,27 @@ const previewState = {
         },
         acknowledgedQualityWarnings: [],
       },
+    },
+  },
+  evaluation: {
+    category: "frame",
+    draft: prepareFramePublicationDraft({
+      providerProduct: {
+        providerProductId: "provider-product-preview-secret",
+        reviewStatus: "approved",
+        reviewedCategory: "frame",
+        title: "Secret Frame",
+        imageUrl: null,
+      },
+      extraction: null,
+    }),
+    quality: {
+      blockers: [],
+      warnings: [],
+      acknowledgedWarnings: [],
+      unacknowledgedWarnings: [],
+      staleAcknowledgements: [],
+      canProceedToPublicationValidation: false,
     },
   },
 } satisfies ProviderProductComponentPublicationActionState;

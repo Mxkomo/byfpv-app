@@ -358,7 +358,8 @@ export function canPrepareProviderProductPublicationDraft({
   return (
     publicationEnabled &&
     product.reviewStatus === "approved" &&
-    (product.reviewedCategory === "propeller" ||
+    (product.reviewedCategory === "frame" ||
+      product.reviewedCategory === "propeller" ||
       product.reviewedCategory === "motor")
   );
 }

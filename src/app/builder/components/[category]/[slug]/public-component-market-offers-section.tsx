@@ -122,6 +122,16 @@ export function createUnavailablePublicComponentMarketOffersViewModel(
   };
 }
 
+export function isUnavailablePublicComponentMarketOffersError(
+  error: unknown,
+) {
+  return (
+    error instanceof PublicComponentMarketOffersError &&
+    (error.code === "invalid-database-data" ||
+      error.code === "repository-error")
+  );
+}
+
 export async function loadPublicComponentMarketOffersSectionViewModel({
   enabled,
   repository,
@@ -155,11 +165,11 @@ export async function loadPublicComponentMarketOffersSectionViewModel({
       throw error;
     }
 
-    if (error instanceof PublicComponentMarketOffersError) {
+    if (isUnavailablePublicComponentMarketOffersError(error)) {
       return createUnavailablePublicComponentMarketOffersViewModel(market);
     }
 
-    return createUnavailablePublicComponentMarketOffersViewModel(market);
+    throw error;
   }
 }
 
@@ -195,7 +205,7 @@ function PublicComponentMarketOfferCard({
           </Link>
         ) : (
           <p className="text-sm font-medium text-zinc-500">
-            Aucun lien marchand actif
+            Lien affilié indisponible pour ce marché
           </p>
         )}
       </div>
@@ -248,8 +258,10 @@ export function PublicComponentMarketOffersSection({
             Aucune offre disponible pour ce marché.
           </p>
           <p className="mt-1 text-sm leading-6 text-zinc-600">
-            Ce composant est publié, mais aucune offre courante n’est disponible
-            pour le marché sélectionné.
+            Prix indisponible
+          </p>
+          <p className="mt-1 text-sm leading-6 text-zinc-600">
+            Lien affilié indisponible pour ce marché
           </p>
         </div>
       ) : (
@@ -261,8 +273,10 @@ export function PublicComponentMarketOffersSection({
             Les offres sont temporairement indisponibles.
           </p>
           <p className="mt-1 text-sm leading-6 text-zinc-600">
-            La fiche composant reste consultable. Réessayez plus tard pour les
-            offres du marché sélectionné.
+            Prix indisponible
+          </p>
+          <p className="mt-1 text-sm leading-6 text-zinc-600">
+            Lien affilié indisponible pour ce marché
           </p>
         </div>
       )}

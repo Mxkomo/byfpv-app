@@ -19,3 +19,13 @@ export type {
 export {
   createInMemoryFramePublicationRepository,
 } from "./in-memory-frame-publication-repository";
+export {
+  createPostgresFramePublicationSourceReadModel,
+  loadFramePublicationSource,
+  narrowFramePublicationExtraction,
+  toFramePublicationDraftProviderProduct,
+} from "./frame-publication-source";
+export type {
+  CreatePostgresFramePublicationSourceReadModelOptions,
+  FramePublicationSourceReader,
+} from "./frame-publication-source";

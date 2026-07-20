@@ -92,6 +92,7 @@ export async function executeProviderProductComponentPublicationAction({
   providerProductId,
   formData,
   lifecycleService,
+  evaluationService,
 }: ExecuteProviderProductComponentPublicationActionInput): Promise<ExecuteProviderProductComponentPublicationActionResult> {
   let parsedCategory: AvailableComponentPublicationCategory | undefined;
 
@@ -115,33 +116,54 @@ export async function executeProviderProductComponentPublicationAction({
 
     if (parsedForm.intent === "preview") {
       switch (parsedForm.category) {
-        case "frame":
+        case "frame": {
+          const evaluation = await evaluationService.evaluate({
+            category: "frame",
+            parsedForm,
+          });
+
           return {
             state: {
               kind: "validated-preview",
               category: "frame",
               parsedForm,
+              evaluation,
             },
             revalidationPaths: [],
           };
-        case "motor":
+        }
+        case "motor": {
+          const evaluation = await evaluationService.evaluate({
+            category: "motor",
+            parsedForm,
+          });
+
           return {
             state: {
               kind: "validated-preview",
               category: "motor",
               parsedForm,
+              evaluation,
             },
             revalidationPaths: [],
           };
-        case "propeller":
+        }
+        case "propeller": {
+          const evaluation = await evaluationService.evaluate({
+            category: "propeller",
+            parsedForm,
+          });
+
           return {
             state: {
               kind: "validated-preview",
               category: "propeller",
               parsedForm,
+              evaluation,
             },
             revalidationPaths: [],
           };
+        }
         default:
           return assertNever(parsedForm);
       }

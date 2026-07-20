@@ -5,7 +5,6 @@ import type {
 import {
   publishProviderProductComponent,
 } from "../component-publication";
-import { FPV_PRODUCT_SPEC_EXTRACTOR_VERSION } from "../product-spec-extraction/product-spec-extractor";
 import {
   prepareMotorPublicationDraft,
   validateReadyMotorDraftSpecifications,
@@ -19,8 +18,12 @@ import {
   MotorPublicationError,
   toMotorPublicationError,
 } from "./motor-publication-errors";
+import {
+  loadMotorPublicationSource,
+  narrowMotorPublicationExtraction,
+  toMotorPublicationDraftProviderProduct,
+} from "./motor-publication-source";
 import type {
-  MotorPublicationExtractionSource,
   MotorPublicationRepository,
   MotorPublicationSource,
   MotorPublicationTransaction,
@@ -91,23 +94,6 @@ function mapDraftError(error: unknown): never {
   throw error;
 }
 
-function assertMotorExtraction(
-  extraction: MotorPublicationExtractionSource | null,
-) {
-  if (!extraction) {
-    return null;
-  }
-
-  if (extraction.category !== "motor") {
-    throw new MotorPublicationError(
-      "unsupported-category",
-      "L'extraction courante n'est pas une extraction moteur.",
-    );
-  }
-
-  return extraction;
-}
-
 function assertDraftReady(
   draft: MotorProviderProductPublicationDraft,
 ): MotorSpecifications {
@@ -151,9 +137,9 @@ type PreparedMotorPublication = {
 const motorPublicationAdapter = {
   category: "motor",
   loadSource({ transaction, providerProductId }) {
-    return transaction.getMotorPublicationSource({
+    return loadMotorPublicationSource({
+      reader: transaction,
       providerProductId,
-      extractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
     });
   },
   preparePublication({ source, input }) {
@@ -171,18 +157,14 @@ const motorPublicationAdapter = {
       );
     }
 
-    const extraction = assertMotorExtraction(source.extraction);
+    const extraction = narrowMotorPublicationExtraction(source.extraction);
+    const providerProduct = toMotorPublicationDraftProviderProduct(
+      source.providerProduct,
+    );
     const draft = (() => {
       try {
         return prepareMotorPublicationDraft({
-          providerProduct: {
-            providerProductId: source.providerProduct.id,
-            reviewStatus: source.providerProduct.reviewStatus,
-            reviewedCategory: source.providerProduct.reviewedCategory,
-            title: source.providerProduct.title,
-            imageUrl: source.providerProduct.imageUrl,
-            classification: source.providerProduct.classification,
-          },
+          providerProduct,
           extraction,
           overrides: input.overrides,
         });

@@ -14,8 +14,10 @@ import {
   MOTOR_POSTGRES_PUBLICATION_ERRORS,
   MOTOR_POSTGRES_PUBLICATION_MESSAGES,
   parseMotorPublicationPublicSpecifications,
-  toMotorPublicationSourceFromProviderSource,
 } from "./postgres-motor-publication-mappers";
+import {
+  createMotorPublicationSourceReader,
+} from "./motor-publication-source";
 import type {
   MotorPublicationRepository,
   MotorPublicationTransaction,
@@ -27,16 +29,13 @@ const configuration = {
   messages: MOTOR_POSTGRES_PUBLICATION_MESSAGES,
   errors: MOTOR_POSTGRES_PUBLICATION_ERRORS,
   createCategoryTransaction({ commonTransaction }) {
+    const sourceReader = createMotorPublicationSourceReader({
+      sourceReader: commonTransaction,
+    });
+
     return {
       ...commonTransaction,
-      async getMotorPublicationSource(input) {
-        const source =
-          await commonTransaction.getProviderProductPublicationSource(input);
-
-        return source
-          ? toMotorPublicationSourceFromProviderSource(source)
-          : null;
-      },
+      ...sourceReader,
     };
   },
 } satisfies PostgresComponentPublicationRepositoryConfiguration<

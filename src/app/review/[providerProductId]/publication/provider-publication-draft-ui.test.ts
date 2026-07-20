@@ -556,7 +556,57 @@ describe("provider publication draft eligibility and safety", () => {
         product: product({ reviewedCategory: "frame" }),
         publicationEnabled: true,
       }),
-    ).toBe(false);
+    ).toBe(true);
+  });
+
+  it("makes approved frame products eligible for publication preparation", () => {
+    expect(
+      canPrepareProviderProductPublicationDraft({
+        product: product({ reviewedCategory: "frame" }),
+        publicationEnabled: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("keeps approved motor products eligible for publication preparation", () => {
+    expect(
+      canPrepareProviderProductPublicationDraft({
+        product: product({ reviewedCategory: "motor" }),
+        publicationEnabled: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("keeps approved propeller products eligible for publication preparation", () => {
+    expect(
+      canPrepareProviderProductPublicationDraft({
+        product: product({ reviewedCategory: "propeller" }),
+        publicationEnabled: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("keeps unavailable component categories ineligible", () => {
+    const unavailableCategories = [
+      "battery",
+      "esc",
+      "flight-controller",
+      "radio-receiver",
+      "video-transmitter",
+      "gps-module",
+      "buzzer",
+      "fpv-camera",
+      "video-antenna",
+    ] as const;
+
+    for (const reviewedCategory of unavailableCategories) {
+      expect(
+        canPrepareProviderProductPublicationDraft({
+          product: product({ reviewedCategory }),
+          publicationEnabled: true,
+        }),
+      ).toBe(false);
+    }
   });
 
   it("refuses action execution when the feature gate is disabled", async () => {

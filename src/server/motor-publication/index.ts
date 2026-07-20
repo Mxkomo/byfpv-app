@@ -21,3 +21,13 @@ export type {
 export {
   createInMemoryMotorPublicationRepository,
 } from "./in-memory-motor-publication-repository";
+export {
+  createPostgresMotorPublicationSourceReadModel,
+  loadMotorPublicationSource,
+  narrowMotorPublicationExtraction,
+  toMotorPublicationDraftProviderProduct,
+} from "./motor-publication-source";
+export type {
+  CreatePostgresMotorPublicationSourceReadModelOptions,
+  MotorPublicationSourceReader,
+} from "./motor-publication-source";

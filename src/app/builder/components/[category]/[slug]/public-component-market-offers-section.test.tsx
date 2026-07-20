@@ -7,6 +7,7 @@ import {
 } from "../../../../../lib/market/market-context";
 import {
   createInMemoryPublicComponentMarketOffersRepository,
+  PublicComponentMarketOffersError,
   type PublicComponentMarketOffersRepository,
   type PublicComponentMarketOffersResult,
 } from "../../../../../server/public-component-market-offers";
@@ -275,19 +276,51 @@ describe("public component market offers UI states", () => {
   });
 
   it("keeps the component display available when offers fail", async () => {
-    const repository: PublicComponentMarketOffersRepository = {
-      async loadPublicComponentMarketOffersSource() {
-        throw new Error("database unavailable");
-      },
-    };
-    const viewModel = await loadPublicComponentMarketOffersSectionViewModel({
-      enabled: true,
-      repository,
-      publicComponentId: "component-1",
-      market: "FR",
-    });
+    for (const code of [
+      "repository-error",
+      "invalid-database-data",
+    ] as const) {
+      const repository: PublicComponentMarketOffersRepository = {
+        async loadPublicComponentMarketOffersSource() {
+          throw new PublicComponentMarketOffersError(
+            code,
+            "Offres indisponibles.",
+          );
+        },
+      };
+      const viewModel =
+        await loadPublicComponentMarketOffersSectionViewModel({
+          enabled: true,
+          repository,
+          publicComponentId: "component-1",
+          market: "FR",
+        });
 
-    expect(viewModel?.state).toBe("unavailable");
+      expect(viewModel?.state).toBe("unavailable");
+    }
+    const programmingError = new Error("programming failure");
+    await expect(
+      loadPublicComponentMarketOffersSectionViewModel({
+        enabled: true,
+        repository: {
+          async loadPublicComponentMarketOffersSource() {
+            throw programmingError;
+          },
+        },
+        publicComponentId: "component-1",
+        market: "FR",
+      }),
+    ).rejects.toBe(programmingError);
+    await expect(
+      loadPublicComponentMarketOffersSectionViewModel({
+        enabled: true,
+        repository: createInMemoryPublicComponentMarketOffersRepository({
+          components: [{ id: "component-1" }],
+        }).repository,
+        publicComponentId: " ",
+        market: "FR",
+      }),
+    ).rejects.toMatchObject({ code: "invalid-input" });
     await expect(
       loadPublicComponentMarketOffersSectionViewModel({
         enabled: true,
@@ -368,7 +401,9 @@ describe("public component market offer links", () => {
     );
 
     expect(html).not.toContain("Voir l’offre");
-    expect(html).toContain("Aucun lien marchand actif");
+    expect(html).toContain(
+      "Lien affilié indisponible pour ce marché",
+    );
   });
 
   it("does not create a fake link without href", () => {
@@ -407,6 +442,85 @@ describe("public component market offer price safety", () => {
   });
 });
 
+describe("public component market offer permanent presentation", () => {
+  it("always renders the offer section on the shared detail page", () => {
+    const source = readFileSync(pageSource, "utf8");
+
+    expect(source).toContain(
+      "<PublicComponentMarketOffersSection viewModel={marketOffersViewModel} />",
+    );
+    expect(source).not.toContain("marketOffersViewModel ? (");
+  });
+
+  it("uses the active market for public offers", () => {
+    const source = readFileSync(pageSource, "utf8");
+
+    expect(source).toContain(
+      "const activeMarket = await getActiveMarketCountryCode()",
+    );
+    expect(source).toContain("market: activeMarket");
+  });
+
+  it("renders the exact affiliate CTA", () => {
+    const html = renderSection();
+
+    expect(html).toContain("Voir l’offre");
+    expect(html).toContain('href="https://merchant.test/offer"');
+  });
+
+  it("never renders an empty public offer link", () => {
+    const html = renderSection(
+      createPublicComponentMarketOffersViewModel(
+        result({
+          offers: [{ ...result().offers[0]!, offerUrl: null }],
+        }),
+      ),
+    );
+
+    expect(html).not.toContain("<a ");
+    expect(html).not.toContain('href=""');
+  });
+
+  it("renders the explicit unavailable price state", () => {
+    expect(
+      renderSection(
+        createPublicComponentMarketOffersViewModel(
+          result({ offers: [] }),
+        ),
+      ),
+    ).toContain("Prix indisponible");
+  });
+
+  it("renders the explicit unavailable affiliate state", () => {
+    expect(
+      renderSection(
+        createPublicComponentMarketOffersViewModel(
+          result({ offers: [] }),
+        ),
+      ),
+    ).toContain("Lien affilié indisponible pour ce marché");
+  });
+
+  it("shares one offer section across component categories", () => {
+    const source = readFileSync(pageSource, "utf8");
+
+    expect(
+      source.match(/<PublicComponentMarketOffersSection/g),
+    ).toHaveLength(1);
+    expect(source).not.toMatch(
+      /FrameMarketOffer|MotorMarketOffer|PropellerMarketOffer/,
+    );
+  });
+
+  it("keeps private market offer reads outside client components", () => {
+    const source = readFileSync(sectionSource, "utf8");
+
+    expect(source).not.toContain('"use client"');
+    expect(source).not.toContain("private.");
+    expect(source).toContain("loadPublicComponentMarketOffers");
+  });
+});
+
 describe("public component market offers architecture and safety", () => {
   it("reuses the backend loader", () => {
     expect(readFileSync(sectionSource, "utf8")).toContain(
@@ -421,6 +535,9 @@ describe("public component market offers architecture and safety", () => {
     expect(runtime).toContain("createPostgresPublicComponentMarketOffersRepository");
     expect(runtime).toContain("sql,");
     expect(page).toContain('error.code === "public-component-not-found"');
+    expect(page).toContain(
+      "isUnavailablePublicComponentMarketOffersError(error)",
+    );
     expect(page).toContain("notFound()");
   });
 

@@ -5,7 +5,6 @@ import {
   evaluateFramePublicationQuality,
   type FramePublicationQualityWarningCode,
 } from "../frame-publication-quality";
-import { FPV_PRODUCT_SPEC_EXTRACTOR_VERSION } from "../product-spec-extraction/product-spec-extractor";
 import type { DraftField } from "../provider-publication-readiness";
 import {
   prepareFramePublicationDraft,
@@ -17,8 +16,12 @@ import {
   FramePublicationError,
   toFramePublicationError,
 } from "./frame-publication-errors";
+import {
+  loadFramePublicationSource,
+  narrowFramePublicationExtraction,
+  toFramePublicationDraftProviderProduct,
+} from "./frame-publication-source";
 import type {
-  FramePublicationExtractionSource,
   FramePublicationRepository,
   FramePublicationSource,
   FramePublicationTransaction,
@@ -89,23 +92,6 @@ function mapDraftError(error: unknown): never {
   throw error;
 }
 
-function assertFrameExtraction(
-  extraction: FramePublicationExtractionSource | null,
-) {
-  if (!extraction) {
-    return null;
-  }
-
-  if (extraction.category !== "frame") {
-    throw new FramePublicationError(
-      "unsupported-category",
-      "L'extraction courante n'est pas une extraction frame.",
-    );
-  }
-
-  return extraction;
-}
-
 function assertDraftReady(
   draft: FrameProviderProductPublicationDraft,
 ): FrameSpecifications {
@@ -121,30 +107,6 @@ function assertDraftReady(
   } catch (error) {
     return mapDraftError(error);
   }
-}
-
-function assertMatchingProviderProductIdentity({
-  inputProviderProductId,
-  sourceProviderProductId,
-}: {
-  inputProviderProductId: string;
-  sourceProviderProductId: string;
-}) {
-  const normalizedInputId = inputProviderProductId.trim();
-  const normalizedSourceId = sourceProviderProductId.trim();
-
-  if (
-    !normalizedInputId ||
-    !normalizedSourceId ||
-    normalizedInputId !== normalizedSourceId
-  ) {
-    throw new FramePublicationError(
-      "invalid-database-data",
-      "La source de publication frame est incohérente.",
-    );
-  }
-
-  return normalizedSourceId;
 }
 
 function createQualityWarningNote(
@@ -166,15 +128,15 @@ type PreparedFramePublication = {
 const framePublicationAdapter = {
   category: "frame",
   loadSource({ transaction, providerProductId }) {
-    return transaction.getFramePublicationSource({
+    return loadFramePublicationSource({
+      reader: transaction,
       providerProductId,
-      extractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
     });
   },
   preparePublication({ source, input }) {
-    const providerProductId = assertMatchingProviderProductIdentity({
-      inputProviderProductId: input.providerProductId,
-      sourceProviderProductId: source.providerProduct.id,
+    const providerProduct = toFramePublicationDraftProviderProduct({
+      providerProduct: source.providerProduct,
+      providerProductId: input.providerProductId,
     });
 
     if (source.providerProduct.reviewStatus !== "approved") {
@@ -191,18 +153,11 @@ const framePublicationAdapter = {
       );
     }
 
-    const extraction = assertFrameExtraction(source.extraction);
+    const extraction = narrowFramePublicationExtraction(source.extraction);
     const draft = (() => {
       try {
         return prepareFramePublicationDraft({
-          providerProduct: {
-            providerProductId,
-            reviewStatus: source.providerProduct.reviewStatus,
-            reviewedCategory: source.providerProduct.reviewedCategory,
-            title: source.providerProduct.title,
-            imageUrl: source.providerProduct.imageUrl,
-            classification: source.providerProduct.classification,
-          },
+          providerProduct,
           extraction,
           overrides: input.overrides,
         });

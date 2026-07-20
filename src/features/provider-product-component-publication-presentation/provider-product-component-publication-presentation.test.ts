@@ -11,6 +11,13 @@ import type {
   ProviderProductComponentPublishedActionState,
 } from "../../server/provider-product-component-publication-action";
 import {
+  prepareFramePublicationDraft,
+  preparePropellerPublicationDraft,
+} from "../../server/provider-publication-readiness";
+import {
+  prepareMotorPublicationDraft,
+} from "../../server/provider-publication-readiness/motor-publication-draft";
+import {
   presentProviderProductComponentPublicationActionState,
 } from "./provider-product-component-publication-presentation";
 import type {
@@ -101,22 +108,99 @@ const propellerResult = {
   { category: "propeller" }
 >["result"];
 
+const frameEvaluation = {
+  category: "frame",
+  draft: prepareFramePublicationDraft({
+    providerProduct: {
+      providerProductId: "provider-product-frame",
+      reviewStatus: "approved",
+      reviewedCategory: "frame",
+      title: "ByFPV Frame",
+      imageUrl: null,
+    },
+    extraction: null,
+  }),
+  quality: {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  },
+} satisfies Extract<
+  ProviderProductComponentPublicationPreviewActionState,
+  { category: "frame" }
+>["evaluation"];
+
+const motorEvaluation = {
+  category: "motor",
+  draft: prepareMotorPublicationDraft({
+    providerProduct: {
+      providerProductId: "provider-product-motor",
+      reviewStatus: "approved",
+      reviewedCategory: "motor",
+      title: "ByFPV Motor",
+      imageUrl: null,
+    },
+    extraction: null,
+  }),
+  quality: {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  },
+} satisfies Extract<
+  ProviderProductComponentPublicationPreviewActionState,
+  { category: "motor" }
+>["evaluation"];
+
+const propellerEvaluation = {
+  category: "propeller",
+  draft: preparePropellerPublicationDraft({
+    providerProduct: {
+      id: "provider-product-propeller",
+      reviewStatus: "approved",
+      reviewedCategory: "propeller",
+      title: "ByFPV Propeller",
+      imageUrl: null,
+    },
+    extraction: null,
+  }),
+  quality: {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarningCodes: [],
+    missingAcknowledgementCodes: [],
+    canPublish: false,
+  },
+} satisfies Extract<
+  ProviderProductComponentPublicationPreviewActionState,
+  { category: "propeller" }
+>["evaluation"];
+
 const framePreviewState = {
   kind: "validated-preview",
   category: "frame",
   parsedForm: frameParsedForm,
+  evaluation: frameEvaluation,
 } satisfies ProviderProductComponentPublicationActionState;
 
 const motorPreviewState = {
   kind: "validated-preview",
   category: "motor",
   parsedForm: motorParsedForm,
+  evaluation: motorEvaluation,
 } satisfies ProviderProductComponentPublicationActionState;
 
 const propellerPreviewState = {
   kind: "validated-preview",
   category: "propeller",
   parsedForm: propellerParsedForm,
+  evaluation: propellerEvaluation,
 } satisfies ProviderProductComponentPublicationActionState;
 
 const framePublishedState = {

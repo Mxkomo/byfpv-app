@@ -34,6 +34,16 @@ export class MotorPublicationError extends ComponentPublicationDomainError {
   }
 }
 
+const MOTOR_PROVIDER_PRODUCT_NOT_FOUND_MESSAGE =
+  "Produit fournisseur introuvable.";
+
+export function createMotorPublicationProviderProductNotFoundError() {
+  return new MotorPublicationError(
+    "provider-product-not-found",
+    MOTOR_PROVIDER_PRODUCT_NOT_FOUND_MESSAGE,
+  );
+}
+
 export function toSafeMotorPublicationRepositoryError(
   error: unknown,
   message: string,
@@ -51,6 +61,10 @@ export function toMotorPublicationError(error: unknown) {
   }
 
   if (error instanceof ComponentPublicationError) {
+    if (error.code === "provider-product-not-found") {
+      return createMotorPublicationProviderProductNotFoundError();
+    }
+
     return new MotorPublicationError(
       toMotorPublicationErrorCode(error.code),
       motorPublicationMessageForComponentError(error.code),
@@ -99,7 +113,7 @@ function motorPublicationMessageForComponentError(
     case "invalid-input":
       return "Entrée de publication moteur invalide.";
     case "provider-product-not-found":
-      return "Produit fournisseur introuvable.";
+      return MOTOR_PROVIDER_PRODUCT_NOT_FOUND_MESSAGE;
     case "publication-already-linked":
       return "Une liaison composant public existe déjà.";
     case "publication-already-published":

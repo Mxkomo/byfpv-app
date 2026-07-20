@@ -1,0 +1,554 @@
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import {
+  FramePublicationWithdrawalError,
+} from "../frame-publication-withdrawal/frame-publication-withdrawal-errors";
+import type {
+  WithdrawPublishedFrameResult,
+} from "../frame-publication-withdrawal/frame-publication-withdrawal-types";
+import {
+  MotorPublicationWithdrawalError,
+} from "../motor-publication-withdrawal/motor-publication-withdrawal-errors";
+import type {
+  WithdrawPublishedMotorResult,
+} from "../motor-publication-withdrawal/motor-publication-withdrawal-types";
+import type {
+  ProviderProductComponentLifecycleService,
+  ProviderProductComponentWithdrawalRequest,
+  ProviderProductComponentWithdrawalRequestFor,
+} from "../provider-product-component-lifecycle";
+import {
+  PropellerPublicationWithdrawalError,
+} from "../propeller-publication-withdrawal/propeller-publication-withdrawal-errors";
+import type {
+  WithdrawPublishedPropellerResult,
+} from "../propeller-publication-withdrawal/propeller-publication-withdrawal-types";
+import type {
+  AvailableComponentPublicationWithdrawalCategory,
+} from "../component-publication-withdrawal-registry";
+import {
+  createProviderProductComponentPublicationWithdrawalRevalidationPaths,
+  executeProviderProductComponentPublicationWithdrawalAction,
+  PROVIDER_PRODUCT_COMPONENT_PUBLICATION_WITHDRAWAL_INITIAL_STATE,
+} from "./provider-product-component-publication-withdrawal-action";
+import type {
+  ExecuteProviderProductComponentPublicationWithdrawalActionInput,
+  ProviderProductComponentPublicationWithdrawalActionState,
+  ProviderProductComponentPublicationWithdrawalIdleActionState,
+  ProviderProductComponentPublicationWithdrawnActionState,
+} from "./provider-product-component-publication-withdrawal-action-types";
+
+function frameResult(changed = true) {
+  return {
+    providerProductId: "provider-frame",
+    publicationId: "publication-frame",
+    publicComponentId: "component-frame",
+    category: "frame",
+    publicationStatus: "withdrawn",
+    componentCatalogStatus: "withdrawn",
+    reasonCode: "incorrect-data",
+    changed,
+    withdrawnAt: new Date("2026-07-20T10:00:00.000Z"),
+  } as const;
+}
+
+function motorResult() {
+  return {
+    ...frameResult(),
+    providerProductId: "provider-motor",
+    publicationId: "publication-motor",
+    publicComponentId: "component-motor",
+    category: "motor",
+  } as const;
+}
+
+function propellerResult() {
+  return {
+    providerProductId: "provider-propeller",
+    publicationId: "publication-propeller",
+    publicComponentId: "component-propeller",
+    publicationStatus: "withdrawn",
+    catalogStatus: "withdrawn",
+    changed: true,
+  } as const;
+}
+
+function lifecycleDouble(
+  implementation: (
+    request: ProviderProductComponentWithdrawalRequest,
+  ) => Promise<ReturnType<typeof frameResult> | ReturnType<typeof motorResult> | ReturnType<typeof propellerResult>>,
+) {
+  return {
+    executePublication: vi.fn(),
+    executeWithdrawal: vi.fn(implementation),
+  } as ProviderProductComponentLifecycleService;
+}
+
+function formData({
+  confirmed = true,
+  reasonCode = "incorrect-data",
+  note,
+}: {
+  confirmed?: boolean;
+  reasonCode?: string;
+  note?: string;
+} = {}) {
+  const data = new FormData();
+
+  if (confirmed) {
+    data.set("confirmWithdrawal", "on");
+  }
+  data.set("reasonCode", reasonCode);
+  if (note !== undefined) {
+    data.set("note", note);
+  }
+
+  return data;
+}
+
+function input({
+  category = "frame",
+  providerProductId = "provider-frame",
+  data = formData(),
+  lifecycleService = lifecycleDouble(async () => frameResult()),
+}: {
+  category?: AvailableComponentPublicationWithdrawalCategory;
+  providerProductId?: string;
+  data?: FormData;
+  lifecycleService?: ProviderProductComponentLifecycleService;
+} = {}): ExecuteProviderProductComponentPublicationWithdrawalActionInput {
+  return {
+    category,
+    providerProductId,
+    publicComponentHref: "/builder/components/frame/frame-slug",
+    formData: data,
+    lifecycleService,
+  };
+}
+
+describe("generic component publication withdrawal contracts", () => {
+  it("exposes the exact idle state", () => {
+    expect(PROVIDER_PRODUCT_COMPONENT_PUBLICATION_WITHDRAWAL_INITIAL_STATE).toEqual({
+      kind: "idle",
+    });
+    expectTypeOf(PROVIDER_PRODUCT_COMPONENT_PUBLICATION_WITHDRAWAL_INITIAL_STATE)
+      .toEqualTypeOf<Readonly<{ kind: "idle" }>>();
+  });
+
+  it("correlates a withdrawn frame state", () => {
+    type State = Extract<
+      ProviderProductComponentPublicationWithdrawnActionState,
+      { category: "frame" }
+    >;
+    expectTypeOf<State["result"]>().toEqualTypeOf<WithdrawPublishedFrameResult>();
+  });
+
+  it("correlates a withdrawn motor state", () => {
+    type State = Extract<
+      ProviderProductComponentPublicationWithdrawnActionState,
+      { category: "motor" }
+    >;
+    expectTypeOf<State["result"]>().toEqualTypeOf<WithdrawPublishedMotorResult>();
+  });
+
+  it("correlates a withdrawn propeller state", () => {
+    type State = Extract<
+      ProviderProductComponentPublicationWithdrawnActionState,
+      { category: "propeller" }
+    >;
+    expectTypeOf<State["result"]>().toEqualTypeOf<WithdrawPublishedPropellerResult>();
+  });
+
+  it("depends on the exact lifecycle service", () => {
+    expectTypeOf<ExecuteProviderProductComponentPublicationWithdrawalActionInput["lifecycleService"]>()
+      .toEqualTypeOf<ProviderProductComponentLifecycleService>();
+  });
+
+  it("requires the category as a server argument", () => {
+    expectTypeOf<
+      ExecuteProviderProductComponentPublicationWithdrawalActionInput["category"]
+    >().toEqualTypeOf<AvailableComponentPublicationWithdrawalCategory>();
+  });
+
+  it("requires providerProductId as a server argument", () => {
+    expectTypeOf<
+      ExecuteProviderProductComponentPublicationWithdrawalActionInput[
+        "providerProductId"
+      ]
+    >().toEqualTypeOf<string>();
+  });
+
+  it("keeps infrastructure out of action states and the pure input", () => {
+    type Forbidden = "sql" | "runtime" | "repository" | "revalidatePath";
+    type StateForbidden = Extract<
+      Forbidden,
+      keyof ProviderProductComponentPublicationWithdrawalActionState
+    >;
+    type InputForbidden = Extract<
+      Forbidden,
+      keyof ExecuteProviderProductComponentPublicationWithdrawalActionInput
+    >;
+    expectTypeOf<StateForbidden>().toEqualTypeOf<never>();
+    expectTypeOf<InputForbidden>().toEqualTypeOf<never>();
+  });
+});
+
+describe("generic component publication withdrawal execution", () => {
+  it("refuses a missing confirmation", async () => {
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({ data: formData({ confirmed: false }) }),
+      );
+
+    expect(result.state).toMatchObject({
+      kind: "error",
+      code: "confirmation-required",
+    });
+  });
+
+  it("accepts the exact historical confirmation", async () => {
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input(),
+      );
+
+    expect(result.state.kind).toBe("withdrawn");
+  });
+
+  it("does not call the lifecycle without confirmation", async () => {
+    const lifecycleService = lifecycleDouble(async () => frameResult());
+
+    await executeProviderProductComponentPublicationWithdrawalAction(
+      input({
+        data: formData({ confirmed: false }),
+        lifecycleService,
+      }),
+    );
+
+    expect(lifecycleService.executeWithdrawal).not.toHaveBeenCalled();
+  });
+
+  it("calls executeWithdrawal exactly once", async () => {
+    const lifecycleService = lifecycleDouble(async () => frameResult());
+
+    await executeProviderProductComponentPublicationWithdrawalAction(
+      input({ lifecycleService }),
+    );
+
+    expect(lifecycleService.executeWithdrawal).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes the exact frame category", async () => {
+    const lifecycleService = lifecycleDouble(async () => frameResult());
+
+    await executeProviderProductComponentPublicationWithdrawalAction(
+      input({ lifecycleService }),
+    );
+
+    expect(lifecycleService.executeWithdrawal).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "frame" }),
+    );
+  });
+
+  it("passes the exact providerProductId", async () => {
+    const lifecycleService = lifecycleDouble(async () => frameResult());
+
+    await executeProviderProductComponentPublicationWithdrawalAction(
+      input({
+        providerProductId: "provider-exact",
+        data: formData({ note: "ignored by frame" }),
+        lifecycleService,
+      }),
+    );
+
+    expect(lifecycleService.executeWithdrawal).toHaveBeenCalledWith({
+      category: "frame",
+      executionArguments: {
+        input: {
+          providerProductId: "provider-exact",
+          reasonCode: "incorrect-data",
+        },
+      },
+    });
+  });
+
+  it("passes the historical withdrawal execution arguments", async () => {
+    const lifecycleService = lifecycleDouble(async () => motorResult());
+
+    await executeProviderProductComponentPublicationWithdrawalAction(
+      input({
+        category: "motor",
+        providerProductId: "provider-motor",
+        data: formData({
+          reasonCode: "discontinued",
+          note: "  Vérification interne  ",
+        }),
+        lifecycleService,
+      }),
+    );
+
+    expect(lifecycleService.executeWithdrawal).toHaveBeenCalledWith({
+      category: "motor",
+      executionArguments: {
+        input: {
+          providerProductId: "provider-motor",
+          reasonCode: "discontinued",
+          note: "Vérification interne",
+        },
+      },
+    });
+
+    const emptyNoteLifecycle = lifecycleDouble(async () => motorResult());
+
+    await executeProviderProductComponentPublicationWithdrawalAction(
+      input({
+        category: "motor",
+        providerProductId: "provider-motor",
+        data: formData({ reasonCode: "discontinued", note: "   " }),
+        lifecycleService: emptyNoteLifecycle,
+      }),
+    );
+
+    expect(emptyNoteLifecycle.executeWithdrawal).toHaveBeenCalledWith({
+      category: "motor",
+      executionArguments: {
+        input: {
+          providerProductId: "provider-motor",
+          reasonCode: "discontinued",
+          note: null,
+        },
+      },
+    });
+  });
+
+  it("preserves the frame result by identity", async () => {
+    const resultValue = frameResult();
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({ lifecycleService: lifecycleDouble(async () => resultValue) }),
+      );
+
+    expect(result.state.kind === "withdrawn" && result.state.result).toBe(
+      resultValue,
+    );
+  });
+
+  it("preserves the motor result by identity", async () => {
+    const resultValue = motorResult();
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          category: "motor",
+          providerProductId: "provider-motor",
+          lifecycleService: lifecycleDouble(async () => resultValue),
+        }),
+      );
+
+    expect(result.state.kind === "withdrawn" && result.state.result).toBe(
+      resultValue,
+    );
+  });
+
+  it("preserves the propeller result by identity", async () => {
+    const resultValue = propellerResult();
+    const lifecycleService = lifecycleDouble(async () => resultValue);
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          category: "propeller",
+          providerProductId: "provider-propeller",
+          data: formData({ note: "ignored by propeller" }),
+          lifecycleService,
+        }),
+      );
+
+    expect(result.state.kind === "withdrawn" && result.state.result).toBe(
+      resultValue,
+    );
+    expect(lifecycleService.executeWithdrawal).toHaveBeenCalledWith({
+      category: "propeller",
+      executionArguments: {
+        input: {
+          providerProductId: "provider-propeller",
+          reasonCode: "incorrect-data",
+        },
+      },
+    });
+  });
+
+  it("returns the exact successful revalidation paths", async () => {
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input(),
+      );
+
+    expect(result.revalidationPaths).toEqual([
+      "/components",
+      "/builder/catalog",
+      "/builder/select/frame",
+      "/review/provider-frame",
+      "/review/provider-frame/publication",
+      "/builder/components/frame/frame-slug",
+    ]);
+  });
+
+  it("returns no revalidation path after a refusal", async () => {
+    const refused =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({ data: formData({ confirmed: false }) }),
+      );
+    const unchanged =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          lifecycleService: lifecycleDouble(async () => frameResult(false)),
+        }),
+      );
+
+    expect(refused.revalidationPaths).toEqual([]);
+    expect(unchanged.revalidationPaths).toEqual([]);
+  });
+});
+
+describe("generic component publication withdrawal error sanitation", () => {
+  it("sanitizes a nominal frame error", async () => {
+    const error = new FramePublicationWithdrawalError(
+      "publication-not-published",
+      "raw frame detail",
+    );
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          lifecycleService: lifecycleDouble(async () => {
+            throw error;
+          }),
+        }),
+      );
+
+    expect(result.state).toEqual({
+      kind: "error",
+      category: "frame",
+      code: "publication-not-published",
+      message: "Aucune publication active ne peut être retirée.",
+    });
+  });
+
+  it("sanitizes a nominal motor error", async () => {
+    const error = new MotorPublicationWithdrawalError(
+      "public-component-not-found",
+      "raw motor detail",
+    );
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          category: "motor",
+          lifecycleService: lifecycleDouble(async () => {
+            throw error;
+          }),
+        }),
+      );
+
+    expect(result.state).toMatchObject({
+      kind: "error",
+      category: "motor",
+      message: "Le composant public lié est introuvable.",
+    });
+  });
+
+  it("sanitizes a nominal propeller error", async () => {
+    const error = new PropellerPublicationWithdrawalError(
+      "publication-not-published",
+      "raw propeller detail",
+    );
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          category: "propeller",
+          lifecycleService: lifecycleDouble(async () => {
+            throw error;
+          }),
+        }),
+      );
+
+    expect(result.state).toMatchObject({
+      kind: "error",
+      category: "propeller",
+      message: "Aucune publication active ne peut être retirée.",
+    });
+  });
+
+  it("uses a generic state for an unknown error", async () => {
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          lifecycleService: lifecycleDouble(async () => {
+            throw new Error("database unavailable");
+          }),
+        }),
+      );
+
+    expect(result.state).toMatchObject({
+      kind: "error",
+      code: "withdrawal-failed",
+      message: "Retrait du composant impossible pour le moment.",
+    });
+  });
+
+  it("does not expose an unknown raw message", async () => {
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          lifecycleService: lifecycleDouble(async () => {
+            throw new Error("postgres://secret");
+          }),
+        }),
+      );
+
+    expect(JSON.stringify(result.state)).not.toContain("postgres://secret");
+  });
+
+  it("does not expose an error stack", async () => {
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          lifecycleService: lifecycleDouble(async () => {
+            throw new Error("with stack");
+          }),
+        }),
+      );
+
+    expect(result.state).not.toHaveProperty("stack");
+  });
+
+  it("stops after a lifecycle error", async () => {
+    const lifecycleService = lifecycleDouble(async () => {
+      throw new Error("stop");
+    });
+
+    await executeProviderProductComponentPublicationWithdrawalAction(
+      input({ lifecycleService }),
+    );
+
+    expect(lifecycleService.executeWithdrawal).toHaveBeenCalledTimes(1);
+    expect(lifecycleService.executePublication).not.toHaveBeenCalled();
+  });
+
+  it("returns no path after a lifecycle error", async () => {
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          lifecycleService: lifecycleDouble(async () => {
+            throw new Error("stop");
+          }),
+        }),
+      );
+
+    expect(result.revalidationPaths).toEqual([]);
+    expect(
+      createProviderProductComponentPublicationWithdrawalRevalidationPaths,
+    ).toBeTypeOf("function");
+  });
+});
+
+expectTypeOf<ProviderProductComponentPublicationWithdrawalIdleActionState>()
+  .toMatchTypeOf<ProviderProductComponentPublicationWithdrawalActionState>();
+expectTypeOf<ProviderProductComponentWithdrawalRequestFor<"frame">>()
+  .toMatchTypeOf<ProviderProductComponentWithdrawalRequest>();

@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInMemoryMotorPublicationRepository } from "../../../../server/motor-publication";
 import { MotorPublicationError } from "../../../../server/motor-publication";
@@ -24,6 +26,7 @@ import {
   parseMotorPublicationQualityAcknowledgements,
   type MotorPublicationDraftActionState,
 } from "./motor-publication-draft-ui";
+import { MotorPublicationDraftForm } from "./motor-publication-draft-form";
 
 type ActionMocks = {
   revalidatePath: ReturnType<typeof vi.fn>;
@@ -760,9 +763,36 @@ describe("motor publication interface and propeller non-regression", () => {
       extraction: motorExtraction(),
     });
     const viewModel = createMotorPublicationDraftViewModel(draft);
+    const html = renderToStaticMarkup(
+      createElement(MotorPublicationDraftForm, {
+        initialState: {
+          status: "idle",
+          draft: viewModel,
+          message: null,
+          publication: null,
+        },
+        action: async (state) => state,
+        publicationEnabled: true,
+        marketOffer: {
+          marketLabel: "France (FR)",
+          formattedPrice: "29,90 €",
+          affiliateHref: "https://affiliate.example/motor",
+          affiliateDisplayValue: "https://affiliate.example/motor",
+          availabilityLabel: "Disponible",
+        },
+      }),
+    );
 
     expect(viewModel.providerImageSuggestionUrl).toBe(
       "https://example.test/provider.jpg",
+    );
+    expect(html).toContain("Offre fournisseur");
+    expect(html).toContain("France (FR)");
+    expect(html).toContain("29,90 €");
+    expect(html).toContain("https://affiliate.example/motor");
+    expect(html).toContain("Ouvrir l");
+    expect(html).not.toMatch(
+      /name="(?:market|price|affiliateUrl|affiliateHref|offerId)"/,
     );
   });
 
@@ -834,11 +864,23 @@ describe("motor publication interface and propeller non-regression", () => {
 
   it("does not expose raw fingerprints as visible warning text", () => {
     const sourceCode = readFileSync(
-      "src/app/review/[providerProductId]/publication/motor-publication-draft-form.tsx",
+      "src/app/review/[providerProductId]/publication/provider-product-motor-publication-form.tsx",
       "utf8",
     );
 
     expect(sourceCode).not.toContain("{issue.fingerprint}");
+    expect(sourceCode).toContain("ProviderProductMarketOfferCard");
+    expect(sourceCode).not.toContain('name="affiliateUrl"');
+    expect(
+      readFileSync(
+        "src/app/review/[providerProductId]/publication/page.tsx",
+        "utf8",
+      ),
+    ).toContain(
+      'submitProviderProductComponentPublicationAction.bind(\n' +
+        '          null,\n' +
+        '          "motor",',
+    );
   });
 
   it("published mode hides the motor form", () => {

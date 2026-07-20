@@ -15,6 +15,10 @@ import type {
   ProviderProductComponentPublicationFormIssue,
 } from "../provider-product-component-publication-form";
 import type {
+  ProviderProductComponentPublicationEvaluationResultFor,
+  ProviderProductComponentPublicationEvaluationService,
+} from "../provider-product-component-publication-evaluation";
+import type {
   ProviderProductComponentLifecycleService,
   ProviderProductComponentPublicationRequestFor,
   ProviderProductComponentPublicationResultFor,
@@ -44,6 +48,8 @@ export type ProviderProductComponentPublicationPreviewActionState = {
     kind: "validated-preview";
     category: K;
     parsedForm: ParsedProviderProductComponentPublicationFormFor<K>;
+    evaluation:
+      ProviderProductComponentPublicationEvaluationResultFor<K>;
   }>;
 }[AvailableComponentPublicationCategory];
 
@@ -77,6 +83,8 @@ export type ExecuteProviderProductComponentPublicationActionInput =
     providerProductId: unknown;
     formData: FormData;
     lifecycleService: ProviderProductComponentLifecycleService;
+    evaluationService:
+      ProviderProductComponentPublicationEvaluationService;
   }>;
 
 export type ExecuteProviderProductComponentPublicationActionResult =
@@ -87,4 +95,3 @@ export type ExecuteProviderProductComponentPublicationActionResult =
 
 export type ProviderProductComponentPublicationActionParsedForm =
   ParsedProviderProductComponentPublicationForm;
-
