@@ -36,6 +36,14 @@ export {
   type PrepareFramePublicationDraftInput,
 } from "./frame-publication-draft";
 export {
+  prepareBatteryPublicationDraft,
+  validateReadyBatteryDraftSpecifications,
+  type BatteryProviderProductPublicationDraft,
+  type BatteryPublicationDraftOverrides,
+  type BatteryPublicationSpecificationOverrides,
+  type PrepareBatteryPublicationDraftInput,
+} from "./battery-publication-draft";
+export {
   loadPropellerPublicationReadinessDraft,
   loadPropellerPublicationReadinessDraftWithSource,
   type PropellerPublicationReadinessDraftSource,

@@ -6,6 +6,19 @@ import {
   it,
   vi,
 } from "vitest";
+import {
+  type BatteryPublicationRepository,
+  type BatteryPublicationTransaction,
+  type PublishBatteryProviderProductResult,
+} from "../battery-publication";
+import {
+  BatteryPublicationError,
+} from "../battery-publication/battery-publication-errors";
+import { BatteryPublicationWithdrawalError } from "../battery-publication-withdrawal/battery-publication-withdrawal-errors";
+import type {
+  BatteryPublicationWithdrawalRepository,
+  WithdrawPublishedBatteryResult,
+} from "../battery-publication-withdrawal/battery-publication-withdrawal-types";
 import type {
   AvailableComponentPublicationCategory,
 } from "../component-publication-registry";
@@ -97,13 +110,27 @@ vi.mock("../component-publication-withdrawal-dispatch", () => ({
 type IsAssignable<From, To> = [From] extends [To] ? true : false;
 
 const repositoryExecutions = {
+  batteryPublication: vi.fn(),
   framePublication: vi.fn(),
   motorPublication: vi.fn(),
   propellerPublication: vi.fn(),
+  batteryWithdrawal: vi.fn(),
   frameWithdrawal: vi.fn(),
   motorWithdrawal: vi.fn(),
   propellerWithdrawal: vi.fn(),
 };
+
+function createBatteryPublicationRepository(): BatteryPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (transaction: BatteryPublicationTransaction) => Promise<T>,
+    ): Promise<T> {
+      repositoryExecutions.batteryPublication();
+      void operation;
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
 
 function createFramePublicationRepository(): FramePublicationRepository {
   return {
@@ -143,7 +170,7 @@ function createPropellerPublicationRepository(): PropellerPublicationRepository 
 
 function createWithdrawalRepository(
   execution: () => void,
-): FramePublicationWithdrawalRepository {
+): BatteryPublicationWithdrawalRepository {
   return {
     withTransaction<T>(): Promise<T> {
       execution();
@@ -154,9 +181,13 @@ function createWithdrawalRepository(
 
 function createDependencies() {
   const repositories = {
+    batteryPublication: createBatteryPublicationRepository(),
     framePublication: createFramePublicationRepository(),
     motorPublication: createMotorPublicationRepository(),
     propellerPublication: createPropellerPublicationRepository(),
+    batteryWithdrawal: createWithdrawalRepository(
+      repositoryExecutions.batteryWithdrawal,
+    ),
     frameWithdrawal: createWithdrawalRepository(
       repositoryExecutions.frameWithdrawal,
     ),
@@ -169,11 +200,13 @@ function createDependencies() {
   };
   const dependencies: ProviderProductComponentLifecycleDependencies = {
     publicationRepositories: {
+      battery: repositories.batteryPublication,
       frame: repositories.framePublication,
       motor: repositories.motorPublication,
       propeller: repositories.propellerPublication,
     },
     withdrawalRepositories: {
+      battery: repositories.batteryWithdrawal,
       frame: repositories.frameWithdrawal,
       motor: repositories.motorWithdrawal,
       propeller: repositories.propellerWithdrawal,
@@ -185,6 +218,17 @@ function createDependencies() {
 
 const publishedAt = new Date("2026-07-19T10:00:00.000Z");
 const withdrawnAt = new Date("2026-07-19T11:00:00.000Z");
+
+function batteryPublicationExecutionArguments(): ComponentPublicationExecutionArguments<"battery"> {
+  return {
+    input: {
+      providerProductId: "provider-product-battery",
+      overrides: {},
+      acknowledgedQualityWarnings: [],
+    },
+    clock: { now: () => publishedAt },
+  };
+}
 
 function framePublicationExecutionArguments(): ComponentPublicationExecutionArguments<"frame"> {
   return {
@@ -232,6 +276,16 @@ function frameWithdrawalExecutionArguments(): ComponentPublicationWithdrawalExec
   };
 }
 
+function batteryWithdrawalExecutionArguments(): ComponentPublicationWithdrawalExecutionArguments<"battery"> {
+  return {
+    input: {
+      providerProductId: "provider-product-battery",
+      reasonCode: "incorrect-data",
+    },
+    clock: { now: () => withdrawnAt },
+  };
+}
+
 function motorWithdrawalExecutionArguments(): ComponentPublicationWithdrawalExecutionArguments<"motor"> {
   return {
     input: {
@@ -260,6 +314,20 @@ function framePublicationResult(): PublishFrameProviderProductResult {
     publicationId: "publication-frame",
     category: "frame",
     slug: "frame-slug",
+    publicationStatus: "published",
+    componentCatalogStatus: "active",
+    acknowledgedWarningCodes: [],
+    changed: true,
+  };
+}
+
+function batteryPublicationResult(): PublishBatteryProviderProductResult {
+  return {
+    providerProductId: "provider-product-battery",
+    publicComponentId: "component-battery",
+    publicationId: "publication-battery",
+    category: "battery",
+    slug: "battery-slug",
     publicationStatus: "published",
     componentCatalogStatus: "active",
     acknowledgedWarningCodes: [],
@@ -305,6 +373,20 @@ function frameWithdrawalResult(): WithdrawPublishedFrameResult {
   };
 }
 
+function batteryWithdrawalResult(): WithdrawPublishedBatteryResult {
+  return {
+    providerProductId: "provider-product-battery",
+    publicationId: "publication-battery",
+    publicComponentId: "component-battery",
+    category: "battery",
+    publicationStatus: "withdrawn",
+    componentCatalogStatus: "withdrawn",
+    reasonCode: "incorrect-data",
+    changed: true,
+    withdrawnAt,
+  };
+}
+
 function motorWithdrawalResult(): WithdrawPublishedMotorResult {
   return {
     providerProductId: "provider-product-motor",
@@ -337,20 +419,32 @@ beforeEach(() => {
 describe("provider product component lifecycle types and dependencies", () => {
   it("keeps the exact publication category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller"
+      "frame" | "motor" | "propeller" | "battery"
     >();
   });
 
   it("keeps the exact withdrawal category union", () => {
     expectTypeOf<
       AvailableComponentPublicationWithdrawalCategory
-    >().toEqualTypeOf<"frame" | "motor" | "propeller">();
+    >().toEqualTypeOf<"frame" | "motor" | "propeller" | "battery">();
   });
 
   it("derives the frame publication repository", () => {
     expectTypeOf<
       ComponentPublicationRepositoryFor<"frame">
     >().toEqualTypeOf<FramePublicationRepository>();
+  });
+
+  it("derives the battery publication repository", () => {
+    expectTypeOf<
+      ComponentPublicationRepositoryFor<"battery">
+    >().toEqualTypeOf<BatteryPublicationRepository>();
+  });
+
+  it("derives the battery withdrawal repository", () => {
+    expectTypeOf<
+      ComponentPublicationWithdrawalRepositoryFor<"battery">
+    >().toEqualTypeOf<BatteryPublicationWithdrawalRepository>();
   });
 
   it("derives the motor publication repository", () => {
@@ -423,6 +517,11 @@ describe("provider product component lifecycle types and dependencies", () => {
   it("defines the exact discriminated publication request", () => {
     type ExpectedRequest =
       | Readonly<{
+          category: "battery";
+          executionArguments:
+            ComponentPublicationExecutionArguments<"battery">;
+        }>
+      | Readonly<{
           category: "frame";
           executionArguments: ComponentPublicationExecutionArguments<"frame">;
         }>
@@ -443,6 +542,11 @@ describe("provider product component lifecycle types and dependencies", () => {
 
   it("defines the exact discriminated withdrawal request", () => {
     type ExpectedRequest =
+      | Readonly<{
+          category: "battery";
+          executionArguments:
+            ComponentPublicationWithdrawalExecutionArguments<"battery">;
+        }>
       | Readonly<{
           category: "frame";
           executionArguments:
@@ -482,6 +586,11 @@ describe("provider product component lifecycle types and dependencies", () => {
     >().toEqualTypeOf<ComponentPublicationResult<"propeller">>();
     expectTypeOf<
       ProviderProductComponentWithdrawalResultFor<
+        ProviderProductComponentWithdrawalRequestFor<"battery">
+      >
+    >().toEqualTypeOf<ComponentPublicationWithdrawalResult<"battery">>();
+    expectTypeOf<
+      ProviderProductComponentWithdrawalResultFor<
         ProviderProductComponentWithdrawalRequestFor<"frame">
       >
     >().toEqualTypeOf<ComponentPublicationWithdrawalResult<"frame">>();
@@ -512,14 +621,17 @@ describe("provider product component lifecycle types and dependencies", () => {
     }>;
 
     expectTypeOf<PublicationKeys>().toEqualTypeOf<
-      "frame" | "motor" | "propeller"
+      "frame" | "motor" | "propeller" | "battery"
     >();
     expectTypeOf<WithdrawalKeys>().toEqualTypeOf<
-      "frame" | "motor" | "propeller"
+      "frame" | "motor" | "propeller" | "battery"
     >();
     expectTypeOf<
-      "battery" extends PublicationKeys | WithdrawalKeys ? true : false
-    >().toEqualTypeOf<false>();
+      "battery" extends PublicationKeys ? true : false
+    >().toEqualTypeOf<true>();
+    expectTypeOf<
+      "battery" extends WithdrawalKeys ? true : false
+    >().toEqualTypeOf<true>();
     expectTypeOf<
       IsAssignable<
         MissingFrameDependencies,
@@ -598,6 +710,33 @@ describe("provider product component lifecycle construction", () => {
 });
 
 describe("provider product component lifecycle publication", () => {
+  it("dispatches battery with its exact repository, input, clock, and result", async () => {
+    const { dependencies, repositories } = createDependencies();
+    const service = createProviderProductComponentLifecycleService(dependencies);
+    const executionArguments = batteryPublicationExecutionArguments();
+    const result = batteryPublicationResult();
+    dispatcherMocks.publish.mockResolvedValueOnce(result);
+
+    await expect(
+      service.executePublication({
+        category: "battery",
+        executionArguments,
+      }),
+    ).resolves.toBe(result);
+
+    const dispatched = dispatcherMocks.publish.mock.calls[0]?.[0];
+    expect(dispatched.category).toBe("battery");
+    expect(dispatched.publicationArguments.repository).toBe(
+      repositories.batteryPublication,
+    );
+    expect(dispatched.publicationArguments.input).toBe(
+      executionArguments.input,
+    );
+    expect(dispatched.publicationArguments.clock).toBe(
+      executionArguments.clock,
+    );
+  });
+
   it("dispatches frame publication", async () => {
     const service = createProviderProductComponentLifecycleService(
       createDependencies().dependencies,
@@ -723,6 +862,14 @@ describe("provider product component lifecycle publication", () => {
     );
     const cases = [
       {
+        category: "battery" as const,
+        executionArguments: batteryPublicationExecutionArguments(),
+        error: new BatteryPublicationError(
+          "repository-error",
+          "safe battery",
+        ),
+      },
+      {
         category: "frame" as const,
         executionArguments: framePublicationExecutionArguments(),
         error: new FramePublicationError("repository-error", "safe frame"),
@@ -765,6 +912,33 @@ describe("provider product component lifecycle publication", () => {
 });
 
 describe("provider product component lifecycle withdrawal", () => {
+  it("dispatches battery with its exact repository, input, clock, and result", async () => {
+    const { dependencies, repositories } = createDependencies();
+    const service = createProviderProductComponentLifecycleService(dependencies);
+    const executionArguments = batteryWithdrawalExecutionArguments();
+    const result = batteryWithdrawalResult();
+    dispatcherMocks.withdraw.mockResolvedValueOnce(result);
+
+    await expect(
+      service.executeWithdrawal({
+        category: "battery",
+        executionArguments,
+      }),
+    ).resolves.toBe(result);
+
+    const dispatched = dispatcherMocks.withdraw.mock.calls[0]?.[0];
+    expect(dispatched.category).toBe("battery");
+    expect(dispatched.withdrawalArguments.repository).toBe(
+      repositories.batteryWithdrawal,
+    );
+    expect(dispatched.withdrawalArguments.input).toBe(
+      executionArguments.input,
+    );
+    expect(dispatched.withdrawalArguments.clock).toBe(
+      executionArguments.clock,
+    );
+  });
+
   it("dispatches frame withdrawal", async () => {
     const service = createProviderProductComponentLifecycleService(
       createDependencies().dependencies,
@@ -888,6 +1062,14 @@ describe("provider product component lifecycle withdrawal", () => {
     );
     const cases = [
       {
+        category: "battery" as const,
+        executionArguments: batteryWithdrawalExecutionArguments(),
+        error: new BatteryPublicationWithdrawalError(
+          "repository-error",
+          "safe battery withdrawal",
+        ),
+      },
+      {
         category: "frame" as const,
         executionArguments: frameWithdrawalExecutionArguments(),
         error: new FramePublicationWithdrawalError(
@@ -977,15 +1159,15 @@ describe("provider product component lifecycle effects and safety", () => {
     }
   });
 
-  it("does not admit unavailable categories", () => {
+  it("admits battery publication and battery withdrawal", () => {
     type BatteryPublicationRequest = {
       category: "battery";
-      executionArguments: ComponentPublicationExecutionArguments<"frame">;
+      executionArguments: ComponentPublicationExecutionArguments<"battery">;
     };
     type BatteryWithdrawalRequest = {
       category: "battery";
       executionArguments:
-        ComponentPublicationWithdrawalExecutionArguments<"frame">;
+        ComponentPublicationWithdrawalExecutionArguments<"battery">;
     };
 
     expectTypeOf<
@@ -993,13 +1175,13 @@ describe("provider product component lifecycle effects and safety", () => {
         BatteryPublicationRequest,
         ProviderProductComponentPublicationRequest
       >
-    >().toEqualTypeOf<false>();
+    >().toEqualTypeOf<true>();
     expectTypeOf<
       IsAssignable<
         BatteryWithdrawalRequest,
         ProviderProductComponentWithdrawalRequest
       >
-    >().toEqualTypeOf<false>();
+    >().toEqualTypeOf<true>();
   });
 
   it("does not create or enrich rejected errors with payload data", async () => {

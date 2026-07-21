@@ -5,6 +5,9 @@ import {
   it,
 } from "vitest";
 import type {
+  PublishBatteryProviderProductInput,
+} from "../battery-publication";
+import type {
   PublishFrameProviderProductInput,
 } from "../frame-publication";
 import type {
@@ -41,6 +44,7 @@ const parseRuntime =
 
 const frameFingerprint = `frame-quality-v1:${"a".repeat(64)}`;
 const motorFingerprint = `motor-quality-v1:${"b".repeat(64)}`;
+const batteryFingerprint = `battery-quality-v1:${"c".repeat(64)}`;
 
 function formData(values: Record<string, string | readonly string[]>) {
   const data = new FormData();
@@ -74,6 +78,28 @@ function validFrameForm(
     camera_widths_mm: ["19", "20"],
     frame_weight_grams: "118",
     frame_format: "freestyle-x",
+    ...overrides,
+  });
+}
+
+function validBatteryForm(
+  overrides: Record<string, string | readonly string[]> = {},
+) {
+  return formData({
+    intent: "publish",
+    confirmPublication: "on",
+    brand: "Tattu",
+    model: "R-Line 4S 1300",
+    slug: "tattu-r-line-4s-1300",
+    description: "",
+    imageUrl: "",
+    chemistry: "LiPo",
+    cell_count: "4",
+    capacity_mah: "1300",
+    continuous_discharge_c: "120",
+    burst_discharge_c: "240",
+    connector_type: "XT60",
+    battery_weight_grams: "154.5",
     ...overrides,
   });
 }
@@ -142,7 +168,15 @@ function captureFormError(operation: () => unknown) {
 describe("provider product component publication form types and contracts", () => {
   it("derives the exact available category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller"
+      "frame" | "motor" | "propeller" | "battery"
+    >();
+  });
+
+  it("derives battery execution arguments without clock", () => {
+    expectTypeOf<
+      ProviderProductComponentPublicationFormExecutionArguments<"battery">
+    >().toEqualTypeOf<
+      Omit<ComponentPublicationExecutionArguments<"battery">, "clock">
     >();
   });
 
@@ -193,6 +227,7 @@ describe("provider product component publication form types and contracts", () =
 
   it("keeps the parsed result discriminated by category", () => {
     type Expected =
+      | ParsedProviderProductComponentPublicationFormFor<"battery">
       | ParsedProviderProductComponentPublicationFormFor<"frame">
       | ParsedProviderProductComponentPublicationFormFor<"motor">
       | ParsedProviderProductComponentPublicationFormFor<"propeller">;
@@ -202,12 +237,13 @@ describe("provider product component publication form types and contracts", () =
     >().toEqualTypeOf<Expected>();
   });
 
-  it("does not admit battery in a parsed publication request", () => {
+  it("admits a battery request only with its correlated execution arguments", () => {
     type BatteryRequest = {
       category: "battery";
       intent: "publish";
       confirmed: true;
-      executionArguments: object;
+      executionArguments:
+        ProviderProductComponentPublicationFormExecutionArguments<"battery">;
     };
 
     expectTypeOf<
@@ -215,10 +251,15 @@ describe("provider product component publication form types and contracts", () =
         BatteryRequest,
         ParsedProviderProductComponentPublicationForm
       >
-    >().toEqualTypeOf<false>();
+    >().toEqualTypeOf<true>();
   });
 
-  it("preserves all three historical publication inputs", () => {
+  it("preserves all four publication inputs", () => {
+    expectTypeOf<
+      ParsedProviderProductComponentPublicationFormFor<"battery">[
+        "executionArguments"
+      ]["input"]
+    >().toEqualTypeOf<PublishBatteryProviderProductInput>();
     expectTypeOf<
       ParsedProviderProductComponentPublicationFormFor<"frame">[
         "executionArguments"
@@ -264,6 +305,166 @@ describe("provider product component publication form types and contracts", () =
     expectTypeOf<MotorInput["note"]>().toEqualTypeOf<string | null | undefined>();
     expectTypeOf<"note" extends keyof FrameInput ? true : false>().toEqualTypeOf<false>();
     expectTypeOf<"note" extends keyof PropellerInput ? true : false>().toEqualTypeOf<false>();
+  });
+});
+
+describe("battery publication form parsing", () => {
+  it("parses the exact seven battery specifications and common text fields", () => {
+    const parsed = parseProviderProductComponentPublicationForm({
+      category: "battery",
+      providerProductId: "  provider-product-battery  ",
+      formData: validBatteryForm({
+        brand: "  Tattu ",
+        chemistry: "  LiPo ",
+        connector_type: " XT60 ",
+      }),
+    });
+
+    expect(parsed.category).toBe("battery");
+    expect(parsed.confirmed).toBe(true);
+    expect(parsed.executionArguments.input.providerProductId).toBe(
+      "provider-product-battery",
+    );
+    expect(parsed.executionArguments.input.overrides.brand).toBe("Tattu");
+    expect(parsed.executionArguments.input.overrides.specifications).toEqual({
+      chemistry: "LiPo",
+      cell_count: 4,
+      capacity_mah: 1300,
+      continuous_discharge_c: 120,
+      burst_discharge_c: 240,
+      connector_type: "XT60",
+      battery_weight_grams: 154.5,
+    });
+  });
+
+  it("parses a partial battery preview without inventing absent values", () => {
+    const parsed = parseProviderProductComponentPublicationForm({
+      category: "battery",
+      providerProductId: "provider-product-battery",
+      formData: formData({
+        intent: "preview",
+        chemistry: "LiHV",
+        description: "",
+        imageUrl: "",
+      }),
+    });
+
+    expect(parsed.intent).toBe("preview");
+    expect(parsed.confirmed).toBe(false);
+    expect(parsed.executionArguments.input.overrides).toEqual({
+      description: null,
+      imageUrl: null,
+      specifications: { chemistry: "LiHV" },
+    });
+  });
+
+  it("parses multiple fingerprinted battery acknowledgements", () => {
+    const first = {
+      code: "classification-unknown",
+      fingerprint: batteryFingerprint,
+    } as const;
+    const second = {
+      code: "missing-battery-title-signal",
+      fingerprint: `battery-quality-v1:${"d".repeat(64)}`,
+    } as const;
+    const parsed = parseProviderProductComponentPublicationForm({
+      category: "battery",
+      providerProductId: "provider-product-battery",
+      formData: validBatteryForm({
+        qualityWarningAcknowledgement: [
+          JSON.stringify(first),
+          JSON.stringify(second),
+        ],
+      }),
+    });
+
+    expect(
+      parsed.executionArguments.input.acknowledgedQualityWarnings,
+    ).toEqual([first, second]);
+  });
+
+  it("rejects non-integer cells and non-finite numeric text", () => {
+    for (const [field, value] of [
+      ["cell_count", "4.5"],
+      ["capacity_mah", "NaN"],
+      ["continuous_discharge_c", "Infinity"],
+      ["burst_discharge_c", "-1"],
+      ["battery_weight_grams", "10g"],
+    ] as const) {
+      const error = captureFormError(() =>
+        parseProviderProductComponentPublicationForm({
+          category: "battery",
+          providerProductId: "provider-product-battery",
+          formData: validBatteryForm({ [field]: value }),
+        }),
+      );
+
+      expect(error.code).toBe("invalid-form-data");
+      expect(error.issues[0]?.field).toBe(field);
+    }
+  });
+
+  it("rejects malformed, code-only, and unknown battery acknowledgements", () => {
+    for (const acknowledgement of [
+      "{bad",
+      JSON.stringify({ code: "classification-unknown" }),
+      JSON.stringify({
+        code: "unknown-warning",
+        fingerprint: batteryFingerprint,
+      }),
+    ]) {
+      const error = captureFormError(() =>
+        parseProviderProductComponentPublicationForm({
+          category: "battery",
+          providerProductId: "provider-product-battery",
+          formData: validBatteryForm({
+            qualityWarningAcknowledgement: acknowledgement,
+          }),
+        }),
+      );
+
+      expect(error.code).toBe("invalid-acknowledgement");
+    }
+  });
+
+  it("rejects unknown and server-controlled battery form fields", () => {
+    for (const field of [
+      "price",
+      "marketOffer",
+      "affiliateUrl",
+      "note",
+      "category",
+      "providerProductId",
+    ]) {
+      const error = captureFormError(() =>
+        parseProviderProductComponentPublicationForm({
+          category: "battery",
+          providerProductId: "provider-product-battery",
+          formData: validBatteryForm({ [field]: "client-controlled" }),
+        }),
+      );
+
+      expect(error.code).toBe("invalid-form-data");
+      expect(error.issues[0]?.field).toBe(field);
+    }
+  });
+
+  it("requires all battery publication fields but not confirmation in preview", () => {
+    const publishError = captureFormError(() =>
+      parseProviderProductComponentPublicationForm({
+        category: "battery",
+        providerProductId: "provider-product-battery",
+        formData: validBatteryForm({ connector_type: "" }),
+      }),
+    );
+    const unconfirmed = parseProviderProductComponentPublicationForm({
+      category: "battery",
+      providerProductId: "provider-product-battery",
+      formData: validBatteryForm({ confirmPublication: "yes" }),
+    });
+
+    expect(publishError.code).toBe("invalid-form-data");
+    expect(unconfirmed.confirmed).toBe(false);
   });
 });
 
@@ -847,7 +1048,7 @@ describe("provider product component publication form security and errors", () =
     expect(
       captureFormError(() =>
         parseRuntime({
-          category: "battery",
+          category: "esc",
           providerProductId: "provider-product-1",
           formData: data,
         }),

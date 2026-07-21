@@ -23,6 +23,8 @@ export function createProviderProductComponentPublicationEvaluationService(
     request: ProviderProductComponentPublicationEvaluationRequest,
   ): Promise<ProviderProductComponentPublicationEvaluationResult> {
     switch (request.category) {
+      case "battery":
+        return dependencies.evaluators.battery(request);
       case "frame":
         return dependencies.evaluators.frame(request);
       case "motor":

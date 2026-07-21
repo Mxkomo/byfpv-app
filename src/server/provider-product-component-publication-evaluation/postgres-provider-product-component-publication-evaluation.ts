@@ -1,5 +1,14 @@
 import type { Sql } from "postgres";
 import {
+  createPostgresBatteryPublicationSourceReadModel,
+  loadBatteryPublicationSource,
+  narrowBatteryPublicationExtraction,
+  toBatteryPublicationDraftProviderProduct,
+} from "../battery-publication/battery-publication-source";
+import {
+  evaluateBatteryPublicationQuality,
+} from "../battery-publication-quality";
+import {
   createPostgresFramePublicationSourceReadModel,
   loadFramePublicationSource,
   narrowFramePublicationExtraction,
@@ -22,6 +31,7 @@ import type {
 } from "../product-ingestion/database-config";
 import {
   loadPropellerPublicationReadinessDraftWithSource,
+  prepareBatteryPublicationDraft,
   prepareFramePublicationDraft,
 } from "../provider-publication-readiness";
 import {
@@ -53,6 +63,8 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
   config,
   sql,
 }: CreatePostgresProviderProductComponentPublicationEvaluationServiceOptions): ProviderProductComponentPublicationEvaluationService {
+  const batteryReadModel =
+    createPostgresBatteryPublicationSourceReadModel({ sql });
   const frameReadModel =
     createPostgresFramePublicationSourceReadModel({ sql });
   const motorReadModel =
@@ -64,6 +76,19 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
     });
   const evaluators =
     createProviderProductComponentPublicationEvaluators({
+      battery: {
+        loadSource({ providerProductId }) {
+          return loadBatteryPublicationSource({
+            reader: batteryReadModel,
+            providerProductId,
+          });
+        },
+        narrowExtraction: narrowBatteryPublicationExtraction,
+        toDraftProviderProduct:
+          toBatteryPublicationDraftProviderProduct,
+        prepareDraft: prepareBatteryPublicationDraft,
+        evaluateQuality: evaluateBatteryPublicationQuality,
+      },
       frame: {
         loadSource({ providerProductId }) {
           return loadFramePublicationSource({

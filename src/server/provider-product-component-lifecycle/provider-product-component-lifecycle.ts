@@ -35,6 +35,14 @@ export function createProviderProductComponentLifecycleService(
     request: ProviderProductComponentPublicationRequest,
   ): Promise<AnyPublicationResult> {
     switch (request.category) {
+      case "battery":
+        return publishRegisteredProviderProduct({
+          category: "battery",
+          publicationArguments: {
+            ...request.executionArguments,
+            repository: dependencies.publicationRepositories.battery,
+          },
+        });
       case "frame":
         return publishRegisteredProviderProduct({
           category: "frame",
@@ -73,6 +81,14 @@ export function createProviderProductComponentLifecycleService(
     request: ProviderProductComponentWithdrawalRequest,
   ): Promise<AnyWithdrawalResult> {
     switch (request.category) {
+      case "battery":
+        return withdrawRegisteredProviderProductPublication({
+          category: "battery",
+          withdrawalArguments: {
+            ...request.executionArguments,
+            repository: dependencies.withdrawalRepositories.battery,
+          },
+        });
       case "frame":
         return withdrawRegisteredProviderProductPublication({
           category: "frame",

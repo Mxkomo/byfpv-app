@@ -14,6 +14,9 @@ import { PropellerSpecificationsSchema } from "../../features/catalog/propeller-
 import { RadioReceiverSpecificationsSchema } from "../../features/catalog/radio-receiver-specifications";
 import { VideoAntennaSpecificationsSchema } from "../../features/catalog/video-antenna-specifications";
 import { VideoTransmitterSpecificationsSchema } from "../../features/catalog/video-transmitter-specifications";
+import {
+  publishBatteryProviderProduct,
+} from "../battery-publication/battery-publication";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import { publishMotorProviderProduct } from "../motor-publication/motor-publication";
 import { publishPropellerProviderProduct } from "../propeller-publication/propeller-publication";
@@ -45,10 +48,10 @@ export const COMPONENT_PUBLICATION_CATEGORY_REGISTRY: Readonly<ComponentPublicat
       publish: publishMotorProviderProduct,
     },
     battery: {
-      status: "unavailable",
+      status: "available",
       category: "battery",
       specificationsSchema: BatterySpecificationsSchema,
-      reason: "publication-not-implemented",
+      publish: publishBatteryProviderProduct,
     },
     esc: {
       status: "unavailable",

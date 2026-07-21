@@ -3,6 +3,9 @@ import {
   requireAvailableComponentPublicationCategoryDefinition,
   type AvailableComponentPublicationCategory,
 } from "../component-publication-registry";
+import {
+  BatteryPublicationError,
+} from "../battery-publication/battery-publication-errors";
 import { FramePublicationError } from "../frame-publication";
 import { MotorPublicationError } from "../motor-publication";
 import {
@@ -47,6 +50,7 @@ function errorState({
 
   if (
     error instanceof ComponentPublicationRegistryError ||
+    error instanceof BatteryPublicationError ||
     error instanceof FramePublicationError ||
     error instanceof MotorPublicationError ||
     error instanceof PropellerPublicationError
@@ -116,6 +120,22 @@ export async function executeProviderProductComponentPublicationAction({
 
     if (parsedForm.intent === "preview") {
       switch (parsedForm.category) {
+        case "battery": {
+          const evaluation = await evaluationService.evaluate({
+            category: "battery",
+            parsedForm,
+          });
+
+          return {
+            state: {
+              kind: "validated-preview",
+              category: "battery",
+              parsedForm,
+              evaluation,
+            },
+            revalidationPaths: [],
+          };
+        }
         case "frame": {
           const evaluation = await evaluationService.evaluate({
             category: "frame",
@@ -177,6 +197,42 @@ export async function executeProviderProductComponentPublicationAction({
     }
 
     switch (parsedForm.category) {
+      case "battery": {
+        const evaluation = await evaluationService.evaluate({
+          category: "battery",
+          parsedForm,
+        });
+
+        if (!evaluation.quality.canProceedToPublicationValidation) {
+          return {
+            state: {
+              kind: "error",
+              category: "battery",
+              code: "publication-failed",
+              message:
+                "La validation du brouillon batterie ne permet pas la publication.",
+              issues: [],
+            },
+            revalidationPaths: [],
+          };
+        }
+
+        const result = await lifecycleService.executePublication({
+          category: "battery",
+          executionArguments: parsedForm.executionArguments,
+        });
+
+        return {
+          state: { kind: "published", category: "battery", result },
+          revalidationPaths:
+            createProviderProductComponentPublicationRevalidationPaths({
+              category: "battery",
+              providerProductId:
+                parsedForm.executionArguments.input.providerProductId,
+              result,
+            }),
+        };
+      }
       case "frame": {
         const result = await lifecycleService.executePublication({
           category: "frame",

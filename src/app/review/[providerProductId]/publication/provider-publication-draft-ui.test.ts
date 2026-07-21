@@ -586,9 +586,17 @@ describe("provider publication draft eligibility and safety", () => {
     ).toBe(true);
   });
 
+  it("makes approved battery products eligible for publication preparation", () => {
+    expect(
+      canPrepareProviderProductPublicationDraft({
+        product: product({ reviewedCategory: "battery" }),
+        publicationEnabled: true,
+      }),
+    ).toBe(true);
+  });
+
   it("keeps unavailable component categories ineligible", () => {
     const unavailableCategories = [
-      "battery",
       "esc",
       "flight-controller",
       "radio-receiver",

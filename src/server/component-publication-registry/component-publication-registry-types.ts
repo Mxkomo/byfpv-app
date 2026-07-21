@@ -12,6 +12,12 @@ import type { RadioReceiverSpecifications } from "../../features/catalog/radio-r
 import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
 import type { ZodType } from "zod";
+import type { publishBatteryProviderProduct } from "../battery-publication";
+import type {
+  BatteryPublicationRepository,
+  PublishBatteryProviderProductInput,
+  PublishBatteryProviderProductResult,
+} from "../battery-publication";
 import type { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import type {
   FramePublicationRepository,
@@ -47,6 +53,13 @@ export type ComponentSpecificationContracts = {
 };
 
 export type AvailableComponentPublicationContracts = {
+  battery: {
+    specifications: BatterySpecifications;
+    input: PublishBatteryProviderProductInput;
+    result: PublishBatteryProviderProductResult;
+    repository: BatteryPublicationRepository;
+    publish: typeof publishBatteryProviderProduct;
+  };
   propeller: {
     specifications: PropellerSpecifications;
     input: PublishPropellerProviderProductInput;

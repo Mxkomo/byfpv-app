@@ -1,6 +1,9 @@
 import type { Sql } from "postgres";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
+  BatteryPublicationSourceReader,
+} from "../battery-publication";
+import type {
   FramePublicationSourceReader,
 } from "../frame-publication";
 import type {
@@ -21,6 +24,11 @@ import type {
 } from "./provider-product-component-publication-evaluators";
 
 const moduleMocks = vi.hoisted(() => ({
+  createBatteryReadModel: vi.fn(),
+  loadBatterySource: vi.fn(),
+  narrowBatteryExtraction: vi.fn(),
+  toBatteryDraftProviderProduct: vi.fn(),
+  evaluateBatteryQuality: vi.fn(),
   createFrameReadModel: vi.fn(),
   loadFrameSource: vi.fn(),
   narrowFrameExtraction: vi.fn(),
@@ -31,6 +39,7 @@ const moduleMocks = vi.hoisted(() => ({
   narrowMotorExtraction: vi.fn(),
   toMotorDraftProviderProduct: vi.fn(),
   evaluateMotorQuality: vi.fn(),
+  prepareBatteryDraft: vi.fn(),
   prepareFrameDraft: vi.fn(),
   prepareMotorDraft: vi.fn(),
   createPropellerRepository: vi.fn(),
@@ -48,6 +57,21 @@ const moduleMocks = vi.hoisted(() => ({
         ProviderProductComponentPublicationEvaluationDependencies,
     ) => ProviderProductComponentPublicationEvaluationService
   >(),
+}));
+
+vi.mock("../battery-publication/battery-publication-source", () => ({
+  createPostgresBatteryPublicationSourceReadModel:
+    moduleMocks.createBatteryReadModel,
+  loadBatteryPublicationSource: moduleMocks.loadBatterySource,
+  narrowBatteryPublicationExtraction:
+    moduleMocks.narrowBatteryExtraction,
+  toBatteryPublicationDraftProviderProduct:
+    moduleMocks.toBatteryDraftProviderProduct,
+}));
+
+vi.mock("../battery-publication-quality", () => ({
+  evaluateBatteryPublicationQuality:
+    moduleMocks.evaluateBatteryQuality,
 }));
 
 vi.mock("../frame-publication", () => ({
@@ -85,6 +109,7 @@ vi.mock(
 vi.mock("../provider-publication-readiness", () => ({
   loadPropellerPublicationReadinessDraftWithSource:
     moduleMocks.loadPropellerDraftWithSource,
+  prepareBatteryPublicationDraft: moduleMocks.prepareBatteryDraft,
   prepareFramePublicationDraft: moduleMocks.prepareFrameDraft,
 }));
 
@@ -143,6 +168,9 @@ function createOpaqueSql() {
 const config: ProductIngestionDatabaseConfig = {
   databaseUrl: "postgres://not-used.example/byfpv",
 };
+const batteryReadModel: BatteryPublicationSourceReader = Object.freeze({
+  getBatteryPublicationSource: vi.fn(async () => null),
+});
 const frameReadModel: FramePublicationSourceReader = Object.freeze({
   getFramePublicationSource: vi.fn(async () => null),
 });
@@ -156,6 +184,9 @@ const propellerRepository: ProviderPublicationReadinessRepository =
 const evaluators:
   ProviderProductComponentPublicationEvaluationDependencies["evaluators"] =
   Object.freeze({
+    battery: vi.fn(async () => {
+      throw new Error("battery evaluator sentinel");
+    }),
     frame: vi.fn(async () => {
       throw new Error("frame evaluator sentinel");
     }),
@@ -185,6 +216,7 @@ function capturedEvaluatorDependencies() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  moduleMocks.createBatteryReadModel.mockReturnValue(batteryReadModel);
   moduleMocks.createFrameReadModel.mockReturnValue(frameReadModel);
   moduleMocks.createMotorReadModel.mockReturnValue(motorReadModel);
   moduleMocks.createPropellerRepository.mockReturnValue(
@@ -195,7 +227,7 @@ beforeEach(() => {
 });
 
 describe("PostgreSQL publication evaluation wiring", () => {
-  it("passes the shared Sql by identity to frame and motor read models", () => {
+  it("passes the shared Sql by identity to battery, frame, and motor read models", () => {
     const { sql } = createOpaqueSql();
 
     createPostgresProviderProductComponentPublicationEvaluationService({
@@ -203,6 +235,9 @@ describe("PostgreSQL publication evaluation wiring", () => {
       sql,
     });
 
+    expect(moduleMocks.createBatteryReadModel).toHaveBeenCalledWith({
+      sql,
+    });
     expect(moduleMocks.createFrameReadModel).toHaveBeenCalledWith({
       sql,
     });
@@ -234,6 +269,7 @@ describe("PostgreSQL publication evaluation wiring", () => {
     });
 
     expect(moduleMocks.createFrameReadModel).toHaveBeenCalledTimes(1);
+    expect(moduleMocks.createBatteryReadModel).toHaveBeenCalledTimes(1);
     expect(moduleMocks.createMotorReadModel).toHaveBeenCalledTimes(1);
     expect(moduleMocks.createPropellerRepository).toHaveBeenCalledTimes(
       1,
@@ -248,8 +284,12 @@ describe("PostgreSQL publication evaluation wiring", () => {
       sql,
     });
 
+    expect(moduleMocks.loadBatterySource).not.toHaveBeenCalled();
     expect(moduleMocks.loadFrameSource).not.toHaveBeenCalled();
     expect(moduleMocks.loadMotorSource).not.toHaveBeenCalled();
+    expect(
+      batteryReadModel.getBatteryPublicationSource,
+    ).not.toHaveBeenCalled();
     expect(
       moduleMocks.loadPropellerDraftWithSource,
     ).not.toHaveBeenCalled();
@@ -262,6 +302,39 @@ describe("PostgreSQL publication evaluation wiring", () => {
     expect(
       propellerRepository.getPropellerReadinessSource,
     ).not.toHaveBeenCalled();
+  });
+
+  it("wires battery through its existing direct read path", async () => {
+    const { sql } = createOpaqueSql();
+    const source = { battery: "source" };
+    moduleMocks.loadBatterySource.mockResolvedValue(source);
+    createPostgresProviderProductComponentPublicationEvaluationService({
+      config,
+      sql,
+    });
+
+    const dependencies = capturedEvaluatorDependencies();
+    const result = await dependencies.battery.loadSource({
+      providerProductId: "provider-battery",
+    });
+
+    expect(moduleMocks.loadBatterySource).toHaveBeenCalledWith({
+      reader: batteryReadModel,
+      providerProductId: "provider-battery",
+    });
+    expect(result).toBe(source);
+    expect(dependencies.battery.narrowExtraction).toBe(
+      moduleMocks.narrowBatteryExtraction,
+    );
+    expect(dependencies.battery.toDraftProviderProduct).toBe(
+      moduleMocks.toBatteryDraftProviderProduct,
+    );
+    expect(dependencies.battery.prepareDraft).toBe(
+      moduleMocks.prepareBatteryDraft,
+    );
+    expect(dependencies.battery.evaluateQuality).toBe(
+      moduleMocks.evaluateBatteryQuality,
+    );
   });
 
   it("wires frame through the direct read model and shared loader", async () => {

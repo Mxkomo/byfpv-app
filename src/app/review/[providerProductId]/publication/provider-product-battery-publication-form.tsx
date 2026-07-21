@@ -1,0 +1,781 @@
+"use client";
+
+import { useActionState, useCallback, useState } from "react";
+import { useFormStatus } from "react-dom";
+import {
+  ProviderProductMarketOfferCard,
+  type ProviderProductMarketOfferPresentation,
+} from "../../../../features/provider-product-market-offer-presentation/provider-product-market-offer-card";
+import type {
+  BatteryPublicationQualityAcknowledgement,
+  BatteryPublicationQualityWarning,
+} from "../../../../server/battery-publication-quality";
+import type {
+  ProviderProductComponentPublicationActionState,
+} from "../../../../server/provider-product-component-publication-action";
+import type {
+  ProviderProductComponentPublicationEvaluationResultFor,
+} from "../../../../server/provider-product-component-publication-evaluation";
+import type {
+  ParsedProviderProductComponentPublicationFormFor,
+} from "../../../../server/provider-product-component-publication-form";
+import type {
+  BatteryProviderProductPublicationDraft,
+  DraftField,
+} from "../../../../server/provider-publication-readiness";
+import { ProviderProductComponentPublicationFeedback } from "./provider-product-component-publication-feedback";
+import {
+  createBatteryPublicationDraftPrefill,
+  createBatteryPublicationParsedFormPrefill,
+  draftFieldPrefillLabel,
+  type BatteryPublicationPrefillValues,
+  PUBLICATION_SLUG_HELP,
+  resolveProviderProductPublicationFormPrefill,
+} from "./provider-product-component-publication-prefill";
+
+type BatteryPublicationAction = (
+  state: ProviderProductComponentPublicationActionState,
+  formData: FormData,
+) => Promise<ProviderProductComponentPublicationActionState>;
+
+type BatteryIdentityFieldName =
+  | "brand"
+  | "model"
+  | "slug"
+  | "description"
+  | "imageUrl";
+
+type BatterySpecificationFieldName =
+  | "chemistry"
+  | "cell_count"
+  | "capacity_mah"
+  | "continuous_discharge_c"
+  | "burst_discharge_c"
+  | "connector_type"
+  | "battery_weight_grams";
+
+type BatteryFieldName =
+  | BatteryIdentityFieldName
+  | BatterySpecificationFieldName;
+
+type BatteryFieldDefinition = Readonly<{
+  name: BatteryFieldName;
+  label: string;
+  inputType: "text" | "number" | "textarea" | "url";
+  unit?: "S" | "mAh" | "C" | "g";
+  min?: string;
+  step?: string;
+}>;
+
+export type LastSuccessfulBatteryPublicationPreview = Readonly<{
+  evaluation:
+    ProviderProductComponentPublicationEvaluationResultFor<"battery">;
+  parsedForm:
+    ParsedProviderProductComponentPublicationFormFor<"battery">;
+}>;
+
+const EMPTY_VALUES: BatteryPublicationPrefillValues = {
+  brand: "",
+  model: "",
+  slug: "",
+  description: "",
+  imageUrl: "",
+  chemistry: "",
+  cell_count: "",
+  capacity_mah: "",
+  continuous_discharge_c: "",
+  burst_discharge_c: "",
+  connector_type: "",
+  battery_weight_grams: "",
+};
+
+const IDENTITY_FIELDS = [
+  { name: "brand", label: "Marque", inputType: "text" },
+  { name: "model", label: "Modèle", inputType: "text" },
+  { name: "slug", label: "Slug public", inputType: "text" },
+  { name: "description", label: "Description", inputType: "textarea" },
+  { name: "imageUrl", label: "URL de l'image", inputType: "url" },
+] as const satisfies readonly BatteryFieldDefinition[];
+
+const SPECIFICATION_FIELDS = [
+  { name: "chemistry", label: "Chimie", inputType: "text" },
+  {
+    name: "cell_count",
+    label: "Nombre de cellules",
+    inputType: "number",
+    unit: "S",
+    min: "1",
+    step: "1",
+  },
+  {
+    name: "capacity_mah",
+    label: "Capacité",
+    inputType: "number",
+    unit: "mAh",
+    min: "1",
+    step: "1",
+  },
+  {
+    name: "continuous_discharge_c",
+    label: "Taux de décharge continu",
+    inputType: "number",
+    unit: "C",
+    min: "0.01",
+    step: "any",
+  },
+  {
+    name: "burst_discharge_c",
+    label: "Taux de décharge en pointe",
+    inputType: "number",
+    unit: "C",
+    min: "0.01",
+    step: "any",
+  },
+  { name: "connector_type", label: "Connecteur", inputType: "text" },
+  {
+    name: "battery_weight_grams",
+    label: "Poids",
+    inputType: "number",
+    unit: "g",
+    min: "0.01",
+    step: "any",
+  },
+] as const satisfies readonly BatteryFieldDefinition[];
+
+const BATTERY_FIELD_LABELS: Readonly<Record<string, string>> = {
+  "identity.brand": "Marque",
+  "identity.model": "Modèle",
+  "identity.slug": "Slug public",
+  "identity.description": "Description",
+  "identity.imageUrl": "URL de l'image",
+  "specifications.chemistry": "Chimie",
+  "specifications.cell_count": "Nombre de cellules",
+  "specifications.capacity_mah": "Capacité",
+  "specifications.continuous_discharge_c": "Taux de décharge continu",
+  "specifications.burst_discharge_c": "Taux de décharge en pointe",
+  "specifications.connector_type": "Connecteur",
+  "specifications.battery_weight_grams": "Poids",
+};
+
+const BATTERY_WARNING_LABELS = {
+  "missing-battery-title-signal":
+    "Le titre ne contient pas de signal batterie clair.",
+  "classification-unknown":
+    "La classification du produit reste incertaine.",
+  "confirmed-value-differs-from-extraction":
+    "Une valeur confirmée diffère de l'extraction courante.",
+} as const;
+
+function parsedBatteryForm(
+  state: ProviderProductComponentPublicationActionState,
+): ParsedProviderProductComponentPublicationFormFor<"battery"> | null {
+  return state.kind === "validated-preview" &&
+    state.category === "battery"
+    ? state.parsedForm
+    : null;
+}
+
+function successfulBatteryPublicationPreview(
+  state: ProviderProductComponentPublicationActionState,
+): LastSuccessfulBatteryPublicationPreview | null {
+  const parsedForm = parsedBatteryForm(state);
+
+  return parsedForm &&
+    state.kind === "validated-preview" &&
+    state.category === "battery"
+    ? { evaluation: state.evaluation, parsedForm }
+    : null;
+}
+
+export function resolveBatteryPublicationDisplayedPreview({
+  state,
+  lastSuccessfulPreview,
+  initialEvaluation,
+}: Readonly<{
+  state: ProviderProductComponentPublicationActionState;
+  lastSuccessfulPreview:
+    LastSuccessfulBatteryPublicationPreview | null;
+  initialEvaluation:
+    ProviderProductComponentPublicationEvaluationResultFor<"battery">;
+}>) {
+  return (
+    successfulBatteryPublicationPreview(state) ??
+    lastSuccessfulPreview ?? {
+      evaluation: initialEvaluation,
+      parsedForm: null,
+    }
+  );
+}
+
+export function hasValidatedBatteryPublicationPreview({
+  state,
+  lastSuccessfulPreview,
+  previewIsCurrent,
+}: Readonly<{
+  state: ProviderProductComponentPublicationActionState;
+  lastSuccessfulPreview:
+    LastSuccessfulBatteryPublicationPreview | null;
+  previewIsCurrent: boolean;
+}>) {
+  return (
+    previewIsCurrent &&
+    (successfulBatteryPublicationPreview(state) !== null ||
+      lastSuccessfulPreview !== null)
+  );
+}
+
+export function createBatteryPublicationFormValues(
+  state: ProviderProductComponentPublicationActionState,
+  initialDraft?: BatteryProviderProductPublicationDraft,
+  lastSuccessfulPreview:
+    LastSuccessfulBatteryPublicationPreview | null = null,
+) {
+  const parsedForm = parsedBatteryForm(state);
+
+  return resolveProviderProductPublicationFormPrefill({
+    currentPreview: parsedForm
+      ? createBatteryPublicationParsedFormPrefill(parsedForm)
+      : null,
+    lastSuccessfulPreview: lastSuccessfulPreview
+      ? createBatteryPublicationParsedFormPrefill(
+          lastSuccessfulPreview.parsedForm,
+        )
+      : null,
+    scanPrefill: initialDraft
+      ? createBatteryPublicationDraftPrefill(initialDraft)
+      : EMPTY_VALUES,
+  });
+}
+
+export function createBatteryQualityAcknowledgementValue(
+  warning: BatteryPublicationQualityWarning,
+) {
+  return JSON.stringify({
+    code: warning.code,
+    fingerprint: warning.fingerprint,
+  } satisfies BatteryPublicationQualityAcknowledgement);
+}
+
+function draftField(
+  draft: BatteryProviderProductPublicationDraft,
+  name: BatteryFieldName,
+): DraftField<string | number | null> {
+  switch (name) {
+    case "brand":
+    case "model":
+    case "slug":
+    case "description":
+    case "imageUrl":
+      return draft.identity[name];
+    case "chemistry":
+    case "cell_count":
+    case "capacity_mah":
+    case "continuous_discharge_c":
+    case "burst_discharge_c":
+    case "connector_type":
+    case "battery_weight_grams":
+      return draft.specifications[name];
+  }
+}
+
+function Field({
+  field,
+  value,
+  draft,
+  onChange,
+}: Readonly<{
+  field: BatteryFieldDefinition;
+  value: string;
+  draft: BatteryProviderProductPublicationDraft;
+  onChange: (value: string) => void;
+}>) {
+  const sourceField = draftField(draft, field.name);
+  const id = `battery-publication-${field.name}`;
+  const className =
+    "mt-2 min-h-10 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300";
+
+  return (
+    <div className="rounded-md border border-zinc-200 bg-white p-4">
+      <label htmlFor={id} className="text-sm font-semibold text-zinc-800">
+        {field.label}
+      </label>
+      {field.inputType === "textarea" ? (
+        <textarea
+          id={id}
+          name={field.name}
+          value={value}
+          rows={4}
+          onChange={(event) => onChange(event.currentTarget.value)}
+          className={className}
+        />
+      ) : (
+        <div className={field.unit ? "flex items-center gap-2" : undefined}>
+          <input
+            id={id}
+            name={field.name}
+            type={field.inputType}
+            min={field.min}
+            step={field.step}
+            value={value}
+            onChange={(event) => onChange(event.currentTarget.value)}
+            className={className}
+          />
+          {field.unit ? (
+            <span className="mt-2 text-sm font-semibold text-zinc-600">
+              {field.unit}
+            </span>
+          ) : null}
+        </div>
+      )}
+      {field.name === "slug" ? (
+        <p className="mt-2 text-xs leading-5 text-zinc-600">
+          {PUBLICATION_SLUG_HELP}
+        </p>
+      ) : null}
+      <p className="mt-2 text-xs font-semibold text-zinc-600">
+        {draftFieldPrefillLabel(sourceField)}
+      </p>
+      {sourceField.status === "suggested" ? (
+        <p className="mt-1 break-words text-xs text-zinc-600">
+          Suggestion : {String(sourceField.value ?? "")}
+        </p>
+      ) : null}
+      {field.name === "imageUrl" ? (
+        value ? (
+          <div
+            role="img"
+            aria-label="Aperçu de l'image de la batterie"
+            className="mt-3 aspect-video w-full rounded-md border border-zinc-200 bg-zinc-100 bg-contain bg-center bg-no-repeat"
+            style={{ backgroundImage: `url("${value}")` }}
+          />
+        ) : (
+          <p className="mt-3 text-sm text-zinc-600">Aucune image</p>
+        )
+      ) : null}
+    </div>
+  );
+}
+
+function ReadinessList({
+  title,
+  values,
+}: Readonly<{ title: string; values: readonly string[] }>) {
+  return (
+    <div>
+      <h3 className="text-sm font-bold text-zinc-800">{title}</h3>
+      {values.length > 0 ? (
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-700">
+          {values.map((value) => (
+            <li key={value}>{BATTERY_FIELD_LABELS[value] ?? value}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-zinc-600">Aucun</p>
+      )}
+    </div>
+  );
+}
+
+function ReadinessSection({
+  draft,
+}: Readonly<{ draft: BatteryProviderProductPublicationDraft }>) {
+  const readiness = draft.readiness;
+
+  return (
+    <section className="rounded-md border border-zinc-200 bg-zinc-50 p-4">
+      <h2 className="text-xl font-bold tracking-normal text-zinc-950">
+        État du brouillon
+      </h2>
+      <p className="mt-2 text-sm font-semibold text-zinc-800">
+        {readiness.status === "ready-for-publication-validation"
+          ? "Prêt pour la validation de publication"
+          : "Brouillon incomplet"}
+      </p>
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <ReadinessList
+          title="Champs manquants"
+          values={readiness.missingFields}
+        />
+        <ReadinessList
+          title="Confirmations humaines requises"
+          values={readiness.fieldsRequiringHumanConfirmation}
+        />
+        <ReadinessList
+          title="Champs à faible confiance"
+          values={readiness.lowConfidenceFields}
+        />
+        <ReadinessList
+          title="Variantes à vérifier"
+          values={readiness.variantSensitiveFields}
+        />
+      </div>
+      {readiness.blockingIssues.length > 0 ? (
+        <div className="mt-4">
+          <h3 className="text-sm font-bold text-red-900">
+            Blocages du brouillon
+          </h3>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-900">
+            {readiness.blockingIssues.map((issue) => (
+              <li key={issue}>{issue}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function QualityList({
+  title,
+  messages,
+}: Readonly<{ title: string; messages: readonly string[] }>) {
+  return (
+    <div className="mt-4">
+      <h3 className="text-sm font-bold text-zinc-800">{title}</h3>
+      {messages.length > 0 ? (
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-700">
+          {messages.map((message) => (
+            <li key={message}>{message}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-zinc-600">Aucun</p>
+      )}
+    </div>
+  );
+}
+
+function QualitySection({
+  evaluation,
+  acknowledgedWarnings,
+  onAcknowledgementChange,
+}: Readonly<{
+  evaluation:
+    ProviderProductComponentPublicationEvaluationResultFor<"battery">;
+  acknowledgedWarnings: readonly BatteryPublicationQualityAcknowledgement[];
+  onAcknowledgementChange: (
+    acknowledgement: BatteryPublicationQualityAcknowledgement,
+    checked: boolean,
+  ) => void;
+}>) {
+  const quality = evaluation.quality;
+
+  return (
+    <section className="rounded-md border border-zinc-200 bg-white p-4">
+      <h2 className="text-xl font-bold tracking-normal text-zinc-950">
+        Qualité de la publication
+      </h2>
+      {quality.blockers.length > 0 ? (
+        <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3">
+          <h3 className="text-sm font-bold text-red-950">
+            Corrections obligatoires
+          </h3>
+          <ul className="mt-2 grid gap-2 text-sm text-red-950">
+            {quality.blockers.map((issue) => (
+              <li key={`${issue.code}-${issue.fields.join("-")}`}>
+                {issue.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {quality.warnings.length > 0 ? (
+        <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3">
+          <h3 className="text-sm font-bold text-amber-950">
+            Avertissements à reconnaître
+          </h3>
+          <ul className="mt-2 grid gap-3 text-sm text-amber-950">
+            {quality.warnings.map((warning) => {
+              const acknowledgement = {
+                code: warning.code,
+                fingerprint: warning.fingerprint,
+              } satisfies BatteryPublicationQualityAcknowledgement;
+              const checked = acknowledgedWarnings.some(
+                (candidate) =>
+                  candidate.code === acknowledgement.code &&
+                  candidate.fingerprint === acknowledgement.fingerprint,
+              );
+              const id = `battery-quality-warning-${warning.code}`;
+
+              return (
+                <li key={`${warning.code}-${warning.fingerprint}`}>
+                  <p className="font-semibold">{warning.message}</p>
+                  <div className="mt-2">
+                    <input
+                      id={id}
+                      type="checkbox"
+                      name="qualityWarningAcknowledgement"
+                      value={createBatteryQualityAcknowledgementValue(warning)}
+                      checked={checked}
+                      onChange={(event) =>
+                        onAcknowledgementChange(
+                          acknowledgement,
+                          event.currentTarget.checked,
+                        )
+                      }
+                      className="h-4 w-4 rounded border-zinc-400"
+                    />
+                    <label
+                      htmlFor={id}
+                      className="ml-2 align-middle font-semibold"
+                    >
+                      Je confirme avoir vérifié cet avertissement.
+                    </label>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+      <QualityList
+        title="Avertissements reconnus"
+        messages={quality.acknowledgedWarnings.map((warning) => warning.message)}
+      />
+      <QualityList
+        title="Avertissements non reconnus"
+        messages={quality.unacknowledgedWarnings.map(
+          (warning) => warning.message,
+        )}
+      />
+      <QualityList
+        title="Reconnaissances devenues obsolètes"
+        messages={quality.staleAcknowledgements.map(
+          (acknowledgement) =>
+            BATTERY_WARNING_LABELS[acknowledgement.code],
+        )}
+      />
+      <p className="mt-4 text-sm font-semibold text-zinc-700">
+        {quality.canProceedToPublicationValidation
+          ? "La publication peut être confirmée."
+          : "La publication reste bloquée."}
+      </p>
+    </section>
+  );
+}
+
+function SubmitButton({
+  intent,
+  label,
+  pendingLabel,
+  disabled = false,
+  primary = false,
+}: Readonly<{
+  intent: "preview" | "publish";
+  label: string;
+  pendingLabel: string;
+  disabled?: boolean;
+  primary?: boolean;
+}>) {
+  const { pending } = useFormStatus();
+
+  return (
+    <button
+      type="submit"
+      name="intent"
+      value={intent}
+      disabled={pending || disabled}
+      className={`min-h-10 rounded-md border px-4 py-2 text-sm font-semibold outline-none focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-300 disabled:bg-zinc-200 disabled:text-zinc-600 ${
+        primary
+          ? "border-zinc-950 bg-zinc-950 text-white hover:bg-white hover:text-zinc-950"
+          : "border-zinc-950 bg-white text-zinc-950 hover:bg-zinc-950 hover:text-white"
+      }`}
+    >
+      {pending ? pendingLabel : label}
+    </button>
+  );
+}
+
+export function ProviderProductBatteryPublicationForm({
+  action,
+  initialState,
+  initialEvaluation,
+  marketOffer,
+}: Readonly<{
+  action: BatteryPublicationAction;
+  initialState: ProviderProductComponentPublicationActionState;
+  initialEvaluation:
+    ProviderProductComponentPublicationEvaluationResultFor<"battery">;
+  marketOffer: ProviderProductMarketOfferPresentation;
+}>) {
+  const initialValues = createBatteryPublicationFormValues(
+    initialState,
+    initialEvaluation.draft,
+  );
+  const initialPreview = successfulBatteryPublicationPreview(initialState);
+  const [values, setValues] = useState(initialValues);
+  const [lastSuccessfulPreview, setLastSuccessfulPreview] =
+    useState<LastSuccessfulBatteryPublicationPreview | null>(
+      initialPreview,
+    );
+  const [previewIsCurrent, setPreviewIsCurrent] = useState(
+    initialPreview !== null,
+  );
+  const [acknowledgedWarnings, setAcknowledgedWarnings] = useState<
+    readonly BatteryPublicationQualityAcknowledgement[]
+  >(
+    () =>
+      parsedBatteryForm(initialState)?.executionArguments.input
+        .acknowledgedQualityWarnings ?? [],
+  );
+  const actionWithPreviewMemory = useCallback(
+    async (
+      previousState: ProviderProductComponentPublicationActionState,
+      formData: FormData,
+    ) => {
+      const nextState = await action(previousState, formData);
+      const successfulPreview =
+        successfulBatteryPublicationPreview(nextState);
+
+      if (successfulPreview) {
+        setLastSuccessfulPreview(successfulPreview);
+        setPreviewIsCurrent(true);
+        setValues(
+          createBatteryPublicationParsedFormPrefill(
+            successfulPreview.parsedForm,
+          ),
+        );
+        setAcknowledgedWarnings(
+          successfulPreview.parsedForm.executionArguments.input
+            .acknowledgedQualityWarnings ?? [],
+        );
+      }
+
+      return nextState;
+    },
+    [action],
+  );
+  const [state, formAction] = useActionState(
+    actionWithPreviewMemory,
+    initialState,
+  );
+  const displayedPreview = resolveBatteryPublicationDisplayedPreview({
+    state,
+    lastSuccessfulPreview,
+    initialEvaluation,
+  });
+  const hasValidatedPreview = hasValidatedBatteryPublicationPreview({
+    state,
+    lastSuccessfulPreview,
+    previewIsCurrent,
+  });
+  const evaluation = displayedPreview.evaluation;
+
+  if (state.kind === "published") {
+    return <ProviderProductComponentPublicationFeedback state={state} />;
+  }
+
+  const updateValue = (name: BatteryFieldName, value: string) => {
+    setPreviewIsCurrent(false);
+    setValues((current) => ({ ...current, [name]: value }));
+  };
+
+  return (
+    <form action={formAction} className="flex flex-col gap-6">
+      <ProviderProductComponentPublicationFeedback state={state} />
+      <ProviderProductMarketOfferCard offer={marketOffer} />
+      <ReadinessSection draft={evaluation.draft} />
+      <QualitySection
+        evaluation={evaluation}
+        acknowledgedWarnings={acknowledgedWarnings}
+        onAcknowledgementChange={(acknowledgement, checked) => {
+          setPreviewIsCurrent(false);
+          setAcknowledgedWarnings((current) =>
+            checked
+              ? [
+                  ...current.filter(
+                    (candidate) =>
+                      candidate.code !== acknowledgement.code ||
+                      candidate.fingerprint !== acknowledgement.fingerprint,
+                  ),
+                  acknowledgement,
+                ]
+              : current.filter(
+                  (candidate) =>
+                    candidate.code !== acknowledgement.code ||
+                    candidate.fingerprint !== acknowledgement.fingerprint,
+                ),
+          );
+        }}
+      />
+
+      <section className="rounded-md border border-zinc-200 bg-zinc-50 p-4">
+        <h2 className="text-xl font-bold tracking-normal text-zinc-950">
+          Identité publique
+        </h2>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          {IDENTITY_FIELDS.map((field) => (
+            <Field
+              key={field.name}
+              field={field}
+              value={values[field.name]}
+              draft={evaluation.draft}
+              onChange={(value) => updateValue(field.name, value)}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-md border border-zinc-200 bg-zinc-50 p-4">
+        <h2 className="text-xl font-bold tracking-normal text-zinc-950">
+          Spécifications batterie
+        </h2>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          {SPECIFICATION_FIELDS.map((field) => (
+            <Field
+              key={field.name}
+              field={field}
+              value={values[field.name]}
+              draft={evaluation.draft}
+              onChange={(value) => updateValue(field.name, value)}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-md border border-zinc-200 bg-white p-4">
+        <h2 className="text-xl font-bold tracking-normal text-zinc-950">
+          Publication
+        </h2>
+        <p className="mt-2 text-sm font-semibold text-zinc-700">
+          Vérifiez la preview et reconnaissez les avertissements avant de
+          publier la batterie.
+        </p>
+        <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3">
+          <input
+            id="confirm-battery-publication"
+            name="confirmPublication"
+            type="checkbox"
+            value="on"
+            className="h-4 w-4 rounded border-zinc-400"
+          />
+          <label
+            htmlFor="confirm-battery-publication"
+            className="ml-2 align-middle text-sm font-semibold text-amber-950"
+          >
+            Je confirme la création et la publication de cette batterie dans
+            le catalogue public.
+          </label>
+        </div>
+      </section>
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <SubmitButton
+          intent="preview"
+          label="Recalculer la preview"
+          pendingLabel="Recalcul en cours"
+        />
+        <SubmitButton
+          intent="publish"
+          label="Publier la batterie"
+          pendingLabel="Publication en cours"
+          disabled={
+            !hasValidatedPreview ||
+            !evaluation.quality.canProceedToPublicationValidation
+          }
+          primary
+        />
+      </div>
+    </form>
+  );
+}

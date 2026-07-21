@@ -27,6 +27,10 @@ vi.mock("server-only", () => ({}));
 
 const factoryMocks = vi.hoisted(() => ({
   createLifecycleService: vi.fn(),
+  batteryPublication: vi.fn(),
+  batteryPublicationTransaction: vi.fn(),
+  batteryWithdrawal: vi.fn(),
+  batteryWithdrawalTransaction: vi.fn(),
   framePublication: vi.fn(),
   framePublicationTransaction: vi.fn(),
   motorPublication: vi.fn(),
@@ -56,6 +60,20 @@ const effectMocks = vi.hoisted(() => ({
 vi.mock("./provider-product-component-lifecycle", () => ({
   createProviderProductComponentLifecycleService:
     factoryMocks.createLifecycleService,
+}));
+
+vi.mock("../battery-publication", () => ({
+  createPostgresBatteryPublicationRepository:
+    factoryMocks.batteryPublication,
+  createPostgresBatteryPublicationTransactionRepository:
+    factoryMocks.batteryPublicationTransaction,
+}));
+
+vi.mock("../battery-publication-withdrawal", () => ({
+  createPostgresBatteryPublicationWithdrawalRepository:
+    factoryMocks.batteryWithdrawal,
+  createPostgresBatteryPublicationWithdrawalTransactionRepository:
+    factoryMocks.batteryWithdrawalTransaction,
 }));
 
 vi.mock("../frame-publication/postgres-frame-publication-repository", () => ({
@@ -160,12 +178,17 @@ function repositoryDouble(name: string) {
 }
 
 const repositories = {
+  batteryPublication: repositoryDouble("battery-publication"),
   framePublication: repositoryDouble("frame-publication"),
   motorPublication: repositoryDouble("motor-publication"),
   propellerPublication: repositoryDouble("propeller-publication"),
+  batteryWithdrawal: repositoryDouble("battery-withdrawal"),
   frameWithdrawal: repositoryDouble("frame-withdrawal"),
   motorWithdrawal: repositoryDouble("motor-withdrawal"),
   propellerWithdrawal: repositoryDouble("propeller-withdrawal"),
+  batteryPublicationTransaction: repositoryDouble(
+    "battery-publication-transaction",
+  ),
   framePublicationTransaction: repositoryDouble(
     "frame-publication-transaction",
   ),
@@ -174,6 +197,9 @@ const repositories = {
   ),
   propellerPublicationTransaction: repositoryDouble(
     "propeller-publication-transaction",
+  ),
+  batteryWithdrawalTransaction: repositoryDouble(
+    "battery-withdrawal-transaction",
   ),
   frameWithdrawalTransaction: repositoryDouble(
     "frame-withdrawal-transaction",
@@ -209,6 +235,9 @@ const sql = sqlEffects as unknown as Sql;
 const transaction = transactionEffects as unknown as TransactionSql;
 
 function configureFactoryReturns() {
+  factoryMocks.batteryPublication.mockReturnValue(
+    repositories.batteryPublication,
+  );
   factoryMocks.framePublication.mockReturnValue(
     repositories.framePublication,
   );
@@ -217,6 +246,9 @@ function configureFactoryReturns() {
   );
   factoryMocks.propellerPublication.mockReturnValue(
     repositories.propellerPublication,
+  );
+  factoryMocks.batteryWithdrawal.mockReturnValue(
+    repositories.batteryWithdrawal,
   );
   factoryMocks.frameWithdrawal.mockReturnValue(repositories.frameWithdrawal);
   factoryMocks.motorWithdrawal.mockReturnValue(repositories.motorWithdrawal);
@@ -231,6 +263,12 @@ function configureFactoryReturns() {
   );
   factoryMocks.propellerPublicationTransaction.mockReturnValue(
     repositories.propellerPublicationTransaction,
+  );
+  factoryMocks.batteryPublicationTransaction.mockReturnValue(
+    repositories.batteryPublicationTransaction,
+  );
+  factoryMocks.batteryWithdrawalTransaction.mockReturnValue(
+    repositories.batteryWithdrawalTransaction,
   );
   factoryMocks.frameWithdrawalTransaction.mockReturnValue(
     repositories.frameWithdrawalTransaction,
@@ -334,6 +372,16 @@ describe("postgres lifecycle contracts and exports", () => {
 });
 
 describe("autonomous postgres lifecycle construction", () => {
+  it("creates the autonomous battery repository with shared Sql", () => {
+    createAutonomousService();
+
+    expect(factoryMocks.batteryPublication).toHaveBeenCalledOnce();
+    expect(factoryMocks.batteryPublication).toHaveBeenCalledWith({
+      config,
+      sql,
+    });
+  });
+
   it("creates the autonomous frame publication repository", () => {
     createAutonomousService();
 
@@ -358,6 +406,16 @@ describe("autonomous postgres lifecycle construction", () => {
     expect(factoryMocks.frameWithdrawal).toHaveBeenCalledOnce();
   });
 
+  it("creates autonomous battery withdrawal with the shared Sql", () => {
+    createAutonomousService();
+
+    expect(factoryMocks.batteryWithdrawal).toHaveBeenCalledOnce();
+    expect(factoryMocks.batteryWithdrawal).toHaveBeenCalledWith({
+      config,
+      sql,
+    });
+  });
+
   it("creates the autonomous motor withdrawal repository", () => {
     createAutonomousService();
 
@@ -374,9 +432,11 @@ describe("autonomous postgres lifecycle construction", () => {
     createAutonomousService();
 
     for (const factory of [
+      factoryMocks.batteryPublication,
       factoryMocks.framePublication,
       factoryMocks.motorPublication,
       factoryMocks.propellerPublication,
+      factoryMocks.batteryWithdrawal,
       factoryMocks.frameWithdrawal,
       factoryMocks.motorWithdrawal,
       factoryMocks.propellerWithdrawal,
@@ -390,11 +450,13 @@ describe("autonomous postgres lifecycle construction", () => {
 
     expect(factoryMocks.createLifecycleService).toHaveBeenCalledWith({
       publicationRepositories: {
+        battery: repositories.batteryPublication,
         frame: repositories.framePublication,
         motor: repositories.motorPublication,
         propeller: repositories.propellerPublication,
       },
       withdrawalRepositories: {
+        battery: repositories.batteryWithdrawal,
         frame: repositories.frameWithdrawal,
         motor: repositories.motorWithdrawal,
         propeller: repositories.propellerWithdrawal,
@@ -414,6 +476,15 @@ describe("autonomous postgres lifecycle construction", () => {
 });
 
 describe("transaction-bound postgres lifecycle construction", () => {
+  it("creates the battery transaction repository with the exact TransactionSql", () => {
+    createTransactionService();
+
+    expect(factoryMocks.batteryPublicationTransaction).toHaveBeenCalledOnce();
+    expect(factoryMocks.batteryPublicationTransaction).toHaveBeenCalledWith({
+      transaction,
+    });
+  });
+
   it("creates the bound frame publication repository", () => {
     createTransactionService();
 
@@ -438,6 +509,15 @@ describe("transaction-bound postgres lifecycle construction", () => {
     expect(factoryMocks.frameWithdrawalTransaction).toHaveBeenCalledOnce();
   });
 
+  it("creates battery withdrawal with the exact TransactionSql", () => {
+    createTransactionService();
+
+    expect(factoryMocks.batteryWithdrawalTransaction).toHaveBeenCalledOnce();
+    expect(factoryMocks.batteryWithdrawalTransaction).toHaveBeenCalledWith({
+      transaction,
+    });
+  });
+
   it("creates the bound motor withdrawal repository", () => {
     createTransactionService();
 
@@ -456,8 +536,10 @@ describe("transaction-bound postgres lifecycle construction", () => {
     createTransactionService();
 
     for (const factory of [
+      factoryMocks.batteryPublicationTransaction,
       factoryMocks.framePublicationTransaction,
       factoryMocks.motorPublicationTransaction,
+      factoryMocks.batteryWithdrawalTransaction,
       factoryMocks.frameWithdrawalTransaction,
       factoryMocks.motorWithdrawalTransaction,
       factoryMocks.propellerWithdrawalTransaction,
@@ -475,11 +557,13 @@ describe("transaction-bound postgres lifecycle construction", () => {
 
     expect(factoryMocks.createLifecycleService).toHaveBeenCalledWith({
       publicationRepositories: {
+        battery: repositories.batteryPublicationTransaction,
         frame: repositories.framePublicationTransaction,
         motor: repositories.motorPublicationTransaction,
         propeller: repositories.propellerPublicationTransaction,
       },
       withdrawalRepositories: {
+        battery: repositories.batteryWithdrawalTransaction,
         frame: repositories.frameWithdrawalTransaction,
         motor: repositories.motorWithdrawalTransaction,
         propeller: repositories.propellerWithdrawalTransaction,
@@ -503,9 +587,11 @@ describe("postgres lifecycle construction effects and mode separation", () => {
     createAutonomousService();
 
     for (const factory of [
+      factoryMocks.batteryPublicationTransaction,
       factoryMocks.framePublicationTransaction,
       factoryMocks.motorPublicationTransaction,
       factoryMocks.propellerPublicationTransaction,
+      factoryMocks.batteryWithdrawalTransaction,
       factoryMocks.frameWithdrawalTransaction,
       factoryMocks.motorWithdrawalTransaction,
       factoryMocks.propellerWithdrawalTransaction,
@@ -518,9 +604,11 @@ describe("postgres lifecycle construction effects and mode separation", () => {
     createTransactionService();
 
     for (const factory of [
+      factoryMocks.batteryPublication,
       factoryMocks.framePublication,
       factoryMocks.motorPublication,
       factoryMocks.propellerPublication,
+      factoryMocks.batteryWithdrawal,
       factoryMocks.frameWithdrawal,
       factoryMocks.motorWithdrawal,
       factoryMocks.propellerWithdrawal,

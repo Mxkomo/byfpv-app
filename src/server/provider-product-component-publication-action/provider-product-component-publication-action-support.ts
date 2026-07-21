@@ -18,6 +18,8 @@ function publicComponentSlug(
   input: SuccessfulPublicationRevalidationInput,
 ) {
   switch (input.category) {
+    case "battery":
+      return input.result.slug;
     case "frame":
       return input.result.slug;
     case "motor":
@@ -52,4 +54,3 @@ function assertNever(value: never): never {
   void value;
   throw new Error("Unsupported publication revalidation category.");
 }
-

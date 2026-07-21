@@ -1,4 +1,10 @@
 import type { BuilderComponentRouteSlug } from "../../features/builder/builder-component-routes";
+import type { withdrawPublishedBattery } from "../battery-publication-withdrawal/battery-publication-withdrawal";
+import type {
+  BatteryPublicationWithdrawalRepository,
+  WithdrawPublishedBatteryInput,
+  WithdrawPublishedBatteryResult,
+} from "../battery-publication-withdrawal/battery-publication-withdrawal-types";
 import type { withdrawPublishedFrame } from "../frame-publication-withdrawal/frame-publication-withdrawal";
 import type {
   FramePublicationWithdrawalRepository,
@@ -19,6 +25,12 @@ import type {
 } from "../propeller-publication-withdrawal/propeller-publication-withdrawal-types";
 
 export type AvailableComponentPublicationWithdrawalContracts = {
+  battery: {
+    input: WithdrawPublishedBatteryInput;
+    result: WithdrawPublishedBatteryResult;
+    repository: BatteryPublicationWithdrawalRepository;
+    withdraw: typeof withdrawPublishedBattery;
+  };
   frame: {
     input: WithdrawPublishedFrameInput;
     result: WithdrawPublishedFrameResult;

@@ -9,6 +9,8 @@ import {
   type ProviderProductComponentPublicationFormIssue,
 } from "./provider-product-component-publication-form-errors";
 import {
+  BatteryPublicationFormPublishSchema,
+  BatteryPublicationFormSchema,
   FramePublicationFormPublishSchema,
   FramePublicationFormSchema,
   MotorPublicationFormPublishSchema,
@@ -16,6 +18,7 @@ import {
   PropellerPublicationFormPublishSchema,
   PropellerPublicationFormSchema,
   ProviderProductComponentPublicationFormIntentSchema,
+  type ParsedBatteryPublicationFormFields,
   type ParsedFramePublicationFormFields,
   type ParsedMotorPublicationFormFields,
   type ParsedPropellerPublicationFormFields,
@@ -136,6 +139,62 @@ function commonRawFields(formData: FormData) {
   };
 }
 
+const BATTERY_FORM_FIELDS = new Set([
+  "intent",
+  "confirmPublication",
+  "brand",
+  "model",
+  "slug",
+  "description",
+  "imageUrl",
+  "chemistry",
+  "cell_count",
+  "capacity_mah",
+  "continuous_discharge_c",
+  "burst_discharge_c",
+  "connector_type",
+  "battery_weight_grams",
+  "qualityWarningAcknowledgement",
+]);
+
+function assertBatteryFormFields(formData: FormData) {
+  const unsupportedField = [...formData.keys()].find(
+    (field) => !BATTERY_FORM_FIELDS.has(field),
+  );
+
+  if (unsupportedField) {
+    throw new ProviderProductComponentPublicationFormError(
+      "invalid-form-data",
+      "Les valeurs du formulaire de publication sont invalides.",
+      [
+        {
+          field: unsupportedField,
+          code: "unsupported-field",
+          message: "Valeur de formulaire invalide.",
+        },
+      ],
+    );
+  }
+}
+
+function batteryRawFields(formData: FormData) {
+  assertBatteryFormFields(formData);
+
+  return {
+    ...commonRawFields(formData),
+    chemistry: formData.get("chemistry"),
+    cell_count: formData.get("cell_count"),
+    capacity_mah: formData.get("capacity_mah"),
+    continuous_discharge_c: formData.get("continuous_discharge_c"),
+    burst_discharge_c: formData.get("burst_discharge_c"),
+    connector_type: formData.get("connector_type"),
+    battery_weight_grams: formData.get("battery_weight_grams"),
+    qualityWarningAcknowledgement: formData.getAll(
+      "qualityWarningAcknowledgement",
+    ),
+  };
+}
+
 function frameRawFields(formData: FormData) {
   return {
     ...commonRawFields(formData),
@@ -192,6 +251,51 @@ function propellerRawFields(formData: FormData) {
       "qualityWarningAcknowledgement",
     ),
   };
+}
+
+function batteryOverrides(fields: ParsedBatteryPublicationFormFields) {
+  const specifications: NonNullable<
+    ParsedProviderProductComponentPublicationFormFor<"battery">[
+      "executionArguments"
+    ]["input"]["overrides"]["specifications"]
+  > = {};
+  const overrides: ParsedProviderProductComponentPublicationFormFor<"battery">[
+    "executionArguments"
+  ]["input"]["overrides"] = {
+    description: fields.description,
+    imageUrl: fields.imageUrl,
+  };
+
+  if (fields.brand !== undefined) overrides.brand = fields.brand;
+  if (fields.model !== undefined) overrides.model = fields.model;
+  if (fields.slug !== undefined) overrides.slug = fields.slug;
+  if (fields.chemistry !== undefined) {
+    specifications.chemistry = fields.chemistry;
+  }
+  if (fields.cell_count !== undefined) {
+    specifications.cell_count = fields.cell_count;
+  }
+  if (fields.capacity_mah !== undefined) {
+    specifications.capacity_mah = fields.capacity_mah;
+  }
+  if (fields.continuous_discharge_c !== undefined) {
+    specifications.continuous_discharge_c =
+      fields.continuous_discharge_c;
+  }
+  if (fields.burst_discharge_c !== undefined) {
+    specifications.burst_discharge_c = fields.burst_discharge_c;
+  }
+  if (fields.connector_type !== undefined) {
+    specifications.connector_type = fields.connector_type;
+  }
+  if (fields.battery_weight_grams !== undefined) {
+    specifications.battery_weight_grams = fields.battery_weight_grams;
+  }
+  if (Object.keys(specifications).length > 0) {
+    overrides.specifications = specifications;
+  }
+
+  return overrides;
 }
 
 function frameOverrides(fields: ParsedFramePublicationFormFields) {
@@ -331,6 +435,39 @@ function propellerOverrides(fields: ParsedPropellerPublicationFormFields) {
   return overrides;
 }
 
+function parseBatteryForm({
+  providerProductId,
+  formData,
+  intent,
+  confirmed,
+}: {
+  providerProductId: string;
+  formData: FormData;
+  intent: ProviderProductComponentPublicationFormIntent;
+  confirmed: boolean;
+}): ParsedProviderProductComponentPublicationFormFor<"battery"> {
+  const fields = parseFields(
+    intent === "publish"
+      ? BatteryPublicationFormPublishSchema
+      : BatteryPublicationFormSchema,
+    batteryRawFields(formData),
+  );
+
+  return {
+    category: "battery",
+    intent,
+    confirmed,
+    executionArguments: {
+      input: {
+        providerProductId,
+        overrides: batteryOverrides(fields),
+        acknowledgedQualityWarnings:
+          fields.qualityWarningAcknowledgement,
+      },
+    },
+  };
+}
+
 function parseFrameForm({
   providerProductId,
   formData,
@@ -452,6 +589,13 @@ export function parseProviderProductComponentPublicationForm({
   const confirmed = formData.get("confirmPublication") === "on";
 
   switch (definition.category) {
+    case "battery":
+      return parseBatteryForm({
+        providerProductId: normalizedProviderProductId,
+        formData,
+        intent,
+        confirmed,
+      });
     case "frame":
       return parseFrameForm({
         providerProductId: normalizedProviderProductId,
@@ -475,4 +619,3 @@ export function parseProviderProductComponentPublicationForm({
       });
   }
 }
-

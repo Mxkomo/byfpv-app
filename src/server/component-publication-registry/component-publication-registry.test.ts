@@ -16,6 +16,14 @@ import { RadioReceiverSpecificationsSchema } from "../../features/catalog/radio-
 import { VideoAntennaSpecificationsSchema } from "../../features/catalog/video-antenna-specifications";
 import { VideoTransmitterSpecificationsSchema } from "../../features/catalog/video-transmitter-specifications";
 import { ComponentPublicationDomainError } from "../component-publication/component-publication-errors";
+import type {
+  BatteryPublicationRepository,
+  PublishBatteryProviderProductInput,
+  PublishBatteryProviderProductResult,
+} from "../battery-publication";
+import {
+  publishBatteryProviderProduct,
+} from "../battery-publication/battery-publication";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import type {
   FramePublicationRepository,
@@ -49,11 +57,15 @@ import type {
 } from "./component-publication-registry-types";
 
 const publisherMocks = vi.hoisted(() => ({
+  battery: vi.fn(),
   frame: vi.fn(),
   motor: vi.fn(),
   propeller: vi.fn(),
 }));
 
+vi.mock("../battery-publication/battery-publication", () => ({
+  publishBatteryProviderProduct: publisherMocks.battery,
+}));
 vi.mock("../frame-publication/frame-publication", () => ({
   publishFrameProviderProduct: publisherMocks.frame,
 }));
@@ -68,10 +80,10 @@ const availableCategories = [
   "frame",
   "propeller",
   "motor",
+  "battery",
 ] as const satisfies readonly AvailableComponentPublicationCategory[];
 
 const unavailableCategories = [
-  "battery",
   "esc",
   "flight-controller",
   "radio-receiver",
@@ -116,7 +128,7 @@ describe("component publication category registry structure", () => {
     expect(Object.isFrozen(COMPONENT_PUBLICATION_CATEGORY_REGISTRY)).toBe(true);
   });
 
-  it("marks exactly propeller, motor, and frame as available", () => {
+  it("marks exactly propeller, motor, frame, and battery as available", () => {
     const actual = BUILDER_COMPONENT_ROUTE_SLUGS.filter(
       (category) =>
         COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category].status ===
@@ -126,7 +138,7 @@ describe("component publication category registry structure", () => {
     expect(actual).toEqual(availableCategories);
   });
 
-  it("marks exactly the other nine canonical categories as unavailable", () => {
+  it("marks exactly the other eight canonical categories as unavailable", () => {
     const actual = BUILDER_COMPONENT_ROUTE_SLUGS.filter(
       (category) =>
         COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category].status ===
@@ -168,6 +180,17 @@ describe("component publication category registry structure", () => {
 });
 
 describe("available component publication contracts", () => {
+  it("references the exact battery publisher and correlated contracts", () => {
+    type Contract = AvailableComponentPublicationContracts["battery"];
+
+    expect(COMPONENT_PUBLICATION_CATEGORY_REGISTRY.battery.publish).toBe(
+      publishBatteryProviderProduct,
+    );
+    expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishBatteryProviderProductInput>();
+    expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishBatteryProviderProductResult>();
+    expectTypeOf<Contract["repository"]>().toEqualTypeOf<BatteryPublicationRepository>();
+  });
+
   it("references the exact historical propeller publisher", () => {
     expect(COMPONENT_PUBLICATION_CATEGORY_REGISTRY.propeller.publish).toBe(
       publishPropellerProviderProduct,
@@ -239,7 +262,7 @@ describe("component publication category resolution", () => {
     );
   });
 
-  it("resolves an unavailable canonical category at runtime", () => {
+  it("resolves the available battery category at runtime", () => {
     expect(resolveComponentPublicationCategoryDefinition("battery")).toBe(
       COMPONENT_PUBLICATION_CATEGORY_REGISTRY.battery,
     );
@@ -333,6 +356,7 @@ describe("component publication category availability", () => {
     }
 
     expect(publisherMocks.frame).not.toHaveBeenCalled();
+    expect(publisherMocks.battery).not.toHaveBeenCalled();
     expect(publisherMocks.motor).not.toHaveBeenCalled();
     expect(publisherMocks.propeller).not.toHaveBeenCalled();
   });

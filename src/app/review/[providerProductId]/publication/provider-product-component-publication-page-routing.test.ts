@@ -109,6 +109,11 @@ function createInitialMotorEvaluationService() {
     ProviderProductComponentPublicationEvaluator<"motor">
   >();
   motor.mockResolvedValue(initialMotorEvaluation);
+  const battery:
+    ProviderProductComponentPublicationEvaluator<"battery"> =
+    async () => {
+      throw new Error("Unexpected battery evaluation.");
+    };
   const frame: ProviderProductComponentPublicationEvaluator<"frame"> =
     async () => {
       throw new Error("Unexpected frame evaluation.");
@@ -123,7 +128,7 @@ function createInitialMotorEvaluationService() {
     evaluate: motor,
     service:
       createProviderProductComponentPublicationEvaluationService({
-        evaluators: { frame, motor, propeller },
+        evaluators: { battery, frame, motor, propeller },
       }),
   };
 }
@@ -158,10 +163,94 @@ describe("provider product component publication page routing", () => {
     expect(resolveProviderProductPublicationPageCategory("propeller")).toBe(
       "propeller",
     );
-    expect(resolveProviderProductPublicationPageCategory("battery")).toBeNull();
     expect(pageSource).toContain('case "generic-propeller":');
     expect(pageSource).toContain(
       "Cette catégorie ne dispose pas encore d'un parcours de publication.",
+    );
+  });
+
+  it("routes battery through its explicit generic publication branch", () => {
+    expect(resolveProviderProductPublicationPageCategory("battery")).toBe(
+      "battery",
+    );
+    expect(resolveProviderProductPublicationPageRoute("battery")).toBe(
+      "generic-battery",
+    );
+    expect(pageSource).toContain('case "generic-battery":');
+    expect(pageSource).toContain("ProviderProductBatteryPublicationForm");
+    expect(pageSource).toContain(
+      "loadInitialBatteryPublicationEvaluation",
+    );
+  });
+
+  it("renders battery withdrawal only for an active linked publication", () => {
+    expect(
+      canRenderGenericPublicationWithdrawal({
+        category: "battery",
+        publicationEnabled: true,
+        withdrawalEnabled: true,
+        publicationStatus: "published",
+        publicComponentId: "component-battery",
+        publicComponentCategory: "battery",
+      }),
+    ).toBe(true);
+    expect(pageSource).toContain("batteryWithdrawalVisible");
+    expect(pageSource).toMatch(/batteryWithdrawalVisible\s*\?\s*"battery"/);
+  });
+
+  it("keeps battery withdrawal behind publication and withdrawal gates", () => {
+    for (const gates of [
+      { publicationEnabled: false, withdrawalEnabled: true },
+      { publicationEnabled: true, withdrawalEnabled: false },
+    ]) {
+      expect(
+        canRenderGenericPublicationWithdrawal({
+          category: "battery",
+          ...gates,
+          publicationStatus: "published",
+          publicComponentId: "component-battery",
+          publicComponentCategory: "battery",
+        }),
+      ).toBe(false);
+    }
+  });
+
+  it("does not render battery withdrawal for inactive or absent publication data", () => {
+    for (const state of [
+      { publicationStatus: "withdrawn" as const, publicComponentId: "component-battery" },
+      { publicationStatus: "unpublished" as const, publicComponentId: "component-battery" },
+      { publicationStatus: "published" as const, publicComponentId: null },
+    ]) {
+      expect(
+        canRenderGenericPublicationWithdrawal({
+          category: "battery",
+          publicationEnabled: true,
+          withdrawalEnabled: true,
+          ...state,
+          publicComponentCategory: "battery",
+        }),
+      ).toBe(false);
+    }
+  });
+
+  it("binds battery to the existing generic withdrawal action", () => {
+    expect(pageSource).toMatch(
+      /submitProviderProductComponentPublicationWithdrawalAction\.bind\(\s*null,\s*genericWithdrawalCategory,/,
+    );
+    expect(pageSource).toContain(
+      "<ProviderProductComponentPublicationWithdrawalForm",
+    );
+  });
+
+  it("keeps the publication feature gate ahead of the battery form", () => {
+    const batteryBranch = pageSource.slice(
+      pageSource.indexOf('case "generic-battery":'),
+      pageSource.indexOf('case "generic-frame":'),
+    );
+
+    expect(batteryBranch).toContain("if (!publicationEnabled)");
+    expect(batteryBranch.indexOf("if (!publicationEnabled)")).toBeLessThan(
+      batteryBranch.indexOf("loadInitialBatteryPublicationEvaluation"),
     );
   });
 

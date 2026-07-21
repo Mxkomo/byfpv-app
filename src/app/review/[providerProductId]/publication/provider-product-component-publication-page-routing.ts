@@ -9,6 +9,8 @@ export function resolveProviderProductPublicationPageCategory(
   reviewedCategory: BuilderComponentRouteSlug | null,
 ): AvailableComponentPublicationCategory | null {
   switch (reviewedCategory) {
+    case "battery":
+      return "battery";
     case "frame":
       return "frame";
     case "motor":
@@ -21,6 +23,7 @@ export function resolveProviderProductPublicationPageCategory(
 }
 
 export type ProviderProductPublicationPageRoute =
+  | "generic-battery"
   | "generic-frame"
   | "generic-motor"
   | "generic-propeller";
@@ -29,6 +32,8 @@ export function resolveProviderProductPublicationPageRoute(
   reviewedCategory: BuilderComponentRouteSlug | null,
 ): ProviderProductPublicationPageRoute | null {
   switch (resolveProviderProductPublicationPageCategory(reviewedCategory)) {
+    case "battery":
+      return "generic-battery";
     case "frame":
       return "generic-frame";
     case "motor":
@@ -61,6 +66,7 @@ export function canRenderFramePublicationWithdrawal({
 }
 
 export type GenericPublicationWithdrawalCategory =
+  | "battery"
   | "frame"
   | "motor"
   | "propeller";

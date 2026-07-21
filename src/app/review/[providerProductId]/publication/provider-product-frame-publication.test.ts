@@ -42,6 +42,11 @@ function service() {
     ProviderProductComponentPublicationEvaluator<"frame">
   >();
   evaluateFrame.mockResolvedValue(evaluation);
+  const battery:
+    ProviderProductComponentPublicationEvaluator<"battery"> =
+    async () => {
+      throw new Error("Unexpected battery evaluation.");
+    };
   const motor: ProviderProductComponentPublicationEvaluator<"motor"> =
     async () => {
       throw new Error("Unexpected motor evaluation.");
@@ -57,6 +62,7 @@ function service() {
     service:
       createProviderProductComponentPublicationEvaluationService({
         evaluators: {
+          battery,
           frame: evaluateFrame,
           motor,
           propeller,

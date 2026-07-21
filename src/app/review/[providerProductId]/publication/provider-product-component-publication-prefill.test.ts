@@ -4,6 +4,7 @@ import type {
   ParsedProviderProductComponentPublicationFormFor,
 } from "../../../../server/provider-product-component-publication-form";
 import type {
+  BatteryProviderProductPublicationDraft,
   DraftField,
   FrameProviderProductPublicationDraft,
   PropellerProviderProductPublicationDraft,
@@ -14,6 +15,8 @@ import type {
 import {
   createFramePublicationDraftPrefill,
   createFramePublicationParsedFormPrefill,
+  createBatteryPublicationDraftPrefill,
+  createBatteryPublicationParsedFormPrefill,
   createMotorPublicationDraftPrefill,
   createMotorPublicationParsedFormPrefill,
   createPropellerPublicationDraftPrefill,
@@ -143,6 +146,38 @@ const motorDraft = {
   },
 } satisfies MotorProviderProductPublicationDraft;
 
+const batteryDraft = {
+  providerProductId: "provider-battery",
+  category: "battery",
+  reviewedCategory: "battery",
+  identity: {
+    brand: confirmed("Tattu"),
+    model: suggested("R-Line 6S"),
+    slug: missing<string>(),
+    description: missing<string | null>(),
+    imageUrl: suggested<string | null>("https://example.test/battery.jpg"),
+  },
+  specifications: {
+    chemistry: suggested("LiPo"),
+    cell_count: suggested(6),
+    capacity_mah: suggested(1300),
+    continuous_discharge_c: missing<number>(),
+    burst_discharge_c: missing<number>(),
+    connector_type: missing<string>(),
+    battery_weight_grams: missing<number>(),
+  },
+  price: { priceCents: null, source: "market-offer-not-global-price" },
+  readiness: {
+    status: "incomplete",
+    missingFields: [],
+    fieldsRequiringHumanConfirmation: [],
+    lowConfidenceFields: [],
+    variantSensitiveFields: [],
+    blockingIssues: [],
+    slugUniquenessCheckRequired: true,
+  },
+} satisfies BatteryProviderProductPublicationDraft;
+
 const framePreview = {
   category: "frame",
   intent: "preview",
@@ -182,6 +217,32 @@ const motorPreview = {
     },
   },
 } satisfies ParsedProviderProductComponentPublicationFormFor<"motor">;
+
+const batteryPreview = {
+  category: "battery",
+  intent: "preview",
+  confirmed: false,
+  executionArguments: {
+    input: {
+      providerProductId: "provider-battery",
+      overrides: {
+        brand: "Tattu preview",
+        model: "R-Line preview",
+        slug: "tattu-preview",
+        specifications: {
+          chemistry: "LiHV",
+          cell_count: 6,
+          capacity_mah: 1400,
+          continuous_discharge_c: 120,
+          burst_discharge_c: 240,
+          connector_type: "XT60",
+          battery_weight_grams: 205.5,
+        },
+      },
+      acknowledgedQualityWarnings: [],
+    },
+  },
+} satisfies ParsedProviderProductComponentPublicationFormFor<"battery">;
 
 describe("frame publication scan prefill", () => {
   it("uses a confirmed field value", () => {
@@ -425,6 +486,44 @@ describe("motor publication scan prefill", () => {
         model: suggested("F60  Pro V"),
       }),
     ).toBe("t-motor-f60-pro-v");
+  });
+});
+
+describe("battery publication scan prefill", () => {
+  it("prefills the identity and derives the slug with the shared helper", () => {
+    expect(createBatteryPublicationDraftPrefill(batteryDraft)).toMatchObject({
+      brand: "Tattu",
+      model: "R-Line 6S",
+      slug: "tattu-r-line-6s",
+      description: "",
+      imageUrl: "https://example.test/battery.jpg",
+    });
+  });
+
+  it("prefills only the three extracted battery specifications", () => {
+    expect(createBatteryPublicationDraftPrefill(batteryDraft)).toMatchObject({
+      chemistry: "LiPo",
+      cell_count: "6",
+      capacity_mah: "1300",
+      continuous_discharge_c: "",
+      burst_discharge_c: "",
+      connector_type: "",
+      battery_weight_grams: "",
+    });
+  });
+
+  it("gives the current battery preview priority over the scan", () => {
+    const preview =
+      createBatteryPublicationParsedFormPrefill(batteryPreview);
+
+    expect(
+      resolveProviderProductPublicationFormPrefill({
+        currentPreview: preview,
+        lastSuccessfulPreview: null,
+        scanPrefill: createBatteryPublicationDraftPrefill(batteryDraft),
+      }),
+    ).toBe(preview);
+    expect(preview.battery_weight_grams).toBe("205.5");
   });
 });
 

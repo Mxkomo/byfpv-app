@@ -1,4 +1,6 @@
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { BatteryPublicationWithdrawalError } from "../battery-publication-withdrawal/battery-publication-withdrawal-errors";
+import type { WithdrawPublishedBatteryResult } from "../battery-publication-withdrawal/battery-publication-withdrawal-types";
 import {
   FramePublicationWithdrawalError,
 } from "../frame-publication-withdrawal/frame-publication-withdrawal-errors";
@@ -51,6 +53,20 @@ function frameResult(changed = true) {
   } as const;
 }
 
+function batteryResult(changed = true): WithdrawPublishedBatteryResult {
+  return {
+    providerProductId: "provider-battery",
+    publicationId: "publication-battery",
+    publicComponentId: "component-battery",
+    category: "battery",
+    publicationStatus: "withdrawn",
+    componentCatalogStatus: "withdrawn",
+    reasonCode: "incorrect-data",
+    changed,
+    withdrawnAt: new Date("2026-07-20T10:00:00.000Z"),
+  };
+}
+
 function motorResult() {
   return {
     ...frameResult(),
@@ -75,7 +91,12 @@ function propellerResult() {
 function lifecycleDouble(
   implementation: (
     request: ProviderProductComponentWithdrawalRequest,
-  ) => Promise<ReturnType<typeof frameResult> | ReturnType<typeof motorResult> | ReturnType<typeof propellerResult>>,
+  ) => Promise<
+    | ReturnType<typeof frameResult>
+    | ReturnType<typeof motorResult>
+    | ReturnType<typeof propellerResult>
+    | WithdrawPublishedBatteryResult
+  >,
 ) {
   return {
     executePublication: vi.fn(),
@@ -110,16 +131,18 @@ function input({
   providerProductId = "provider-frame",
   data = formData(),
   lifecycleService = lifecycleDouble(async () => frameResult()),
+  publicComponentHref = "/builder/components/frame/frame-slug",
 }: {
   category?: AvailableComponentPublicationWithdrawalCategory;
   providerProductId?: string;
   data?: FormData;
   lifecycleService?: ProviderProductComponentLifecycleService;
+  publicComponentHref?: string | null;
 } = {}): ExecuteProviderProductComponentPublicationWithdrawalActionInput {
   return {
     category,
     providerProductId,
-    publicComponentHref: "/builder/components/frame/frame-slug",
+    publicComponentHref,
     formData: data,
     lifecycleService,
   };
@@ -140,6 +163,14 @@ describe("generic component publication withdrawal contracts", () => {
       { category: "frame" }
     >;
     expectTypeOf<State["result"]>().toEqualTypeOf<WithdrawPublishedFrameResult>();
+  });
+
+  it("correlates a withdrawn battery state", () => {
+    type State = Extract<
+      ProviderProductComponentPublicationWithdrawnActionState,
+      { category: "battery" }
+    >;
+    expectTypeOf<State["result"]>().toEqualTypeOf<WithdrawPublishedBatteryResult>();
   });
 
   it("correlates a withdrawn motor state", () => {
@@ -224,6 +255,26 @@ describe("generic component publication withdrawal execution", () => {
       }),
     );
 
+    expect(lifecycleService.executeWithdrawal).not.toHaveBeenCalled();
+  });
+
+  it("requires the canonical confirmation before battery withdrawal", async () => {
+    const lifecycleService = lifecycleDouble(async () => batteryResult());
+
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          category: "battery",
+          data: formData({ confirmed: false }),
+          lifecycleService,
+        }),
+      );
+
+    expect(result.state).toMatchObject({
+      kind: "error",
+      category: "battery",
+      code: "confirmation-required",
+    });
     expect(lifecycleService.executeWithdrawal).not.toHaveBeenCalled();
   });
 
@@ -320,6 +371,73 @@ describe("generic component publication withdrawal execution", () => {
     });
   });
 
+  it("passes exact note-free battery arguments after confirmation", async () => {
+    const resultValue = batteryResult();
+    const lifecycleService = lifecycleDouble(async () => resultValue);
+
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          category: "battery",
+          providerProductId: "provider-battery",
+          publicComponentHref:
+            "/builder/components/battery/battery-public-slug",
+          data: formData(),
+          lifecycleService,
+        }),
+      );
+
+    expect(lifecycleService.executeWithdrawal).toHaveBeenCalledWith({
+      category: "battery",
+      executionArguments: {
+        input: {
+          providerProductId: "provider-battery",
+          reasonCode: "incorrect-data",
+        },
+      },
+    });
+    expect(result.state.kind === "withdrawn" && result.state.result).toBe(
+      resultValue,
+    );
+    expect(result.revalidationPaths).toEqual([
+      "/components",
+      "/builder/catalog",
+      "/builder/select/battery",
+      "/review/provider-battery",
+      "/review/provider-battery/publication",
+      "/builder/components/battery/battery-public-slug",
+    ]);
+  });
+
+  it("rejects note and other client-controlled battery fields safely", async () => {
+    for (const [field, unsafeValue] of [
+      ["note", "postgres://secret-note"],
+      ["unexpectedField", "raw-client-payload"],
+    ] as const) {
+      const data = formData();
+      data.set(field, unsafeValue);
+      const lifecycleService = lifecycleDouble(async () => batteryResult());
+
+      const result =
+        await executeProviderProductComponentPublicationWithdrawalAction(
+          input({
+            category: "battery",
+            data,
+            lifecycleService,
+          }),
+        );
+
+      expect(result.state).toEqual({
+        kind: "error",
+        category: "battery",
+        code: "invalid-input",
+        message: "Le formulaire de retrait est invalide.",
+      });
+      expect(JSON.stringify(result.state)).not.toContain(unsafeValue);
+      expect(lifecycleService.executeWithdrawal).not.toHaveBeenCalled();
+    }
+  });
+
   it("preserves the frame result by identity", async () => {
     const resultValue = frameResult();
     const result =
@@ -409,6 +527,29 @@ describe("generic component publication withdrawal execution", () => {
 });
 
 describe("generic component publication withdrawal error sanitation", () => {
+  it("sanitizes a nominal battery error", async () => {
+    const error = new BatteryPublicationWithdrawalError(
+      "publication-not-published",
+      "raw battery detail",
+    );
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          category: "battery",
+          lifecycleService: lifecycleDouble(async () => {
+            throw error;
+          }),
+        }),
+      );
+
+    expect(result.state).toEqual({
+      kind: "error",
+      category: "battery",
+      code: "publication-not-published",
+      message: "Aucune publication active ne peut être retirée.",
+    });
+  });
+
   it("sanitizes a nominal frame error", async () => {
     const error = new FramePublicationWithdrawalError(
       "publication-not-published",

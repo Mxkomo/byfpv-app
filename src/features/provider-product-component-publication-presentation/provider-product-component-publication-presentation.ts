@@ -20,6 +20,18 @@ function presentPublishedState(
   state: ProviderProductComponentPublishedActionState,
 ): ProviderProductComponentPublicationPublishedPresentation {
   switch (state.category) {
+    case "battery":
+      return {
+        kind: "published",
+        category: "battery",
+        title: PUBLISHED_TITLE,
+        message: PUBLISHED_MESSAGE,
+        publicHref: createBuilderComponentDetailPath(
+          "battery",
+          state.result.slug,
+        ),
+        result: state.result,
+      };
     case "frame":
       return {
         kind: "published",
@@ -69,6 +81,14 @@ export function presentProviderProductComponentPublicationActionState(
       return { kind: "hidden" };
     case "validated-preview":
       switch (state.category) {
+        case "battery":
+          return {
+            kind: "preview",
+            category: "battery",
+            title: PREVIEW_TITLE,
+            message: PREVIEW_MESSAGE,
+            parsedForm: state.parsedForm,
+          };
         case "frame":
           return {
             kind: "preview",

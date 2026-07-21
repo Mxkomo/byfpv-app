@@ -33,6 +33,10 @@ export function withdrawRegisteredProviderProductPublication(
   request: RegisteredComponentPublicationWithdrawalRequest,
 ): Promise<RegisteredComponentPublicationWithdrawalResult> {
   switch (request.category) {
+    case "battery":
+      return resolveRegisteredComponentWithdrawal("battery").withdraw(
+        request.withdrawalArguments,
+      );
     case "frame":
       return resolveRegisteredComponentWithdrawal("frame").withdraw(
         request.withdrawalArguments,

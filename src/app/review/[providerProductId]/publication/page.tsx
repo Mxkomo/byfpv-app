@@ -34,6 +34,7 @@ import {
   submitProviderProductComponentPublicationAction,
 } from "./provider-product-component-publication-action";
 import {
+  resolveBatteryInitialPublicationEvaluationFailure,
   resolveFrameInitialPublicationEvaluationFailure,
   resolveMotorInitialPublicationEvaluationFailure,
   resolvePropellerInitialPublicationEvaluationFailure,
@@ -49,6 +50,10 @@ import {
 import {
   ProviderProductComponentPublicationWithdrawalForm,
 } from "./provider-product-component-publication-withdrawal-form";
+import { ProviderProductBatteryPublicationForm } from "./provider-product-battery-publication-form";
+import {
+  loadInitialBatteryPublicationEvaluation,
+} from "./provider-product-battery-publication";
 import { ProviderProductFramePublicationForm } from "./provider-product-frame-publication-form";
 import {
   loadInitialFramePublicationEvaluation,
@@ -177,6 +182,16 @@ function ExistingPublicationState({
       publicComponentCategory:
         publicationState.publicComponentCategorySlug,
     });
+  const batteryWithdrawalVisible =
+    canRenderGenericPublicationWithdrawal({
+      category: "battery",
+      publicationEnabled,
+      withdrawalEnabled,
+      publicationStatus: publicationState.publicationStatus,
+      publicComponentId: publicationState.publicComponentId,
+      publicComponentCategory:
+        publicationState.publicComponentCategorySlug,
+    });
   const propellerWithdrawalVisible =
     canRenderPropellerPublicationWithdrawal({
       withdrawalEnabled:
@@ -190,7 +205,9 @@ function ExistingPublicationState({
       ? "motor"
       : propellerWithdrawalVisible
         ? "propeller"
-        : null;
+        : batteryWithdrawalVisible
+          ? "battery"
+          : null;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -305,6 +322,88 @@ export default async function ProviderPublicationDraftPage({
   };
 
   switch (pageRoute) {
+    case "generic-battery": {
+      if (!publicationEnabled) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Publication fournisseur désactivée."
+          />
+        );
+      }
+
+      const evaluationService =
+        createPostgresProviderProductComponentPublicationEvaluationService({
+          config: { databaseUrl: runtime.databaseUrl },
+          sql: runtime.sql,
+        });
+      const initialEvaluation =
+        await loadInitialBatteryPublicationEvaluation({
+          providerProductId,
+          evaluationService,
+        }).catch((error) => {
+          const failure =
+            resolveBatteryInitialPublicationEvaluationFailure(error);
+
+          if (failure === "not-found") {
+            notFound();
+          }
+
+          return null;
+        });
+
+      if (!initialEvaluation) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Le brouillon batterie est temporairement indisponible."
+          />
+        );
+      }
+
+      const { evaluation } = initialEvaluation;
+      const action =
+        submitProviderProductComponentPublicationAction.bind(
+          null,
+          "battery",
+          providerProductId,
+        );
+
+      return (
+        <main className="min-h-screen px-6 py-10 sm:px-10">
+          <section className="mx-auto flex max-w-6xl flex-col gap-8">
+            <header className="max-w-4xl">
+              <Link
+                href={`/review/${providerProductId}`}
+                className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+              >
+                Retour à la fiche review
+              </Link>
+              <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
+                Brouillon non enregistré
+              </p>
+              <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+                Préparer la publication batterie
+              </h1>
+              <p className="mt-4 text-base leading-7 text-zinc-700">
+                La preview recalcule le brouillon et la qualité depuis les
+                données fournisseur. Seule une publication explicitement
+                confirmée écrit dans le catalogue.
+              </p>
+            </header>
+
+            <ProviderProductBatteryPublicationForm
+              action={action}
+              initialState={
+                PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE
+              }
+              initialEvaluation={evaluation}
+              marketOffer={publicationMarketOffer}
+            />
+          </section>
+        </main>
+      );
+    }
     case "generic-frame": {
       if (!publicationEnabled) {
         return (

@@ -3,6 +3,9 @@ import type {
   ComponentPublicationRegistryErrorCode,
 } from "../component-publication-registry";
 import type {
+  BatteryPublicationErrorCode,
+} from "../battery-publication";
+import type {
   FramePublicationErrorCode,
 } from "../frame-publication";
 import type {
@@ -33,6 +36,7 @@ export type ProviderProductComponentPublicationActionIssue =
 export type ProviderProductComponentPublicationActionErrorCode =
   | ProviderProductComponentPublicationFormErrorCode
   | ComponentPublicationRegistryErrorCode
+  | BatteryPublicationErrorCode
   | FramePublicationErrorCode
   | MotorPublicationErrorCode
   | PropellerPublicationErrorCode

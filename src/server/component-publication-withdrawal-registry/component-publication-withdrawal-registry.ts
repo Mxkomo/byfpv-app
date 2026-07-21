@@ -2,6 +2,7 @@ import {
   isBuilderComponentRouteSlug,
   type BuilderComponentRouteSlug,
 } from "../../features/builder/builder-component-routes";
+import { withdrawPublishedBattery } from "../battery-publication-withdrawal/battery-publication-withdrawal";
 import { withdrawPublishedFrame } from "../frame-publication-withdrawal/frame-publication-withdrawal";
 import { withdrawPublishedMotor } from "../motor-publication-withdrawal/motor-publication-withdrawal";
 import { withdrawPublishedPropeller } from "../propeller-publication-withdrawal/propeller-publication-withdrawal";
@@ -30,9 +31,9 @@ export const COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY: Readonly<ComponentPublic
       withdraw: withdrawPublishedMotor,
     },
     battery: {
-      status: "unavailable",
+      status: "available",
       category: "battery",
-      reason: "withdrawal-not-implemented",
+      withdraw: withdrawPublishedBattery,
     },
     esc: {
       status: "unavailable",

@@ -22,6 +22,7 @@ type ProviderProductComponentPublicationWithdrawalAction = (
 ) => Promise<ProviderProductComponentPublicationWithdrawalActionState>;
 
 const CATEGORY_LABELS = {
+  battery: "batterie",
   frame: "frame",
   motor: "moteur",
   propeller: "hélice",
@@ -54,7 +55,9 @@ function WithdrawalSubmitButton({
           ? "Retirer le moteur du catalogue"
           : category === "propeller"
             ? "Retirer du catalogue"
-            : providerProductComponentPublicationWithdrawalSubmitLabel(false)}
+            : category === "battery"
+              ? "Retirer la batterie du catalogue"
+              : providerProductComponentPublicationWithdrawalSubmitLabel(false)}
     </button>
   );
 }
@@ -67,6 +70,7 @@ type ProviderProductComponentPublicationWithdrawalFormProps = Readonly<{
 }> &
   (
     | Readonly<{ category: "frame" }>
+    | Readonly<{ category: "battery" }>
     | Readonly<{ category: "motor" }>
     | Readonly<{ category: "propeller" }>
   );
@@ -134,14 +138,18 @@ export function ProviderProductComponentPublicationWithdrawalForm({
             ? "Retirer ce moteur du catalogue"
             : category === "propeller"
               ? "Retirer du catalogue"
-              : "Retirer la publication"}
+              : category === "battery"
+                ? "Retirer cette batterie du catalogue"
+                : "Retirer la publication"}
         </h2>
         <p className="mt-2 text-sm font-semibold text-red-950">
           {category === "motor"
             ? "Le moteur disparaîtra du catalogue public et du builder. La ligne ne sera pas supprimée : la publication, le composant lié et l'historique resteront traçables."
             : category === "propeller"
               ? "Le composant ne sera plus visible ni sélectionnable dans le catalogue public. Les données et l'historique seront conservés."
-              : "Cette action désactive immédiatement le composant dans le catalogue public et le builder. La publication et son historique restent conservés."}
+              : category === "battery"
+                ? "La batterie ne sera plus visible ni sélectionnable dans le catalogue public et le builder. La publication et son historique resteront conservés."
+                : "Cette action désactive immédiatement le composant dans le catalogue public et le builder. La publication et son historique restent conservés."}
         </p>
         {state.kind === "error" ? (
           <p
@@ -212,7 +220,9 @@ export function ProviderProductComponentPublicationWithdrawalForm({
                 ? "Je confirme le retrait immédiat de ce moteur du catalogue public."
                 : category === "propeller"
                   ? "Je confirme le retrait immédiat de ce composant du catalogue public."
-                  : "Je confirme le retrait immédiat de cette publication du catalogue public."}
+                  : category === "battery"
+                    ? "Je confirme le retrait de cette batterie du catalogue public."
+                    : "Je confirme le retrait immédiat de cette publication du catalogue public."}
             </label>
           </div>
           <WithdrawalSubmitButton

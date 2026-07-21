@@ -21,7 +21,7 @@ function render(
 }
 
 function renderCategory(
-  category: "frame" | "motor" | "propeller",
+  category: "battery" | "frame" | "motor" | "propeller",
   initialState: ProviderProductComponentPublicationWithdrawalActionState = {
     kind: "idle",
   },
@@ -119,6 +119,82 @@ describe("generic component publication withdrawal form", () => {
 
     expect(html).not.toContain("<form");
     expect(html).not.toContain("Voir le composant public");
+  });
+});
+
+describe("generic battery publication withdrawal variant", () => {
+  it("renders the battery title, canonical reasons, and confirmation", () => {
+    const html = renderCategory("battery");
+
+    expect(html).toContain("Retirer cette batterie du catalogue");
+    expect(html).toContain("Cette batterie est active dans le catalogue public.");
+    expect(html).toMatch(/<select[^>]*name="reasonCode"[^>]*required/);
+    for (const reason of [
+      "incorrect-data",
+      "duplicate",
+      "discontinued",
+      "test-data",
+      "other",
+    ]) {
+      expect(html).toContain(`<option value="${reason}">`);
+    }
+    expect(html).toContain(
+      "Je confirme le retrait de cette batterie du catalogue public.",
+    );
+    expect(html).toMatch(
+      /<input(?=[^>]*name="confirmWithdrawal")(?=[^>]*value="on")/,
+    );
+  });
+
+  it("submits only reasonCode and confirmWithdrawal", () => {
+    const html = renderCategory("battery");
+    const formFieldNames = [...html.matchAll(/\sname="([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+
+    expect(formFieldNames).toEqual(["reasonCode", "confirmWithdrawal"]);
+    expect(html).not.toContain('name="note"');
+    expect(html).not.toMatch(
+      /name="(?:price|currency|market|availability|affiliateUrl|providerProductId|publicationId|publicComponentId|slug)"/,
+    );
+  });
+
+  it("renders only the safe battery error feedback", () => {
+    const html = renderCategory("battery", {
+      kind: "error",
+      category: "battery",
+      code: "repository-error",
+      message: "Retrait du composant impossible pour le moment.",
+    });
+
+    expect(html).toContain("Retrait du composant impossible pour le moment.");
+    expect(html).toContain('role="alert"');
+    expect(html).not.toContain("DATABASE_URL");
+  });
+
+  it("hides the form after changed and unchanged battery success", () => {
+    for (const changed of [true, false]) {
+      const html = renderCategory("battery", {
+        kind: "withdrawn",
+        category: "battery",
+        result: {
+          providerProductId: "provider-battery",
+          publicationId: "publication-battery",
+          publicComponentId: "component-battery",
+          category: "battery",
+          publicationStatus: "withdrawn",
+          componentCatalogStatus: "withdrawn",
+          reasonCode: "incorrect-data",
+          changed,
+          withdrawnAt: new Date("2026-07-21T10:00:00.000Z"),
+        },
+      });
+
+      expect(html).toContain("Publication retirée");
+      expect(html).toContain("Le composant public a été désactivé");
+      expect(html).not.toContain("<form");
+      expect(html).not.toContain("Voir le composant public");
+    }
   });
 });
 

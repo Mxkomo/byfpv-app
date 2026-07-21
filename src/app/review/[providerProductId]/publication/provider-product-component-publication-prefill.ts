@@ -2,6 +2,7 @@ import type {
   ParsedProviderProductComponentPublicationFormFor,
 } from "../../../../server/provider-product-component-publication-form";
 import type {
+  BatteryProviderProductPublicationDraft,
   DraftField,
   FrameProviderProductPublicationDraft,
   PropellerProviderProductPublicationDraft,
@@ -63,6 +64,21 @@ export type MotorPublicationPrefillValues = Readonly<{
   motor_weight_grams: string;
   min_battery_cells: string;
   max_battery_cells: string;
+}>;
+
+export type BatteryPublicationPrefillValues = Readonly<{
+  brand: string;
+  model: string;
+  slug: string;
+  description: string;
+  imageUrl: string;
+  chemistry: string;
+  cell_count: string;
+  capacity_mah: string;
+  continuous_discharge_c: string;
+  burst_discharge_c: string;
+  connector_type: string;
+  battery_weight_grams: string;
 }>;
 
 export function draftFieldInitialValue(
@@ -170,6 +186,71 @@ export function createFramePublicationDraftPrefill(
         draft.specifications.camera_widths_mm,
       ),
     },
+  };
+}
+
+export function createBatteryPublicationDraftPrefill(
+  draft: BatteryProviderProductPublicationDraft,
+): BatteryPublicationPrefillValues {
+  return {
+    brand: draftFieldInitialValue(draft.identity.brand),
+    model: draftFieldInitialValue(draft.identity.model),
+    slug: createPublicationSlugSuggestion(draft.identity),
+    description: draftFieldInitialValue(draft.identity.description),
+    imageUrl: draftFieldInitialValue(draft.identity.imageUrl),
+    chemistry: draftFieldInitialValue(draft.specifications.chemistry),
+    cell_count: draftFieldInitialValue(draft.specifications.cell_count),
+    capacity_mah: draftFieldInitialValue(draft.specifications.capacity_mah),
+    continuous_discharge_c: draftFieldInitialValue(
+      draft.specifications.continuous_discharge_c,
+    ),
+    burst_discharge_c: draftFieldInitialValue(
+      draft.specifications.burst_discharge_c,
+    ),
+    connector_type: draftFieldInitialValue(
+      draft.specifications.connector_type,
+    ),
+    battery_weight_grams: draftFieldInitialValue(
+      draft.specifications.battery_weight_grams,
+    ),
+  };
+}
+
+export function createBatteryPublicationParsedFormPrefill(
+  parsedForm:
+    ParsedProviderProductComponentPublicationFormFor<"battery">,
+): BatteryPublicationPrefillValues {
+  const overrides = parsedForm.executionArguments.input.overrides;
+  const specifications = overrides.specifications;
+
+  return {
+    brand: overrides.brand ?? "",
+    model: overrides.model ?? "",
+    slug: overrides.slug ?? "",
+    description: overrides.description ?? "",
+    imageUrl: overrides.imageUrl ?? "",
+    chemistry: specifications?.chemistry ?? "",
+    cell_count:
+      specifications?.cell_count === undefined
+        ? ""
+        : String(specifications.cell_count),
+    capacity_mah:
+      specifications?.capacity_mah === undefined
+        ? ""
+        : String(specifications.capacity_mah),
+    continuous_discharge_c:
+      specifications?.continuous_discharge_c === undefined
+        ? ""
+        : String(specifications.continuous_discharge_c),
+    burst_discharge_c:
+      specifications?.burst_discharge_c === undefined
+        ? ""
+        : String(specifications.burst_discharge_c),
+    connector_type: specifications?.connector_type ?? "",
+    battery_weight_grams:
+      specifications?.battery_weight_grams === undefined
+        ? ""
+        : String(specifications.battery_weight_grams),
   };
 }
 

@@ -2,6 +2,9 @@ import type {
   AvailableComponentPublicationCategory,
 } from "../component-publication-registry";
 import type {
+  BatteryPublicationQualityAssessment,
+} from "../battery-publication-quality";
+import type {
   FramePublicationQualityAssessment,
 } from "../frame-publication-quality";
 import type {
@@ -14,6 +17,7 @@ import type {
   PropellerPublicationQualityAssessment,
 } from "../propeller-publication-quality";
 import type {
+  BatteryProviderProductPublicationDraft,
   FrameProviderProductPublicationDraft,
   PropellerProviderProductPublicationDraft,
 } from "../provider-publication-readiness";
@@ -22,6 +26,10 @@ import type {
 } from "../provider-publication-readiness/motor-publication-draft";
 
 type ProviderProductComponentPublicationEvaluationContracts = {
+  battery: {
+    draft: BatteryProviderProductPublicationDraft;
+    quality: BatteryPublicationQualityAssessment;
+  };
   frame: {
     draft: FrameProviderProductPublicationDraft;
     quality: FramePublicationQualityAssessment;

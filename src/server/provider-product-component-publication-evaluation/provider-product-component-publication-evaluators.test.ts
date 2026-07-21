@@ -1,4 +1,12 @@
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import {
+  BatteryPublicationError,
+  type BatteryPublicationSource,
+} from "../battery-publication";
+import type {
+  BatteryPublicationQualityAcknowledgement,
+  BatteryPublicationQualityAssessment,
+} from "../battery-publication-quality";
 import type {
   FramePublicationSource,
 } from "../frame-publication";
@@ -17,6 +25,7 @@ import type {
   PropellerPublicationQualityAssessment,
 } from "../propeller-publication-quality";
 import type {
+  BatteryProviderProductPublicationDraft,
   FrameProviderProductPublicationDraft,
   PropellerProviderProductPublicationDraft,
   PropellerPublicationReadinessDraftSource,
@@ -47,6 +56,47 @@ type IsAssignable<From, To> = [From] extends [To] ? true : false;
 
 function missingField() {
   return { status: "missing", source: "missing" } as const;
+}
+
+function batteryDraft(): BatteryProviderProductPublicationDraft {
+  return {
+    providerProductId: "provider-battery",
+    category: "battery",
+    reviewedCategory: "battery",
+    identity: {
+      brand: missingField(),
+      model: missingField(),
+      slug: missingField(),
+      description: missingField(),
+      imageUrl: missingField(),
+    },
+    specifications: {
+      chemistry: missingField(),
+      cell_count: missingField(),
+      capacity_mah: missingField(),
+      continuous_discharge_c: missingField(),
+      burst_discharge_c: missingField(),
+      connector_type: missingField(),
+      battery_weight_grams: missingField(),
+    },
+    price: {
+      priceCents: null,
+      source: "market-offer-not-global-price",
+    },
+    readiness: {
+      status: "incomplete",
+      missingFields: [
+        "identity.brand",
+        "identity.slug",
+        "specifications.continuous_discharge_c",
+      ],
+      fieldsRequiringHumanConfirmation: [],
+      lowConfidenceFields: [],
+      variantSensitiveFields: [],
+      blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
 }
 
 function frameDraft(): FrameProviderProductPublicationDraft {
@@ -173,6 +223,17 @@ function frameQuality(): FramePublicationQualityAssessment {
   };
 }
 
+function batteryQuality(): BatteryPublicationQualityAssessment {
+  return {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
 function motorQuality(): MotorPublicationQualityAssessment {
   return {
     blockers: [],
@@ -215,6 +276,43 @@ function frameSource(): FramePublicationSource {
           value: 225,
           confidence: "high",
           evidence: "225 mm",
+        },
+      },
+    },
+  };
+}
+
+function batterySource(): BatteryPublicationSource {
+  return {
+    providerProduct: {
+      id: "provider-battery",
+      reviewStatus: "approved",
+      reviewedCategory: "battery",
+      title: "Tattu R-Line 4S 1300mAh LiPo battery",
+      imageUrl: "https://example.test/battery.jpg",
+      classification: {
+        category: "battery",
+        confidence: "high",
+      },
+    },
+    extraction: {
+      extractorVersion: "extractor-v2",
+      category: "battery",
+      specifications: {
+        chemistry: {
+          value: "lipo",
+          confidence: "high",
+          evidence: "LiPo",
+        },
+        cellCount: {
+          value: 4,
+          confidence: "high",
+          evidence: "4S",
+        },
+        capacityMah: {
+          value: 1300,
+          confidence: "high",
+          evidence: "1300mAh",
         },
       },
     },
@@ -302,6 +400,40 @@ function frameRequest(
   };
 }
 
+function batteryRequest(
+  intent: "preview" | "publish" = "preview",
+): ProviderProductComponentPublicationEvaluationRequestFor<"battery"> {
+  const acknowledgedQualityWarnings:
+    readonly BatteryPublicationQualityAcknowledgement[] = [
+      {
+        code: "classification-unknown",
+        fingerprint: `battery-quality-v1:${"a".repeat(64)}`,
+      },
+    ];
+
+  return {
+    category: "battery",
+    parsedForm: {
+      category: "battery",
+      intent,
+      confirmed: intent === "publish",
+      executionArguments: {
+        input: {
+          providerProductId: "provider-battery",
+          overrides: {
+            brand: "Tattu",
+            specifications: {
+              chemistry: "LiPo",
+              cell_count: 4,
+            },
+          },
+          acknowledgedQualityWarnings,
+        },
+      },
+    },
+  };
+}
+
 function motorRequest(
   intent: "preview" | "publish" = "preview",
 ): ProviderProductComponentPublicationEvaluationRequestFor<"motor"> {
@@ -361,21 +493,29 @@ function propellerRequest(
 
 function createHarness() {
   const sources = {
+    battery: batterySource(),
     frame: frameSource(),
     motor: motorSource(),
     propeller: propellerSource(),
   };
   const drafts = {
+    battery: batteryDraft(),
     frame: frameDraft(),
     motor: motorDraft(),
     propeller: propellerDraft(),
   };
   const qualities = {
+    battery: batteryQuality(),
     frame: frameQuality(),
     motor: motorQuality(),
     propeller: propellerQuality(),
   };
   const calls = {
+    batteryLoad: vi.fn(),
+    batteryNarrow: vi.fn(),
+    batteryAdapt: vi.fn(),
+    batteryPrepare: vi.fn(),
+    batteryQuality: vi.fn(),
     frameLoad: vi.fn(),
     frameNarrow: vi.fn(),
     frameAdapt: vi.fn(),
@@ -397,6 +537,14 @@ function createHarness() {
     imageUrl: "https://example.test/frame.jpg",
     classification: sources.frame.providerProduct.classification,
   } as const;
+  const batteryProviderProduct = {
+    providerProductId: "provider-battery",
+    reviewStatus: "approved",
+    reviewedCategory: "battery",
+    title: "Tattu R-Line 4S 1300mAh LiPo battery",
+    imageUrl: "https://example.test/battery.jpg",
+    classification: sources.battery.providerProduct.classification,
+  } as const;
   const motorProviderProduct = {
     providerProductId: "provider-motor",
     reviewStatus: "approved",
@@ -407,6 +555,38 @@ function createHarness() {
   } as const;
 
   const dependencies = {
+    battery: {
+      async loadSource(input) {
+        calls.batteryLoad(input);
+        return sources.battery;
+      },
+      narrowExtraction(extraction) {
+        calls.batteryNarrow(extraction);
+        const narrowed = sources.battery.extraction;
+
+        if (!narrowed) {
+          return null;
+        }
+
+        if (narrowed.category !== "battery") {
+          throw new Error("invalid battery test fixture");
+        }
+
+        return narrowed;
+      },
+      toDraftProviderProduct(input) {
+        calls.batteryAdapt(input);
+        return batteryProviderProduct;
+      },
+      prepareDraft(input) {
+        calls.batteryPrepare(input);
+        return drafts.battery;
+      },
+      evaluateQuality(input) {
+        calls.batteryQuality(input);
+        return qualities.battery;
+      },
+    },
     frame: {
       async loadSource(input) {
         calls.frameLoad(input);
@@ -505,11 +685,29 @@ describe("provider product component publication evaluator contracts", () => {
     const { evaluators } = createHarness();
 
     expect(Object.keys(evaluators)).toEqual([
+      "battery",
       "frame",
       "motor",
       "propeller",
     ]);
     expect(Object.isFrozen(evaluators)).toBe(true);
+  });
+
+  it("keeps the exact battery request and result", () => {
+    expectTypeOf<
+      Parameters<ProviderProductComponentPublicationEvaluator<"battery">>[0]
+    >().toEqualTypeOf<
+      ProviderProductComponentPublicationEvaluationRequestFor<"battery">
+    >();
+    expectTypeOf<
+      Awaited<
+        ReturnType<
+          ProviderProductComponentPublicationEvaluator<"battery">
+        >
+      >
+    >().toEqualTypeOf<
+      ProviderProductComponentPublicationEvaluationResultFor<"battery">
+    >();
   });
 
   it("keeps the exact frame request and result", () => {
@@ -565,13 +763,13 @@ describe("provider product component publication evaluator contracts", () => {
     >();
   });
 
-  it("does not admit an unavailable category", () => {
+  it("admits battery as an evaluator dependency", () => {
     expectTypeOf<
       IsAssignable<
         "battery",
         keyof ProviderProductComponentPublicationEvaluatorDependencies
       >
-    >().toEqualTypeOf<false>();
+    >().toEqualTypeOf<true>();
   });
 
   it("keeps dependencies free of transaction repositories and execution data", () => {
@@ -596,6 +794,88 @@ describe("provider product component publication evaluator contracts", () => {
     expectTypeOf<
       Extract<Forbidden, keyof PropellerDependencies>
     >().toEqualTypeOf<never>();
+  });
+});
+
+describe("battery publication evaluator", () => {
+  it("runs the read-only source, draft, readiness, and quality chain once", async () => {
+    const { calls, drafts, evaluators, qualities, sources } = createHarness();
+
+    const result = await evaluators.battery(batteryRequest());
+
+    expect(calls.batteryLoad).toHaveBeenCalledOnce();
+    expect(calls.batteryLoad).toHaveBeenCalledWith({
+      providerProductId: "provider-battery",
+    });
+    expect(calls.batteryNarrow).toHaveBeenCalledWith(
+      sources.battery.extraction,
+    );
+    expect(calls.batteryAdapt).toHaveBeenCalledWith({
+      providerProduct: sources.battery.providerProduct,
+      providerProductId: "provider-battery",
+    });
+    expect(calls.batteryPrepare).toHaveBeenCalledOnce();
+    expect(calls.batteryQuality).toHaveBeenCalledOnce();
+    expect(result).toEqual({
+      category: "battery",
+      draft: drafts.battery,
+      quality: qualities.battery,
+    });
+    expect(result.draft).toBe(drafts.battery);
+    expect(result.quality).toBe(qualities.battery);
+  });
+
+  it("passes preview overrides and acknowledgements by identity", async () => {
+    const request = batteryRequest();
+    const input = request.parsedForm.executionArguments.input;
+    const { calls, evaluators } = createHarness();
+
+    await evaluators.battery(request);
+
+    expect(calls.batteryPrepare.mock.calls[0]?.[0].overrides).toBe(
+      input.overrides,
+    );
+    expect(
+      calls.batteryQuality.mock.calls[0]?.[0].acknowledgedWarnings,
+    ).toBe(input.acknowledgedQualityWarnings);
+  });
+
+  it("supports extraction absence without inventing specifications", async () => {
+    const harness = createHarness();
+    harness.sources.battery.extraction = null;
+
+    await harness.evaluators.battery(batteryRequest());
+
+    expect(harness.calls.batteryNarrow).toHaveBeenCalledWith(null);
+    expect(
+      harness.calls.batteryPrepare.mock.calls[0]?.[0].extraction,
+    ).toBeNull();
+  });
+
+  it("propagates incompatible extraction, version, and unknown errors", async () => {
+    for (const failure of [
+      new BatteryPublicationError(
+        "unsupported-category",
+        "safe incompatible extraction",
+      ),
+      new BatteryPublicationError(
+        "unsupported-version",
+        "safe incompatible version",
+      ),
+      new Error("unknown evaluation failure"),
+    ]) {
+      const harness = createHarness();
+      harness.dependencies.battery.narrowExtraction = vi.fn(() => {
+        throw failure;
+      });
+      const evaluators = createEvaluatorsDirect(harness.dependencies);
+
+      await expect(evaluators.battery(batteryRequest())).rejects.toBe(
+        failure,
+      );
+      expect(harness.calls.batteryPrepare).not.toHaveBeenCalled();
+      expect(harness.calls.batteryQuality).not.toHaveBeenCalled();
+    }
   });
 });
 

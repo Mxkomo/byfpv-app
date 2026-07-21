@@ -1,4 +1,12 @@
 import type {
+  loadBatteryPublicationSource,
+  narrowBatteryPublicationExtraction,
+  toBatteryPublicationDraftProviderProduct,
+} from "../battery-publication";
+import type {
+  evaluateBatteryPublicationQuality,
+} from "../battery-publication-quality";
+import type {
   loadFramePublicationSource,
   narrowFramePublicationExtraction,
   toFramePublicationDraftProviderProduct,
@@ -16,6 +24,7 @@ import type {
 } from "../motor-publication";
 import type {
   loadPropellerPublicationReadinessDraftWithSource,
+  prepareBatteryPublicationDraft,
   prepareFramePublicationDraft,
 } from "../provider-publication-readiness";
 import type {
@@ -35,6 +44,13 @@ type FrameLoadSource = (
     "providerProductId"
   >,
 ) => ReturnType<typeof loadFramePublicationSource>;
+
+type BatteryLoadSource = (
+  input: Pick<
+    Parameters<typeof loadBatteryPublicationSource>[0],
+    "providerProductId"
+  >,
+) => ReturnType<typeof loadBatteryPublicationSource>;
 
 type MotorLoadSource = (
   input: Pick<
@@ -56,6 +72,14 @@ type PropellerLoadDraftWithSource = (
 
 export type ProviderProductComponentPublicationEvaluatorDependencies =
   Readonly<{
+    battery: Readonly<{
+      loadSource: BatteryLoadSource;
+      narrowExtraction: typeof narrowBatteryPublicationExtraction;
+      toDraftProviderProduct:
+        typeof toBatteryPublicationDraftProviderProduct;
+      prepareDraft: typeof prepareBatteryPublicationDraft;
+      evaluateQuality: typeof evaluateBatteryPublicationQuality;
+    }>;
     frame: Readonly<{
       loadSource: FrameLoadSource;
       narrowExtraction: typeof narrowFramePublicationExtraction;
@@ -81,6 +105,37 @@ export type ProviderProductComponentPublicationEvaluatorDependencies =
 export function createProviderProductComponentPublicationEvaluators(
   dependencies: ProviderProductComponentPublicationEvaluatorDependencies,
 ): ProviderProductComponentPublicationEvaluationDependencies["evaluators"] {
+  const battery: ProviderProductComponentPublicationEvaluator<"battery"> =
+    async (request) => {
+      const input =
+        request.parsedForm.executionArguments.input;
+      const source = await dependencies.battery.loadSource({
+        providerProductId: input.providerProductId,
+      });
+      const extraction =
+        dependencies.battery.narrowExtraction(source.extraction);
+      const providerProduct =
+        dependencies.battery.toDraftProviderProduct({
+          providerProduct: source.providerProduct,
+          providerProductId: input.providerProductId,
+        });
+      const draft = dependencies.battery.prepareDraft({
+        providerProduct,
+        extraction,
+        overrides: input.overrides,
+      });
+      const quality = dependencies.battery.evaluateQuality({
+        providerTitle: source.providerProduct.title,
+        classification: source.providerProduct.classification,
+        draft,
+        extraction,
+        acknowledgedWarnings:
+          input.acknowledgedQualityWarnings,
+      });
+
+      return { category: "battery", draft, quality };
+    };
+
   const frame: ProviderProductComponentPublicationEvaluator<"frame"> =
     async (request) => {
       const input =
@@ -166,5 +221,5 @@ export function createProviderProductComponentPublicationEvaluators(
       return { category: "propeller", draft, quality };
     };
 
-  return Object.freeze({ frame, motor, propeller });
+  return Object.freeze({ battery, frame, motor, propeller });
 }

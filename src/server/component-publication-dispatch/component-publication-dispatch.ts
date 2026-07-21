@@ -33,6 +33,10 @@ export function publishRegisteredProviderProduct(
   request: RegisteredComponentPublicationRequest,
 ): Promise<RegisteredComponentPublicationResult> {
   switch (request.category) {
+    case "battery":
+      return resolveRegisteredComponentPublisher("battery").publish(
+        request.publicationArguments,
+      );
     case "frame":
       return resolveRegisteredComponentPublisher("frame").publish(
         request.publicationArguments,

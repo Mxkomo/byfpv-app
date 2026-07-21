@@ -2,11 +2,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FramePublicationError } from "../../../../server/frame-publication";
 import { MotorPublicationError } from "../../../../server/motor-publication";
+import { BatteryPublicationError } from "../../../../server/battery-publication/battery-publication-errors";
 import {
   ProviderPublicationDraftError,
   ProviderPublicationReadinessError,
 } from "../../../../server/provider-publication-readiness";
 import {
+  resolveBatteryInitialPublicationEvaluationFailure,
   resolveFrameInitialPublicationEvaluationFailure,
   resolveMotorInitialPublicationEvaluationFailure,
   resolvePropellerInitialPublicationEvaluationFailure,
@@ -28,6 +30,51 @@ function expectThrownByIdentity(
 }
 
 describe("initial component publication evaluation errors", () => {
+  it("returns a safe fallback for nominal battery source errors", () => {
+    const page = readFileSync(
+      "src/app/review/[providerProductId]/publication/page.tsx",
+      "utf8",
+    );
+
+    for (const code of [
+      "invalid-input",
+      "unsupported-category",
+      "unsupported-version",
+      "invalid-database-data",
+      "repository-error",
+    ] as const) {
+      expect(
+        resolveBatteryInitialPublicationEvaluationFailure(
+          new BatteryPublicationError(code, "Diagnostic interne."),
+        ),
+      ).toBe("unavailable");
+    }
+
+    expect(page).toContain(
+      "resolveBatteryInitialPublicationEvaluationFailure(error)",
+    );
+    expect(page).toContain(
+      "Le brouillon batterie est temporairement indisponible.",
+    );
+  });
+
+  it("preserves battery not-found and propagates unknown errors", () => {
+    expect(
+      resolveBatteryInitialPublicationEvaluationFailure(
+        new BatteryPublicationError(
+          "provider-product-not-found",
+          "Produit fournisseur introuvable.",
+        ),
+      ),
+    ).toBe("not-found");
+
+    const error = new Error("Programming failure.");
+    expectThrownByIdentity(
+      () => resolveBatteryInitialPublicationEvaluationFailure(error),
+      error,
+    );
+  });
+
   it("returns a safe fallback for an incompatible frame extraction", () => {
     const page = readFileSync(
       "src/app/review/[providerProductId]/publication/page.tsx",

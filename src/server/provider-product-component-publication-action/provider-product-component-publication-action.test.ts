@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+import {
+  BatteryPublicationError,
+} from "../battery-publication/battery-publication-errors";
 import type {
   AvailableComponentPublicationCategory,
 } from "../component-publication-registry";
@@ -26,6 +29,7 @@ import type {
 } from "../provider-product-component-lifecycle";
 import { PropellerPublicationError } from "../propeller-publication";
 import {
+  prepareBatteryPublicationDraft,
   prepareFramePublicationDraft,
   preparePropellerPublicationDraft,
 } from "../provider-publication-readiness";
@@ -79,6 +83,34 @@ const frameParsed = {
   },
 } satisfies ParsedProviderProductComponentPublicationFormFor<"frame">;
 
+const batteryParsed = {
+  category: "battery",
+  intent: "publish",
+  confirmed: true,
+  executionArguments: {
+    input: {
+      providerProductId: "provider-product-battery",
+      overrides: {
+        brand: "Tattu",
+        model: "R-Line 4S 1300",
+        slug: "client-battery-slug",
+        description: null,
+        imageUrl: null,
+        specifications: {
+          chemistry: "LiPo",
+          cell_count: 4,
+          capacity_mah: 1300,
+          continuous_discharge_c: 120,
+          burst_discharge_c: 240,
+          connector_type: "XT60",
+          battery_weight_grams: 154.5,
+        },
+      },
+      acknowledgedQualityWarnings: [],
+    },
+  },
+} satisfies ParsedProviderProductComponentPublicationFormFor<"battery">;
+
 const motorAcknowledgements = Object.freeze([
   {
     code: "missing-motor-title-signal" as const,
@@ -127,6 +159,20 @@ const frameResult = {
   ProviderProductComponentPublicationRequestFor<"frame">
 >;
 
+const batteryResult = {
+  providerProductId: "provider-product-battery",
+  publicComponentId: "component-battery",
+  publicationId: "publication-battery",
+  category: "battery",
+  slug: "server-battery-slug",
+  publicationStatus: "published",
+  componentCatalogStatus: "active",
+  acknowledgedWarningCodes: [],
+  changed: true,
+} satisfies ProviderProductComponentPublicationResultFor<
+  ProviderProductComponentPublicationRequestFor<"battery">
+>;
+
 const motorResult = {
   providerProductId: "provider-product-motor",
   publicComponentId: "component-motor",
@@ -172,6 +218,33 @@ const frameEvaluation = {
     canProceedToPublicationValidation: false,
   },
 } satisfies ProviderProductComponentPublicationEvaluationResultFor<"frame">;
+
+const batteryEvaluation = {
+  category: "battery",
+  draft: prepareBatteryPublicationDraft({
+    providerProduct: {
+      providerProductId: "provider-product-battery",
+      reviewStatus: "approved",
+      reviewedCategory: "battery",
+      title: "Tattu R-Line 4S 1300mAh LiPo battery",
+      imageUrl: null,
+      classification: {
+        category: "battery",
+        confidence: "high",
+      },
+    },
+    extraction: null,
+    overrides: batteryParsed.executionArguments.input.overrides,
+  }),
+  quality: {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: true,
+  },
+} satisfies ProviderProductComponentPublicationEvaluationResultFor<"battery">;
 
 const motorEvaluation = {
   category: "motor",
@@ -229,6 +302,7 @@ function createEvaluationService(): {
     ProviderProductComponentPublicationEvaluationDependencies["evaluators"];
 } {
   const evaluators = {
+    battery: vi.fn(async () => batteryEvaluation),
     frame: vi.fn(async () => frameEvaluation),
     motor: vi.fn(async () => motorEvaluation),
     propeller: vi.fn(async () => propellerEvaluation),
@@ -250,7 +324,11 @@ function formData() {
 
 async function execute(
   parsed: ProviderProductComponentPublicationActionParsedForm,
-  result: typeof frameResult | typeof motorResult | typeof propellerResult,
+  result:
+    | typeof batteryResult
+    | typeof frameResult
+    | typeof motorResult
+    | typeof propellerResult,
 ) {
   const lifecycleService = createLifecycleService();
   const evaluation = createEvaluationService();
@@ -281,7 +359,20 @@ beforeEach(() => {
 describe("types and states", () => {
   it("keeps the exact available category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller"
+      "frame" | "motor" | "propeller" | "battery"
+    >();
+  });
+
+  it("keeps the exact battery publication result", () => {
+    expectTypeOf<
+      Extract<
+        ProviderProductComponentPublishedActionState,
+        { category: "battery" }
+      >["result"]
+    >().toEqualTypeOf<
+      ProviderProductComponentPublicationResultFor<
+        ProviderProductComponentPublicationRequestFor<"battery">
+      >
     >();
   });
 
@@ -378,6 +469,25 @@ describe("types and states", () => {
 });
 
 describe("preview", () => {
+  it("returns a battery preview without calling the lifecycle", async () => {
+    const parsed = {
+      ...batteryParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const { actionResult, evaluators, lifecycleService } =
+      await execute(parsed, batteryResult);
+
+    expect(actionResult.state).toMatchObject({
+      kind: "validated-preview",
+      category: "battery",
+      parsedForm: parsed,
+      evaluation: batteryEvaluation,
+    });
+    expect(evaluators.battery).toHaveBeenCalledOnce();
+    expect(lifecycleService.executePublication).not.toHaveBeenCalled();
+  });
+
   it("returns a frame preview", async () => {
     const parsed = { ...frameParsed, intent: "preview" as const, confirmed: false };
     const { actionResult } = await execute(parsed, frameResult);
@@ -444,6 +554,54 @@ describe("preview", () => {
 });
 
 describe("publication", () => {
+  it("publishes battery only after a valid server evaluation", async () => {
+    const { evaluators, lifecycleService, actionResult } =
+      await execute(batteryParsed, batteryResult);
+
+    expect(evaluators.battery).toHaveBeenCalledOnce();
+    expect(lifecycleService.executePublication).toHaveBeenCalledWith({
+      category: "battery",
+      executionArguments: batteryParsed.executionArguments,
+    });
+    expect(actionResult.state).toEqual({
+      kind: "published",
+      category: "battery",
+      result: batteryResult,
+    });
+  });
+
+  it("does not call the lifecycle when battery quality blocks publication", async () => {
+    const lifecycleService = createLifecycleService();
+    const evaluation = createEvaluationService();
+    vi.mocked(evaluation.evaluators.battery).mockResolvedValueOnce({
+      ...batteryEvaluation,
+      quality: {
+        ...batteryEvaluation.quality,
+        canProceedToPublicationValidation: false,
+      },
+    });
+    parserMocks.parse.mockReturnValue(batteryParsed);
+
+    const result = await executeProviderProductComponentPublicationAction({
+      category: "battery",
+      providerProductId: "provider-product-battery",
+      formData: formData(),
+      lifecycleService,
+      evaluationService: evaluation.service,
+    });
+
+    expect(result.state).toEqual({
+      kind: "error",
+      category: "battery",
+      code: "publication-failed",
+      message:
+        "La validation du brouillon batterie ne permet pas la publication.",
+      issues: [],
+    });
+    expect(lifecycleService.executePublication).not.toHaveBeenCalled();
+    expect(result.revalidationPaths).toEqual([]);
+  });
+
   it("publishes frame through the lifecycle", async () => {
     const { lifecycleService } = await execute(frameParsed, frameResult);
 
@@ -591,8 +749,8 @@ describe("errors", () => {
     });
 
     const result = await executeProviderProductComponentPublicationAction({
-      category: "battery",
-      providerProductId: "provider-product-battery",
+      category: "esc",
+      providerProductId: "provider-product-esc",
       formData: formData(),
       lifecycleService: createLifecycleService(),
       evaluationService: createEvaluationService().service,
@@ -624,6 +782,33 @@ describe("errors", () => {
       code: "quality-blocked",
       message: "Frame bloquee.",
     });
+  });
+
+  it("serializes nominal battery errors without exposing internals", async () => {
+    const error = new BatteryPublicationError(
+      "repository-error",
+      "Publication batterie impossible.",
+    );
+    const lifecycleService = createLifecycleService();
+    parserMocks.parse.mockReturnValue(batteryParsed);
+    vi.mocked(lifecycleService.executePublication).mockRejectedValue(error);
+
+    const result = await executeProviderProductComponentPublicationAction({
+      category: "battery",
+      providerProductId: "provider-product-battery",
+      formData: formData(),
+      lifecycleService,
+      evaluationService: createEvaluationService().service,
+    });
+
+    expect(result.state).toEqual({
+      kind: "error",
+      category: "battery",
+      code: "repository-error",
+      message: "Publication batterie impossible.",
+      issues: [],
+    });
+    expect(result.state).not.toHaveProperty("stack");
   });
 
   it("serializes motor publication errors", async () => {
@@ -724,6 +909,20 @@ describe("errors", () => {
 });
 
 describe("revalidation", () => {
+  it("uses the battery slug returned by the lifecycle", () => {
+    const paths = createProviderProductComponentPublicationRevalidationPaths({
+      category: "battery",
+      providerProductId: "provider-product-battery",
+      result: batteryResult,
+    });
+
+    expect(paths).toContain("/builder/select/battery");
+    expect(paths).toContain(
+      "/builder/components/battery/server-battery-slug",
+    );
+    expect(paths.join("\n")).not.toContain("client-battery-slug");
+  });
+
   it("includes the common historical paths", () => {
     const paths = createProviderProductComponentPublicationRevalidationPaths({
       category: "frame",

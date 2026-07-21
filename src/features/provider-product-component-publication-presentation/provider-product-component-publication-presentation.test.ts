@@ -11,6 +11,7 @@ import type {
   ProviderProductComponentPublishedActionState,
 } from "../../server/provider-product-component-publication-action";
 import {
+  prepareBatteryPublicationDraft,
   prepareFramePublicationDraft,
   preparePropellerPublicationDraft,
 } from "../../server/provider-publication-readiness";
@@ -39,6 +40,19 @@ const frameParsedForm = {
     },
   },
 } satisfies ParsedProviderProductComponentPublicationFormFor<"frame">;
+
+const batteryParsedForm = {
+  category: "battery",
+  intent: "preview",
+  confirmed: false,
+  executionArguments: {
+    input: {
+      providerProductId: "provider-product-battery",
+      overrides: {},
+      acknowledgedQualityWarnings: [],
+    },
+  },
+} satisfies ParsedProviderProductComponentPublicationFormFor<"battery">;
 
 const motorParsedForm = {
   category: "motor",
@@ -80,6 +94,21 @@ const frameResult = {
 } satisfies Extract<
   ProviderProductComponentPublishedActionState,
   { category: "frame" }
+>["result"];
+
+const batteryResult = {
+  providerProductId: "provider-product-battery",
+  publicComponentId: "component-battery",
+  publicationId: "publication-battery",
+  category: "battery",
+  slug: "battery-slug",
+  publicationStatus: "published",
+  componentCatalogStatus: "active",
+  acknowledgedWarningCodes: [],
+  changed: true,
+} satisfies Extract<
+  ProviderProductComponentPublishedActionState,
+  { category: "battery" }
 >["result"];
 
 const motorResult = {
@@ -131,6 +160,31 @@ const frameEvaluation = {
 } satisfies Extract<
   ProviderProductComponentPublicationPreviewActionState,
   { category: "frame" }
+>["evaluation"];
+
+const batteryEvaluation = {
+  category: "battery",
+  draft: prepareBatteryPublicationDraft({
+    providerProduct: {
+      providerProductId: "provider-product-battery",
+      reviewStatus: "approved",
+      reviewedCategory: "battery",
+      title: "ByFPV Battery",
+      imageUrl: null,
+    },
+    extraction: null,
+  }),
+  quality: {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  },
+} satisfies Extract<
+  ProviderProductComponentPublicationPreviewActionState,
+  { category: "battery" }
 >["evaluation"];
 
 const motorEvaluation = {
@@ -189,6 +243,13 @@ const framePreviewState = {
   evaluation: frameEvaluation,
 } satisfies ProviderProductComponentPublicationActionState;
 
+const batteryPreviewState = {
+  kind: "validated-preview",
+  category: "battery",
+  parsedForm: batteryParsedForm,
+  evaluation: batteryEvaluation,
+} satisfies ProviderProductComponentPublicationActionState;
+
 const motorPreviewState = {
   kind: "validated-preview",
   category: "motor",
@@ -209,6 +270,12 @@ const framePublishedState = {
   result: frameResult,
 } satisfies ProviderProductComponentPublicationActionState;
 
+const batteryPublishedState = {
+  kind: "published",
+  category: "battery",
+  result: batteryResult,
+} satisfies ProviderProductComponentPublicationActionState;
+
 const motorPublishedState = {
   kind: "published",
   category: "motor",
@@ -224,7 +291,29 @@ const propellerPublishedState = {
 describe("presentation types", () => {
   it("keeps the exact available category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller"
+      "frame" | "motor" | "propeller" | "battery"
+    >();
+  });
+
+  it("keeps battery preview and publication contracts correlated", () => {
+    expectTypeOf<
+      Extract<
+        ProviderProductComponentPublicationPreviewPresentation,
+        { category: "battery" }
+      >["parsedForm"]
+    >().toEqualTypeOf<
+      ParsedProviderProductComponentPublicationFormFor<"battery">
+    >();
+    expectTypeOf<
+      Extract<
+        ProviderProductComponentPublicationPublishedPresentation,
+        { category: "battery" }
+      >["result"]
+    >().toEqualTypeOf<
+      Extract<
+        ProviderProductComponentPublishedActionState,
+        { category: "battery" }
+      >["result"]
     >();
   });
 
@@ -330,6 +419,30 @@ describe("presentation types", () => {
 });
 
 describe("presentation mapping", () => {
+  it("maps battery preview and publication without exposing evaluation internals", () => {
+    const preview =
+      presentProviderProductComponentPublicationActionState(
+        batteryPreviewState,
+      );
+    const published =
+      presentProviderProductComponentPublicationActionState(
+        batteryPublishedState,
+      );
+
+    expect(preview).toMatchObject({
+      kind: "preview",
+      category: "battery",
+      parsedForm: batteryParsedForm,
+    });
+    expect(preview).not.toHaveProperty("evaluation");
+    expect(published).toMatchObject({
+      kind: "published",
+      category: "battery",
+      publicHref: "/builder/components/battery/battery-slug",
+      result: batteryResult,
+    });
+  });
+
   it("maps idle to hidden", () => {
     expect(
       presentProviderProductComponentPublicationActionState({ kind: "idle" }),

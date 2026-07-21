@@ -2,6 +2,14 @@ import "server-only";
 
 import type { Sql, TransactionSql } from "postgres";
 import {
+  createPostgresBatteryPublicationRepository,
+  createPostgresBatteryPublicationTransactionRepository,
+} from "../battery-publication";
+import {
+  createPostgresBatteryPublicationWithdrawalRepository,
+  createPostgresBatteryPublicationWithdrawalTransactionRepository,
+} from "../battery-publication-withdrawal";
+import {
   createPostgresComponentPublicationWithdrawalRepository,
   createPostgresComponentPublicationWithdrawalTransactionRepository,
 } from "../component-publication-withdrawal/postgres-component-publication-withdrawal-repository";
@@ -57,11 +65,16 @@ export function createPostgresProviderProductComponentLifecycleService({
 }: CreatePostgresProviderProductComponentLifecycleServiceOptions): ProviderProductComponentLifecycleService {
   const dependencies = {
     publicationRepositories: {
+      battery: createPostgresBatteryPublicationRepository({ config, sql }),
       frame: createPostgresFramePublicationRepository({ config, sql }),
       motor: createPostgresMotorPublicationRepository({ config, sql }),
       propeller: createPostgresPropellerPublicationRepository({ config, sql }),
     },
     withdrawalRepositories: {
+      battery: createPostgresBatteryPublicationWithdrawalRepository({
+        config,
+        sql,
+      }),
       frame: createPostgresComponentPublicationWithdrawalRepository({
         config,
         sql,
@@ -86,6 +99,9 @@ export function createPostgresProviderProductComponentLifecycleTransactionServic
 }: CreatePostgresProviderProductComponentLifecycleTransactionServiceOptions): ProviderProductComponentLifecycleService {
   const dependencies = {
     publicationRepositories: {
+      battery: createPostgresBatteryPublicationTransactionRepository({
+        transaction,
+      }),
       frame: createPostgresFramePublicationTransactionRepository({
         transaction,
       }),
@@ -98,6 +114,10 @@ export function createPostgresProviderProductComponentLifecycleTransactionServic
       }),
     },
     withdrawalRepositories: {
+      battery:
+        createPostgresBatteryPublicationWithdrawalTransactionRepository({
+          transaction,
+        }),
       frame: createPostgresComponentPublicationWithdrawalTransactionRepository({
         transaction,
       }),

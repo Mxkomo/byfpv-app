@@ -11,6 +11,17 @@ import {
   ComponentPublicationRegistryError,
   type AvailableComponentPublicationCategory,
 } from "../component-publication-registry";
+import {
+  type BatteryPublicationRepository,
+  type BatteryPublicationTransaction,
+  type PublishBatteryProviderProductResult,
+} from "../battery-publication";
+import {
+  publishBatteryProviderProduct,
+} from "../battery-publication/battery-publication";
+import {
+  BatteryPublicationError,
+} from "../battery-publication/battery-publication-errors";
 import { FramePublicationError } from "../frame-publication/frame-publication-errors";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import type {
@@ -45,11 +56,26 @@ import type {
 } from "./component-publication-dispatch-types";
 
 const publisherMocks = vi.hoisted(() => ({
+  battery: vi.fn(),
   frame: vi.fn(),
   motor: vi.fn(),
   propeller: vi.fn(),
 }));
 
+vi.mock("../battery-publication/battery-publication", () => ({
+  publishBatteryProviderProduct: publisherMocks.battery,
+}));
+vi.mock("../battery-publication/battery-publication-errors", () => ({
+  BatteryPublicationError: class BatteryPublicationError extends Error {
+    constructor(
+      readonly code: string,
+      message: string,
+    ) {
+      super(message);
+      this.name = "BatteryPublicationError";
+    }
+  },
+}));
 vi.mock("../frame-publication/frame-publication", () => ({
   publishFrameProviderProduct: publisherMocks.frame,
 }));
@@ -79,6 +105,29 @@ function createFrameRepository(): FramePublicationRepository {
       void operation;
       return Promise.reject(new Error("Repository must not run in this test."));
     },
+  };
+}
+
+function createBatteryRepository(): BatteryPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (transaction: BatteryPublicationTransaction) => Promise<T>,
+    ): Promise<T> {
+      void operation;
+      return Promise.reject(new Error("Repository must not run in this test."));
+    },
+  };
+}
+
+function batteryArguments(): ComponentPublicationArguments<"battery"> {
+  return {
+    repository: createBatteryRepository(),
+    input: {
+      providerProductId: "provider-product-battery",
+      overrides: {},
+      acknowledgedQualityWarnings: [],
+    },
+    clock: { now: () => new Date("2026-07-19T10:00:00.000Z") },
   };
 }
 
@@ -151,6 +200,20 @@ function frameResult(): PublishFrameProviderProductResult {
   };
 }
 
+function batteryResult(): PublishBatteryProviderProductResult {
+  return {
+    providerProductId: "provider-product-battery",
+    publicComponentId: "component-battery",
+    publicationId: "publication-battery",
+    category: "battery",
+    slug: "battery-slug",
+    publicationStatus: "published",
+    componentCatalogStatus: "active",
+    acknowledgedWarningCodes: [],
+    changed: true,
+  };
+}
+
 function motorResult(): PublishMotorProviderProductResult {
   return {
     providerProductId: "provider-product-motor",
@@ -180,9 +243,18 @@ beforeEach(() => {
 });
 
 describe("component publication dispatch types", () => {
-  it("keeps the available category union exactly frame, motor, and propeller", () => {
+  it("keeps the available category union exactly correlated", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller"
+      "frame" | "motor" | "propeller" | "battery"
+    >();
+  });
+
+  it("derives battery arguments and result from its publisher", () => {
+    expectTypeOf<ComponentPublicationArguments<"battery">>().toEqualTypeOf<
+      Parameters<typeof publishBatteryProviderProduct>[0]
+    >();
+    expectTypeOf<ComponentPublicationResult<"battery">>().toEqualTypeOf<
+      Awaited<ReturnType<typeof publishBatteryProviderProduct>>
     >();
   });
 
@@ -218,6 +290,10 @@ describe("component publication dispatch types", () => {
 
   it("defines the exact exhaustive discriminated request union", () => {
     type ExpectedRequest =
+      | Readonly<{
+          category: "battery";
+          publicationArguments: ComponentPublicationArguments<"battery">;
+        }>
       | Readonly<{
           category: "frame";
           publicationArguments: ComponentPublicationArguments<"frame">;
@@ -321,6 +397,12 @@ describe("registered component publisher resolution", () => {
     >();
   });
 
+  it("resolves battery", () => {
+    expect(resolveRegisteredComponentPublisher("battery")).toBe(
+      COMPONENT_PUBLICATION_CATEGORY_REGISTRY.battery,
+    );
+  });
+
   it("resolves motor", () => {
     expect(resolveRegisteredComponentPublisher("motor")).toBe(
       COMPONENT_PUBLICATION_CATEGORY_REGISTRY.motor,
@@ -334,20 +416,11 @@ describe("registered component publisher resolution", () => {
   });
 
   it("returns the exact available objects stored in the registry", () => {
-    for (const category of ["frame", "motor", "propeller"] as const) {
+    for (const category of ["battery", "frame", "motor", "propeller"] as const) {
       expect(resolveRegisteredComponentPublisher(category)).toBe(
         COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category],
       );
     }
-  });
-
-  it("rejects battery as unavailable", () => {
-    expect(() => resolveRegisteredComponentPublisher("battery")).toThrowError(
-      new ComponentPublicationRegistryError(
-        "publication-unavailable",
-        "Publication indisponible pour cette categorie.",
-      ),
-    );
   });
 
   it("rejects all eight other unavailable categories", () => {
@@ -388,6 +461,26 @@ describe("registered component publisher resolution", () => {
 });
 
 describe("registered component publication execution", () => {
+  it("routes battery with exact arguments and result only", async () => {
+    const publicationArguments = batteryArguments();
+    const result = batteryResult();
+    publisherMocks.battery.mockResolvedValue(result);
+
+    await expect(
+      publishRegisteredProviderProduct({
+        category: "battery",
+        publicationArguments,
+      }),
+    ).resolves.toBe(result);
+    expect(publisherMocks.battery).toHaveBeenCalledOnce();
+    expect(publisherMocks.battery.mock.calls[0]?.[0]).toBe(
+      publicationArguments,
+    );
+    expect(publisherMocks.frame).not.toHaveBeenCalled();
+    expect(publisherMocks.motor).not.toHaveBeenCalled();
+    expect(publisherMocks.propeller).not.toHaveBeenCalled();
+  });
+
   it("calls exactly the frame wrapper", async () => {
     publisherMocks.frame.mockResolvedValue(frameResult());
 
@@ -495,6 +588,21 @@ describe("registered component publication execution", () => {
 });
 
 describe("registered component publication errors and effects", () => {
+  it("preserves a BatteryPublicationError by identity", async () => {
+    const error = new BatteryPublicationError(
+      "quality-blocked",
+      "Publication batterie bloquee.",
+    );
+    publisherMocks.battery.mockRejectedValue(error);
+
+    await expect(
+      publishRegisteredProviderProduct({
+        category: "battery",
+        publicationArguments: batteryArguments(),
+      }),
+    ).rejects.toBe(error);
+  });
+
   it("preserves a FramePublicationError by identity", async () => {
     const error = new FramePublicationError(
       "quality-blocked",
@@ -574,6 +682,7 @@ describe("registered component publication errors and effects", () => {
 
   it("never invokes a publisher while resolving definitions", () => {
     resolveRegisteredComponentPublisher("frame");
+    resolveRegisteredComponentPublisher("battery");
     resolveRegisteredComponentPublisher("motor");
     resolveRegisteredComponentPublisher("propeller");
 
@@ -600,9 +709,10 @@ describe("registered component publication errors and effects", () => {
   });
 
   it("rejects an unavailable category before any publisher call", () => {
-    expect(() => resolveRegisteredComponentPublisher("battery")).toThrowError(
+    expect(() => resolveRegisteredComponentPublisher("esc")).toThrowError(
       ComponentPublicationRegistryError,
     );
+    expect(publisherMocks.battery).not.toHaveBeenCalled();
     expect(publisherMocks.frame).not.toHaveBeenCalled();
     expect(publisherMocks.motor).not.toHaveBeenCalled();
     expect(publisherMocks.propeller).not.toHaveBeenCalled();

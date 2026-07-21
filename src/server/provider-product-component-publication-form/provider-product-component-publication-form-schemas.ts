@@ -1,7 +1,13 @@
 import { z } from "zod";
 import {
+  BatterySpecificationsSchema,
+} from "../../features/catalog/battery-specifications";
+import {
   FrameSpecificationsSchema,
 } from "../../features/catalog/frame-specifications";
+import {
+  BATTERY_PUBLICATION_QUALITY_WARNING_CODES,
+} from "../battery-publication-quality";
 import {
   MotorSpecificationsSchema,
 } from "../../features/catalog/motor-specifications";
@@ -144,6 +150,43 @@ const MotorAcknowledgementSchema = acknowledgementJson(
     })
     .strict(),
 );
+
+const BatteryAcknowledgementSchema = acknowledgementJson(
+  z
+    .object({
+      code: z.enum(BATTERY_PUBLICATION_QUALITY_WARNING_CODES),
+      fingerprint: z
+        .string()
+        .regex(/^battery-quality-v1:[a-f0-9]{64}$/),
+    })
+    .strict(),
+);
+
+const batteryShape = {
+  ...commonShape,
+  chemistry: optionalSpecificationText(
+    BatterySpecificationsSchema.shape.chemistry,
+  ),
+  cell_count: optionalNumericText(
+    BatterySpecificationsSchema.shape.cell_count,
+  ),
+  capacity_mah: optionalNumericText(
+    BatterySpecificationsSchema.shape.capacity_mah,
+  ),
+  continuous_discharge_c: optionalNumericText(
+    BatterySpecificationsSchema.shape.continuous_discharge_c,
+  ),
+  burst_discharge_c: optionalNumericText(
+    BatterySpecificationsSchema.shape.burst_discharge_c,
+  ),
+  connector_type: optionalSpecificationText(
+    BatterySpecificationsSchema.shape.connector_type,
+  ),
+  battery_weight_grams: optionalNumericText(
+    BatterySpecificationsSchema.shape.battery_weight_grams,
+  ),
+  qualityWarningAcknowledgement: z.array(BatteryAcknowledgementSchema),
+};
 
 const frameShape = {
   ...commonShape,
@@ -292,6 +335,24 @@ export const PropellerPublicationFormPublishSchema =
     mount_type: true,
   });
 
+export const BatteryPublicationFormSchema = z.object(batteryShape).strict();
+export const BatteryPublicationFormPublishSchema =
+  BatteryPublicationFormSchema.required({
+    brand: true,
+    model: true,
+    slug: true,
+    chemistry: true,
+    cell_count: true,
+    capacity_mah: true,
+    continuous_discharge_c: true,
+    burst_discharge_c: true,
+    connector_type: true,
+    battery_weight_grams: true,
+  });
+
+export type ParsedBatteryPublicationFormFields = z.infer<
+  typeof BatteryPublicationFormSchema
+>;
 export type ParsedFramePublicationFormFields = z.infer<
   typeof FramePublicationFormSchema
 >;

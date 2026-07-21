@@ -1,6 +1,9 @@
 import {
   isComponentPublicationWithdrawalReasonCode,
 } from "../component-publication-withdrawal/component-publication-withdrawal-reasons";
+import {
+  BatteryPublicationWithdrawalError,
+} from "../battery-publication-withdrawal/battery-publication-withdrawal-errors";
 import type {
   ComponentPublicationWithdrawalErrorCode,
 } from "../component-publication-withdrawal/component-publication-withdrawal-errors";
@@ -33,6 +36,10 @@ import type {
 
 const UNKNOWN_WITHDRAWAL_MESSAGE =
   "Retrait du composant impossible pour le moment.";
+const BATTERY_WITHDRAWAL_FORM_FIELDS = new Set([
+  "confirmWithdrawal",
+  "reasonCode",
+]);
 
 export const PROVIDER_PRODUCT_COMPONENT_PUBLICATION_WITHDRAWAL_INITIAL_STATE =
   Object.freeze({
@@ -125,6 +132,7 @@ function nominalErrorState({
   category,
 }: {
   error:
+    | BatteryPublicationWithdrawalError
     | ComponentPublicationWithdrawalRegistryError
     | FramePublicationWithdrawalError
     | MotorPublicationWithdrawalError
@@ -213,6 +221,19 @@ export async function executeProviderProductComponentPublicationWithdrawalAction
       });
     }
 
+    if (
+      definition.category === "battery" &&
+      [...formData.keys()].some(
+        (field) => !BATTERY_WITHDRAWAL_FORM_FIELDS.has(field),
+      )
+    ) {
+      return formErrorResult({
+        category: "battery",
+        code: "invalid-input",
+        message: "Le formulaire de retrait est invalide.",
+      });
+    }
+
     if (formData.get("confirmWithdrawal") !== "on") {
       return formErrorResult({
         category: definition.category,
@@ -235,6 +256,27 @@ export async function executeProviderProductComponentPublicationWithdrawalAction
     }
 
     switch (definition.category) {
+      case "battery": {
+        const result = await lifecycleService.executeWithdrawal({
+          category: "battery",
+          executionArguments: {
+            input: { providerProductId, reasonCode },
+          },
+        });
+
+        return {
+          state: { kind: "withdrawn", category: "battery", result },
+          revalidationPaths: result.changed
+            ? createProviderProductComponentPublicationWithdrawalRevalidationPaths(
+                {
+                  category: "battery",
+                  providerProductId,
+                  publicComponentHref,
+                },
+              )
+            : [],
+        };
+      }
       case "frame": {
         const result = await lifecycleService.executeWithdrawal({
           category: "frame",
@@ -325,6 +367,7 @@ export async function executeProviderProductComponentPublicationWithdrawalAction
     }
   } catch (error) {
     const state =
+      error instanceof BatteryPublicationWithdrawalError ||
       error instanceof ComponentPublicationWithdrawalRegistryError ||
       error instanceof FramePublicationWithdrawalError ||
       error instanceof MotorPublicationWithdrawalError ||

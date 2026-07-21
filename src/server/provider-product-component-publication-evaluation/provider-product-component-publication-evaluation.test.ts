@@ -3,6 +3,9 @@ import type {
   AvailableComponentPublicationCategory,
 } from "../component-publication-registry";
 import type {
+  BatteryPublicationQualityAssessment,
+} from "../battery-publication-quality";
+import type {
   FramePublicationQualityAcknowledgement,
   FramePublicationQualityAssessment,
 } from "../frame-publication-quality";
@@ -19,6 +22,7 @@ import type {
 } from "../propeller-publication-quality";
 import {
   ProviderPublicationDraftError,
+  type BatteryProviderProductPublicationDraft,
   type FrameProviderProductPublicationDraft,
   type PropellerProviderProductPublicationDraft,
 } from "../provider-publication-readiness";
@@ -49,6 +53,21 @@ function frameParsedForm(): ParsedProviderProductComponentPublicationFormFor<"fr
     executionArguments: {
       input: {
         providerProductId: "provider-frame",
+        overrides: {},
+        acknowledgedQualityWarnings: [],
+      },
+    },
+  };
+}
+
+function batteryParsedForm(): ParsedProviderProductComponentPublicationFormFor<"battery"> {
+  return {
+    category: "battery",
+    intent: "preview",
+    confirmed: false,
+    executionArguments: {
+      input: {
+        providerProductId: "provider-battery",
         overrides: {},
         acknowledgedQualityWarnings: [],
       },
@@ -91,6 +110,10 @@ function frameRequest(): ProviderProductComponentPublicationEvaluationRequestFor
   return { category: "frame", parsedForm: frameParsedForm() };
 }
 
+function batteryRequest(): ProviderProductComponentPublicationEvaluationRequestFor<"battery"> {
+  return { category: "battery", parsedForm: batteryParsedForm() };
+}
+
 function motorRequest(): ProviderProductComponentPublicationEvaluationRequestFor<"motor"> {
   return { category: "motor", parsedForm: motorParsedForm() };
 }
@@ -119,6 +142,43 @@ function frameDraft(): FrameProviderProductPublicationDraft {
       camera_widths_mm: missingField(),
       frame_weight_grams: missingField(),
       frame_format: missingField(),
+    },
+    price: {
+      priceCents: null,
+      source: "market-offer-not-global-price",
+    },
+    readiness: {
+      status: "incomplete",
+      missingFields: [],
+      fieldsRequiringHumanConfirmation: [],
+      lowConfidenceFields: [],
+      variantSensitiveFields: [],
+      blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
+}
+
+function batteryDraft(): BatteryProviderProductPublicationDraft {
+  return {
+    providerProductId: "provider-battery",
+    category: "battery",
+    reviewedCategory: "battery",
+    identity: {
+      brand: missingField(),
+      model: missingField(),
+      slug: missingField(),
+      description: missingField(),
+      imageUrl: missingField(),
+    },
+    specifications: {
+      chemistry: missingField(),
+      cell_count: missingField(),
+      capacity_mah: missingField(),
+      continuous_discharge_c: missingField(),
+      burst_discharge_c: missingField(),
+      connector_type: missingField(),
+      battery_weight_grams: missingField(),
     },
     price: {
       priceCents: null,
@@ -223,6 +283,17 @@ function frameQuality(): FramePublicationQualityAssessment {
   };
 }
 
+function batteryQuality(): BatteryPublicationQualityAssessment {
+  return {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
 function motorQuality(): MotorPublicationQualityAssessment {
   return {
     blockers: [],
@@ -248,6 +319,14 @@ function frameResult(): ProviderProductComponentPublicationEvaluationResultFor<"
   return { category: "frame", draft: frameDraft(), quality: frameQuality() };
 }
 
+function batteryResult(): ProviderProductComponentPublicationEvaluationResultFor<"battery"> {
+  return {
+    category: "battery",
+    draft: batteryDraft(),
+    quality: batteryQuality(),
+  };
+}
+
 function motorResult(): ProviderProductComponentPublicationEvaluationResultFor<"motor"> {
   return { category: "motor", draft: motorDraft(), quality: motorQuality() };
 }
@@ -262,11 +341,21 @@ function propellerResult(): ProviderProductComponentPublicationEvaluationResultF
 
 function harness() {
   const results = {
+    battery: batteryResult(),
     frame: frameResult(),
     motor: motorResult(),
     propeller: propellerResult(),
   };
   const evaluators = {
+    battery: vi.fn(
+      async (
+        request:
+          ProviderProductComponentPublicationEvaluationRequestFor<"battery">,
+      ) => {
+        void request;
+        return results.battery;
+      },
+    ),
     frame: vi.fn(
       async (
         request:
@@ -311,7 +400,28 @@ function harness() {
 describe("provider product component publication evaluation types", () => {
   it("derives the exact available category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller"
+      "frame" | "motor" | "propeller" | "battery"
+    >();
+  });
+
+  it("keeps the exact battery request and result", () => {
+    expectTypeOf<
+      ProviderProductComponentPublicationEvaluationRequestFor<"battery">
+    >().toEqualTypeOf<
+      Readonly<{
+        category: "battery";
+        parsedForm:
+          ParsedProviderProductComponentPublicationFormFor<"battery">;
+      }>
+    >();
+    expectTypeOf<
+      ProviderProductComponentPublicationEvaluationResultFor<"battery">
+    >().toEqualTypeOf<
+      Readonly<{
+        category: "battery";
+        draft: BatteryProviderProductPublicationDraft;
+        quality: BatteryPublicationQualityAssessment;
+      }>
     >();
   });
 
@@ -387,7 +497,7 @@ describe("provider product component publication evaluation types", () => {
     >();
   });
 
-  it("does not admit battery requests", () => {
+  it("does not admit a battery request with a frame parsed form", () => {
     type BatteryRequest = {
       category: "battery";
       parsedForm: ParsedProviderProductComponentPublicationFormFor<"frame">;
@@ -451,6 +561,18 @@ describe("provider product component publication evaluation types", () => {
 });
 
 describe("provider product component publication evaluation dispatch", () => {
+  it("calls only the battery evaluator and preserves request and result identities", async () => {
+    const { service, evaluators, results } = harness();
+    const request = batteryRequest();
+
+    await expect(service.evaluate(request)).resolves.toBe(results.battery);
+    expect(evaluators.battery).toHaveBeenCalledOnce();
+    expect(evaluators.battery.mock.calls[0]?.[0]).toBe(request);
+    expect(evaluators.frame).not.toHaveBeenCalled();
+    expect(evaluators.motor).not.toHaveBeenCalled();
+    expect(evaluators.propeller).not.toHaveBeenCalled();
+  });
+
   it("calls only the frame evaluator for frame", async () => {
     const { service, evaluators } = harness();
 
