@@ -68,6 +68,9 @@ function service() {
         evaluators: {
           battery,
           esc,
+          "flight-controller": async () => {
+            throw new Error("Unexpected Flight Controller evaluation.");
+          },
           frame: evaluateFrame,
           motor,
           propeller,

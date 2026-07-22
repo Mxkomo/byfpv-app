@@ -3,6 +3,7 @@ import {
   BatteryPublicationError,
 } from "../battery-publication/battery-publication-errors";
 import { EscPublicationError } from "../esc-publication/esc-publication-errors";
+import { FlightControllerPublicationError } from "../flight-controller-publication/flight-controller-publication-errors";
 import type {
   AvailableComponentPublicationCategory,
 } from "../component-publication-registry";
@@ -32,6 +33,7 @@ import { PropellerPublicationError } from "../propeller-publication";
 import {
   prepareBatteryPublicationDraft,
   prepareEscPublicationDraft,
+  prepareFlightControllerPublicationDraft,
   prepareFramePublicationDraft,
   preparePropellerPublicationDraft,
 } from "../provider-publication-readiness";
@@ -144,6 +146,40 @@ const escParsed = {
   },
 } satisfies ParsedProviderProductComponentPublicationFormFor<"esc">;
 
+const flightControllerParsed = {
+  category: "flight-controller",
+  intent: "publish",
+  confirmed: true,
+  executionArguments: {
+    input: {
+      providerProductId: "provider-product-fc",
+      overrides: {
+        brand: "SpeedyBee",
+        model: "F405 V4",
+        slug: "client-flight-controller-slug",
+        description: null,
+        imageUrl: null,
+        specifications: {
+          controller_type: "standalone",
+          mcu: "F405",
+          gyro: "BMI270",
+          uart_count: 5,
+          motor_output_count: 8,
+          min_battery_cells: 3,
+          max_battery_cells: 6,
+          mount_pattern_mm: "30.5x30.5",
+          firmware: "Betaflight",
+          has_osd: false,
+          blackbox_storage_mb: 16,
+          has_barometer: false,
+          fc_weight_grams: 8.2,
+        },
+      },
+      acknowledgedQualityWarnings: [],
+    },
+  },
+} satisfies ParsedProviderProductComponentPublicationFormFor<"flight-controller">;
+
 const motorAcknowledgements = Object.freeze([
   {
     code: "missing-motor-title-signal" as const,
@@ -218,6 +254,20 @@ const escResult = {
   changed: true,
 } satisfies ProviderProductComponentPublicationResultFor<
   ProviderProductComponentPublicationRequestFor<"esc">
+>;
+
+const flightControllerResult = {
+  providerProductId: "provider-product-fc",
+  publicComponentId: "component-fc",
+  publicationId: "publication-fc",
+  category: "flight-controller",
+  slug: "server-flight-controller-slug",
+  publicationStatus: "published",
+  componentCatalogStatus: "active",
+  acknowledgedWarningCodes: [],
+  changed: true,
+} satisfies ProviderProductComponentPublicationResultFor<
+  ProviderProductComponentPublicationRequestFor<"flight-controller">
 >;
 
 const motorResult = {
@@ -314,6 +364,27 @@ const escEvaluation = {
   },
 } satisfies ProviderProductComponentPublicationEvaluationResultFor<"esc">;
 
+const flightControllerEvaluation = {
+  category: "flight-controller",
+  draft: prepareFlightControllerPublicationDraft({
+    providerProduct: {
+      providerProductId: "provider-product-fc",
+      reviewStatus: "approved",
+      reviewedCategory: "flight-controller",
+      title: "SpeedyBee F405 Flight Controller",
+      imageUrl: null,
+      classification: { category: "flight-controller", confidence: "high" },
+    },
+    extraction: null,
+    overrides: flightControllerParsed.executionArguments.input.overrides,
+  }),
+  quality: {
+    blockers: [], warnings: [], acknowledgedWarnings: [],
+    unacknowledgedWarnings: [], staleAcknowledgements: [],
+    canProceedToPublicationValidation: true,
+  },
+} satisfies ProviderProductComponentPublicationEvaluationResultFor<"flight-controller">;
+
 const motorEvaluation = {
   category: "motor",
   draft: prepareMotorPublicationDraft({
@@ -372,6 +443,7 @@ function createEvaluationService(): {
   const evaluators = {
     battery: vi.fn(async () => batteryEvaluation),
     esc: vi.fn(async () => escEvaluation),
+    "flight-controller": vi.fn(async () => flightControllerEvaluation),
     frame: vi.fn(async () => frameEvaluation),
     motor: vi.fn(async () => motorEvaluation),
     propeller: vi.fn(async () => propellerEvaluation),
@@ -396,6 +468,9 @@ async function execute(
   result:
     | typeof batteryResult
     | typeof escResult
+    | ProviderProductComponentPublicationResultFor<
+        ProviderProductComponentPublicationRequestFor<"flight-controller">
+      >
     | typeof frameResult
     | typeof motorResult
     | typeof propellerResult,
@@ -429,7 +504,12 @@ beforeEach(() => {
 describe("types and states", () => {
   it("keeps the exact available category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery" | "esc"
+      | "frame"
+      | "motor"
+      | "propeller"
+      | "battery"
+      | "esc"
+      | "flight-controller"
     >();
   });
 
@@ -539,6 +619,26 @@ describe("types and states", () => {
 });
 
 describe("preview", () => {
+  it("returns a flight controller preview without writing", async () => {
+    const parsed = {
+      ...flightControllerParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const { actionResult, evaluators, lifecycleService } =
+      await execute(parsed, flightControllerResult);
+
+    expect(actionResult.state).toMatchObject({
+      kind: "validated-preview",
+      category: "flight-controller",
+      parsedForm: parsed,
+      evaluation: flightControllerEvaluation,
+    });
+    expect(evaluators["flight-controller"]).toHaveBeenCalledOnce();
+    expect(lifecycleService.executePublication).not.toHaveBeenCalled();
+    expect(actionResult.revalidationPaths).toEqual([]);
+  });
+
   it("returns an esc preview without writing or revalidating", async () => {
     const parsed = { ...escParsed, intent: "preview" as const, confirmed: false };
     const { actionResult, evaluators, lifecycleService } =
@@ -640,6 +740,82 @@ describe("preview", () => {
 });
 
 describe("publication", () => {
+  it("re-evaluates then publishes flight-controller through the lifecycle", async () => {
+    const { evaluators, lifecycleService, actionResult } =
+      await execute(flightControllerParsed, flightControllerResult);
+
+    expect(evaluators["flight-controller"]).toHaveBeenCalledOnce();
+    expect(lifecycleService.executePublication).toHaveBeenCalledWith({
+      category: "flight-controller",
+      executionArguments: flightControllerParsed.executionArguments,
+    });
+    expect(actionResult.state).toEqual({
+      kind: "published",
+      category: "flight-controller",
+      result: flightControllerResult,
+    });
+  });
+
+  it("refuses flight-controller publication without confirmation", async () => {
+    const parsed = { ...flightControllerParsed, confirmed: false };
+    const { actionResult, lifecycleService } =
+      await execute(parsed, flightControllerResult);
+
+    expect(actionResult.state).toMatchObject({
+      kind: "error",
+      category: "flight-controller",
+      code: "confirmation-required",
+    });
+    expect(lifecycleService.executePublication).not.toHaveBeenCalled();
+  });
+
+  it("preserves the common changed false result", async () => {
+    const unchangedResult = {
+      ...flightControllerResult,
+      changed: false,
+    } satisfies ProviderProductComponentPublicationResultFor<
+      ProviderProductComponentPublicationRequestFor<"flight-controller">
+    >;
+    const { actionResult } = await execute(
+      flightControllerParsed,
+      unchangedResult,
+    );
+
+    expect(actionResult.state).toEqual({
+      kind: "published",
+      category: "flight-controller",
+      result: unchangedResult,
+    });
+  });
+
+  it("returns only a safe flight controller domain error", async () => {
+    const lifecycleService = createLifecycleService();
+    const evaluation = createEvaluationService();
+    parserMocks.parse.mockReturnValue(flightControllerParsed);
+    vi.mocked(lifecycleService.executePublication).mockRejectedValue(
+      new FlightControllerPublicationError(
+        "repository-error",
+        "Publication du contrôleur de vol impossible.",
+      ),
+    );
+
+    const result = await executeProviderProductComponentPublicationAction({
+      category: "flight-controller",
+      providerProductId: "provider-product-fc",
+      formData: formData(),
+      lifecycleService,
+      evaluationService: evaluation.service,
+    });
+
+    expect(result.state).toMatchObject({
+      kind: "error",
+      category: "flight-controller",
+      code: "repository-error",
+      message: "Publication du contrôleur de vol impossible.",
+    });
+    expect(JSON.stringify(result)).not.toMatch(/SQL|DATABASE_URL|postgres:\/\//);
+  });
+
   it("re-evaluates then publishes esc through the generic lifecycle", async () => {
     const { evaluators, lifecycleService, actionResult } =
       await execute(escParsed, escResult);
@@ -1030,6 +1206,21 @@ describe("errors", () => {
 });
 
 describe("revalidation", () => {
+  it("uses the server flight controller slug for every correlated path", () => {
+    const paths = createProviderProductComponentPublicationRevalidationPaths({
+      category: "flight-controller",
+      providerProductId: "provider-product-fc",
+      result: flightControllerResult,
+    });
+
+    expect(paths).toContain("/builder/select/flight-controller");
+    expect(paths).toContain(
+      "/builder/components/flight-controller/server-flight-controller-slug",
+    );
+    expect(paths).toContain("/review/provider-product-fc/publication");
+    expect(paths.join("\n")).not.toContain("client-flight-controller-slug");
+  });
+
   it("uses only the esc slug returned by the lifecycle", () => {
     const paths = createProviderProductComponentPublicationRevalidationPaths({
       category: "esc",

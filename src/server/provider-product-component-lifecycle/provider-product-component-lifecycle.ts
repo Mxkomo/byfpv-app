@@ -51,6 +51,15 @@ export function createProviderProductComponentLifecycleService(
             repository: dependencies.publicationRepositories.esc,
           },
         });
+      case "flight-controller":
+        return publishRegisteredProviderProduct({
+          category: "flight-controller",
+          publicationArguments: {
+            ...request.executionArguments,
+            repository:
+              dependencies.publicationRepositories["flight-controller"],
+          },
+        });
       case "frame":
         return publishRegisteredProviderProduct({
           category: "frame",

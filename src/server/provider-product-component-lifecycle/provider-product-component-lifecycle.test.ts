@@ -20,6 +20,11 @@ import type {
   PublishEscProviderProductResult,
 } from "../esc-publication";
 import { EscPublicationError } from "../esc-publication/esc-publication-errors";
+import type {
+  FlightControllerPublicationRepository,
+  FlightControllerPublicationTransaction,
+  PublishFlightControllerProviderProductResult,
+} from "../flight-controller-publication";
 import { BatteryPublicationWithdrawalError } from "../battery-publication-withdrawal/battery-publication-withdrawal-errors";
 import type {
   BatteryPublicationWithdrawalRepository,
@@ -123,6 +128,7 @@ type IsAssignable<From, To> = [From] extends [To] ? true : false;
 const repositoryExecutions = {
   batteryPublication: vi.fn(),
   escPublication: vi.fn(),
+  flightControllerPublication: vi.fn(),
   framePublication: vi.fn(),
   motorPublication: vi.fn(),
   propellerPublication: vi.fn(),
@@ -151,6 +157,20 @@ function createEscPublicationRepository(): EscPublicationRepository {
       operation: (transaction: EscPublicationTransaction) => Promise<T>,
     ): Promise<T> {
       repositoryExecutions.escPublication();
+      void operation;
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
+
+function createFlightControllerPublicationRepository(): FlightControllerPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (
+        transaction: FlightControllerPublicationTransaction,
+      ) => Promise<T>,
+    ): Promise<T> {
+      repositoryExecutions.flightControllerPublication();
       void operation;
       return Promise.reject(new Error("Repository must not execute."));
     },
@@ -208,6 +228,7 @@ function createDependencies() {
   const repositories = {
     batteryPublication: createBatteryPublicationRepository(),
     escPublication: createEscPublicationRepository(),
+    flightControllerPublication: createFlightControllerPublicationRepository(),
     framePublication: createFramePublicationRepository(),
     motorPublication: createMotorPublicationRepository(),
     propellerPublication: createPropellerPublicationRepository(),
@@ -231,6 +252,7 @@ function createDependencies() {
     publicationRepositories: {
       battery: repositories.batteryPublication,
       esc: repositories.escPublication,
+      "flight-controller": repositories.flightControllerPublication,
       frame: repositories.framePublication,
       motor: repositories.motorPublication,
       propeller: repositories.propellerPublication,
@@ -265,6 +287,17 @@ function escPublicationExecutionArguments(): ComponentPublicationExecutionArgume
   return {
     input: {
       providerProductId: "provider-product-esc",
+      overrides: {},
+      acknowledgedQualityWarnings: [],
+    },
+    clock: { now: () => publishedAt },
+  };
+}
+
+function flightControllerPublicationExecutionArguments(): ComponentPublicationExecutionArguments<"flight-controller"> {
+  return {
+    input: {
+      providerProductId: "provider-product-fc",
       overrides: {},
       acknowledgedQualityWarnings: [],
     },
@@ -401,6 +434,20 @@ function escPublicationResult(): PublishEscProviderProductResult {
   };
 }
 
+function flightControllerPublicationResult(): PublishFlightControllerProviderProductResult {
+  return {
+    providerProductId: "provider-product-fc",
+    publicComponentId: "component-fc",
+    publicationId: "publication-fc",
+    category: "flight-controller",
+    slug: "flight-controller-slug",
+    publicationStatus: "published",
+    componentCatalogStatus: "active",
+    acknowledgedWarningCodes: [],
+    changed: true,
+  };
+}
+
 function motorPublicationResult(): PublishMotorProviderProductResult {
   return {
     providerProductId: "provider-product-motor",
@@ -499,7 +546,12 @@ beforeEach(() => {
 describe("provider product component lifecycle types and dependencies", () => {
   it("keeps the exact publication category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery" | "esc"
+      | "frame"
+      | "motor"
+      | "propeller"
+      | "battery"
+      | "esc"
+      | "flight-controller"
     >();
   });
 
@@ -610,6 +662,11 @@ describe("provider product component lifecycle types and dependencies", () => {
 
   it("defines the exact discriminated publication request", () => {
     type ExpectedRequest =
+      | Readonly<{
+          category: "flight-controller";
+          executionArguments:
+            ComponentPublicationExecutionArguments<"flight-controller">;
+        }>
       | Readonly<{
           category: "esc";
           executionArguments: ComponentPublicationExecutionArguments<"esc">;
@@ -729,7 +786,12 @@ describe("provider product component lifecycle types and dependencies", () => {
     }>;
 
     expectTypeOf<PublicationKeys>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery" | "esc"
+      | "frame"
+      | "motor"
+      | "propeller"
+      | "battery"
+      | "esc"
+      | "flight-controller"
     >();
     expectTypeOf<WithdrawalKeys>().toEqualTypeOf<
       "frame" | "motor" | "propeller" | "battery" | "esc"
@@ -818,6 +880,28 @@ describe("provider product component lifecycle construction", () => {
 });
 
 describe("provider product component lifecycle publication", () => {
+  it("dispatches flight-controller with exact repository, input, clock, and result", async () => {
+    const { dependencies, repositories } = createDependencies();
+    const service = createProviderProductComponentLifecycleService(dependencies);
+    const executionArguments = flightControllerPublicationExecutionArguments();
+    const result = flightControllerPublicationResult();
+    dispatcherMocks.publish.mockResolvedValueOnce(result);
+
+    await expect(
+      service.executePublication({
+        category: "flight-controller",
+        executionArguments,
+      }),
+    ).resolves.toBe(result);
+    const dispatched = dispatcherMocks.publish.mock.calls[0]?.[0];
+    expect(dispatched.category).toBe("flight-controller");
+    expect(dispatched.publicationArguments.repository).toBe(
+      repositories.flightControllerPublication,
+    );
+    expect(dispatched.publicationArguments.input).toBe(executionArguments.input);
+    expect(dispatched.publicationArguments.clock).toBe(executionArguments.clock);
+  });
+
   it("dispatches esc with its exact repository, input, clock, and result", async () => {
     const { dependencies, repositories } = createDependencies();
     const service = createProviderProductComponentLifecycleService(dependencies);

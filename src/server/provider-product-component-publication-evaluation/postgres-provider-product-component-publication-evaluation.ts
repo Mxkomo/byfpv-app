@@ -16,6 +16,13 @@ import {
 } from "../esc-publication";
 import { evaluateEscPublicationQuality } from "../esc-publication-quality";
 import {
+  createPostgresFlightControllerPublicationSourceReadModel,
+  loadFlightControllerPublicationSource,
+  narrowFlightControllerPublicationExtraction,
+  toFlightControllerPublicationDraftProviderProduct,
+} from "../flight-controller-publication";
+import { evaluateFlightControllerPublicationQuality } from "../flight-controller-publication-quality";
+import {
   createPostgresFramePublicationSourceReadModel,
   loadFramePublicationSource,
   narrowFramePublicationExtraction,
@@ -40,6 +47,7 @@ import {
   loadPropellerPublicationReadinessDraftWithSource,
   prepareBatteryPublicationDraft,
   prepareEscPublicationDraft,
+  prepareFlightControllerPublicationDraft,
   prepareFramePublicationDraft,
 } from "../provider-publication-readiness";
 import {
@@ -74,6 +82,8 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
   const batteryReadModel =
     createPostgresBatteryPublicationSourceReadModel({ sql });
   const escReadModel = createPostgresEscPublicationSourceReadModel({ sql });
+  const flightControllerReadModel =
+    createPostgresFlightControllerPublicationSourceReadModel({ sql });
   const frameReadModel =
     createPostgresFramePublicationSourceReadModel({ sql });
   const motorReadModel =
@@ -109,6 +119,19 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
         toDraftProviderProduct: toEscPublicationDraftProviderProduct,
         prepareDraft: prepareEscPublicationDraft,
         evaluateQuality: evaluateEscPublicationQuality,
+      },
+      "flight-controller": {
+        loadSource({ providerProductId }) {
+          return loadFlightControllerPublicationSource({
+            reader: flightControllerReadModel,
+            providerProductId,
+          });
+        },
+        narrowExtraction: narrowFlightControllerPublicationExtraction,
+        toDraftProviderProduct:
+          toFlightControllerPublicationDraftProviderProduct,
+        prepareDraft: prepareFlightControllerPublicationDraft,
+        evaluateQuality: evaluateFlightControllerPublicationQuality,
       },
       frame: {
         loadSource({ providerProductId }) {

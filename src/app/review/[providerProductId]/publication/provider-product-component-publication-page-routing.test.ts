@@ -127,12 +127,24 @@ function createInitialMotorEvaluationService() {
     async () => {
       throw new Error("Unexpected propeller evaluation.");
     };
+  const flightController:
+    ProviderProductComponentPublicationEvaluator<"flight-controller"> =
+    async () => {
+      throw new Error("Unexpected Flight Controller evaluation.");
+    };
 
   return {
     evaluate: motor,
     service:
       createProviderProductComponentPublicationEvaluationService({
-        evaluators: { battery, esc, frame, motor, propeller },
+        evaluators: {
+          battery,
+          esc,
+          "flight-controller": flightController,
+          frame,
+          motor,
+          propeller,
+        },
       }),
   };
 }
@@ -208,6 +220,68 @@ describe("provider product component publication page routing", () => {
     expect(branch).toContain("if (!publicationEnabled)");
     expect(branch.indexOf("if (!publicationEnabled)")).toBeLessThan(
       branch.indexOf("<ProviderProductEscPublicationForm"),
+    );
+  });
+
+  it("routes flight-controller through its explicit generic publication branch", () => {
+    expect(
+      resolveProviderProductPublicationPageCategory("flight-controller"),
+    ).toBe("flight-controller");
+    expect(
+      resolveProviderProductPublicationPageRoute("flight-controller"),
+    ).toBe("generic-flight-controller");
+    expect(pageSource).toContain('case "generic-flight-controller":');
+    expect(pageSource).toContain(
+      "ProviderProductFlightControllerPublicationForm",
+    );
+    expect(pageSource).toContain(
+      "loadInitialFlightControllerPublicationEvaluation",
+    );
+    expect(pageSource).toMatch(
+      /submitProviderProductComponentPublicationAction\.bind\(\s*null,\s*"flight-controller",\s*providerProductId/,
+    );
+  });
+
+  it("keeps the publication gate ahead of flight-controller evaluation and rendering", () => {
+    const branch = pageSource.slice(
+      pageSource.indexOf('case "generic-flight-controller":'),
+      pageSource.indexOf('case "generic-frame":'),
+    );
+    expect(branch).toContain("if (!publicationEnabled)");
+    expect(branch.indexOf("if (!publicationEnabled)")).toBeLessThan(
+      branch.indexOf("loadInitialFlightControllerPublicationEvaluation"),
+    );
+    expect(branch.indexOf("if (!publicationEnabled)")).toBeLessThan(
+      branch.indexOf("<ProviderProductFlightControllerPublicationForm"),
+    );
+  });
+
+  it("does not route another category to the flight-controller form", () => {
+    expect(resolveProviderProductPublicationPageRoute("battery")).not.toBe(
+      "generic-flight-controller",
+    );
+    expect(resolveProviderProductPublicationPageCategory("radio-receiver")).toBeNull();
+  });
+
+  it("keeps the creation form hidden for an active linked publication", () => {
+    expect(
+      getPropellerPublicationPageMode({
+        kind: "publication",
+        publicationStatus: "published",
+        publicComponentId: "component-flight-controller",
+      }),
+    ).toBe("published");
+    expect(pageSource.indexOf("<ExistingPublicationState")).toBeLessThan(
+      pageSource.indexOf(
+        "const pageRoute = resolveProviderProductPublicationPageRoute",
+      ),
+    );
+  });
+
+  it("does not expose flight-controller withdrawal in this tranche", () => {
+    expect(pageSource).not.toContain("flightControllerWithdrawalVisible");
+    expect(pageSource).not.toMatch(
+      /genericWithdrawalCategory[\s\S]*\?\s*"flight-controller"/,
     );
   });
 

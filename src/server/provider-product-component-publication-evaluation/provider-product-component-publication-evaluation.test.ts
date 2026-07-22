@@ -6,6 +6,7 @@ import type {
   BatteryPublicationQualityAssessment,
 } from "../battery-publication-quality";
 import type { EscPublicationQualityAssessment } from "../esc-publication-quality";
+import type { FlightControllerPublicationQualityAssessment } from "../flight-controller-publication-quality";
 import type {
   FramePublicationQualityAcknowledgement,
   FramePublicationQualityAssessment,
@@ -25,6 +26,8 @@ import {
   ProviderPublicationDraftError,
   type BatteryProviderProductPublicationDraft,
   type EscProviderProductPublicationDraft,
+  prepareFlightControllerPublicationDraft,
+  type FlightControllerProviderProductPublicationDraft,
   type FrameProviderProductPublicationDraft,
   type PropellerProviderProductPublicationDraft,
 } from "../provider-publication-readiness";
@@ -85,6 +88,21 @@ function escParsedForm(): ParsedProviderProductComponentPublicationFormFor<"esc"
     executionArguments: {
       input: {
         providerProductId: "provider-esc",
+        overrides: {},
+        acknowledgedQualityWarnings: [],
+      },
+    },
+  };
+}
+
+function flightControllerParsedForm(): ParsedProviderProductComponentPublicationFormFor<"flight-controller"> {
+  return {
+    category: "flight-controller",
+    intent: "preview",
+    confirmed: false,
+    executionArguments: {
+      input: {
+        providerProductId: "provider-fc",
         overrides: {},
         acknowledgedQualityWarnings: [],
       },
@@ -363,6 +381,14 @@ function escQuality(): EscPublicationQualityAssessment {
   };
 }
 
+function flightControllerQuality(): FlightControllerPublicationQualityAssessment {
+  return {
+    blockers: [], warnings: [], acknowledgedWarnings: [],
+    unacknowledgedWarnings: [], staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
 function motorQuality(): MotorPublicationQualityAssessment {
   return {
     blockers: [],
@@ -400,6 +426,23 @@ function escResult(): ProviderProductComponentPublicationEvaluationResultFor<"es
   return { category: "esc", draft: escDraft(), quality: escQuality() };
 }
 
+function flightControllerResult(): ProviderProductComponentPublicationEvaluationResultFor<"flight-controller"> {
+  return {
+    category: "flight-controller",
+    draft: prepareFlightControllerPublicationDraft({
+      providerProduct: {
+        providerProductId: "provider-fc",
+        reviewStatus: "approved",
+        reviewedCategory: "flight-controller",
+        title: "SpeedyBee F405 Flight Controller",
+        imageUrl: null,
+      },
+      extraction: null,
+    }),
+    quality: flightControllerQuality(),
+  };
+}
+
 function motorResult(): ProviderProductComponentPublicationEvaluationResultFor<"motor"> {
   return { category: "motor", draft: motorDraft(), quality: motorQuality() };
 }
@@ -416,6 +459,7 @@ function harness() {
   const results = {
     battery: batteryResult(),
     esc: escResult(),
+    flightController: flightControllerResult(),
     frame: frameResult(),
     motor: motorResult(),
     propeller: propellerResult(),
@@ -436,6 +480,15 @@ function harness() {
       ) => {
         void request;
         return results.esc;
+      },
+    ),
+    "flight-controller": vi.fn(
+      async (
+        request:
+          ProviderProductComponentPublicationEvaluationRequestFor<"flight-controller">,
+      ) => {
+        void request;
+        return results.flightController;
       },
     ),
     frame: vi.fn(
@@ -482,7 +535,12 @@ function harness() {
 describe("provider product component publication evaluation types", () => {
   it("derives the exact available category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery" | "esc"
+      | "frame"
+      | "motor"
+      | "propeller"
+      | "battery"
+      | "esc"
+      | "flight-controller"
     >();
   });
 
@@ -523,6 +581,27 @@ describe("provider product component publication evaluation types", () => {
         category: "esc";
         draft: EscProviderProductPublicationDraft;
         quality: EscPublicationQualityAssessment;
+      }>
+    >();
+  });
+
+  it("keeps the exact flight controller request and result", () => {
+    expectTypeOf<
+      ProviderProductComponentPublicationEvaluationRequestFor<"flight-controller">
+    >().toEqualTypeOf<
+      Readonly<{
+        category: "flight-controller";
+        parsedForm:
+          ParsedProviderProductComponentPublicationFormFor<"flight-controller">;
+      }>
+    >();
+    expectTypeOf<
+      ProviderProductComponentPublicationEvaluationResultFor<"flight-controller">
+    >().toEqualTypeOf<
+      Readonly<{
+        category: "flight-controller";
+        draft: FlightControllerProviderProductPublicationDraft;
+        quality: FlightControllerPublicationQualityAssessment;
       }>
     >();
   });
@@ -663,6 +742,26 @@ describe("provider product component publication evaluation types", () => {
 });
 
 describe("provider product component publication evaluation dispatch", () => {
+  it("calls only the flight controller evaluator and preserves identities", async () => {
+    const { service, evaluators, results } = harness();
+    const request = {
+      category: "flight-controller",
+      parsedForm: flightControllerParsedForm(),
+    } as const;
+
+    await expect(service.evaluate(request)).resolves.toBe(
+      results.flightController,
+    );
+    expect(
+      evaluators["flight-controller"],
+    ).toHaveBeenCalledExactlyOnceWith(request);
+    expect(evaluators.battery).not.toHaveBeenCalled();
+    expect(evaluators.esc).not.toHaveBeenCalled();
+    expect(evaluators.frame).not.toHaveBeenCalled();
+    expect(evaluators.motor).not.toHaveBeenCalled();
+    expect(evaluators.propeller).not.toHaveBeenCalled();
+  });
+
   it("calls only the esc evaluator and preserves identities", async () => {
     const { service, evaluators, results } = harness();
     const request = escRequest();

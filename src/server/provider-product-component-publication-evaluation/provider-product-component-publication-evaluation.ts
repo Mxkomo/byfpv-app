@@ -27,6 +27,8 @@ export function createProviderProductComponentPublicationEvaluationService(
         return dependencies.evaluators.battery(request);
       case "esc":
         return dependencies.evaluators.esc(request);
+      case "flight-controller":
+        return dependencies.evaluators["flight-controller"](request);
       case "frame":
         return dependencies.evaluators.frame(request);
       case "motor":

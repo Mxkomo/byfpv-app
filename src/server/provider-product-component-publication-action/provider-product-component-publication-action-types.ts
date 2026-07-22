@@ -9,6 +9,7 @@ import type {
   FramePublicationErrorCode,
 } from "../frame-publication";
 import type { EscPublicationErrorCode } from "../esc-publication";
+import type { FlightControllerPublicationErrorCode } from "../flight-controller-publication";
 import type {
   MotorPublicationErrorCode,
 } from "../motor-publication";
@@ -39,6 +40,7 @@ export type ProviderProductComponentPublicationActionErrorCode =
   | ComponentPublicationRegistryErrorCode
   | BatteryPublicationErrorCode
   | EscPublicationErrorCode
+  | FlightControllerPublicationErrorCode
   | FramePublicationErrorCode
   | MotorPublicationErrorCode
   | PropellerPublicationErrorCode

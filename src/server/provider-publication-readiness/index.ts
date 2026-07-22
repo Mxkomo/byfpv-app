@@ -52,6 +52,15 @@ export {
   type PrepareEscPublicationDraftInput,
 } from "./esc-publication-draft";
 export {
+  FLIGHT_CONTROLLER_SPECIFICATION_FIELDS,
+  prepareFlightControllerPublicationDraft,
+  validateReadyFlightControllerDraftSpecifications,
+  type FlightControllerProviderProductPublicationDraft,
+  type FlightControllerPublicationDraftOverrides,
+  type FlightControllerPublicationSpecificationOverrides,
+  type PrepareFlightControllerPublicationDraftInput,
+} from "./flight-controller-publication-draft";
+export {
   loadPropellerPublicationReadinessDraft,
   loadPropellerPublicationReadinessDraftWithSource,
   type PropellerPublicationReadinessDraftSource,

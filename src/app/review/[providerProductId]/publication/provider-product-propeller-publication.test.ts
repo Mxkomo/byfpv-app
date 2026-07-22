@@ -62,7 +62,16 @@ function evaluationService() {
     evaluate: propeller,
     service:
       createProviderProductComponentPublicationEvaluationService({
-        evaluators: { battery, esc, frame, motor, propeller },
+        evaluators: {
+          battery,
+          esc,
+          "flight-controller": async () => {
+            throw new Error("Unexpected Flight Controller evaluation.");
+          },
+          frame,
+          motor,
+          propeller,
+        },
       }),
   };
 }

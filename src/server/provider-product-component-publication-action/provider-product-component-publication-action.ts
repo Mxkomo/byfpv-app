@@ -7,6 +7,7 @@ import {
   BatteryPublicationError,
 } from "../battery-publication/battery-publication-errors";
 import { EscPublicationError } from "../esc-publication/esc-publication-errors";
+import { FlightControllerPublicationError } from "../flight-controller-publication/flight-controller-publication-errors";
 import { FramePublicationError } from "../frame-publication";
 import { MotorPublicationError } from "../motor-publication";
 import {
@@ -53,6 +54,7 @@ function errorState({
     error instanceof ComponentPublicationRegistryError ||
     error instanceof BatteryPublicationError ||
     error instanceof EscPublicationError ||
+    error instanceof FlightControllerPublicationError ||
     error instanceof FramePublicationError ||
     error instanceof MotorPublicationError ||
     error instanceof PropellerPublicationError
@@ -147,6 +149,21 @@ export async function executeProviderProductComponentPublicationAction({
             state: {
               kind: "validated-preview",
               category: "esc",
+              parsedForm,
+              evaluation,
+            },
+            revalidationPaths: [],
+          };
+        }
+        case "flight-controller": {
+          const evaluation = await evaluationService.evaluate({
+            category: "flight-controller",
+            parsedForm,
+          });
+          return {
+            state: {
+              kind: "validated-preview",
+              category: "flight-controller",
               parsedForm,
               evaluation,
             },
@@ -277,6 +294,43 @@ export async function executeProviderProductComponentPublicationAction({
           revalidationPaths:
             createProviderProductComponentPublicationRevalidationPaths({
               category: "esc",
+              providerProductId:
+                parsedForm.executionArguments.input.providerProductId,
+              result,
+            }),
+        };
+      }
+      case "flight-controller": {
+        const evaluation = await evaluationService.evaluate({
+          category: "flight-controller",
+          parsedForm,
+        });
+        if (!evaluation.quality.canProceedToPublicationValidation) {
+          return {
+            state: {
+              kind: "error",
+              category: "flight-controller",
+              code: "publication-failed",
+              message:
+                "La validation du brouillon Flight Controller ne permet pas la publication.",
+              issues: [],
+            },
+            revalidationPaths: [],
+          };
+        }
+        const result = await lifecycleService.executePublication({
+          category: "flight-controller",
+          executionArguments: parsedForm.executionArguments,
+        });
+        return {
+          state: {
+            kind: "published",
+            category: "flight-controller",
+            result,
+          },
+          revalidationPaths:
+            createProviderProductComponentPublicationRevalidationPaths({
+              category: "flight-controller",
               providerProductId:
                 parsedForm.executionArguments.input.providerProductId,
               result,

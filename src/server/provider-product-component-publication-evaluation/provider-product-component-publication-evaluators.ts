@@ -13,6 +13,12 @@ import type {
 } from "../esc-publication";
 import type { evaluateEscPublicationQuality } from "../esc-publication-quality";
 import type {
+  loadFlightControllerPublicationSource,
+  narrowFlightControllerPublicationExtraction,
+  toFlightControllerPublicationDraftProviderProduct,
+} from "../flight-controller-publication";
+import type { evaluateFlightControllerPublicationQuality } from "../flight-controller-publication-quality";
+import type {
   loadFramePublicationSource,
   narrowFramePublicationExtraction,
   toFramePublicationDraftProviderProduct,
@@ -32,6 +38,7 @@ import type {
   loadPropellerPublicationReadinessDraftWithSource,
   prepareBatteryPublicationDraft,
   prepareEscPublicationDraft,
+  prepareFlightControllerPublicationDraft,
   prepareFramePublicationDraft,
 } from "../provider-publication-readiness";
 import type {
@@ -62,6 +69,13 @@ type BatteryLoadSource = (
 type EscLoadSource = (
   input: Pick<Parameters<typeof loadEscPublicationSource>[0], "providerProductId">,
 ) => ReturnType<typeof loadEscPublicationSource>;
+
+type FlightControllerLoadSource = (
+  input: Pick<
+    Parameters<typeof loadFlightControllerPublicationSource>[0],
+    "providerProductId"
+  >,
+) => ReturnType<typeof loadFlightControllerPublicationSource>;
 
 type MotorLoadSource = (
   input: Pick<
@@ -97,6 +111,14 @@ export type ProviderProductComponentPublicationEvaluatorDependencies =
       toDraftProviderProduct: typeof toEscPublicationDraftProviderProduct;
       prepareDraft: typeof prepareEscPublicationDraft;
       evaluateQuality: typeof evaluateEscPublicationQuality;
+    }>;
+    "flight-controller": Readonly<{
+      loadSource: FlightControllerLoadSource;
+      narrowExtraction: typeof narrowFlightControllerPublicationExtraction;
+      toDraftProviderProduct:
+        typeof toFlightControllerPublicationDraftProviderProduct;
+      prepareDraft: typeof prepareFlightControllerPublicationDraft;
+      evaluateQuality: typeof evaluateFlightControllerPublicationQuality;
     }>;
     frame: Readonly<{
       loadSource: FrameLoadSource;
@@ -178,6 +200,34 @@ export function createProviderProductComponentPublicationEvaluators(
         acknowledgedWarnings: input.acknowledgedQualityWarnings,
       });
       return { category: "esc", draft, quality };
+    };
+
+  const flightController:
+    ProviderProductComponentPublicationEvaluator<"flight-controller"> =
+    async (request) => {
+      const input = request.parsedForm.executionArguments.input;
+      const dependency = dependencies["flight-controller"];
+      const source = await dependency.loadSource({
+        providerProductId: input.providerProductId,
+      });
+      const extraction = dependency.narrowExtraction(source.extraction);
+      const providerProduct = dependency.toDraftProviderProduct({
+        providerProduct: source.providerProduct,
+        providerProductId: input.providerProductId,
+      });
+      const draft = dependency.prepareDraft({
+        providerProduct,
+        extraction,
+        overrides: input.overrides,
+      });
+      const quality = dependency.evaluateQuality({
+        providerTitle: source.providerProduct.title,
+        classification: source.providerProduct.classification,
+        draft,
+        extraction,
+        acknowledgedWarnings: input.acknowledgedQualityWarnings,
+      });
+      return { category: "flight-controller", draft, quality };
     };
 
   const frame: ProviderProductComponentPublicationEvaluator<"frame"> =
@@ -265,5 +315,12 @@ export function createProviderProductComponentPublicationEvaluators(
       return { category: "propeller", draft, quality };
     };
 
-  return Object.freeze({ battery, esc, frame, motor, propeller });
+  return Object.freeze({
+    battery,
+    esc,
+    "flight-controller": flightController,
+    frame,
+    motor,
+    propeller,
+  });
 }

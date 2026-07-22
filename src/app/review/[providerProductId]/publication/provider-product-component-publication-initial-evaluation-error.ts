@@ -2,6 +2,7 @@ import { FramePublicationError } from "../../../../server/frame-publication";
 import { MotorPublicationError } from "../../../../server/motor-publication";
 import { BatteryPublicationError } from "../../../../server/battery-publication/battery-publication-errors";
 import { EscPublicationError } from "../../../../server/esc-publication/esc-publication-errors";
+import { FlightControllerPublicationError } from "../../../../server/flight-controller-publication/flight-controller-publication-errors";
 import {
   ProviderPublicationDraftError,
   ProviderPublicationReadinessError,
@@ -78,6 +79,34 @@ export function resolveEscInitialPublicationEvaluationFailure(
   error: unknown,
 ): InitialComponentPublicationEvaluationFailure {
   if (error instanceof EscPublicationError) {
+    switch (error.code) {
+      case "provider-product-not-found":
+        return "not-found";
+      case "invalid-input":
+      case "unsupported-category":
+      case "unsupported-version":
+      case "invalid-database-data":
+      case "repository-error":
+        return "unavailable";
+      default:
+        throw error;
+    }
+  }
+
+  if (
+    error instanceof ProviderPublicationDraftError &&
+    isUnavailableDraftError(error)
+  ) {
+    return "unavailable";
+  }
+
+  throw error;
+}
+
+export function resolveFlightControllerInitialPublicationEvaluationFailure(
+  error: unknown,
+): InitialComponentPublicationEvaluationFailure {
+  if (error instanceof FlightControllerPublicationError) {
     switch (error.code) {
       case "provider-product-not-found":
         return "not-found";

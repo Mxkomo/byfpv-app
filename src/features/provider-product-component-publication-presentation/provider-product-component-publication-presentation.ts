@@ -41,6 +41,18 @@ function presentPublishedState(
         publicHref: createBuilderComponentDetailPath("esc", state.result.slug),
         result: state.result,
       };
+    case "flight-controller":
+      return {
+        kind: "published",
+        category: "flight-controller",
+        title: PUBLISHED_TITLE,
+        message: PUBLISHED_MESSAGE,
+        publicHref: createBuilderComponentDetailPath(
+          "flight-controller",
+          state.result.slug,
+        ),
+        result: state.result,
+      };
     case "frame":
       return {
         kind: "published",
@@ -102,6 +114,14 @@ export function presentProviderProductComponentPublicationActionState(
           return {
             kind: "preview",
             category: "esc",
+            title: PREVIEW_TITLE,
+            message: PREVIEW_MESSAGE,
+            parsedForm: state.parsedForm,
+          };
+        case "flight-controller":
+          return {
+            kind: "preview",
+            category: "flight-controller",
             title: PREVIEW_TITLE,
             message: PREVIEW_MESSAGE,
             parsedForm: state.parsedForm,

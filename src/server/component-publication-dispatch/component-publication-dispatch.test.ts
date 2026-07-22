@@ -29,6 +29,12 @@ import {
 } from "../esc-publication";
 import { publishEscProviderProduct } from "../esc-publication/esc-publication";
 import { EscPublicationError } from "../esc-publication/esc-publication-errors";
+import type {
+  FlightControllerPublicationRepository,
+  FlightControllerPublicationTransaction,
+  PublishFlightControllerProviderProductResult,
+} from "../flight-controller-publication";
+import { publishFlightControllerProviderProduct } from "../flight-controller-publication/flight-controller-publication";
 import { FramePublicationError } from "../frame-publication/frame-publication-errors";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import type {
@@ -65,6 +71,7 @@ import type {
 const publisherMocks = vi.hoisted(() => ({
   battery: vi.fn(),
   esc: vi.fn(),
+  flightController: vi.fn(),
   frame: vi.fn(),
   motor: vi.fn(),
   propeller: vi.fn(),
@@ -87,6 +94,9 @@ vi.mock("../battery-publication/battery-publication-errors", () => ({
 vi.mock("../esc-publication/esc-publication", () => ({
   publishEscProviderProduct: publisherMocks.esc,
 }));
+vi.mock("../flight-controller-publication/flight-controller-publication", () => ({
+  publishFlightControllerProviderProduct: publisherMocks.flightController,
+}));
 vi.mock("../frame-publication/frame-publication", () => ({
   publishFrameProviderProduct: publisherMocks.frame,
 }));
@@ -98,7 +108,6 @@ vi.mock("../propeller-publication/propeller-publication", () => ({
 }));
 
 const unavailableCategoriesExceptBattery = [
-  "flight-controller",
   "radio-receiver",
   "video-transmitter",
   "gps-module",
@@ -157,6 +166,31 @@ function escArguments(): ComponentPublicationArguments<"esc"> {
     repository: createEscRepository(),
     input: {
       providerProductId: "provider-product-esc",
+      overrides: {},
+      acknowledgedQualityWarnings: [],
+    },
+    clock: { now: () => new Date("2026-07-19T10:00:00.000Z") },
+  };
+}
+
+function createFlightControllerRepository(): FlightControllerPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (
+        transaction: FlightControllerPublicationTransaction,
+      ) => Promise<T>,
+    ): Promise<T> {
+      void operation;
+      return Promise.reject(new Error("Repository must not run in this test."));
+    },
+  };
+}
+
+function flightControllerArguments(): ComponentPublicationArguments<"flight-controller"> {
+  return {
+    repository: createFlightControllerRepository(),
+    input: {
+      providerProductId: "provider-product-fc",
       overrides: {},
       acknowledgedQualityWarnings: [],
     },
@@ -261,6 +295,20 @@ function escResult(): PublishEscProviderProductResult {
   };
 }
 
+function flightControllerResult(): PublishFlightControllerProviderProductResult {
+  return {
+    providerProductId: "provider-product-fc",
+    publicComponentId: "component-fc",
+    publicationId: "publication-fc",
+    category: "flight-controller",
+    slug: "flight-controller-slug",
+    publicationStatus: "published",
+    componentCatalogStatus: "active",
+    acknowledgedWarningCodes: [],
+    changed: true,
+  };
+}
+
 function motorResult(): PublishMotorProviderProductResult {
   return {
     providerProductId: "provider-product-motor",
@@ -292,7 +340,12 @@ beforeEach(() => {
 describe("component publication dispatch types", () => {
   it("keeps the available category union exactly correlated", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery" | "esc"
+      | "frame"
+      | "motor"
+      | "propeller"
+      | "battery"
+      | "esc"
+      | "flight-controller"
     >();
   });
 
@@ -311,6 +364,19 @@ describe("component publication dispatch types", () => {
     >();
     expectTypeOf<ComponentPublicationResult<"esc">>().toEqualTypeOf<
       Awaited<ReturnType<typeof publishEscProviderProduct>>
+    >();
+  });
+
+  it("derives flight controller arguments and result from its publisher", () => {
+    expectTypeOf<
+      ComponentPublicationArguments<"flight-controller">
+    >().toEqualTypeOf<
+      Parameters<typeof publishFlightControllerProviderProduct>[0]
+    >();
+    expectTypeOf<
+      ComponentPublicationResult<"flight-controller">
+    >().toEqualTypeOf<
+      Awaited<ReturnType<typeof publishFlightControllerProviderProduct>>
     >();
   });
 
@@ -346,6 +412,11 @@ describe("component publication dispatch types", () => {
 
   it("defines the exact exhaustive discriminated request union", () => {
     type ExpectedRequest =
+      | Readonly<{
+          category: "flight-controller";
+          publicationArguments:
+            ComponentPublicationArguments<"flight-controller">;
+        }>
       | Readonly<{
           category: "esc";
           publicationArguments: ComponentPublicationArguments<"esc">;
@@ -521,6 +592,27 @@ describe("registered component publisher resolution", () => {
 });
 
 describe("registered component publication execution", () => {
+  it("routes flight-controller with exact arguments and result", async () => {
+    const publicationArguments = flightControllerArguments();
+    const result = flightControllerResult();
+    publisherMocks.flightController.mockResolvedValue(result);
+
+    await expect(
+      publishRegisteredProviderProduct({
+        category: "flight-controller",
+        publicationArguments,
+      }),
+    ).resolves.toBe(result);
+    expect(publisherMocks.flightController).toHaveBeenCalledExactlyOnceWith(
+      publicationArguments,
+    );
+    expect(publisherMocks.battery).not.toHaveBeenCalled();
+    expect(publisherMocks.esc).not.toHaveBeenCalled();
+    expect(publisherMocks.frame).not.toHaveBeenCalled();
+    expect(publisherMocks.motor).not.toHaveBeenCalled();
+    expect(publisherMocks.propeller).not.toHaveBeenCalled();
+  });
+
   it("routes esc with exact arguments and result only", async () => {
     const publicationArguments = escArguments();
     const result = escResult();
@@ -664,6 +756,18 @@ describe("registered component publication execution", () => {
 });
 
 describe("registered component publication errors and effects", () => {
+  it("preserves a flight-controller publisher error", async () => {
+    const error = new Error("flight controller publication sentinel");
+    publisherMocks.flightController.mockRejectedValue(error);
+
+    await expect(
+      publishRegisteredProviderProduct({
+        category: "flight-controller",
+        publicationArguments: flightControllerArguments(),
+      }),
+    ).rejects.toBe(error);
+  });
+
   it("preserves an EscPublicationError by identity", async () => {
     const error = new EscPublicationError("quality-blocked", "ESC bloqué.");
     publisherMocks.esc.mockRejectedValue(error);
@@ -798,7 +902,7 @@ describe("registered component publication errors and effects", () => {
 
   it("rejects an unavailable category before any publisher call", () => {
     expect(() =>
-      resolveRegisteredComponentPublisher("flight-controller")
+      resolveRegisteredComponentPublisher("radio-receiver")
     ).toThrowError(
       ComponentPublicationRegistryError,
     );

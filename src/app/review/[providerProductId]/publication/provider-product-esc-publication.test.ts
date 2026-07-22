@@ -41,6 +41,7 @@ function service() {
       evaluators: {
         battery: unexpected,
         esc,
+        "flight-controller": unexpected,
         frame: unexpected,
         motor: unexpected,
         propeller: unexpected,

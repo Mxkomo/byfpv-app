@@ -18,6 +18,7 @@ import {
   publishBatteryProviderProduct,
 } from "../battery-publication/battery-publication";
 import { publishEscProviderProduct } from "../esc-publication/esc-publication";
+import { publishFlightControllerProviderProduct } from "../flight-controller-publication/flight-controller-publication";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import { publishMotorProviderProduct } from "../motor-publication/motor-publication";
 import { publishPropellerProviderProduct } from "../propeller-publication/propeller-publication";
@@ -61,10 +62,10 @@ export const COMPONENT_PUBLICATION_CATEGORY_REGISTRY: Readonly<ComponentPublicat
       publish: publishEscProviderProduct,
     },
     "flight-controller": {
-      status: "unavailable",
+      status: "available",
       category: "flight-controller",
       specificationsSchema: FlightControllerSpecificationsSchema,
-      reason: "publication-not-implemented",
+      publish: publishFlightControllerProviderProduct,
     },
     "radio-receiver": {
       status: "unavailable",

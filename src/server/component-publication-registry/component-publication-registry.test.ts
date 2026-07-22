@@ -30,6 +30,12 @@ import type {
   PublishEscProviderProductResult,
 } from "../esc-publication";
 import { publishEscProviderProduct } from "../esc-publication/esc-publication";
+import type {
+  FlightControllerPublicationRepository,
+  PublishFlightControllerProviderProductInput,
+  PublishFlightControllerProviderProductResult,
+} from "../flight-controller-publication";
+import { publishFlightControllerProviderProduct } from "../flight-controller-publication/flight-controller-publication";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import type {
   FramePublicationRepository,
@@ -65,6 +71,7 @@ import type {
 const publisherMocks = vi.hoisted(() => ({
   battery: vi.fn(),
   esc: vi.fn(),
+  flightController: vi.fn(),
   frame: vi.fn(),
   motor: vi.fn(),
   propeller: vi.fn(),
@@ -75,6 +82,9 @@ vi.mock("../battery-publication/battery-publication", () => ({
 }));
 vi.mock("../esc-publication/esc-publication", () => ({
   publishEscProviderProduct: publisherMocks.esc,
+}));
+vi.mock("../flight-controller-publication/flight-controller-publication", () => ({
+  publishFlightControllerProviderProduct: publisherMocks.flightController,
 }));
 vi.mock("../frame-publication/frame-publication", () => ({
   publishFrameProviderProduct: publisherMocks.frame,
@@ -92,10 +102,10 @@ const availableCategories = [
   "motor",
   "battery",
   "esc",
+  "flight-controller",
 ] as const satisfies readonly AvailableComponentPublicationCategory[];
 
 const unavailableCategories = [
-  "flight-controller",
   "radio-receiver",
   "video-transmitter",
   "gps-module",
@@ -210,6 +220,24 @@ describe("available component publication contracts", () => {
     expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishEscProviderProductInput>();
     expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishEscProviderProductResult>();
     expectTypeOf<Contract["repository"]>().toEqualTypeOf<EscPublicationRepository>();
+  });
+
+  it("references the exact flight controller publisher and contracts", () => {
+    type Contract =
+      AvailableComponentPublicationContracts["flight-controller"];
+
+    expect(
+      COMPONENT_PUBLICATION_CATEGORY_REGISTRY["flight-controller"].publish,
+    ).toBe(publishFlightControllerProviderProduct);
+    expectTypeOf<Contract["input"]>().toEqualTypeOf<
+      PublishFlightControllerProviderProductInput
+    >();
+    expectTypeOf<Contract["result"]>().toEqualTypeOf<
+      PublishFlightControllerProviderProductResult
+    >();
+    expectTypeOf<Contract["repository"]>().toEqualTypeOf<
+      FlightControllerPublicationRepository
+    >();
   });
 
   it("references the exact historical propeller publisher", () => {

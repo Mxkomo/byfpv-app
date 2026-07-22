@@ -22,6 +22,8 @@ function publicComponentSlug(
       return input.result.slug;
     case "esc":
       return input.result.slug;
+    case "flight-controller":
+      return input.result.slug;
     case "frame":
       return input.result.slug;
     case "motor":

@@ -4,6 +4,7 @@ import { FramePublicationError } from "../../../../server/frame-publication";
 import { MotorPublicationError } from "../../../../server/motor-publication";
 import { BatteryPublicationError } from "../../../../server/battery-publication/battery-publication-errors";
 import { EscPublicationError } from "../../../../server/esc-publication/esc-publication-errors";
+import { FlightControllerPublicationError } from "../../../../server/flight-controller-publication/flight-controller-publication-errors";
 import {
   ProviderPublicationDraftError,
   ProviderPublicationReadinessError,
@@ -11,6 +12,7 @@ import {
 import {
   resolveBatteryInitialPublicationEvaluationFailure,
   resolveEscInitialPublicationEvaluationFailure,
+  resolveFlightControllerInitialPublicationEvaluationFailure,
   resolveFrameInitialPublicationEvaluationFailure,
   resolveMotorInitialPublicationEvaluationFailure,
   resolvePropellerInitialPublicationEvaluationFailure,
@@ -32,6 +34,51 @@ function expectThrownByIdentity(
 }
 
 describe("initial component publication evaluation errors", () => {
+  it("returns the safe Flight Controller fallback and propagates unknown errors", () => {
+    for (const code of [
+      "invalid-input",
+      "unsupported-category",
+      "unsupported-version",
+      "invalid-database-data",
+      "repository-error",
+    ] as const) {
+      expect(
+        resolveFlightControllerInitialPublicationEvaluationFailure(
+          new FlightControllerPublicationError(code, "Diagnostic interne."),
+        ),
+      ).toBe("unavailable");
+    }
+    expect(
+      resolveFlightControllerInitialPublicationEvaluationFailure(
+        new FlightControllerPublicationError(
+          "provider-product-not-found",
+          "Produit fournisseur introuvable.",
+        ),
+      ),
+    ).toBe("not-found");
+
+    const unknown = new Error("Programming failure.");
+    expectThrownByIdentity(
+      () =>
+        resolveFlightControllerInitialPublicationEvaluationFailure(unknown),
+      unknown,
+    );
+  });
+
+  it("uses only the safe Flight Controller unavailable message", () => {
+    const page = readFileSync(
+      "src/app/review/[providerProductId]/publication/page.tsx",
+      "utf8",
+    );
+    expect(page).toContain(
+      "resolveFlightControllerInitialPublicationEvaluationFailure(error)",
+    );
+    expect(page).toContain(
+      "Le brouillon contrôleur de vol est temporairement indisponible.",
+    );
+    expect(page).not.toContain("DATABASE_URL");
+  });
+
   it("returns the safe ESC fallback and propagates unknown errors", () => {
     for (const code of [
       "invalid-input", "unsupported-category", "unsupported-version",

@@ -4,6 +4,7 @@ import type {
   BatteryPublicationSourceReader,
 } from "../battery-publication";
 import type { EscPublicationSourceReader } from "../esc-publication";
+import type { FlightControllerPublicationSourceReader } from "../flight-controller-publication";
 import type {
   FramePublicationSourceReader,
 } from "../frame-publication";
@@ -35,6 +36,11 @@ const moduleMocks = vi.hoisted(() => ({
   narrowEscExtraction: vi.fn(),
   toEscDraftProviderProduct: vi.fn(),
   evaluateEscQuality: vi.fn(),
+  createFlightControllerReadModel: vi.fn(),
+  loadFlightControllerSource: vi.fn(),
+  narrowFlightControllerExtraction: vi.fn(),
+  toFlightControllerDraftProviderProduct: vi.fn(),
+  evaluateFlightControllerQuality: vi.fn(),
   createFrameReadModel: vi.fn(),
   loadFrameSource: vi.fn(),
   narrowFrameExtraction: vi.fn(),
@@ -47,6 +53,7 @@ const moduleMocks = vi.hoisted(() => ({
   evaluateMotorQuality: vi.fn(),
   prepareBatteryDraft: vi.fn(),
   prepareEscDraft: vi.fn(),
+  prepareFlightControllerDraft: vi.fn(),
   prepareFrameDraft: vi.fn(),
   prepareMotorDraft: vi.fn(),
   createPropellerRepository: vi.fn(),
@@ -92,6 +99,22 @@ vi.mock("../esc-publication-quality", () => ({
   evaluateEscPublicationQuality: moduleMocks.evaluateEscQuality,
 }));
 
+vi.mock("../flight-controller-publication", () => ({
+  createPostgresFlightControllerPublicationSourceReadModel:
+    moduleMocks.createFlightControllerReadModel,
+  loadFlightControllerPublicationSource:
+    moduleMocks.loadFlightControllerSource,
+  narrowFlightControllerPublicationExtraction:
+    moduleMocks.narrowFlightControllerExtraction,
+  toFlightControllerPublicationDraftProviderProduct:
+    moduleMocks.toFlightControllerDraftProviderProduct,
+}));
+
+vi.mock("../flight-controller-publication-quality", () => ({
+  evaluateFlightControllerPublicationQuality:
+    moduleMocks.evaluateFlightControllerQuality,
+}));
+
 vi.mock("../frame-publication", () => ({
   createPostgresFramePublicationSourceReadModel:
     moduleMocks.createFrameReadModel,
@@ -129,6 +152,8 @@ vi.mock("../provider-publication-readiness", () => ({
     moduleMocks.loadPropellerDraftWithSource,
   prepareBatteryPublicationDraft: moduleMocks.prepareBatteryDraft,
   prepareEscPublicationDraft: moduleMocks.prepareEscDraft,
+  prepareFlightControllerPublicationDraft:
+    moduleMocks.prepareFlightControllerDraft,
   prepareFramePublicationDraft: moduleMocks.prepareFrameDraft,
 }));
 
@@ -193,6 +218,10 @@ const batteryReadModel: BatteryPublicationSourceReader = Object.freeze({
 const escReadModel: EscPublicationSourceReader = Object.freeze({
   getEscPublicationSource: vi.fn(async () => null),
 });
+const flightControllerReadModel: FlightControllerPublicationSourceReader =
+  Object.freeze({
+    getFlightControllerPublicationSource: vi.fn(async () => null),
+  });
 const frameReadModel: FramePublicationSourceReader = Object.freeze({
   getFramePublicationSource: vi.fn(async () => null),
 });
@@ -211,6 +240,9 @@ const evaluators:
     }),
     esc: vi.fn(async () => {
       throw new Error("esc evaluator sentinel");
+    }),
+    "flight-controller": vi.fn(async () => {
+      throw new Error("flight controller evaluator sentinel");
     }),
     frame: vi.fn(async () => {
       throw new Error("frame evaluator sentinel");
@@ -243,6 +275,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   moduleMocks.createBatteryReadModel.mockReturnValue(batteryReadModel);
   moduleMocks.createEscReadModel.mockReturnValue(escReadModel);
+  moduleMocks.createFlightControllerReadModel.mockReturnValue(
+    flightControllerReadModel,
+  );
   moduleMocks.createFrameReadModel.mockReturnValue(frameReadModel);
   moduleMocks.createMotorReadModel.mockReturnValue(motorReadModel);
   moduleMocks.createPropellerRepository.mockReturnValue(
@@ -253,7 +288,7 @@ beforeEach(() => {
 });
 
 describe("PostgreSQL publication evaluation wiring", () => {
-  it("passes the shared Sql by identity to battery, esc, frame, and motor read models", () => {
+  it("passes the shared Sql by identity to every direct read model", () => {
     const { sql } = createOpaqueSql();
 
     createPostgresProviderProductComponentPublicationEvaluationService({
@@ -265,6 +300,9 @@ describe("PostgreSQL publication evaluation wiring", () => {
       sql,
     });
     expect(moduleMocks.createEscReadModel).toHaveBeenCalledWith({ sql });
+    expect(moduleMocks.createFlightControllerReadModel).toHaveBeenCalledWith({
+      sql,
+    });
     expect(moduleMocks.createFrameReadModel).toHaveBeenCalledWith({
       sql,
     });
@@ -298,6 +336,7 @@ describe("PostgreSQL publication evaluation wiring", () => {
     expect(moduleMocks.createFrameReadModel).toHaveBeenCalledTimes(1);
     expect(moduleMocks.createBatteryReadModel).toHaveBeenCalledTimes(1);
     expect(moduleMocks.createEscReadModel).toHaveBeenCalledTimes(1);
+    expect(moduleMocks.createFlightControllerReadModel).toHaveBeenCalledTimes(1);
     expect(moduleMocks.createMotorReadModel).toHaveBeenCalledTimes(1);
     expect(moduleMocks.createPropellerRepository).toHaveBeenCalledTimes(
       1,
@@ -314,6 +353,7 @@ describe("PostgreSQL publication evaluation wiring", () => {
 
     expect(moduleMocks.loadBatterySource).not.toHaveBeenCalled();
     expect(moduleMocks.loadEscSource).not.toHaveBeenCalled();
+    expect(moduleMocks.loadFlightControllerSource).not.toHaveBeenCalled();
     expect(moduleMocks.loadFrameSource).not.toHaveBeenCalled();
     expect(moduleMocks.loadMotorSource).not.toHaveBeenCalled();
     expect(
@@ -386,6 +426,39 @@ describe("PostgreSQL publication evaluation wiring", () => {
     );
     expect(dependencies.esc.prepareDraft).toBe(moduleMocks.prepareEscDraft);
     expect(dependencies.esc.evaluateQuality).toBe(moduleMocks.evaluateEscQuality);
+    expect(begin).not.toHaveBeenCalled();
+    expect(end).not.toHaveBeenCalled();
+  });
+
+  it("wires flight-controller through its read-only shared path", async () => {
+    const { begin, end, sql } = createOpaqueSql();
+    const source = { flightController: "source" };
+    moduleMocks.loadFlightControllerSource.mockResolvedValue(source);
+    createPostgresProviderProductComponentPublicationEvaluationService({
+      config,
+      sql,
+    });
+
+    const dependency = capturedEvaluatorDependencies()["flight-controller"];
+    await expect(
+      dependency.loadSource({ providerProductId: "provider-fc" }),
+    ).resolves.toBe(source);
+    expect(moduleMocks.loadFlightControllerSource).toHaveBeenCalledWith({
+      reader: flightControllerReadModel,
+      providerProductId: "provider-fc",
+    });
+    expect(dependency.narrowExtraction).toBe(
+      moduleMocks.narrowFlightControllerExtraction,
+    );
+    expect(dependency.toDraftProviderProduct).toBe(
+      moduleMocks.toFlightControllerDraftProviderProduct,
+    );
+    expect(dependency.prepareDraft).toBe(
+      moduleMocks.prepareFlightControllerDraft,
+    );
+    expect(dependency.evaluateQuality).toBe(
+      moduleMocks.evaluateFlightControllerQuality,
+    );
     expect(begin).not.toHaveBeenCalled();
     expect(end).not.toHaveBeenCalled();
   });

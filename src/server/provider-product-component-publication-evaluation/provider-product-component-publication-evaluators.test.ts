@@ -4,6 +4,7 @@ import {
   type BatteryPublicationSource,
 } from "../battery-publication";
 import type { EscPublicationSource } from "../esc-publication";
+import type { FlightControllerPublicationSource } from "../flight-controller-publication";
 import type {
   BatteryPublicationQualityAcknowledgement,
   BatteryPublicationQualityAssessment,
@@ -12,6 +13,10 @@ import type {
   EscPublicationQualityAcknowledgement,
   EscPublicationQualityAssessment,
 } from "../esc-publication-quality";
+import type {
+  FlightControllerPublicationQualityAcknowledgement,
+  FlightControllerPublicationQualityAssessment,
+} from "../flight-controller-publication-quality";
 import type {
   FramePublicationSource,
 } from "../frame-publication";
@@ -32,6 +37,7 @@ import type {
 import type {
   BatteryProviderProductPublicationDraft,
   EscProviderProductPublicationDraft,
+  FlightControllerProviderProductPublicationDraft,
   FrameProviderProductPublicationDraft,
   PropellerProviderProductPublicationDraft,
   PropellerPublicationReadinessDraftSource,
@@ -120,6 +126,33 @@ function escDraft(): EscProviderProductPublicationDraft {
       min_battery_cells: missingField(), max_battery_cells: missingField(),
       mount_pattern_mm: missingField(), firmware: missingField(),
       power_connector_type: missingField(), esc_weight_grams: missingField(),
+    },
+    price: { priceCents: null, source: "market-offer-not-global-price" },
+    readiness: {
+      status: "incomplete", missingFields: [],
+      fieldsRequiringHumanConfirmation: [], lowConfidenceFields: [],
+      variantSensitiveFields: [], blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
+}
+
+function flightControllerDraft(): FlightControllerProviderProductPublicationDraft {
+  return {
+    providerProductId: "provider-fc",
+    category: "flight-controller",
+    reviewedCategory: "flight-controller",
+    identity: {
+      brand: missingField(), model: missingField(), slug: missingField(),
+      description: missingField(), imageUrl: missingField(),
+    },
+    specifications: {
+      controller_type: missingField(), mcu: missingField(), gyro: missingField(),
+      uart_count: missingField(), motor_output_count: missingField(),
+      min_battery_cells: missingField(), max_battery_cells: missingField(),
+      mount_pattern_mm: missingField(), firmware: missingField(),
+      has_osd: missingField(), blackbox_storage_mb: missingField(),
+      has_barometer: missingField(), fc_weight_grams: missingField(),
     },
     price: { priceCents: null, source: "market-offer-not-global-price" },
     readiness: {
@@ -274,6 +307,14 @@ function escQuality(): EscPublicationQualityAssessment {
   };
 }
 
+function flightControllerQuality(): FlightControllerPublicationQualityAssessment {
+  return {
+    blockers: [], warnings: [], acknowledgedWarnings: [],
+    unacknowledgedWarnings: [], staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
 function motorQuality(): MotorPublicationQualityAssessment {
   return {
     blockers: [],
@@ -376,6 +417,34 @@ function escSource(): EscPublicationSource {
         architecture: { value: "4in1", confidence: "high", evidence: "4-in-1" },
         continuousCurrentA: { value: 60, confidence: "high", evidence: "60A" },
         burstCurrentA: { value: 80, confidence: "high", evidence: "80A burst" },
+        inputCellMin: { value: 3, confidence: "high", evidence: "3-6S" },
+        inputCellMax: { value: 6, confidence: "high", evidence: "3-6S" },
+      },
+    },
+  };
+}
+
+function flightControllerSource(): FlightControllerPublicationSource {
+  return {
+    providerProduct: {
+      id: "provider-fc",
+      reviewStatus: "approved",
+      reviewedCategory: "flight-controller",
+      title: "SpeedyBee F405 Flight Controller",
+      imageUrl: null,
+      classification: { category: "flight-controller", confidence: "high" },
+    },
+    extraction: {
+      extractorVersion: "spec-rules-v2",
+      category: "flight-controller",
+      specifications: {
+        mcu: { value: "F405", confidence: "high", evidence: "F405" },
+        gyro: { value: "BMI270", confidence: "high", evidence: "BMI270" },
+        mountingPatternMm: {
+          value: { widthMm: 30.5, heightMm: 30.5 },
+          confidence: "high",
+          evidence: "30.5x30.5",
+        },
         inputCellMin: { value: 3, confidence: "high", evidence: "3-6S" },
         inputCellMax: { value: 6, confidence: "high", evidence: "3-6S" },
       },
@@ -519,6 +588,27 @@ function escRequest(
   };
 }
 
+function flightControllerRequest(
+  acknowledgedQualityWarnings:
+    readonly FlightControllerPublicationQualityAcknowledgement[] = [],
+): ProviderProductComponentPublicationEvaluationRequestFor<"flight-controller"> {
+  return {
+    category: "flight-controller",
+    parsedForm: {
+      category: "flight-controller",
+      intent: "preview",
+      confirmed: false,
+      executionArguments: {
+        input: {
+          providerProductId: "provider-fc",
+          overrides: { brand: "SpeedyBee", specifications: { mcu: "F405" } },
+          acknowledgedQualityWarnings,
+        },
+      },
+    },
+  };
+}
+
 function motorRequest(
   intent: "preview" | "publish" = "preview",
 ): ProviderProductComponentPublicationEvaluationRequestFor<"motor"> {
@@ -580,6 +670,7 @@ function createHarness() {
   const sources = {
     battery: batterySource(),
     esc: escSource(),
+    flightController: flightControllerSource(),
     frame: frameSource(),
     motor: motorSource(),
     propeller: propellerSource(),
@@ -587,6 +678,7 @@ function createHarness() {
   const drafts = {
     battery: batteryDraft(),
     esc: escDraft(),
+    flightController: flightControllerDraft(),
     frame: frameDraft(),
     motor: motorDraft(),
     propeller: propellerDraft(),
@@ -594,6 +686,7 @@ function createHarness() {
   const qualities = {
     battery: batteryQuality(),
     esc: escQuality(),
+    flightController: flightControllerQuality(),
     frame: frameQuality(),
     motor: motorQuality(),
     propeller: propellerQuality(),
@@ -609,6 +702,11 @@ function createHarness() {
     escAdapt: vi.fn(),
     escPrepare: vi.fn(),
     escQuality: vi.fn(),
+    flightControllerLoad: vi.fn(),
+    flightControllerNarrow: vi.fn(),
+    flightControllerAdapt: vi.fn(),
+    flightControllerPrepare: vi.fn(),
+    flightControllerQuality: vi.fn(),
     frameLoad: vi.fn(),
     frameNarrow: vi.fn(),
     frameAdapt: vi.fn(),
@@ -645,6 +743,14 @@ function createHarness() {
     title: "Hobbywing XRotor 60A 4-in-1 ESC",
     imageUrl: "https://example.test/esc.jpg",
     classification: sources.esc.providerProduct.classification,
+  } as const;
+  const flightControllerProviderProduct = {
+    providerProductId: "provider-fc",
+    reviewStatus: "approved",
+    reviewedCategory: "flight-controller",
+    title: "SpeedyBee F405 Flight Controller",
+    imageUrl: null,
+    classification: sources.flightController.providerProduct.classification,
   } as const;
   const motorProviderProduct = {
     providerProductId: "provider-motor",
@@ -711,6 +817,33 @@ function createHarness() {
       evaluateQuality(input) {
         calls.escQuality(input);
         return qualities.esc;
+      },
+    },
+    "flight-controller": {
+      async loadSource(input) {
+        calls.flightControllerLoad(input);
+        return sources.flightController;
+      },
+      narrowExtraction(extraction) {
+        calls.flightControllerNarrow(extraction);
+        const narrowed = sources.flightController.extraction;
+        if (!narrowed) return null;
+        if (narrowed.category !== "flight-controller") {
+          throw new Error("invalid flight controller test fixture");
+        }
+        return narrowed;
+      },
+      toDraftProviderProduct(input) {
+        calls.flightControllerAdapt(input);
+        return flightControllerProviderProduct;
+      },
+      prepareDraft(input) {
+        calls.flightControllerPrepare(input);
+        return drafts.flightController;
+      },
+      evaluateQuality(input) {
+        calls.flightControllerQuality(input);
+        return qualities.flightController;
       },
     },
     frame: {
@@ -813,6 +946,7 @@ describe("provider product component publication evaluator contracts", () => {
     expect(Object.keys(evaluators)).toEqual([
       "battery",
       "esc",
+      "flight-controller",
       "frame",
       "motor",
       "propeller",
@@ -1040,6 +1174,60 @@ describe("esc publication evaluator", () => {
     harness.sources.esc.extraction = null;
     await harness.evaluators.esc(escRequest());
     expect(harness.calls.escPrepare.mock.calls[0]?.[0].extraction).toBeNull();
+  });
+});
+
+describe("flight controller publication evaluator", () => {
+  it("runs the read-only source, draft, and quality chain", async () => {
+    const harness = createHarness();
+    const acknowledgement = {
+      code: "classification-unknown",
+      fingerprint: `flight-controller-quality-v1:${"a".repeat(64)}`,
+    } as const;
+    const request = flightControllerRequest([acknowledgement]);
+
+    await expect(
+      harness.evaluators["flight-controller"](request),
+    ).resolves.toEqual({
+      category: "flight-controller",
+      draft: harness.drafts.flightController,
+      quality: harness.qualities.flightController,
+    });
+    expect(harness.calls.flightControllerLoad).toHaveBeenCalledWith({
+      providerProductId: "provider-fc",
+    });
+    expect(harness.calls.flightControllerPrepare.mock.calls[0]?.[0].overrides)
+      .toBe(request.parsedForm.executionArguments.input.overrides);
+    expect(
+      harness.calls.flightControllerQuality.mock.calls[0]?.[0]
+        .acknowledgedWarnings,
+    ).toBe(
+      request.parsedForm.executionArguments.input.acknowledgedQualityWarnings,
+    );
+    expect(
+      Object.keys(
+        harness.sources.flightController.extraction?.category ===
+          "flight-controller"
+          ? harness.sources.flightController.extraction.specifications
+          : {},
+      ),
+    ).toHaveLength(5);
+    expect(
+      Object.keys(harness.drafts.flightController.specifications),
+    ).toHaveLength(13);
+  });
+
+  it("returns an incomplete draft when extraction is absent", async () => {
+    const harness = createHarness();
+    harness.sources.flightController.extraction = null;
+
+    await harness.evaluators["flight-controller"](
+      flightControllerRequest(),
+    );
+    expect(
+      harness.calls.flightControllerPrepare.mock.calls[0]?.[0].extraction,
+    ).toBeNull();
+    expect(harness.drafts.flightController.readiness.status).toBe("incomplete");
   });
 });
 

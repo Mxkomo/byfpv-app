@@ -6,6 +6,7 @@ import {
   FrameSpecificationsSchema,
 } from "../../features/catalog/frame-specifications";
 import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
+import { FlightControllerSpecificationsSchema } from "../../features/catalog/flight-controller-specifications";
 import {
   BATTERY_PUBLICATION_QUALITY_WARNING_CODES,
 } from "../battery-publication-quality";
@@ -19,6 +20,7 @@ import {
   FRAME_PUBLICATION_QUALITY_WARNING_CODES,
 } from "../frame-publication-quality";
 import { ESC_PUBLICATION_QUALITY_WARNING_CODES } from "../esc-publication-quality";
+import { FLIGHT_CONTROLLER_PUBLICATION_QUALITY_WARNING_CODES } from "../flight-controller-publication-quality";
 import {
   MOTOR_PUBLICATION_QUALITY_WARNING_CODES,
 } from "../motor-publication-quality/motor-publication-quality-types";
@@ -104,6 +106,19 @@ function optionalSpecificationText(
   );
 }
 
+const strictBooleanText = z
+  .enum(["true", "false"])
+  .transform((value) => value === "true");
+
+const optionalBooleanText = z.preprocess(
+  (value) =>
+    value === null ||
+    (typeof value === "string" && value.trim().length === 0)
+      ? undefined
+      : value,
+  strictBooleanText.optional(),
+);
+
 function acknowledgementJson<TSchema extends z.ZodType>(
   schema: TSchema,
 ) {
@@ -173,6 +188,17 @@ const EscAcknowledgementSchema = acknowledgementJson(
     .strict(),
 );
 
+const FlightControllerAcknowledgementSchema = acknowledgementJson(
+  z
+    .object({
+      code: z.enum(FLIGHT_CONTROLLER_PUBLICATION_QUALITY_WARNING_CODES),
+      fingerprint: z
+        .string()
+        .regex(/^flight-controller-quality-v1:[a-f0-9]{64}$/),
+    })
+    .strict(),
+);
+
 const batteryShape = {
   ...commonShape,
   chemistry: optionalSpecificationText(
@@ -228,6 +254,48 @@ const escShape = {
     EscSpecificationsSchema.shape.esc_weight_grams,
   ),
   qualityWarningAcknowledgement: z.array(EscAcknowledgementSchema),
+};
+
+const flightControllerShape = {
+  ...commonShape,
+  controller_type: optionalSpecificationText(
+    FlightControllerSpecificationsSchema.shape.controller_type,
+  ),
+  mcu: optionalSpecificationText(
+    FlightControllerSpecificationsSchema.shape.mcu,
+  ),
+  gyro: optionalSpecificationText(
+    FlightControllerSpecificationsSchema.shape.gyro,
+  ),
+  uart_count: optionalNumericText(
+    FlightControllerSpecificationsSchema.shape.uart_count,
+  ),
+  motor_output_count: optionalNumericText(
+    FlightControllerSpecificationsSchema.shape.motor_output_count,
+  ),
+  min_battery_cells: optionalNumericText(
+    FlightControllerSpecificationsSchema.shape.min_battery_cells,
+  ),
+  max_battery_cells: optionalNumericText(
+    FlightControllerSpecificationsSchema.shape.max_battery_cells,
+  ),
+  mount_pattern_mm: optionalSpecificationText(
+    FlightControllerSpecificationsSchema.shape.mount_pattern_mm,
+  ),
+  firmware: optionalSpecificationText(
+    FlightControllerSpecificationsSchema.shape.firmware,
+  ),
+  has_osd: optionalBooleanText,
+  blackbox_storage_mb: optionalNumericText(
+    FlightControllerSpecificationsSchema.shape.blackbox_storage_mb,
+  ),
+  has_barometer: optionalBooleanText,
+  fc_weight_grams: optionalNumericText(
+    FlightControllerSpecificationsSchema.shape.fc_weight_grams,
+  ),
+  qualityWarningAcknowledgement: z.array(
+    FlightControllerAcknowledgementSchema,
+  ),
 };
 
 const frameShape = {
@@ -417,11 +485,43 @@ export const EscPublicationFormPublishSchema = EscPublicationFormSchema.required
     { path: ["max_battery_cells"], message: "Plage de cellules ESC invalide." },
   );
 
+export const FlightControllerPublicationFormSchema = z
+  .object(flightControllerShape)
+  .strict();
+export const FlightControllerPublicationFormPublishSchema =
+  FlightControllerPublicationFormSchema.required({
+    brand: true,
+    model: true,
+    slug: true,
+    controller_type: true,
+    mcu: true,
+    gyro: true,
+    uart_count: true,
+    motor_output_count: true,
+    min_battery_cells: true,
+    max_battery_cells: true,
+    mount_pattern_mm: true,
+    firmware: true,
+    has_osd: true,
+    blackbox_storage_mb: true,
+    has_barometer: true,
+    fc_weight_grams: true,
+  }).refine(
+    (value) => value.max_battery_cells >= value.min_battery_cells,
+    {
+      path: ["max_battery_cells"],
+      message: "Plage de cellules Flight Controller invalide.",
+    },
+  );
+
 export type ParsedBatteryPublicationFormFields = z.infer<
   typeof BatteryPublicationFormSchema
 >;
 export type ParsedEscPublicationFormFields = z.infer<
   typeof EscPublicationFormSchema
+>;
+export type ParsedFlightControllerPublicationFormFields = z.infer<
+  typeof FlightControllerPublicationFormSchema
 >;
 export type ParsedFramePublicationFormFields = z.infer<
   typeof FramePublicationFormSchema

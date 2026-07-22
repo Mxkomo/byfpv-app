@@ -13,6 +13,8 @@ import {
   BatteryPublicationFormSchema,
   EscPublicationFormPublishSchema,
   EscPublicationFormSchema,
+  FlightControllerPublicationFormPublishSchema,
+  FlightControllerPublicationFormSchema,
   FramePublicationFormPublishSchema,
   FramePublicationFormSchema,
   MotorPublicationFormPublishSchema,
@@ -22,6 +24,7 @@ import {
   ProviderProductComponentPublicationFormIntentSchema,
   type ParsedBatteryPublicationFormFields,
   type ParsedEscPublicationFormFields,
+  type ParsedFlightControllerPublicationFormFields,
   type ParsedFramePublicationFormFields,
   type ParsedMotorPublicationFormFields,
   type ParsedPropellerPublicationFormFields,
@@ -181,6 +184,30 @@ const ESC_FORM_FIELDS = new Set([
   "qualityWarningAcknowledgement",
 ]);
 
+const FLIGHT_CONTROLLER_FORM_FIELDS = new Set([
+  "intent",
+  "confirmPublication",
+  "brand",
+  "model",
+  "slug",
+  "description",
+  "imageUrl",
+  "controller_type",
+  "mcu",
+  "gyro",
+  "uart_count",
+  "motor_output_count",
+  "min_battery_cells",
+  "max_battery_cells",
+  "mount_pattern_mm",
+  "firmware",
+  "has_osd",
+  "blackbox_storage_mb",
+  "has_barometer",
+  "fc_weight_grams",
+  "qualityWarningAcknowledgement",
+]);
+
 function assertBatteryFormFields(formData: FormData) {
   const unsupportedField = [...formData.keys()].find(
     (field) => !BATTERY_FORM_FIELDS.has(field),
@@ -212,6 +239,39 @@ function assertEscFormFields(formData: FormData) {
       [{
         field: unsupportedField,
         code: "unsupported-field",
+        message: "Valeur de formulaire invalide.",
+      }],
+    );
+  }
+}
+
+function assertFlightControllerFormFields(formData: FormData) {
+  const unsupportedField = [...formData.keys()].find(
+    (field) => !FLIGHT_CONTROLLER_FORM_FIELDS.has(field),
+  );
+  if (unsupportedField) {
+    throw new ProviderProductComponentPublicationFormError(
+      "invalid-form-data",
+      "Les valeurs du formulaire de publication sont invalides.",
+      [{
+        field: unsupportedField,
+        code: "unsupported-field",
+        message: "Valeur de formulaire invalide.",
+      }],
+    );
+  }
+  const duplicatedField = [...FLIGHT_CONTROLLER_FORM_FIELDS].find(
+    (field) =>
+      field !== "qualityWarningAcknowledgement" &&
+      formData.getAll(field).length > 1,
+  );
+  if (duplicatedField) {
+    throw new ProviderProductComponentPublicationFormError(
+      "invalid-form-data",
+      "Les valeurs du formulaire de publication sont invalides.",
+      [{
+        field: duplicatedField,
+        code: "duplicate-field",
         message: "Valeur de formulaire invalide.",
       }],
     );
@@ -250,6 +310,29 @@ function escRawFields(formData: FormData) {
     firmware: formData.get("firmware"),
     power_connector_type: formData.get("power_connector_type"),
     esc_weight_grams: formData.get("esc_weight_grams"),
+    qualityWarningAcknowledgement: formData.getAll(
+      "qualityWarningAcknowledgement",
+    ),
+  };
+}
+
+function flightControllerRawFields(formData: FormData) {
+  assertFlightControllerFormFields(formData);
+  return {
+    ...commonRawFields(formData),
+    controller_type: formData.get("controller_type"),
+    mcu: formData.get("mcu"),
+    gyro: formData.get("gyro"),
+    uart_count: formData.get("uart_count"),
+    motor_output_count: formData.get("motor_output_count"),
+    min_battery_cells: formData.get("min_battery_cells"),
+    max_battery_cells: formData.get("max_battery_cells"),
+    mount_pattern_mm: formData.get("mount_pattern_mm"),
+    firmware: formData.get("firmware"),
+    has_osd: formData.get("has_osd"),
+    blackbox_storage_mb: formData.get("blackbox_storage_mb"),
+    has_barometer: formData.get("has_barometer"),
+    fc_weight_grams: formData.get("fc_weight_grams"),
     qualityWarningAcknowledgement: formData.getAll(
       "qualityWarningAcknowledgement",
     ),
@@ -402,6 +485,63 @@ function escOverrides(fields: ParsedEscPublicationFormFields) {
     specifications.esc_weight_grams = fields.esc_weight_grams;
   }
   if (Object.keys(specifications).length) overrides.specifications = specifications;
+  return overrides;
+}
+
+function flightControllerOverrides(
+  fields: ParsedFlightControllerPublicationFormFields,
+) {
+  const specifications: NonNullable<
+    ParsedProviderProductComponentPublicationFormFor<"flight-controller">[
+      "executionArguments"
+    ]["input"]["overrides"]["specifications"]
+  > = {};
+  const overrides: ParsedProviderProductComponentPublicationFormFor<
+    "flight-controller"
+  >["executionArguments"]["input"]["overrides"] = {
+    description: fields.description,
+    imageUrl: fields.imageUrl,
+  };
+
+  if (fields.brand !== undefined) overrides.brand = fields.brand;
+  if (fields.model !== undefined) overrides.model = fields.model;
+  if (fields.slug !== undefined) overrides.slug = fields.slug;
+  if (fields.controller_type !== undefined) {
+    specifications.controller_type = fields.controller_type;
+  }
+  if (fields.mcu !== undefined) specifications.mcu = fields.mcu;
+  if (fields.gyro !== undefined) specifications.gyro = fields.gyro;
+  if (fields.uart_count !== undefined) {
+    specifications.uart_count = fields.uart_count;
+  }
+  if (fields.motor_output_count !== undefined) {
+    specifications.motor_output_count = fields.motor_output_count;
+  }
+  if (fields.min_battery_cells !== undefined) {
+    specifications.min_battery_cells = fields.min_battery_cells;
+  }
+  if (fields.max_battery_cells !== undefined) {
+    specifications.max_battery_cells = fields.max_battery_cells;
+  }
+  if (fields.mount_pattern_mm !== undefined) {
+    specifications.mount_pattern_mm = fields.mount_pattern_mm;
+  }
+  if (fields.firmware !== undefined) {
+    specifications.firmware = fields.firmware;
+  }
+  if (fields.has_osd !== undefined) specifications.has_osd = fields.has_osd;
+  if (fields.blackbox_storage_mb !== undefined) {
+    specifications.blackbox_storage_mb = fields.blackbox_storage_mb;
+  }
+  if (fields.has_barometer !== undefined) {
+    specifications.has_barometer = fields.has_barometer;
+  }
+  if (fields.fc_weight_grams !== undefined) {
+    specifications.fc_weight_grams = fields.fc_weight_grams;
+  }
+  if (Object.keys(specifications).length) {
+    overrides.specifications = specifications;
+  }
   return overrides;
 }
 
@@ -606,6 +746,37 @@ function parseEscForm({
   };
 }
 
+function parseFlightControllerForm({
+  providerProductId,
+  formData,
+  intent,
+  confirmed,
+}: {
+  providerProductId: string;
+  formData: FormData;
+  intent: ProviderProductComponentPublicationFormIntent;
+  confirmed: boolean;
+}): ParsedProviderProductComponentPublicationFormFor<"flight-controller"> {
+  const fields = parseFields(
+    intent === "publish"
+      ? FlightControllerPublicationFormPublishSchema
+      : FlightControllerPublicationFormSchema,
+    flightControllerRawFields(formData),
+  );
+  return {
+    category: "flight-controller",
+    intent,
+    confirmed,
+    executionArguments: {
+      input: {
+        providerProductId,
+        overrides: flightControllerOverrides(fields),
+        acknowledgedQualityWarnings: fields.qualityWarningAcknowledgement,
+      },
+    },
+  };
+}
+
 function parseFrameForm({
   providerProductId,
   formData,
@@ -736,6 +907,13 @@ export function parseProviderProductComponentPublicationForm({
       });
     case "esc":
       return parseEscForm({
+        providerProductId: normalizedProviderProductId,
+        formData,
+        intent,
+        confirmed,
+      });
+    case "flight-controller":
+      return parseFlightControllerForm({
         providerProductId: normalizedProviderProductId,
         formData,
         intent,

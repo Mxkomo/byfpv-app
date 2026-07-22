@@ -41,6 +41,10 @@ export function publishRegisteredProviderProduct(
       return resolveRegisteredComponentPublisher("esc").publish(
         request.publicationArguments,
       );
+    case "flight-controller":
+      return resolveRegisteredComponentPublisher("flight-controller").publish(
+        request.publicationArguments,
+      );
     case "frame":
       return resolveRegisteredComponentPublisher("frame").publish(
         request.publicationArguments,

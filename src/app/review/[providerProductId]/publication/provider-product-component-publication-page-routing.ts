@@ -13,6 +13,8 @@ export function resolveProviderProductPublicationPageCategory(
       return "battery";
     case "esc":
       return "esc";
+    case "flight-controller":
+      return "flight-controller";
     case "frame":
       return "frame";
     case "motor":
@@ -27,6 +29,7 @@ export function resolveProviderProductPublicationPageCategory(
 export type ProviderProductPublicationPageRoute =
   | "generic-battery"
   | "generic-esc"
+  | "generic-flight-controller"
   | "generic-frame"
   | "generic-motor"
   | "generic-propeller";
@@ -39,6 +42,8 @@ export function resolveProviderProductPublicationPageRoute(
       return "generic-battery";
     case "esc":
       return "generic-esc";
+    case "flight-controller":
+      return "generic-flight-controller";
     case "frame":
       return "generic-frame";
     case "motor":

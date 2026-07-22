@@ -5,6 +5,7 @@ import type {
   BatteryProviderProductPublicationDraft,
   DraftField,
   EscProviderProductPublicationDraft,
+  FlightControllerProviderProductPublicationDraft,
   FrameProviderProductPublicationDraft,
   PropellerProviderProductPublicationDraft,
 } from "../../../../server/provider-publication-readiness";
@@ -100,8 +101,29 @@ export type EscPublicationPrefillValues = Readonly<{
   esc_weight_grams: string;
 }>;
 
+export type FlightControllerPublicationPrefillValues = Readonly<{
+  brand: string;
+  model: string;
+  slug: string;
+  description: string;
+  imageUrl: string;
+  controller_type: string;
+  mcu: string;
+  gyro: string;
+  uart_count: string;
+  motor_output_count: string;
+  min_battery_cells: string;
+  max_battery_cells: string;
+  mount_pattern_mm: string;
+  firmware: string;
+  has_osd: string;
+  blackbox_storage_mb: string;
+  has_barometer: string;
+  fc_weight_grams: string;
+}>;
+
 export function draftFieldInitialValue(
-  field: DraftField<string | number | null>,
+  field: DraftField<string | number | boolean | null>,
 ) {
   return field.status === "missing" || field.value === null
     ? ""
@@ -337,6 +359,78 @@ export function createEscPublicationParsedFormPrefill(
     firmware: specifications?.firmware ?? "",
     power_connector_type: specifications?.power_connector_type ?? "",
     esc_weight_grams: numeric(specifications?.esc_weight_grams),
+  };
+}
+
+export function createFlightControllerPublicationDraftPrefill(
+  draft: FlightControllerProviderProductPublicationDraft,
+): FlightControllerPublicationPrefillValues {
+  return {
+    brand: draftFieldInitialValue(draft.identity.brand),
+    model: draftFieldInitialValue(draft.identity.model),
+    slug: createPublicationSlugSuggestion(draft.identity),
+    description: draftFieldInitialValue(draft.identity.description),
+    imageUrl: draftFieldInitialValue(draft.identity.imageUrl),
+    controller_type: draftFieldInitialValue(
+      draft.specifications.controller_type,
+    ),
+    mcu: draftFieldInitialValue(draft.specifications.mcu),
+    gyro: draftFieldInitialValue(draft.specifications.gyro),
+    uart_count: draftFieldInitialValue(draft.specifications.uart_count),
+    motor_output_count: draftFieldInitialValue(
+      draft.specifications.motor_output_count,
+    ),
+    min_battery_cells: draftFieldInitialValue(
+      draft.specifications.min_battery_cells,
+    ),
+    max_battery_cells: draftFieldInitialValue(
+      draft.specifications.max_battery_cells,
+    ),
+    mount_pattern_mm: draftFieldInitialValue(
+      draft.specifications.mount_pattern_mm,
+    ),
+    firmware: draftFieldInitialValue(draft.specifications.firmware),
+    has_osd: draftFieldInitialValue(draft.specifications.has_osd),
+    blackbox_storage_mb: draftFieldInitialValue(
+      draft.specifications.blackbox_storage_mb,
+    ),
+    has_barometer: draftFieldInitialValue(
+      draft.specifications.has_barometer,
+    ),
+    fc_weight_grams: draftFieldInitialValue(
+      draft.specifications.fc_weight_grams,
+    ),
+  };
+}
+
+export function createFlightControllerPublicationParsedFormPrefill(
+  parsedForm:
+    ParsedProviderProductComponentPublicationFormFor<"flight-controller">,
+): FlightControllerPublicationPrefillValues {
+  const overrides = parsedForm.executionArguments.input.overrides;
+  const specifications = overrides.specifications;
+  const value = (candidate: string | number | boolean | undefined) =>
+    candidate === undefined ? "" : String(candidate);
+
+  return {
+    brand: overrides.brand ?? "",
+    model: overrides.model ?? "",
+    slug: overrides.slug ?? "",
+    description: overrides.description ?? "",
+    imageUrl: overrides.imageUrl ?? "",
+    controller_type: specifications?.controller_type ?? "",
+    mcu: specifications?.mcu ?? "",
+    gyro: specifications?.gyro ?? "",
+    uart_count: value(specifications?.uart_count),
+    motor_output_count: value(specifications?.motor_output_count),
+    min_battery_cells: value(specifications?.min_battery_cells),
+    max_battery_cells: value(specifications?.max_battery_cells),
+    mount_pattern_mm: specifications?.mount_pattern_mm ?? "",
+    firmware: specifications?.firmware ?? "",
+    has_osd: value(specifications?.has_osd),
+    blackbox_storage_mb: value(specifications?.blackbox_storage_mb),
+    has_barometer: value(specifications?.has_barometer),
+    fc_weight_grams: value(specifications?.fc_weight_grams),
   };
 }
 

@@ -24,6 +24,12 @@ import type {
   PublishEscProviderProductResult,
   publishEscProviderProduct,
 } from "../esc-publication";
+import type {
+  FlightControllerPublicationRepository,
+  PublishFlightControllerProviderProductInput,
+  PublishFlightControllerProviderProductResult,
+  publishFlightControllerProviderProduct,
+} from "../flight-controller-publication";
 import type { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import type {
   FramePublicationRepository,
@@ -72,6 +78,13 @@ export type AvailableComponentPublicationContracts = {
     result: PublishEscProviderProductResult;
     repository: EscPublicationRepository;
     publish: typeof publishEscProviderProduct;
+  };
+  "flight-controller": {
+    specifications: FlightControllerSpecifications;
+    input: PublishFlightControllerProviderProductInput;
+    result: PublishFlightControllerProviderProductResult;
+    repository: FlightControllerPublicationRepository;
+    publish: typeof publishFlightControllerProviderProduct;
   };
   propeller: {
     specifications: PropellerSpecifications;

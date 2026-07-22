@@ -13,6 +13,7 @@ import type {
 import {
   prepareBatteryPublicationDraft,
   prepareEscPublicationDraft,
+  prepareFlightControllerPublicationDraft,
   prepareFramePublicationDraft,
   preparePropellerPublicationDraft,
 } from "../../server/provider-publication-readiness";
@@ -65,6 +66,19 @@ const escParsedForm = {
     },
   },
 } satisfies ParsedProviderProductComponentPublicationFormFor<"esc">;
+
+const flightControllerParsedForm = {
+  category: "flight-controller",
+  intent: "preview",
+  confirmed: false,
+  executionArguments: {
+    input: {
+      providerProductId: "provider-product-fc",
+      overrides: {},
+      acknowledgedQualityWarnings: [],
+    },
+  },
+} satisfies ParsedProviderProductComponentPublicationFormFor<"flight-controller">;
 
 const motorParsedForm = {
   category: "motor",
@@ -136,6 +150,21 @@ const escResult = {
 } satisfies Extract<
   ProviderProductComponentPublishedActionState,
   { category: "esc" }
+>["result"];
+
+const flightControllerResult = {
+  providerProductId: "provider-product-fc",
+  publicComponentId: "component-fc",
+  publicationId: "publication-fc",
+  category: "flight-controller",
+  slug: "flight-controller-slug",
+  publicationStatus: "published",
+  componentCatalogStatus: "active",
+  acknowledgedWarningCodes: [],
+  changed: true,
+} satisfies Extract<
+  ProviderProductComponentPublishedActionState,
+  { category: "flight-controller" }
 >["result"];
 
 const motorResult = {
@@ -236,6 +265,28 @@ const escEvaluation = {
   { category: "esc" }
 >["evaluation"];
 
+const flightControllerEvaluation = {
+  category: "flight-controller",
+  draft: prepareFlightControllerPublicationDraft({
+    providerProduct: {
+      providerProductId: "provider-product-fc",
+      reviewStatus: "approved",
+      reviewedCategory: "flight-controller",
+      title: "ByFPV Flight Controller",
+      imageUrl: null,
+    },
+    extraction: null,
+  }),
+  quality: {
+    blockers: [], warnings: [], acknowledgedWarnings: [],
+    unacknowledgedWarnings: [], staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  },
+} satisfies Extract<
+  ProviderProductComponentPublicationPreviewActionState,
+  { category: "flight-controller" }
+>["evaluation"];
+
 const motorEvaluation = {
   category: "motor",
   draft: prepareMotorPublicationDraft({
@@ -304,6 +355,13 @@ const escPreviewState = {
   parsedForm: escParsedForm, evaluation: escEvaluation,
 } satisfies ProviderProductComponentPublicationActionState;
 
+const flightControllerPreviewState = {
+  kind: "validated-preview",
+  category: "flight-controller",
+  parsedForm: flightControllerParsedForm,
+  evaluation: flightControllerEvaluation,
+} satisfies ProviderProductComponentPublicationActionState;
+
 const motorPreviewState = {
   kind: "validated-preview",
   category: "motor",
@@ -334,6 +392,12 @@ const escPublishedState = {
   kind: "published", category: "esc", result: escResult,
 } satisfies ProviderProductComponentPublicationActionState;
 
+const flightControllerPublishedState = {
+  kind: "published",
+  category: "flight-controller",
+  result: flightControllerResult,
+} satisfies ProviderProductComponentPublicationActionState;
+
 const motorPublishedState = {
   kind: "published",
   category: "motor",
@@ -349,7 +413,12 @@ const propellerPublishedState = {
 describe("presentation types", () => {
   it("keeps the exact available category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery" | "esc"
+      | "frame"
+      | "motor"
+      | "propeller"
+      | "battery"
+      | "esc"
+      | "flight-controller"
     >();
   });
 
@@ -477,6 +546,29 @@ describe("presentation types", () => {
 });
 
 describe("presentation mapping", () => {
+  it("maps flight controller preview and published states", () => {
+    expect(
+      presentProviderProductComponentPublicationActionState(
+        flightControllerPreviewState,
+      ),
+    ).toMatchObject({
+      kind: "preview",
+      category: "flight-controller",
+      parsedForm: flightControllerParsedForm,
+    });
+    expect(
+      presentProviderProductComponentPublicationActionState(
+        flightControllerPublishedState,
+      ),
+    ).toMatchObject({
+      kind: "published",
+      category: "flight-controller",
+      publicHref:
+        "/builder/components/flight-controller/flight-controller-slug",
+      result: flightControllerResult,
+    });
+  });
+
   it("maps esc preview and publication through non-React presentation", () => {
     expect(
       presentProviderProductComponentPublicationActionState(escPreviewState),

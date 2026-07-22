@@ -31,6 +31,8 @@ const factoryMocks = vi.hoisted(() => ({
   batteryPublicationTransaction: vi.fn(),
   escPublication: vi.fn(),
   escPublicationTransaction: vi.fn(),
+  flightControllerPublication: vi.fn(),
+  flightControllerPublicationTransaction: vi.fn(),
   batteryWithdrawal: vi.fn(),
   batteryWithdrawalTransaction: vi.fn(),
   escWithdrawal: vi.fn(),
@@ -84,6 +86,12 @@ vi.mock("../esc-publication", () => ({
   createPostgresEscPublicationRepository: factoryMocks.escPublication,
   createPostgresEscPublicationTransactionRepository:
     factoryMocks.escPublicationTransaction,
+}));
+vi.mock("../flight-controller-publication", () => ({
+  createPostgresFlightControllerPublicationRepository:
+    factoryMocks.flightControllerPublication,
+  createPostgresFlightControllerPublicationTransactionRepository:
+    factoryMocks.flightControllerPublicationTransaction,
 }));
 
 vi.mock("../esc-publication-withdrawal", () => ({
@@ -197,6 +205,9 @@ function repositoryDouble(name: string) {
 const repositories = {
   batteryPublication: repositoryDouble("battery-publication"),
   escPublication: repositoryDouble("esc-publication"),
+  flightControllerPublication: repositoryDouble(
+    "flight-controller-publication",
+  ),
   framePublication: repositoryDouble("frame-publication"),
   motorPublication: repositoryDouble("motor-publication"),
   propellerPublication: repositoryDouble("propeller-publication"),
@@ -209,6 +220,9 @@ const repositories = {
     "battery-publication-transaction",
   ),
   escPublicationTransaction: repositoryDouble("esc-publication-transaction"),
+  flightControllerPublicationTransaction: repositoryDouble(
+    "flight-controller-publication-transaction",
+  ),
   framePublicationTransaction: repositoryDouble(
     "frame-publication-transaction",
   ),
@@ -260,6 +274,9 @@ function configureFactoryReturns() {
     repositories.batteryPublication,
   );
   factoryMocks.escPublication.mockReturnValue(repositories.escPublication);
+  factoryMocks.flightControllerPublication.mockReturnValue(
+    repositories.flightControllerPublication,
+  );
   factoryMocks.framePublication.mockReturnValue(
     repositories.framePublication,
   );
@@ -292,6 +309,9 @@ function configureFactoryReturns() {
   );
   factoryMocks.escPublicationTransaction.mockReturnValue(
     repositories.escPublicationTransaction,
+  );
+  factoryMocks.flightControllerPublicationTransaction.mockReturnValue(
+    repositories.flightControllerPublicationTransaction,
   );
   factoryMocks.batteryWithdrawalTransaction.mockReturnValue(
     repositories.batteryWithdrawalTransaction,
@@ -476,6 +496,7 @@ describe("autonomous postgres lifecycle construction", () => {
     for (const factory of [
       factoryMocks.batteryPublication,
       factoryMocks.escPublication,
+      factoryMocks.flightControllerPublication,
       factoryMocks.framePublication,
       factoryMocks.motorPublication,
       factoryMocks.propellerPublication,
@@ -496,6 +517,7 @@ describe("autonomous postgres lifecycle construction", () => {
       publicationRepositories: {
         battery: repositories.batteryPublication,
         esc: repositories.escPublication,
+        "flight-controller": repositories.flightControllerPublication,
         frame: repositories.framePublication,
         motor: repositories.motorPublication,
         propeller: repositories.propellerPublication,
@@ -601,6 +623,7 @@ describe("transaction-bound postgres lifecycle construction", () => {
     for (const factory of [
       factoryMocks.batteryPublicationTransaction,
       factoryMocks.escPublicationTransaction,
+      factoryMocks.flightControllerPublicationTransaction,
       factoryMocks.framePublicationTransaction,
       factoryMocks.motorPublicationTransaction,
       factoryMocks.batteryWithdrawalTransaction,
@@ -624,6 +647,8 @@ describe("transaction-bound postgres lifecycle construction", () => {
       publicationRepositories: {
         battery: repositories.batteryPublicationTransaction,
         esc: repositories.escPublicationTransaction,
+        "flight-controller":
+          repositories.flightControllerPublicationTransaction,
         frame: repositories.framePublicationTransaction,
         motor: repositories.motorPublicationTransaction,
         propeller: repositories.propellerPublicationTransaction,

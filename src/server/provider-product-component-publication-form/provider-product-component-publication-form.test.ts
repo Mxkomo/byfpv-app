@@ -8,6 +8,7 @@ import type {
   PublishBatteryProviderProductInput,
 } from "../battery-publication";
 import type { PublishEscProviderProductInput } from "../esc-publication";
+import type { PublishFlightControllerProviderProductInput } from "../flight-controller-publication";
 import type {
   PublishFrameProviderProductInput,
 } from "../frame-publication";
@@ -47,6 +48,8 @@ const frameFingerprint = `frame-quality-v1:${"a".repeat(64)}`;
 const motorFingerprint = `motor-quality-v1:${"b".repeat(64)}`;
 const batteryFingerprint = `battery-quality-v1:${"c".repeat(64)}`;
 const escFingerprint = `esc-quality-v1:${"d".repeat(64)}`;
+const flightControllerFingerprint =
+  `flight-controller-quality-v1:${"e".repeat(64)}`;
 
 function formData(values: Record<string, string | readonly string[]>) {
   const data = new FormData();
@@ -131,6 +134,34 @@ function validEscForm(
   });
 }
 
+function validFlightControllerForm(
+  overrides: Record<string, string | readonly string[]> = {},
+) {
+  return formData({
+    intent: "publish",
+    confirmPublication: "on",
+    brand: "SpeedyBee",
+    model: "F405 V4",
+    slug: "speedybee-f405-v4",
+    description: "",
+    imageUrl: "",
+    controller_type: "standalone",
+    mcu: "F405",
+    gyro: "BMI270",
+    uart_count: "5",
+    motor_output_count: "8",
+    min_battery_cells: "3",
+    max_battery_cells: "6",
+    mount_pattern_mm: "30.5x30.5",
+    firmware: "Betaflight",
+    has_osd: "false",
+    blackbox_storage_mb: "16",
+    has_barometer: "false",
+    fc_weight_grams: "8.2",
+    ...overrides,
+  });
+}
+
 function validMotorForm(
   overrides: Record<string, string | readonly string[]> = {},
 ) {
@@ -195,7 +226,12 @@ function captureFormError(operation: () => unknown) {
 describe("provider product component publication form types and contracts", () => {
   it("derives the exact available category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery" | "esc"
+      | "frame"
+      | "motor"
+      | "propeller"
+      | "battery"
+      | "esc"
+      | "flight-controller"
     >();
   });
 
@@ -264,6 +300,7 @@ describe("provider product component publication form types and contracts", () =
     type Expected =
       | ParsedProviderProductComponentPublicationFormFor<"battery">
       | ParsedProviderProductComponentPublicationFormFor<"esc">
+      | ParsedProviderProductComponentPublicationFormFor<"flight-controller">
       | ParsedProviderProductComponentPublicationFormFor<"frame">
       | ParsedProviderProductComponentPublicationFormFor<"motor">
       | ParsedProviderProductComponentPublicationFormFor<"propeller">;
@@ -296,6 +333,11 @@ describe("provider product component publication form types and contracts", () =
         "executionArguments"
       ]["input"]
     >().toEqualTypeOf<PublishBatteryProviderProductInput>();
+    expectTypeOf<
+      ParsedProviderProductComponentPublicationFormFor<"flight-controller">[
+        "executionArguments"
+      ]["input"]
+    >().toEqualTypeOf<PublishFlightControllerProviderProductInput>();
     expectTypeOf<
       ParsedProviderProductComponentPublicationFormFor<"frame">[
         "executionArguments"
@@ -449,6 +491,167 @@ describe("esc publication form parsing", () => {
         }),
       }),
     ).toThrow(ProviderProductComponentPublicationFormError);
+  });
+});
+
+describe("flight controller publication form parsing", () => {
+  it("parses identity, 13 specifications, and preserves false booleans", () => {
+    const parsed = parseProviderProductComponentPublicationForm({
+      category: "flight-controller",
+      providerProductId: " provider-product-fc ",
+      formData: validFlightControllerForm(),
+    });
+
+    expect(parsed).toEqual({
+      category: "flight-controller",
+      intent: "publish",
+      confirmed: true,
+      executionArguments: {
+        input: {
+          providerProductId: "provider-product-fc",
+          overrides: {
+            brand: "SpeedyBee",
+            model: "F405 V4",
+            slug: "speedybee-f405-v4",
+            description: null,
+            imageUrl: null,
+            specifications: {
+              controller_type: "standalone",
+              mcu: "F405",
+              gyro: "BMI270",
+              uart_count: 5,
+              motor_output_count: 8,
+              min_battery_cells: 3,
+              max_battery_cells: 6,
+              mount_pattern_mm: "30.5x30.5",
+              firmware: "Betaflight",
+              has_osd: false,
+              blackbox_storage_mb: 16,
+              has_barometer: false,
+              fc_weight_grams: 8.2,
+            },
+          },
+          acknowledgedQualityWarnings: [],
+        },
+      },
+    });
+  });
+
+  it("allows partial read-only preview fields without confirmation", () => {
+    const parsed = parseProviderProductComponentPublicationForm({
+      category: "flight-controller",
+      providerProductId: "provider-product-fc",
+      formData: formData({ intent: "preview", mcu: "F405" }),
+    });
+
+    expect(parsed.intent).toBe("preview");
+    expect(parsed.confirmed).toBe(false);
+    expect(parsed.executionArguments.input.overrides.specifications).toEqual({
+      mcu: "F405",
+    });
+  });
+
+  it("parses only fingerprinted flight controller acknowledgements", () => {
+    const acknowledgement = JSON.stringify({
+      code: "classification-unknown",
+      fingerprint: flightControllerFingerprint,
+    });
+    const parsed = parseProviderProductComponentPublicationForm({
+      category: "flight-controller",
+      providerProductId: "provider-product-fc",
+      formData: validFlightControllerForm({
+        qualityWarningAcknowledgement: [acknowledgement],
+      }),
+    });
+
+    expect(
+      parsed.executionArguments.input.acknowledgedQualityWarnings,
+    ).toEqual([
+      {
+        code: "classification-unknown",
+        fingerprint: flightControllerFingerprint,
+      },
+    ]);
+  });
+
+  it.each([
+    ["uart_count", "1.5"],
+    ["motor_output_count", "0"],
+    ["min_battery_cells", "Infinity"],
+    ["max_battery_cells", "3.2"],
+    ["blackbox_storage_mb", "NaN"],
+    ["fc_weight_grams", "0"],
+    ["has_osd", "on"],
+    ["has_barometer", "1"],
+  ])("rejects invalid strict field %s", (field, value) => {
+    expect(() =>
+      parseProviderProductComponentPublicationForm({
+        category: "flight-controller",
+        providerProductId: "provider-product-fc",
+        formData: validFlightControllerForm({ [field]: value }),
+      }),
+    ).toThrowError(
+      expect.objectContaining({ code: "invalid-form-data" }),
+    );
+  });
+
+  it("keeps the min/max relationship in canonical publish validation", () => {
+    const error = captureFormError(() =>
+      parseProviderProductComponentPublicationForm({
+        category: "flight-controller",
+        providerProductId: "provider-product-fc",
+        formData: validFlightControllerForm({
+          min_battery_cells: "6",
+          max_battery_cells: "4",
+        }),
+      }),
+    );
+    expect(error.code).toBe("invalid-form-data");
+    expect(error.issues.map((issue) => issue.field)).toContain(
+      "max_battery_cells",
+    );
+  });
+
+  it.each([
+    "category",
+    "providerProductId",
+    "publicationId",
+    "publicComponentId",
+    "status",
+    "price",
+    "market",
+    "availability",
+    "affiliateUrl",
+    "note",
+    "unknown",
+  ])("rejects client-controlled field %s", (field) => {
+    const error = captureFormError(() =>
+      parseProviderProductComponentPublicationForm({
+        category: "flight-controller",
+        providerProductId: "provider-product-fc",
+        formData: validFlightControllerForm({ [field]: "forbidden" }),
+      }),
+    );
+    expect(error.code).toBe("invalid-form-data");
+    expect(error.issues).toContainEqual(
+      expect.objectContaining({ field, code: "unsupported-field" }),
+    );
+  });
+
+  it("rejects ambiguous duplicate values", () => {
+    const data = validFlightControllerForm();
+    data.append("mcu", "H743");
+
+    const error = captureFormError(() =>
+      parseProviderProductComponentPublicationForm({
+        category: "flight-controller",
+        providerProductId: "provider-product-fc",
+        formData: data,
+      }),
+    );
+    expect(error.issues).toContainEqual(
+      expect.objectContaining({ field: "mcu", code: "duplicate-field" }),
+    );
   });
 });
 
@@ -1192,7 +1395,7 @@ describe("provider product component publication form security and errors", () =
     expect(
       captureFormError(() =>
         parseRuntime({
-          category: "flight-controller",
+          category: "radio-receiver",
           providerProductId: "provider-product-1",
           formData: data,
         }),

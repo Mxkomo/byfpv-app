@@ -14,6 +14,10 @@ import {
   createPostgresEscPublicationTransactionRepository,
 } from "../esc-publication";
 import {
+  createPostgresFlightControllerPublicationRepository,
+  createPostgresFlightControllerPublicationTransactionRepository,
+} from "../flight-controller-publication";
+import {
   createPostgresEscPublicationWithdrawalRepository,
   createPostgresEscPublicationWithdrawalTransactionRepository,
 } from "../esc-publication-withdrawal";
@@ -75,6 +79,8 @@ export function createPostgresProviderProductComponentLifecycleService({
     publicationRepositories: {
       battery: createPostgresBatteryPublicationRepository({ config, sql }),
       esc: createPostgresEscPublicationRepository({ config, sql }),
+      "flight-controller":
+        createPostgresFlightControllerPublicationRepository({ config, sql }),
       frame: createPostgresFramePublicationRepository({ config, sql }),
       motor: createPostgresMotorPublicationRepository({ config, sql }),
       propeller: createPostgresPropellerPublicationRepository({ config, sql }),
@@ -113,6 +119,10 @@ export function createPostgresProviderProductComponentLifecycleTransactionServic
         transaction,
       }),
       esc: createPostgresEscPublicationTransactionRepository({ transaction }),
+      "flight-controller":
+        createPostgresFlightControllerPublicationTransactionRepository({
+          transaction,
+        }),
       frame: createPostgresFramePublicationTransactionRepository({
         transaction,
       }),
