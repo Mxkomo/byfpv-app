@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   BatteryPublicationError,
 } from "../battery-publication/battery-publication-errors";
+import { EscPublicationError } from "../esc-publication/esc-publication-errors";
 import type {
   AvailableComponentPublicationCategory,
 } from "../component-publication-registry";
@@ -30,6 +31,7 @@ import type {
 import { PropellerPublicationError } from "../propeller-publication";
 import {
   prepareBatteryPublicationDraft,
+  prepareEscPublicationDraft,
   prepareFramePublicationDraft,
   preparePropellerPublicationDraft,
 } from "../provider-publication-readiness";
@@ -111,6 +113,37 @@ const batteryParsed = {
   },
 } satisfies ParsedProviderProductComponentPublicationFormFor<"battery">;
 
+const escParsed = {
+  category: "esc",
+  intent: "publish",
+  confirmed: true,
+  executionArguments: {
+    input: {
+      providerProductId: "provider-product-esc",
+      overrides: {
+        brand: "Hobbywing",
+        model: "XRotor 60A 4-in-1",
+        slug: "client-esc-slug",
+        description: null,
+        imageUrl: null,
+        specifications: {
+          esc_type: "4-in-1",
+          motor_output_count: 4,
+          continuous_current_amps: 60,
+          burst_current_amps: 80,
+          min_battery_cells: 3,
+          max_battery_cells: 6,
+          mount_pattern_mm: "30.5x30.5",
+          firmware: "BLHeli_32",
+          power_connector_type: "XT60",
+          esc_weight_grams: 17.5,
+        },
+      },
+      acknowledgedQualityWarnings: [],
+    },
+  },
+} satisfies ParsedProviderProductComponentPublicationFormFor<"esc">;
+
 const motorAcknowledgements = Object.freeze([
   {
     code: "missing-motor-title-signal" as const,
@@ -171,6 +204,20 @@ const batteryResult = {
   changed: true,
 } satisfies ProviderProductComponentPublicationResultFor<
   ProviderProductComponentPublicationRequestFor<"battery">
+>;
+
+const escResult = {
+  providerProductId: "provider-product-esc",
+  publicComponentId: "component-esc",
+  publicationId: "publication-esc",
+  category: "esc",
+  slug: "server-esc-slug",
+  publicationStatus: "published",
+  componentCatalogStatus: "active",
+  acknowledgedWarningCodes: [],
+  changed: true,
+} satisfies ProviderProductComponentPublicationResultFor<
+  ProviderProductComponentPublicationRequestFor<"esc">
 >;
 
 const motorResult = {
@@ -246,6 +293,27 @@ const batteryEvaluation = {
   },
 } satisfies ProviderProductComponentPublicationEvaluationResultFor<"battery">;
 
+const escEvaluation = {
+  category: "esc",
+  draft: prepareEscPublicationDraft({
+    providerProduct: {
+      providerProductId: "provider-product-esc",
+      reviewStatus: "approved",
+      reviewedCategory: "esc",
+      title: "Hobbywing XRotor 60A 4-in-1 ESC",
+      imageUrl: null,
+      classification: { category: "esc", confidence: "high" },
+    },
+    extraction: null,
+    overrides: escParsed.executionArguments.input.overrides,
+  }),
+  quality: {
+    blockers: [], warnings: [], acknowledgedWarnings: [],
+    unacknowledgedWarnings: [], staleAcknowledgements: [],
+    canProceedToPublicationValidation: true,
+  },
+} satisfies ProviderProductComponentPublicationEvaluationResultFor<"esc">;
+
 const motorEvaluation = {
   category: "motor",
   draft: prepareMotorPublicationDraft({
@@ -303,6 +371,7 @@ function createEvaluationService(): {
 } {
   const evaluators = {
     battery: vi.fn(async () => batteryEvaluation),
+    esc: vi.fn(async () => escEvaluation),
     frame: vi.fn(async () => frameEvaluation),
     motor: vi.fn(async () => motorEvaluation),
     propeller: vi.fn(async () => propellerEvaluation),
@@ -326,6 +395,7 @@ async function execute(
   parsed: ProviderProductComponentPublicationActionParsedForm,
   result:
     | typeof batteryResult
+    | typeof escResult
     | typeof frameResult
     | typeof motorResult
     | typeof propellerResult,
@@ -359,7 +429,7 @@ beforeEach(() => {
 describe("types and states", () => {
   it("keeps the exact available category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery"
+      "frame" | "motor" | "propeller" | "battery" | "esc"
     >();
   });
 
@@ -469,6 +539,22 @@ describe("types and states", () => {
 });
 
 describe("preview", () => {
+  it("returns an esc preview without writing or revalidating", async () => {
+    const parsed = { ...escParsed, intent: "preview" as const, confirmed: false };
+    const { actionResult, evaluators, lifecycleService } =
+      await execute(parsed, escResult);
+
+    expect(actionResult.state).toMatchObject({
+      kind: "validated-preview",
+      category: "esc",
+      parsedForm: parsed,
+      evaluation: escEvaluation,
+    });
+    expect(evaluators.esc).toHaveBeenCalledOnce();
+    expect(lifecycleService.executePublication).not.toHaveBeenCalled();
+    expect(actionResult.revalidationPaths).toEqual([]);
+  });
+
   it("returns a battery preview without calling the lifecycle", async () => {
     const parsed = {
       ...batteryParsed,
@@ -554,6 +640,22 @@ describe("preview", () => {
 });
 
 describe("publication", () => {
+  it("re-evaluates then publishes esc through the generic lifecycle", async () => {
+    const { evaluators, lifecycleService, actionResult } =
+      await execute(escParsed, escResult);
+
+    expect(evaluators.esc).toHaveBeenCalledOnce();
+    expect(lifecycleService.executePublication).toHaveBeenCalledWith({
+      category: "esc",
+      executionArguments: escParsed.executionArguments,
+    });
+    expect(actionResult.state).toEqual({
+      kind: "published",
+      category: "esc",
+      result: escResult,
+    });
+  });
+
   it("publishes battery only after a valid server evaluation", async () => {
     const { evaluators, lifecycleService, actionResult } =
       await execute(batteryParsed, batteryResult);
@@ -689,6 +791,25 @@ describe("publication", () => {
 });
 
 describe("errors", () => {
+  it("serializes esc publication errors without exposing internals", async () => {
+    const error = new EscPublicationError("slug-conflict", "Slug ESC indisponible.");
+    const lifecycleService = createLifecycleService();
+    parserMocks.parse.mockReturnValue(escParsed);
+    vi.mocked(lifecycleService.executePublication).mockRejectedValue(error);
+
+    const result = await executeProviderProductComponentPublicationAction({
+      category: "esc",
+      providerProductId: "provider-product-esc",
+      formData: formData(),
+      lifecycleService,
+      evaluationService: createEvaluationService().service,
+    });
+    expect(result.state).toMatchObject({
+      kind: "error", category: "esc", code: "slug-conflict",
+    });
+    expect(JSON.stringify(result.state)).not.toContain("stack");
+  });
+
   it("serializes form errors with their safe issues", async () => {
     parserMocks.parse.mockImplementation(() => {
       throw new ProviderProductComponentPublicationFormError(
@@ -909,6 +1030,17 @@ describe("errors", () => {
 });
 
 describe("revalidation", () => {
+  it("uses only the esc slug returned by the lifecycle", () => {
+    const paths = createProviderProductComponentPublicationRevalidationPaths({
+      category: "esc",
+      providerProductId: "provider-product-esc",
+      result: escResult,
+    });
+    expect(paths).toContain("/builder/select/esc");
+    expect(paths).toContain("/builder/components/esc/server-esc-slug");
+    expect(paths.join("\n")).not.toContain("client-esc-slug");
+  });
+
   it("uses the battery slug returned by the lifecycle", () => {
     const paths = createProviderProductComponentPublicationRevalidationPaths({
       category: "battery",

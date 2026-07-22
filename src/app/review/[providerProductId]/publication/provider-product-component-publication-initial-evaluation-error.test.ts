@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 import { FramePublicationError } from "../../../../server/frame-publication";
 import { MotorPublicationError } from "../../../../server/motor-publication";
 import { BatteryPublicationError } from "../../../../server/battery-publication/battery-publication-errors";
+import { EscPublicationError } from "../../../../server/esc-publication/esc-publication-errors";
 import {
   ProviderPublicationDraftError,
   ProviderPublicationReadinessError,
 } from "../../../../server/provider-publication-readiness";
 import {
   resolveBatteryInitialPublicationEvaluationFailure,
+  resolveEscInitialPublicationEvaluationFailure,
   resolveFrameInitialPublicationEvaluationFailure,
   resolveMotorInitialPublicationEvaluationFailure,
   resolvePropellerInitialPublicationEvaluationFailure,
@@ -30,6 +32,32 @@ function expectThrownByIdentity(
 }
 
 describe("initial component publication evaluation errors", () => {
+  it("returns the safe ESC fallback and propagates unknown errors", () => {
+    for (const code of [
+      "invalid-input", "unsupported-category", "unsupported-version",
+      "invalid-database-data", "repository-error",
+    ] as const) {
+      expect(
+        resolveEscInitialPublicationEvaluationFailure(
+          new EscPublicationError(code, "Diagnostic interne."),
+        ),
+      ).toBe("unavailable");
+    }
+    expect(
+      resolveEscInitialPublicationEvaluationFailure(
+        new EscPublicationError(
+          "provider-product-not-found",
+          "Produit fournisseur introuvable.",
+        ),
+      ),
+    ).toBe("not-found");
+    const unknown = new Error("Programming failure.");
+    expectThrownByIdentity(
+      () => resolveEscInitialPublicationEvaluationFailure(unknown),
+      unknown,
+    );
+  });
+
   it("returns a safe fallback for nominal battery source errors", () => {
     const page = readFileSync(
       "src/app/review/[providerProductId]/publication/page.tsx",

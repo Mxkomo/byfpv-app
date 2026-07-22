@@ -9,6 +9,9 @@ import type {
   FramePublicationWithdrawalErrorCode,
 } from "../frame-publication-withdrawal/frame-publication-withdrawal-errors";
 import type {
+  EscPublicationWithdrawalErrorCode,
+} from "../esc-publication-withdrawal/esc-publication-withdrawal-errors";
+import type {
   MotorPublicationWithdrawalErrorCode,
 } from "../motor-publication-withdrawal/motor-publication-withdrawal-errors";
 import type {
@@ -38,6 +41,7 @@ export type ProviderProductComponentPublicationWithdrawnActionState = {
 export type ProviderProductComponentPublicationWithdrawalActionErrorCode =
   | ComponentPublicationWithdrawalErrorCode
   | ComponentPublicationWithdrawalRegistryErrorCode
+  | EscPublicationWithdrawalErrorCode
   | FramePublicationWithdrawalErrorCode
   | MotorPublicationWithdrawalErrorCode
   | PropellerPublicationWithdrawalErrorCode

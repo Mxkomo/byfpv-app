@@ -18,6 +18,12 @@ import type {
   PublishBatteryProviderProductInput,
   PublishBatteryProviderProductResult,
 } from "../battery-publication";
+import type {
+  EscPublicationRepository,
+  PublishEscProviderProductInput,
+  PublishEscProviderProductResult,
+  publishEscProviderProduct,
+} from "../esc-publication";
 import type { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import type {
   FramePublicationRepository,
@@ -59,6 +65,13 @@ export type AvailableComponentPublicationContracts = {
     result: PublishBatteryProviderProductResult;
     repository: BatteryPublicationRepository;
     publish: typeof publishBatteryProviderProduct;
+  };
+  esc: {
+    specifications: EscSpecifications;
+    input: PublishEscProviderProductInput;
+    result: PublishEscProviderProductResult;
+    repository: EscPublicationRepository;
+    publish: typeof publishEscProviderProduct;
   };
   propeller: {
     specifications: PropellerSpecifications;

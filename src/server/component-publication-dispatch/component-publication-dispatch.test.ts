@@ -22,6 +22,13 @@ import {
 import {
   BatteryPublicationError,
 } from "../battery-publication/battery-publication-errors";
+import {
+  type EscPublicationRepository,
+  type EscPublicationTransaction,
+  type PublishEscProviderProductResult,
+} from "../esc-publication";
+import { publishEscProviderProduct } from "../esc-publication/esc-publication";
+import { EscPublicationError } from "../esc-publication/esc-publication-errors";
 import { FramePublicationError } from "../frame-publication/frame-publication-errors";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import type {
@@ -57,6 +64,7 @@ import type {
 
 const publisherMocks = vi.hoisted(() => ({
   battery: vi.fn(),
+  esc: vi.fn(),
   frame: vi.fn(),
   motor: vi.fn(),
   propeller: vi.fn(),
@@ -76,6 +84,9 @@ vi.mock("../battery-publication/battery-publication-errors", () => ({
     }
   },
 }));
+vi.mock("../esc-publication/esc-publication", () => ({
+  publishEscProviderProduct: publisherMocks.esc,
+}));
 vi.mock("../frame-publication/frame-publication", () => ({
   publishFrameProviderProduct: publisherMocks.frame,
 }));
@@ -87,7 +98,6 @@ vi.mock("../propeller-publication/propeller-publication", () => ({
 }));
 
 const unavailableCategoriesExceptBattery = [
-  "esc",
   "flight-controller",
   "radio-receiver",
   "video-transmitter",
@@ -124,6 +134,29 @@ function batteryArguments(): ComponentPublicationArguments<"battery"> {
     repository: createBatteryRepository(),
     input: {
       providerProductId: "provider-product-battery",
+      overrides: {},
+      acknowledgedQualityWarnings: [],
+    },
+    clock: { now: () => new Date("2026-07-19T10:00:00.000Z") },
+  };
+}
+
+function createEscRepository(): EscPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (transaction: EscPublicationTransaction) => Promise<T>,
+    ): Promise<T> {
+      void operation;
+      return Promise.reject(new Error("Repository must not run in this test."));
+    },
+  };
+}
+
+function escArguments(): ComponentPublicationArguments<"esc"> {
+  return {
+    repository: createEscRepository(),
+    input: {
+      providerProductId: "provider-product-esc",
       overrides: {},
       acknowledgedQualityWarnings: [],
     },
@@ -214,6 +247,20 @@ function batteryResult(): PublishBatteryProviderProductResult {
   };
 }
 
+function escResult(): PublishEscProviderProductResult {
+  return {
+    providerProductId: "provider-product-esc",
+    publicComponentId: "component-esc",
+    publicationId: "publication-esc",
+    category: "esc",
+    slug: "esc-slug",
+    publicationStatus: "published",
+    componentCatalogStatus: "active",
+    acknowledgedWarningCodes: [],
+    changed: true,
+  };
+}
+
 function motorResult(): PublishMotorProviderProductResult {
   return {
     providerProductId: "provider-product-motor",
@@ -245,7 +292,7 @@ beforeEach(() => {
 describe("component publication dispatch types", () => {
   it("keeps the available category union exactly correlated", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery"
+      "frame" | "motor" | "propeller" | "battery" | "esc"
     >();
   });
 
@@ -255,6 +302,15 @@ describe("component publication dispatch types", () => {
     >();
     expectTypeOf<ComponentPublicationResult<"battery">>().toEqualTypeOf<
       Awaited<ReturnType<typeof publishBatteryProviderProduct>>
+    >();
+  });
+
+  it("derives esc arguments and result from its publisher", () => {
+    expectTypeOf<ComponentPublicationArguments<"esc">>().toEqualTypeOf<
+      Parameters<typeof publishEscProviderProduct>[0]
+    >();
+    expectTypeOf<ComponentPublicationResult<"esc">>().toEqualTypeOf<
+      Awaited<ReturnType<typeof publishEscProviderProduct>>
     >();
   });
 
@@ -290,6 +346,10 @@ describe("component publication dispatch types", () => {
 
   it("defines the exact exhaustive discriminated request union", () => {
     type ExpectedRequest =
+      | Readonly<{
+          category: "esc";
+          publicationArguments: ComponentPublicationArguments<"esc">;
+        }>
       | Readonly<{
           category: "battery";
           publicationArguments: ComponentPublicationArguments<"battery">;
@@ -461,6 +521,22 @@ describe("registered component publisher resolution", () => {
 });
 
 describe("registered component publication execution", () => {
+  it("routes esc with exact arguments and result only", async () => {
+    const publicationArguments = escArguments();
+    const result = escResult();
+    publisherMocks.esc.mockResolvedValue(result);
+
+    await expect(
+      publishRegisteredProviderProduct({ category: "esc", publicationArguments }),
+    ).resolves.toBe(result);
+    expect(publisherMocks.esc).toHaveBeenCalledOnce();
+    expect(publisherMocks.esc.mock.calls[0]?.[0]).toBe(publicationArguments);
+    expect(publisherMocks.battery).not.toHaveBeenCalled();
+    expect(publisherMocks.frame).not.toHaveBeenCalled();
+    expect(publisherMocks.motor).not.toHaveBeenCalled();
+    expect(publisherMocks.propeller).not.toHaveBeenCalled();
+  });
+
   it("routes battery with exact arguments and result only", async () => {
     const publicationArguments = batteryArguments();
     const result = batteryResult();
@@ -588,6 +664,18 @@ describe("registered component publication execution", () => {
 });
 
 describe("registered component publication errors and effects", () => {
+  it("preserves an EscPublicationError by identity", async () => {
+    const error = new EscPublicationError("quality-blocked", "ESC bloqué.");
+    publisherMocks.esc.mockRejectedValue(error);
+
+    await expect(
+      publishRegisteredProviderProduct({
+        category: "esc",
+        publicationArguments: escArguments(),
+      }),
+    ).rejects.toBe(error);
+  });
+
   it("preserves a BatteryPublicationError by identity", async () => {
     const error = new BatteryPublicationError(
       "quality-blocked",
@@ -709,7 +797,9 @@ describe("registered component publication errors and effects", () => {
   });
 
   it("rejects an unavailable category before any publisher call", () => {
-    expect(() => resolveRegisteredComponentPublisher("esc")).toThrowError(
+    expect(() =>
+      resolveRegisteredComponentPublisher("flight-controller")
+    ).toThrowError(
       ComponentPublicationRegistryError,
     );
     expect(publisherMocks.battery).not.toHaveBeenCalled();

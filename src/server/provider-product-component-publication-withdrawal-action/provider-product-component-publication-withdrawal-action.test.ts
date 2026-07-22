@@ -1,6 +1,8 @@
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { BatteryPublicationWithdrawalError } from "../battery-publication-withdrawal/battery-publication-withdrawal-errors";
 import type { WithdrawPublishedBatteryResult } from "../battery-publication-withdrawal/battery-publication-withdrawal-types";
+import { EscPublicationWithdrawalError } from "../esc-publication-withdrawal/esc-publication-withdrawal-errors";
+import type { WithdrawPublishedEscResult } from "../esc-publication-withdrawal/esc-publication-withdrawal-types";
 import {
   FramePublicationWithdrawalError,
 } from "../frame-publication-withdrawal/frame-publication-withdrawal-errors";
@@ -67,6 +69,20 @@ function batteryResult(changed = true): WithdrawPublishedBatteryResult {
   };
 }
 
+function escResult(changed = true): WithdrawPublishedEscResult {
+  return {
+    providerProductId: "provider-esc",
+    publicationId: "publication-esc",
+    publicComponentId: "component-esc",
+    category: "esc",
+    publicationStatus: "withdrawn",
+    componentCatalogStatus: "withdrawn",
+    reasonCode: "other",
+    changed,
+    withdrawnAt: new Date("2026-07-20T10:00:00.000Z"),
+  };
+}
+
 function motorResult() {
   return {
     ...frameResult(),
@@ -96,6 +112,7 @@ function lifecycleDouble(
     | ReturnType<typeof motorResult>
     | ReturnType<typeof propellerResult>
     | WithdrawPublishedBatteryResult
+    | WithdrawPublishedEscResult
   >,
 ) {
   return {
@@ -171,6 +188,14 @@ describe("generic component publication withdrawal contracts", () => {
       { category: "battery" }
     >;
     expectTypeOf<State["result"]>().toEqualTypeOf<WithdrawPublishedBatteryResult>();
+  });
+
+  it("correlates a withdrawn esc state", () => {
+    type State = Extract<
+      ProviderProductComponentPublicationWithdrawnActionState,
+      { category: "esc" }
+    >;
+    expectTypeOf<State["result"]>().toEqualTypeOf<WithdrawPublishedEscResult>();
   });
 
   it("correlates a withdrawn motor state", () => {
@@ -273,6 +298,27 @@ describe("generic component publication withdrawal execution", () => {
     expect(result.state).toMatchObject({
       kind: "error",
       category: "battery",
+      code: "confirmation-required",
+    });
+    expect(lifecycleService.executeWithdrawal).not.toHaveBeenCalled();
+  });
+
+  it("requires the canonical confirmation before esc withdrawal", async () => {
+    const lifecycleService = lifecycleDouble(async () => escResult());
+
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          category: "esc",
+          providerProductId: "provider-esc",
+          data: formData({ confirmed: false }),
+          lifecycleService,
+        }),
+      );
+
+    expect(result.state).toMatchObject({
+      kind: "error",
+      category: "esc",
       code: "confirmation-required",
     });
     expect(lifecycleService.executeWithdrawal).not.toHaveBeenCalled();
@@ -438,6 +484,101 @@ describe("generic component publication withdrawal execution", () => {
     }
   });
 
+  it("passes exact note-free esc arguments and revalidates server paths", async () => {
+    const resultValue = escResult();
+    const lifecycleService = lifecycleDouble(async () => resultValue);
+
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          category: "esc",
+          providerProductId: "provider-esc",
+          publicComponentHref: "/builder/components/esc/esc-server-slug",
+          data: formData({ reasonCode: "other" }),
+          lifecycleService,
+        }),
+      );
+
+    expect(lifecycleService.executeWithdrawal).toHaveBeenCalledWith({
+      category: "esc",
+      executionArguments: {
+        input: {
+          providerProductId: "provider-esc",
+          reasonCode: "other",
+        },
+      },
+    });
+    expect(result.state.kind === "withdrawn" && result.state.result).toBe(
+      resultValue,
+    );
+    expect(result.revalidationPaths).toEqual([
+      "/components",
+      "/builder/catalog",
+      "/builder/select/esc",
+      "/review/provider-esc",
+      "/review/provider-esc/publication",
+      "/builder/components/esc/esc-server-slug",
+    ]);
+  });
+
+  it("rejects note, server fields, and unknown esc fields safely", async () => {
+    for (const field of [
+      "note",
+      "category",
+      "providerProductId",
+      "publicationId",
+      "publicComponentId",
+      "slug",
+      "price",
+      "marketOffer",
+      "affiliateUrl",
+      "status",
+      "unexpectedField",
+    ]) {
+      const unsafeValue = `postgres://secret/${field}`;
+      const data = formData({ reasonCode: "other" });
+      data.set(field, unsafeValue);
+      const lifecycleService = lifecycleDouble(async () => escResult());
+
+      const result =
+        await executeProviderProductComponentPublicationWithdrawalAction(
+          input({
+            category: "esc",
+            providerProductId: "provider-esc",
+            data,
+            lifecycleService,
+          }),
+        );
+
+      expect(result.state).toEqual({
+        kind: "error",
+        category: "esc",
+        code: "invalid-input",
+        message: "Le formulaire de retrait est invalide.",
+      });
+      expect(JSON.stringify(result.state)).not.toContain(unsafeValue);
+      expect(lifecycleService.executeWithdrawal).not.toHaveBeenCalled();
+    }
+  });
+
+  it("returns no revalidation path for an unchanged esc withdrawal", async () => {
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          category: "esc",
+          providerProductId: "provider-esc",
+          lifecycleService: lifecycleDouble(async () => escResult(false)),
+        }),
+      );
+
+    expect(result.state).toMatchObject({
+      kind: "withdrawn",
+      category: "esc",
+      result: { changed: false },
+    });
+    expect(result.revalidationPaths).toEqual([]);
+  });
+
   it("preserves the frame result by identity", async () => {
     const resultValue = frameResult();
     const result =
@@ -548,6 +689,32 @@ describe("generic component publication withdrawal error sanitation", () => {
       code: "publication-not-published",
       message: "Aucune publication active ne peut être retirée.",
     });
+  });
+
+  it("sanitizes a nominal esc error", async () => {
+    const unsafe = "postgres://secret/raw esc detail";
+    const error = new EscPublicationWithdrawalError(
+      "publication-not-published",
+      unsafe,
+    );
+    const result =
+      await executeProviderProductComponentPublicationWithdrawalAction(
+        input({
+          category: "esc",
+          providerProductId: "provider-esc",
+          lifecycleService: lifecycleDouble(async () => {
+            throw error;
+          }),
+        }),
+      );
+
+    expect(result.state).toEqual({
+      kind: "error",
+      category: "esc",
+      code: "publication-not-published",
+      message: "Aucune publication active ne peut être retirée.",
+    });
+    expect(JSON.stringify(result.state)).not.toContain(unsafe);
   });
 
   it("sanitizes a nominal frame error", async () => {

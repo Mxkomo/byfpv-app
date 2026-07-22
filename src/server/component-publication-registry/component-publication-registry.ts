@@ -17,6 +17,7 @@ import { VideoTransmitterSpecificationsSchema } from "../../features/catalog/vid
 import {
   publishBatteryProviderProduct,
 } from "../battery-publication/battery-publication";
+import { publishEscProviderProduct } from "../esc-publication/esc-publication";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import { publishMotorProviderProduct } from "../motor-publication/motor-publication";
 import { publishPropellerProviderProduct } from "../propeller-publication/propeller-publication";
@@ -54,10 +55,10 @@ export const COMPONENT_PUBLICATION_CATEGORY_REGISTRY: Readonly<ComponentPublicat
       publish: publishBatteryProviderProduct,
     },
     esc: {
-      status: "unavailable",
+      status: "available",
       category: "esc",
       specificationsSchema: EscSpecificationsSchema,
-      reason: "publication-not-implemented",
+      publish: publishEscProviderProduct,
     },
     "flight-controller": {
       status: "unavailable",

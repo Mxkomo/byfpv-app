@@ -51,6 +51,10 @@ function service() {
     async () => {
       throw new Error("Unexpected motor evaluation.");
     };
+  const esc: ProviderProductComponentPublicationEvaluator<"esc"> =
+    async () => {
+      throw new Error("Unexpected ESC evaluation.");
+    };
   const propeller:
     ProviderProductComponentPublicationEvaluator<"propeller"> =
     async () => {
@@ -63,6 +67,7 @@ function service() {
       createProviderProductComponentPublicationEvaluationService({
         evaluators: {
           battery,
+          esc,
           frame: evaluateFrame,
           motor,
           propeller,

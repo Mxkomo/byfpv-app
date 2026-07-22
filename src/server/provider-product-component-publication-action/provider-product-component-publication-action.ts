@@ -6,6 +6,7 @@ import {
 import {
   BatteryPublicationError,
 } from "../battery-publication/battery-publication-errors";
+import { EscPublicationError } from "../esc-publication/esc-publication-errors";
 import { FramePublicationError } from "../frame-publication";
 import { MotorPublicationError } from "../motor-publication";
 import {
@@ -51,6 +52,7 @@ function errorState({
   if (
     error instanceof ComponentPublicationRegistryError ||
     error instanceof BatteryPublicationError ||
+    error instanceof EscPublicationError ||
     error instanceof FramePublicationError ||
     error instanceof MotorPublicationError ||
     error instanceof PropellerPublicationError
@@ -130,6 +132,21 @@ export async function executeProviderProductComponentPublicationAction({
             state: {
               kind: "validated-preview",
               category: "battery",
+              parsedForm,
+              evaluation,
+            },
+            revalidationPaths: [],
+          };
+        }
+        case "esc": {
+          const evaluation = await evaluationService.evaluate({
+            category: "esc",
+            parsedForm,
+          });
+          return {
+            state: {
+              kind: "validated-preview",
+              category: "esc",
               parsedForm,
               evaluation,
             },
@@ -227,6 +244,39 @@ export async function executeProviderProductComponentPublicationAction({
           revalidationPaths:
             createProviderProductComponentPublicationRevalidationPaths({
               category: "battery",
+              providerProductId:
+                parsedForm.executionArguments.input.providerProductId,
+              result,
+            }),
+        };
+      }
+      case "esc": {
+        const evaluation = await evaluationService.evaluate({
+          category: "esc",
+          parsedForm,
+        });
+        if (!evaluation.quality.canProceedToPublicationValidation) {
+          return {
+            state: {
+              kind: "error",
+              category: "esc",
+              code: "publication-failed",
+              message:
+                "La validation du brouillon ESC ne permet pas la publication.",
+              issues: [],
+            },
+            revalidationPaths: [],
+          };
+        }
+        const result = await lifecycleService.executePublication({
+          category: "esc",
+          executionArguments: parsedForm.executionArguments,
+        });
+        return {
+          state: { kind: "published", category: "esc", result },
+          revalidationPaths:
+            createProviderProductComponentPublicationRevalidationPaths({
+              category: "esc",
               providerProductId:
                 parsedForm.executionArguments.input.providerProductId,
               result,

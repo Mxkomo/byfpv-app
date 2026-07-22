@@ -5,6 +5,7 @@ import type {
 import type {
   BatteryPublicationQualityAssessment,
 } from "../battery-publication-quality";
+import type { EscPublicationQualityAssessment } from "../esc-publication-quality";
 import type {
   FramePublicationQualityAcknowledgement,
   FramePublicationQualityAssessment,
@@ -23,6 +24,7 @@ import type {
 import {
   ProviderPublicationDraftError,
   type BatteryProviderProductPublicationDraft,
+  type EscProviderProductPublicationDraft,
   type FrameProviderProductPublicationDraft,
   type PropellerProviderProductPublicationDraft,
 } from "../provider-publication-readiness";
@@ -75,6 +77,21 @@ function batteryParsedForm(): ParsedProviderProductComponentPublicationFormFor<"
   };
 }
 
+function escParsedForm(): ParsedProviderProductComponentPublicationFormFor<"esc"> {
+  return {
+    category: "esc",
+    intent: "preview",
+    confirmed: false,
+    executionArguments: {
+      input: {
+        providerProductId: "provider-esc",
+        overrides: {},
+        acknowledgedQualityWarnings: [],
+      },
+    },
+  };
+}
+
 function motorParsedForm(): ParsedProviderProductComponentPublicationFormFor<"motor"> {
   return {
     category: "motor",
@@ -112,6 +129,10 @@ function frameRequest(): ProviderProductComponentPublicationEvaluationRequestFor
 
 function batteryRequest(): ProviderProductComponentPublicationEvaluationRequestFor<"battery"> {
   return { category: "battery", parsedForm: batteryParsedForm() };
+}
+
+function escRequest(): ProviderProductComponentPublicationEvaluationRequestFor<"esc"> {
+  return { category: "esc", parsedForm: escParsedForm() };
 }
 
 function motorRequest(): ProviderProductComponentPublicationEvaluationRequestFor<"motor"> {
@@ -184,6 +205,43 @@ function batteryDraft(): BatteryProviderProductPublicationDraft {
       priceCents: null,
       source: "market-offer-not-global-price",
     },
+    readiness: {
+      status: "incomplete",
+      missingFields: [],
+      fieldsRequiringHumanConfirmation: [],
+      lowConfidenceFields: [],
+      variantSensitiveFields: [],
+      blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
+}
+
+function escDraft(): EscProviderProductPublicationDraft {
+  return {
+    providerProductId: "provider-esc",
+    category: "esc",
+    reviewedCategory: "esc",
+    identity: {
+      brand: missingField(),
+      model: missingField(),
+      slug: missingField(),
+      description: missingField(),
+      imageUrl: missingField(),
+    },
+    specifications: {
+      esc_type: missingField(),
+      motor_output_count: missingField(),
+      continuous_current_amps: missingField(),
+      burst_current_amps: missingField(),
+      min_battery_cells: missingField(),
+      max_battery_cells: missingField(),
+      mount_pattern_mm: missingField(),
+      firmware: missingField(),
+      power_connector_type: missingField(),
+      esc_weight_grams: missingField(),
+    },
+    price: { priceCents: null, source: "market-offer-not-global-price" },
     readiness: {
       status: "incomplete",
       missingFields: [],
@@ -294,6 +352,17 @@ function batteryQuality(): BatteryPublicationQualityAssessment {
   };
 }
 
+function escQuality(): EscPublicationQualityAssessment {
+  return {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
 function motorQuality(): MotorPublicationQualityAssessment {
   return {
     blockers: [],
@@ -327,6 +396,10 @@ function batteryResult(): ProviderProductComponentPublicationEvaluationResultFor
   };
 }
 
+function escResult(): ProviderProductComponentPublicationEvaluationResultFor<"esc"> {
+  return { category: "esc", draft: escDraft(), quality: escQuality() };
+}
+
 function motorResult(): ProviderProductComponentPublicationEvaluationResultFor<"motor"> {
   return { category: "motor", draft: motorDraft(), quality: motorQuality() };
 }
@@ -342,6 +415,7 @@ function propellerResult(): ProviderProductComponentPublicationEvaluationResultF
 function harness() {
   const results = {
     battery: batteryResult(),
+    esc: escResult(),
     frame: frameResult(),
     motor: motorResult(),
     propeller: propellerResult(),
@@ -354,6 +428,14 @@ function harness() {
       ) => {
         void request;
         return results.battery;
+      },
+    ),
+    esc: vi.fn(
+      async (
+        request: ProviderProductComponentPublicationEvaluationRequestFor<"esc">,
+      ) => {
+        void request;
+        return results.esc;
       },
     ),
     frame: vi.fn(
@@ -400,7 +482,7 @@ function harness() {
 describe("provider product component publication evaluation types", () => {
   it("derives the exact available category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery"
+      "frame" | "motor" | "propeller" | "battery" | "esc"
     >();
   });
 
@@ -421,6 +503,26 @@ describe("provider product component publication evaluation types", () => {
         category: "battery";
         draft: BatteryProviderProductPublicationDraft;
         quality: BatteryPublicationQualityAssessment;
+      }>
+    >();
+  });
+
+  it("keeps the exact esc request and result", () => {
+    expectTypeOf<
+      ProviderProductComponentPublicationEvaluationRequestFor<"esc">
+    >().toEqualTypeOf<
+      Readonly<{
+        category: "esc";
+        parsedForm: ParsedProviderProductComponentPublicationFormFor<"esc">;
+      }>
+    >();
+    expectTypeOf<
+      ProviderProductComponentPublicationEvaluationResultFor<"esc">
+    >().toEqualTypeOf<
+      Readonly<{
+        category: "esc";
+        draft: EscProviderProductPublicationDraft;
+        quality: EscPublicationQualityAssessment;
       }>
     >();
   });
@@ -561,6 +663,19 @@ describe("provider product component publication evaluation types", () => {
 });
 
 describe("provider product component publication evaluation dispatch", () => {
+  it("calls only the esc evaluator and preserves identities", async () => {
+    const { service, evaluators, results } = harness();
+    const request = escRequest();
+
+    await expect(service.evaluate(request)).resolves.toBe(results.esc);
+    expect(evaluators.esc).toHaveBeenCalledOnce();
+    expect(evaluators.esc.mock.calls[0]?.[0]).toBe(request);
+    expect(evaluators.battery).not.toHaveBeenCalled();
+    expect(evaluators.frame).not.toHaveBeenCalled();
+    expect(evaluators.motor).not.toHaveBeenCalled();
+    expect(evaluators.propeller).not.toHaveBeenCalled();
+  });
+
   it("calls only the battery evaluator and preserves request and result identities", async () => {
     const { service, evaluators, results } = harness();
     const request = batteryRequest();

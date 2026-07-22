@@ -12,6 +12,7 @@ import type {
 } from "../../server/provider-product-component-publication-action";
 import {
   prepareBatteryPublicationDraft,
+  prepareEscPublicationDraft,
   prepareFramePublicationDraft,
   preparePropellerPublicationDraft,
 } from "../../server/provider-publication-readiness";
@@ -53,6 +54,17 @@ const batteryParsedForm = {
     },
   },
 } satisfies ParsedProviderProductComponentPublicationFormFor<"battery">;
+
+const escParsedForm = {
+  category: "esc", intent: "preview", confirmed: false,
+  executionArguments: {
+    input: {
+      providerProductId: "provider-product-esc",
+      overrides: {},
+      acknowledgedQualityWarnings: [],
+    },
+  },
+} satisfies ParsedProviderProductComponentPublicationFormFor<"esc">;
 
 const motorParsedForm = {
   category: "motor",
@@ -109,6 +121,21 @@ const batteryResult = {
 } satisfies Extract<
   ProviderProductComponentPublishedActionState,
   { category: "battery" }
+>["result"];
+
+const escResult = {
+  providerProductId: "provider-product-esc",
+  publicComponentId: "component-esc",
+  publicationId: "publication-esc",
+  category: "esc",
+  slug: "esc-slug",
+  publicationStatus: "published",
+  componentCatalogStatus: "active",
+  acknowledgedWarningCodes: [],
+  changed: true,
+} satisfies Extract<
+  ProviderProductComponentPublishedActionState,
+  { category: "esc" }
 >["result"];
 
 const motorResult = {
@@ -187,6 +214,28 @@ const batteryEvaluation = {
   { category: "battery" }
 >["evaluation"];
 
+const escEvaluation = {
+  category: "esc",
+  draft: prepareEscPublicationDraft({
+    providerProduct: {
+      providerProductId: "provider-product-esc",
+      reviewStatus: "approved",
+      reviewedCategory: "esc",
+      title: "ByFPV ESC",
+      imageUrl: null,
+    },
+    extraction: null,
+  }),
+  quality: {
+    blockers: [], warnings: [], acknowledgedWarnings: [],
+    unacknowledgedWarnings: [], staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  },
+} satisfies Extract<
+  ProviderProductComponentPublicationPreviewActionState,
+  { category: "esc" }
+>["evaluation"];
+
 const motorEvaluation = {
   category: "motor",
   draft: prepareMotorPublicationDraft({
@@ -250,6 +299,11 @@ const batteryPreviewState = {
   evaluation: batteryEvaluation,
 } satisfies ProviderProductComponentPublicationActionState;
 
+const escPreviewState = {
+  kind: "validated-preview", category: "esc",
+  parsedForm: escParsedForm, evaluation: escEvaluation,
+} satisfies ProviderProductComponentPublicationActionState;
+
 const motorPreviewState = {
   kind: "validated-preview",
   category: "motor",
@@ -276,6 +330,10 @@ const batteryPublishedState = {
   result: batteryResult,
 } satisfies ProviderProductComponentPublicationActionState;
 
+const escPublishedState = {
+  kind: "published", category: "esc", result: escResult,
+} satisfies ProviderProductComponentPublicationActionState;
+
 const motorPublishedState = {
   kind: "published",
   category: "motor",
@@ -291,7 +349,7 @@ const propellerPublishedState = {
 describe("presentation types", () => {
   it("keeps the exact available category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery"
+      "frame" | "motor" | "propeller" | "battery" | "esc"
     >();
   });
 
@@ -419,6 +477,20 @@ describe("presentation types", () => {
 });
 
 describe("presentation mapping", () => {
+  it("maps esc preview and publication through non-React presentation", () => {
+    expect(
+      presentProviderProductComponentPublicationActionState(escPreviewState),
+    ).toMatchObject({
+      kind: "preview", category: "esc", parsedForm: escParsedForm,
+    });
+    expect(
+      presentProviderProductComponentPublicationActionState(escPublishedState),
+    ).toMatchObject({
+      kind: "published", category: "esc",
+      publicHref: "/builder/components/esc/esc-slug", result: escResult,
+    });
+  });
+
   it("maps battery preview and publication without exposing evaluation internals", () => {
     const preview =
       presentProviderProductComponentPublicationActionState(

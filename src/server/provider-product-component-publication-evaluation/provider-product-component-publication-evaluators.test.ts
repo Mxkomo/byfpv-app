@@ -3,10 +3,15 @@ import {
   BatteryPublicationError,
   type BatteryPublicationSource,
 } from "../battery-publication";
+import type { EscPublicationSource } from "../esc-publication";
 import type {
   BatteryPublicationQualityAcknowledgement,
   BatteryPublicationQualityAssessment,
 } from "../battery-publication-quality";
+import type {
+  EscPublicationQualityAcknowledgement,
+  EscPublicationQualityAssessment,
+} from "../esc-publication-quality";
 import type {
   FramePublicationSource,
 } from "../frame-publication";
@@ -26,6 +31,7 @@ import type {
 } from "../propeller-publication-quality";
 import type {
   BatteryProviderProductPublicationDraft,
+  EscProviderProductPublicationDraft,
   FrameProviderProductPublicationDraft,
   PropellerProviderProductPublicationDraft,
   PropellerPublicationReadinessDraftSource,
@@ -94,6 +100,32 @@ function batteryDraft(): BatteryProviderProductPublicationDraft {
       lowConfidenceFields: [],
       variantSensitiveFields: [],
       blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
+}
+
+function escDraft(): EscProviderProductPublicationDraft {
+  return {
+    providerProductId: "provider-esc",
+    category: "esc",
+    reviewedCategory: "esc",
+    identity: {
+      brand: missingField(), model: missingField(), slug: missingField(),
+      description: missingField(), imageUrl: missingField(),
+    },
+    specifications: {
+      esc_type: missingField(), motor_output_count: missingField(),
+      continuous_current_amps: missingField(), burst_current_amps: missingField(),
+      min_battery_cells: missingField(), max_battery_cells: missingField(),
+      mount_pattern_mm: missingField(), firmware: missingField(),
+      power_connector_type: missingField(), esc_weight_grams: missingField(),
+    },
+    price: { priceCents: null, source: "market-offer-not-global-price" },
+    readiness: {
+      status: "incomplete", missingFields: [],
+      fieldsRequiringHumanConfirmation: [], lowConfidenceFields: [],
+      variantSensitiveFields: [], blockingIssues: [],
       slugUniquenessCheckRequired: true,
     },
   };
@@ -234,6 +266,14 @@ function batteryQuality(): BatteryPublicationQualityAssessment {
   };
 }
 
+function escQuality(): EscPublicationQualityAssessment {
+  return {
+    blockers: [], warnings: [], acknowledgedWarnings: [],
+    unacknowledgedWarnings: [], staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
 function motorQuality(): MotorPublicationQualityAssessment {
   return {
     blockers: [],
@@ -314,6 +354,30 @@ function batterySource(): BatteryPublicationSource {
           confidence: "high",
           evidence: "1300mAh",
         },
+      },
+    },
+  };
+}
+
+function escSource(): EscPublicationSource {
+  return {
+    providerProduct: {
+      id: "provider-esc",
+      reviewStatus: "approved",
+      reviewedCategory: "esc",
+      title: "Hobbywing XRotor 60A 4-in-1 ESC",
+      imageUrl: "https://example.test/esc.jpg",
+      classification: { category: "esc", confidence: "high" },
+    },
+    extraction: {
+      extractorVersion: "spec-rules-v2",
+      category: "esc",
+      specifications: {
+        architecture: { value: "4in1", confidence: "high", evidence: "4-in-1" },
+        continuousCurrentA: { value: 60, confidence: "high", evidence: "60A" },
+        burstCurrentA: { value: 80, confidence: "high", evidence: "80A burst" },
+        inputCellMin: { value: 3, confidence: "high", evidence: "3-6S" },
+        inputCellMax: { value: 6, confidence: "high", evidence: "3-6S" },
       },
     },
   };
@@ -434,6 +498,27 @@ function batteryRequest(
   };
 }
 
+function escRequest(
+  acknowledgedQualityWarnings: readonly EscPublicationQualityAcknowledgement[] = [],
+  intent: "preview" | "publish" = "preview",
+): ProviderProductComponentPublicationEvaluationRequestFor<"esc"> {
+  return {
+    category: "esc",
+    parsedForm: {
+      category: "esc",
+      intent,
+      confirmed: intent === "publish",
+      executionArguments: {
+        input: {
+          providerProductId: "provider-esc",
+          overrides: { brand: "Hobbywing", specifications: { firmware: "AM32" } },
+          acknowledgedQualityWarnings,
+        },
+      },
+    },
+  };
+}
+
 function motorRequest(
   intent: "preview" | "publish" = "preview",
 ): ProviderProductComponentPublicationEvaluationRequestFor<"motor"> {
@@ -494,18 +579,21 @@ function propellerRequest(
 function createHarness() {
   const sources = {
     battery: batterySource(),
+    esc: escSource(),
     frame: frameSource(),
     motor: motorSource(),
     propeller: propellerSource(),
   };
   const drafts = {
     battery: batteryDraft(),
+    esc: escDraft(),
     frame: frameDraft(),
     motor: motorDraft(),
     propeller: propellerDraft(),
   };
   const qualities = {
     battery: batteryQuality(),
+    esc: escQuality(),
     frame: frameQuality(),
     motor: motorQuality(),
     propeller: propellerQuality(),
@@ -516,6 +604,11 @@ function createHarness() {
     batteryAdapt: vi.fn(),
     batteryPrepare: vi.fn(),
     batteryQuality: vi.fn(),
+    escLoad: vi.fn(),
+    escNarrow: vi.fn(),
+    escAdapt: vi.fn(),
+    escPrepare: vi.fn(),
+    escQuality: vi.fn(),
     frameLoad: vi.fn(),
     frameNarrow: vi.fn(),
     frameAdapt: vi.fn(),
@@ -544,6 +637,14 @@ function createHarness() {
     title: "Tattu R-Line 4S 1300mAh LiPo battery",
     imageUrl: "https://example.test/battery.jpg",
     classification: sources.battery.providerProduct.classification,
+  } as const;
+  const escProviderProduct = {
+    providerProductId: "provider-esc",
+    reviewStatus: "approved",
+    reviewedCategory: "esc",
+    title: "Hobbywing XRotor 60A 4-in-1 ESC",
+    imageUrl: "https://example.test/esc.jpg",
+    classification: sources.esc.providerProduct.classification,
   } as const;
   const motorProviderProduct = {
     providerProductId: "provider-motor",
@@ -585,6 +686,31 @@ function createHarness() {
       evaluateQuality(input) {
         calls.batteryQuality(input);
         return qualities.battery;
+      },
+    },
+    esc: {
+      async loadSource(input) {
+        calls.escLoad(input);
+        return sources.esc;
+      },
+      narrowExtraction(extraction) {
+        calls.escNarrow(extraction);
+        const narrowed = sources.esc.extraction;
+        if (!narrowed) return null;
+        if (narrowed.category !== "esc") throw new Error("invalid esc test fixture");
+        return narrowed;
+      },
+      toDraftProviderProduct(input) {
+        calls.escAdapt(input);
+        return escProviderProduct;
+      },
+      prepareDraft(input) {
+        calls.escPrepare(input);
+        return drafts.esc;
+      },
+      evaluateQuality(input) {
+        calls.escQuality(input);
+        return qualities.esc;
       },
     },
     frame: {
@@ -686,6 +812,7 @@ describe("provider product component publication evaluator contracts", () => {
 
     expect(Object.keys(evaluators)).toEqual([
       "battery",
+      "esc",
       "frame",
       "motor",
       "propeller",
@@ -708,6 +835,15 @@ describe("provider product component publication evaluator contracts", () => {
     >().toEqualTypeOf<
       ProviderProductComponentPublicationEvaluationResultFor<"battery">
     >();
+  });
+
+  it("keeps the exact esc request and result", () => {
+    expectTypeOf<
+      Parameters<ProviderProductComponentPublicationEvaluator<"esc">>[0]
+    >().toEqualTypeOf<ProviderProductComponentPublicationEvaluationRequestFor<"esc">>();
+    expectTypeOf<
+      Awaited<ReturnType<ProviderProductComponentPublicationEvaluator<"esc">>>
+    >().toEqualTypeOf<ProviderProductComponentPublicationEvaluationResultFor<"esc">>();
   });
 
   it("keeps the exact frame request and result", () => {
@@ -876,6 +1012,34 @@ describe("battery publication evaluator", () => {
       expect(harness.calls.batteryPrepare).not.toHaveBeenCalled();
       expect(harness.calls.batteryQuality).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe("esc publication evaluator", () => {
+  it("runs the read-only esc source, draft, and quality chain", async () => {
+    const harness = createHarness();
+    const request = escRequest([
+      { code: "missing-esc-title-signal", fingerprint: `esc-quality-v1:${"a".repeat(64)}` },
+    ]);
+
+    await expect(harness.evaluators.esc(request)).resolves.toEqual({
+      category: "esc", draft: harness.drafts.esc, quality: harness.qualities.esc,
+    });
+    expect(harness.calls.escLoad).toHaveBeenCalledWith({ providerProductId: "provider-esc" });
+    expect(harness.calls.escNarrow).toHaveBeenCalledWith(harness.sources.esc.extraction);
+    expect(harness.calls.escPrepare.mock.calls[0]?.[0].overrides).toBe(
+      request.parsedForm.executionArguments.input.overrides,
+    );
+    expect(harness.calls.escQuality.mock.calls[0]?.[0].acknowledgedWarnings).toBe(
+      request.parsedForm.executionArguments.input.acknowledgedQualityWarnings,
+    );
+  });
+
+  it("supports an absent extraction without inventing specifications", async () => {
+    const harness = createHarness();
+    harness.sources.esc.extraction = null;
+    await harness.evaluators.esc(escRequest());
+    expect(harness.calls.escPrepare.mock.calls[0]?.[0].extraction).toBeNull();
   });
 });
 

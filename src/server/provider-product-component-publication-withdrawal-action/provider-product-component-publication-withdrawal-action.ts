@@ -4,6 +4,9 @@ import {
 import {
   BatteryPublicationWithdrawalError,
 } from "../battery-publication-withdrawal/battery-publication-withdrawal-errors";
+import {
+  EscPublicationWithdrawalError,
+} from "../esc-publication-withdrawal/esc-publication-withdrawal-errors";
 import type {
   ComponentPublicationWithdrawalErrorCode,
 } from "../component-publication-withdrawal/component-publication-withdrawal-errors";
@@ -36,7 +39,7 @@ import type {
 
 const UNKNOWN_WITHDRAWAL_MESSAGE =
   "Retrait du composant impossible pour le moment.";
-const BATTERY_WITHDRAWAL_FORM_FIELDS = new Set([
+const NOTE_FREE_WITHDRAWAL_FORM_FIELDS = new Set([
   "confirmWithdrawal",
   "reasonCode",
 ]);
@@ -133,6 +136,7 @@ function nominalErrorState({
 }: {
   error:
     | BatteryPublicationWithdrawalError
+    | EscPublicationWithdrawalError
     | ComponentPublicationWithdrawalRegistryError
     | FramePublicationWithdrawalError
     | MotorPublicationWithdrawalError
@@ -222,13 +226,13 @@ export async function executeProviderProductComponentPublicationWithdrawalAction
     }
 
     if (
-      definition.category === "battery" &&
+      (definition.category === "battery" || definition.category === "esc") &&
       [...formData.keys()].some(
-        (field) => !BATTERY_WITHDRAWAL_FORM_FIELDS.has(field),
+        (field) => !NOTE_FREE_WITHDRAWAL_FORM_FIELDS.has(field),
       )
     ) {
       return formErrorResult({
-        category: "battery",
+        category: definition.category,
         code: "invalid-input",
         message: "Le formulaire de retrait est invalide.",
       });
@@ -270,6 +274,27 @@ export async function executeProviderProductComponentPublicationWithdrawalAction
             ? createProviderProductComponentPublicationWithdrawalRevalidationPaths(
                 {
                   category: "battery",
+                  providerProductId,
+                  publicComponentHref,
+                },
+              )
+            : [],
+        };
+      }
+      case "esc": {
+        const result = await lifecycleService.executeWithdrawal({
+          category: "esc",
+          executionArguments: {
+            input: { providerProductId, reasonCode },
+          },
+        });
+
+        return {
+          state: { kind: "withdrawn", category: "esc", result },
+          revalidationPaths: result.changed
+            ? createProviderProductComponentPublicationWithdrawalRevalidationPaths(
+                {
+                  category: "esc",
                   providerProductId,
                   publicComponentHref,
                 },
@@ -368,6 +393,7 @@ export async function executeProviderProductComponentPublicationWithdrawalAction
   } catch (error) {
     const state =
       error instanceof BatteryPublicationWithdrawalError ||
+      error instanceof EscPublicationWithdrawalError ||
       error instanceof ComponentPublicationWithdrawalRegistryError ||
       error instanceof FramePublicationWithdrawalError ||
       error instanceof MotorPublicationWithdrawalError ||

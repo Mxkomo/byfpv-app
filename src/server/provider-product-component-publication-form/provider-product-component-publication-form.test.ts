@@ -7,6 +7,7 @@ import {
 import type {
   PublishBatteryProviderProductInput,
 } from "../battery-publication";
+import type { PublishEscProviderProductInput } from "../esc-publication";
 import type {
   PublishFrameProviderProductInput,
 } from "../frame-publication";
@@ -45,6 +46,7 @@ const parseRuntime =
 const frameFingerprint = `frame-quality-v1:${"a".repeat(64)}`;
 const motorFingerprint = `motor-quality-v1:${"b".repeat(64)}`;
 const batteryFingerprint = `battery-quality-v1:${"c".repeat(64)}`;
+const escFingerprint = `esc-quality-v1:${"d".repeat(64)}`;
 
 function formData(values: Record<string, string | readonly string[]>) {
   const data = new FormData();
@@ -100,6 +102,31 @@ function validBatteryForm(
     burst_discharge_c: "240",
     connector_type: "XT60",
     battery_weight_grams: "154.5",
+    ...overrides,
+  });
+}
+
+function validEscForm(
+  overrides: Record<string, string | readonly string[]> = {},
+) {
+  return formData({
+    intent: "publish",
+    confirmPublication: "on",
+    brand: "Hobbywing",
+    model: "XRotor 60A 4-in-1",
+    slug: "hobbywing-xrotor-60a-4in1",
+    description: "",
+    imageUrl: "",
+    esc_type: "4-in-1",
+    motor_output_count: "4",
+    continuous_current_amps: "60",
+    burst_current_amps: "80",
+    min_battery_cells: "3",
+    max_battery_cells: "6",
+    mount_pattern_mm: "30.5x30.5",
+    firmware: "BLHeli_32",
+    power_connector_type: "XT60",
+    esc_weight_grams: "17.5",
     ...overrides,
   });
 }
@@ -168,7 +195,7 @@ function captureFormError(operation: () => unknown) {
 describe("provider product component publication form types and contracts", () => {
   it("derives the exact available category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery"
+      "frame" | "motor" | "propeller" | "battery" | "esc"
     >();
   });
 
@@ -177,6 +204,14 @@ describe("provider product component publication form types and contracts", () =
       ProviderProductComponentPublicationFormExecutionArguments<"battery">
     >().toEqualTypeOf<
       Omit<ComponentPublicationExecutionArguments<"battery">, "clock">
+    >();
+  });
+
+  it("derives esc execution arguments without clock", () => {
+    expectTypeOf<
+      ProviderProductComponentPublicationFormExecutionArguments<"esc">
+    >().toEqualTypeOf<
+      Omit<ComponentPublicationExecutionArguments<"esc">, "clock">
     >();
   });
 
@@ -228,6 +263,7 @@ describe("provider product component publication form types and contracts", () =
   it("keeps the parsed result discriminated by category", () => {
     type Expected =
       | ParsedProviderProductComponentPublicationFormFor<"battery">
+      | ParsedProviderProductComponentPublicationFormFor<"esc">
       | ParsedProviderProductComponentPublicationFormFor<"frame">
       | ParsedProviderProductComponentPublicationFormFor<"motor">
       | ParsedProviderProductComponentPublicationFormFor<"propeller">;
@@ -305,6 +341,114 @@ describe("provider product component publication form types and contracts", () =
     expectTypeOf<MotorInput["note"]>().toEqualTypeOf<string | null | undefined>();
     expectTypeOf<"note" extends keyof FrameInput ? true : false>().toEqualTypeOf<false>();
     expectTypeOf<"note" extends keyof PropellerInput ? true : false>().toEqualTypeOf<false>();
+  });
+});
+
+describe("esc publication form parsing", () => {
+  it("parses preview and publish with the exact ten esc specifications", () => {
+    const parsed = parseProviderProductComponentPublicationForm({
+      category: "esc",
+      providerProductId: " provider-product-esc ",
+      formData: validEscForm({
+        qualityWarningAcknowledgement: JSON.stringify({
+          code: "missing-esc-title-signal",
+          fingerprint: escFingerprint,
+        }),
+      }),
+    });
+
+    expect(parsed.executionArguments.input).toEqual({
+      providerProductId: "provider-product-esc",
+      overrides: {
+        brand: "Hobbywing",
+        model: "XRotor 60A 4-in-1",
+        slug: "hobbywing-xrotor-60a-4in1",
+        description: null,
+        imageUrl: null,
+        specifications: {
+          esc_type: "4-in-1",
+          motor_output_count: 4,
+          continuous_current_amps: 60,
+          burst_current_amps: 80,
+          min_battery_cells: 3,
+          max_battery_cells: 6,
+          mount_pattern_mm: "30.5x30.5",
+          firmware: "BLHeli_32",
+          power_connector_type: "XT60",
+          esc_weight_grams: 17.5,
+        },
+      },
+      acknowledgedQualityWarnings: [
+        {
+          code: "missing-esc-title-signal",
+          fingerprint: escFingerprint,
+        },
+      ],
+    } satisfies PublishEscProviderProductInput);
+
+    const preview = parseProviderProductComponentPublicationForm({
+      category: "esc",
+      providerProductId: "provider-product-esc",
+      formData: validEscForm({
+        intent: "preview",
+        confirmPublication: "",
+        firmware: "",
+      }),
+    });
+    expect(preview.intent).toBe("preview");
+    expect(preview.confirmed).toBe(false);
+    expect(preview.executionArguments.input.overrides.specifications).not.toHaveProperty(
+      "firmware",
+    );
+  });
+
+  it.each([
+    ["motor_output_count", "4.5"],
+    ["min_battery_cells", "3.5"],
+    ["continuous_current_amps", "Infinity"],
+    ["burst_current_amps", "NaN"],
+    ["burst_current_amps", "50"],
+    ["max_battery_cells", "2"],
+  ])("rejects invalid esc numeric field %s", (field, value) => {
+    expect(() =>
+      parseProviderProductComponentPublicationForm({
+        category: "esc",
+        providerProductId: "provider-product-esc",
+        formData: validEscForm({ [field]: value }),
+      }),
+    ).toThrow(ProviderProductComponentPublicationFormError);
+  });
+
+  it.each(["note", "category", "publicationId", "price", "marketOffer"])(
+    "rejects forbidden esc field %s",
+    (field) => {
+      expect(() =>
+        parseProviderProductComponentPublicationForm({
+          category: "esc",
+          providerProductId: "provider-product-esc",
+          formData: validEscForm({ [field]: "client-controlled" }),
+        }),
+      ).toThrow(ProviderProductComponentPublicationFormError);
+    },
+  );
+
+  it("marks invalid publication confirmation false and rejects malformed acknowledgements", () => {
+    const unconfirmed = parseProviderProductComponentPublicationForm({
+      category: "esc",
+      providerProductId: "provider-product-esc",
+      formData: validEscForm({ confirmPublication: "yes" }),
+    });
+    expect(unconfirmed.confirmed).toBe(false);
+
+    expect(() =>
+      parseProviderProductComponentPublicationForm({
+        category: "esc",
+        providerProductId: "provider-product-esc",
+        formData: validEscForm({
+          qualityWarningAcknowledgement: "missing-esc-title-signal",
+        }),
+      }),
+    ).toThrow(ProviderProductComponentPublicationFormError);
   });
 });
 
@@ -1048,7 +1192,7 @@ describe("provider product component publication form security and errors", () =
     expect(
       captureFormError(() =>
         parseRuntime({
-          category: "esc",
+          category: "flight-controller",
           providerProductId: "provider-product-1",
           formData: data,
         }),

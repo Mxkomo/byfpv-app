@@ -32,6 +32,15 @@ function presentPublishedState(
         ),
         result: state.result,
       };
+    case "esc":
+      return {
+        kind: "published",
+        category: "esc",
+        title: PUBLISHED_TITLE,
+        message: PUBLISHED_MESSAGE,
+        publicHref: createBuilderComponentDetailPath("esc", state.result.slug),
+        result: state.result,
+      };
     case "frame":
       return {
         kind: "published",
@@ -85,6 +94,14 @@ export function presentProviderProductComponentPublicationActionState(
           return {
             kind: "preview",
             category: "battery",
+            title: PREVIEW_TITLE,
+            message: PREVIEW_MESSAGE,
+            parsedForm: state.parsedForm,
+          };
+        case "esc":
+          return {
+            kind: "preview",
+            category: "esc",
             title: PREVIEW_TITLE,
             message: PREVIEW_MESSAGE,
             parsedForm: state.parsedForm,

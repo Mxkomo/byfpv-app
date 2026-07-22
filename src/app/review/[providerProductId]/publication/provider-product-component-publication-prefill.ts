@@ -4,6 +4,7 @@ import type {
 import type {
   BatteryProviderProductPublicationDraft,
   DraftField,
+  EscProviderProductPublicationDraft,
   FrameProviderProductPublicationDraft,
   PropellerProviderProductPublicationDraft,
 } from "../../../../server/provider-publication-readiness";
@@ -79,6 +80,24 @@ export type BatteryPublicationPrefillValues = Readonly<{
   burst_discharge_c: string;
   connector_type: string;
   battery_weight_grams: string;
+}>;
+
+export type EscPublicationPrefillValues = Readonly<{
+  brand: string;
+  model: string;
+  slug: string;
+  description: string;
+  imageUrl: string;
+  esc_type: string;
+  motor_output_count: string;
+  continuous_current_amps: string;
+  burst_current_amps: string;
+  min_battery_cells: string;
+  max_battery_cells: string;
+  mount_pattern_mm: string;
+  firmware: string;
+  power_connector_type: string;
+  esc_weight_grams: string;
 }>;
 
 export function draftFieldInitialValue(
@@ -251,6 +270,73 @@ export function createBatteryPublicationParsedFormPrefill(
       specifications?.battery_weight_grams === undefined
         ? ""
         : String(specifications.battery_weight_grams),
+  };
+}
+
+export function createEscPublicationDraftPrefill(
+  draft: EscProviderProductPublicationDraft,
+): EscPublicationPrefillValues {
+  return {
+    brand: draftFieldInitialValue(draft.identity.brand),
+    model: draftFieldInitialValue(draft.identity.model),
+    slug: createPublicationSlugSuggestion(draft.identity),
+    description: draftFieldInitialValue(draft.identity.description),
+    imageUrl: draftFieldInitialValue(draft.identity.imageUrl),
+    esc_type: draftFieldInitialValue(draft.specifications.esc_type),
+    motor_output_count: draftFieldInitialValue(
+      draft.specifications.motor_output_count,
+    ),
+    continuous_current_amps: draftFieldInitialValue(
+      draft.specifications.continuous_current_amps,
+    ),
+    burst_current_amps: draftFieldInitialValue(
+      draft.specifications.burst_current_amps,
+    ),
+    min_battery_cells: draftFieldInitialValue(
+      draft.specifications.min_battery_cells,
+    ),
+    max_battery_cells: draftFieldInitialValue(
+      draft.specifications.max_battery_cells,
+    ),
+    mount_pattern_mm: draftFieldInitialValue(
+      draft.specifications.mount_pattern_mm,
+    ),
+    firmware: draftFieldInitialValue(draft.specifications.firmware),
+    power_connector_type: draftFieldInitialValue(
+      draft.specifications.power_connector_type,
+    ),
+    esc_weight_grams: draftFieldInitialValue(
+      draft.specifications.esc_weight_grams,
+    ),
+  };
+}
+
+export function createEscPublicationParsedFormPrefill(
+  parsedForm: ParsedProviderProductComponentPublicationFormFor<"esc">,
+): EscPublicationPrefillValues {
+  const overrides = parsedForm.executionArguments.input.overrides;
+  const specifications = overrides.specifications;
+  const numeric = (value: number | undefined) =>
+    value === undefined ? "" : String(value);
+
+  return {
+    brand: overrides.brand ?? "",
+    model: overrides.model ?? "",
+    slug: overrides.slug ?? "",
+    description: overrides.description ?? "",
+    imageUrl: overrides.imageUrl ?? "",
+    esc_type: specifications?.esc_type ?? "",
+    motor_output_count: numeric(specifications?.motor_output_count),
+    continuous_current_amps: numeric(
+      specifications?.continuous_current_amps,
+    ),
+    burst_current_amps: numeric(specifications?.burst_current_amps),
+    min_battery_cells: numeric(specifications?.min_battery_cells),
+    max_battery_cells: numeric(specifications?.max_battery_cells),
+    mount_pattern_mm: specifications?.mount_pattern_mm ?? "",
+    firmware: specifications?.firmware ?? "",
+    power_connector_type: specifications?.power_connector_type ?? "",
+    esc_weight_grams: numeric(specifications?.esc_weight_grams),
   };
 }
 

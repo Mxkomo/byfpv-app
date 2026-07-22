@@ -21,7 +21,7 @@ function render(
 }
 
 function renderCategory(
-  category: "battery" | "frame" | "motor" | "propeller",
+  category: "battery" | "esc" | "frame" | "motor" | "propeller",
   initialState: ProviderProductComponentPublicationWithdrawalActionState = {
     kind: "idle",
   },
@@ -187,6 +187,79 @@ describe("generic battery publication withdrawal variant", () => {
           reasonCode: "incorrect-data",
           changed,
           withdrawnAt: new Date("2026-07-21T10:00:00.000Z"),
+        },
+      });
+
+      expect(html).toContain("Publication retirée");
+      expect(html).toContain("Le composant public a été désactivé");
+      expect(html).not.toContain("<form");
+      expect(html).not.toContain("Voir le composant public");
+    }
+  });
+});
+
+describe("generic esc publication withdrawal variant", () => {
+  it("renders the esc texts and the five shared reasons", () => {
+    const html = renderCategory("esc");
+
+    expect(html).toContain("Retirer cet ESC du catalogue");
+    expect(html).toContain("Cet ESC est actif dans le catalogue public.");
+    expect(html).toContain("Je confirme le retrait de cet ESC du catalogue public.");
+    expect(html).toContain("Retirer l’ESC");
+    expect(html).toMatch(/<select[^>]*name="reasonCode"[^>]*required/);
+
+    for (const [reason, label] of [
+      ["incorrect-data", "Données incorrectes"],
+      ["duplicate", "Composant en doublon"],
+      ["discontinued", "Produit ou référence abandonné"],
+      ["test-data", "Donnée de test ou de démonstration"],
+      ["other", "Autre raison interne"],
+    ]) {
+      expect(html).toContain(`<option value="${reason}">${label}</option>`);
+    }
+  });
+
+  it("submits only reasonCode and confirmWithdrawal", () => {
+    const html = renderCategory("esc");
+    const formFieldNames = [...html.matchAll(/\sname="([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+
+    expect(formFieldNames).toEqual(["reasonCode", "confirmWithdrawal"]);
+    expect(html).not.toMatch(
+      /name="(?:note|category|providerProductId|publicationId|publicComponentId|slug|price|currency|market|availability|affiliateUrl|status)"/,
+    );
+  });
+
+  it("renders only the safe esc error feedback", () => {
+    const html = renderCategory("esc", {
+      kind: "error",
+      category: "esc",
+      code: "repository-error",
+      message: "Retrait du composant impossible pour le moment.",
+    });
+
+    expect(html).toContain("Retrait du composant impossible pour le moment.");
+    expect(html).toContain('role="alert"');
+    expect(html).not.toContain("DATABASE_URL");
+    expect(html).toContain("<form");
+  });
+
+  it("hides the form and public link after changed and unchanged success", () => {
+    for (const changed of [true, false]) {
+      const html = renderCategory("esc", {
+        kind: "withdrawn",
+        category: "esc",
+        result: {
+          providerProductId: "provider-esc",
+          publicationId: "publication-esc",
+          publicComponentId: "component-esc",
+          category: "esc",
+          publicationStatus: "withdrawn",
+          componentCatalogStatus: "withdrawn",
+          reasonCode: "incorrect-data",
+          changed,
+          withdrawnAt: new Date("2026-07-22T10:00:00.000Z"),
         },
       });
 

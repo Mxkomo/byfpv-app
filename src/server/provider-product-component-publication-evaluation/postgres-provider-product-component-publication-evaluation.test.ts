@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   BatteryPublicationSourceReader,
 } from "../battery-publication";
+import type { EscPublicationSourceReader } from "../esc-publication";
 import type {
   FramePublicationSourceReader,
 } from "../frame-publication";
@@ -29,6 +30,11 @@ const moduleMocks = vi.hoisted(() => ({
   narrowBatteryExtraction: vi.fn(),
   toBatteryDraftProviderProduct: vi.fn(),
   evaluateBatteryQuality: vi.fn(),
+  createEscReadModel: vi.fn(),
+  loadEscSource: vi.fn(),
+  narrowEscExtraction: vi.fn(),
+  toEscDraftProviderProduct: vi.fn(),
+  evaluateEscQuality: vi.fn(),
   createFrameReadModel: vi.fn(),
   loadFrameSource: vi.fn(),
   narrowFrameExtraction: vi.fn(),
@@ -40,6 +46,7 @@ const moduleMocks = vi.hoisted(() => ({
   toMotorDraftProviderProduct: vi.fn(),
   evaluateMotorQuality: vi.fn(),
   prepareBatteryDraft: vi.fn(),
+  prepareEscDraft: vi.fn(),
   prepareFrameDraft: vi.fn(),
   prepareMotorDraft: vi.fn(),
   createPropellerRepository: vi.fn(),
@@ -72,6 +79,17 @@ vi.mock("../battery-publication/battery-publication-source", () => ({
 vi.mock("../battery-publication-quality", () => ({
   evaluateBatteryPublicationQuality:
     moduleMocks.evaluateBatteryQuality,
+}));
+
+vi.mock("../esc-publication", () => ({
+  createPostgresEscPublicationSourceReadModel: moduleMocks.createEscReadModel,
+  loadEscPublicationSource: moduleMocks.loadEscSource,
+  narrowEscPublicationExtraction: moduleMocks.narrowEscExtraction,
+  toEscPublicationDraftProviderProduct: moduleMocks.toEscDraftProviderProduct,
+}));
+
+vi.mock("../esc-publication-quality", () => ({
+  evaluateEscPublicationQuality: moduleMocks.evaluateEscQuality,
 }));
 
 vi.mock("../frame-publication", () => ({
@@ -110,6 +128,7 @@ vi.mock("../provider-publication-readiness", () => ({
   loadPropellerPublicationReadinessDraftWithSource:
     moduleMocks.loadPropellerDraftWithSource,
   prepareBatteryPublicationDraft: moduleMocks.prepareBatteryDraft,
+  prepareEscPublicationDraft: moduleMocks.prepareEscDraft,
   prepareFramePublicationDraft: moduleMocks.prepareFrameDraft,
 }));
 
@@ -171,6 +190,9 @@ const config: ProductIngestionDatabaseConfig = {
 const batteryReadModel: BatteryPublicationSourceReader = Object.freeze({
   getBatteryPublicationSource: vi.fn(async () => null),
 });
+const escReadModel: EscPublicationSourceReader = Object.freeze({
+  getEscPublicationSource: vi.fn(async () => null),
+});
 const frameReadModel: FramePublicationSourceReader = Object.freeze({
   getFramePublicationSource: vi.fn(async () => null),
 });
@@ -186,6 +208,9 @@ const evaluators:
   Object.freeze({
     battery: vi.fn(async () => {
       throw new Error("battery evaluator sentinel");
+    }),
+    esc: vi.fn(async () => {
+      throw new Error("esc evaluator sentinel");
     }),
     frame: vi.fn(async () => {
       throw new Error("frame evaluator sentinel");
@@ -217,6 +242,7 @@ function capturedEvaluatorDependencies() {
 beforeEach(() => {
   vi.clearAllMocks();
   moduleMocks.createBatteryReadModel.mockReturnValue(batteryReadModel);
+  moduleMocks.createEscReadModel.mockReturnValue(escReadModel);
   moduleMocks.createFrameReadModel.mockReturnValue(frameReadModel);
   moduleMocks.createMotorReadModel.mockReturnValue(motorReadModel);
   moduleMocks.createPropellerRepository.mockReturnValue(
@@ -227,7 +253,7 @@ beforeEach(() => {
 });
 
 describe("PostgreSQL publication evaluation wiring", () => {
-  it("passes the shared Sql by identity to battery, frame, and motor read models", () => {
+  it("passes the shared Sql by identity to battery, esc, frame, and motor read models", () => {
     const { sql } = createOpaqueSql();
 
     createPostgresProviderProductComponentPublicationEvaluationService({
@@ -238,6 +264,7 @@ describe("PostgreSQL publication evaluation wiring", () => {
     expect(moduleMocks.createBatteryReadModel).toHaveBeenCalledWith({
       sql,
     });
+    expect(moduleMocks.createEscReadModel).toHaveBeenCalledWith({ sql });
     expect(moduleMocks.createFrameReadModel).toHaveBeenCalledWith({
       sql,
     });
@@ -270,6 +297,7 @@ describe("PostgreSQL publication evaluation wiring", () => {
 
     expect(moduleMocks.createFrameReadModel).toHaveBeenCalledTimes(1);
     expect(moduleMocks.createBatteryReadModel).toHaveBeenCalledTimes(1);
+    expect(moduleMocks.createEscReadModel).toHaveBeenCalledTimes(1);
     expect(moduleMocks.createMotorReadModel).toHaveBeenCalledTimes(1);
     expect(moduleMocks.createPropellerRepository).toHaveBeenCalledTimes(
       1,
@@ -285,6 +313,7 @@ describe("PostgreSQL publication evaluation wiring", () => {
     });
 
     expect(moduleMocks.loadBatterySource).not.toHaveBeenCalled();
+    expect(moduleMocks.loadEscSource).not.toHaveBeenCalled();
     expect(moduleMocks.loadFrameSource).not.toHaveBeenCalled();
     expect(moduleMocks.loadMotorSource).not.toHaveBeenCalled();
     expect(
@@ -335,6 +364,30 @@ describe("PostgreSQL publication evaluation wiring", () => {
     expect(dependencies.battery.evaluateQuality).toBe(
       moduleMocks.evaluateBatteryQuality,
     );
+  });
+
+  it("wires esc through its shared read path without opening a transaction", async () => {
+    const { begin, end, sql } = createOpaqueSql();
+    const source = { esc: "source" };
+    moduleMocks.loadEscSource.mockResolvedValue(source);
+    createPostgresProviderProductComponentPublicationEvaluationService({ config, sql });
+
+    const dependencies = capturedEvaluatorDependencies();
+    await expect(
+      dependencies.esc.loadSource({ providerProductId: "provider-esc" }),
+    ).resolves.toBe(source);
+    expect(moduleMocks.loadEscSource).toHaveBeenCalledWith({
+      reader: escReadModel,
+      providerProductId: "provider-esc",
+    });
+    expect(dependencies.esc.narrowExtraction).toBe(moduleMocks.narrowEscExtraction);
+    expect(dependencies.esc.toDraftProviderProduct).toBe(
+      moduleMocks.toEscDraftProviderProduct,
+    );
+    expect(dependencies.esc.prepareDraft).toBe(moduleMocks.prepareEscDraft);
+    expect(dependencies.esc.evaluateQuality).toBe(moduleMocks.evaluateEscQuality);
+    expect(begin).not.toHaveBeenCalled();
+    expect(end).not.toHaveBeenCalled();
   });
 
   it("wires frame through the direct read model and shared loader", async () => {

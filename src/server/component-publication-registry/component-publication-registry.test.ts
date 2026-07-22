@@ -24,6 +24,12 @@ import type {
 import {
   publishBatteryProviderProduct,
 } from "../battery-publication/battery-publication";
+import type {
+  EscPublicationRepository,
+  PublishEscProviderProductInput,
+  PublishEscProviderProductResult,
+} from "../esc-publication";
+import { publishEscProviderProduct } from "../esc-publication/esc-publication";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import type {
   FramePublicationRepository,
@@ -58,6 +64,7 @@ import type {
 
 const publisherMocks = vi.hoisted(() => ({
   battery: vi.fn(),
+  esc: vi.fn(),
   frame: vi.fn(),
   motor: vi.fn(),
   propeller: vi.fn(),
@@ -65,6 +72,9 @@ const publisherMocks = vi.hoisted(() => ({
 
 vi.mock("../battery-publication/battery-publication", () => ({
   publishBatteryProviderProduct: publisherMocks.battery,
+}));
+vi.mock("../esc-publication/esc-publication", () => ({
+  publishEscProviderProduct: publisherMocks.esc,
 }));
 vi.mock("../frame-publication/frame-publication", () => ({
   publishFrameProviderProduct: publisherMocks.frame,
@@ -81,10 +91,10 @@ const availableCategories = [
   "propeller",
   "motor",
   "battery",
+  "esc",
 ] as const satisfies readonly AvailableComponentPublicationCategory[];
 
 const unavailableCategories = [
-  "esc",
   "flight-controller",
   "radio-receiver",
   "video-transmitter",
@@ -128,7 +138,7 @@ describe("component publication category registry structure", () => {
     expect(Object.isFrozen(COMPONENT_PUBLICATION_CATEGORY_REGISTRY)).toBe(true);
   });
 
-  it("marks exactly propeller, motor, frame, and battery as available", () => {
+  it("marks exactly propeller, motor, frame, battery, and esc as available", () => {
     const actual = BUILDER_COMPONENT_ROUTE_SLUGS.filter(
       (category) =>
         COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category].status ===
@@ -138,7 +148,7 @@ describe("component publication category registry structure", () => {
     expect(actual).toEqual(availableCategories);
   });
 
-  it("marks exactly the other eight canonical categories as unavailable", () => {
+  it("marks exactly the other seven canonical categories as unavailable", () => {
     const actual = BUILDER_COMPONENT_ROUTE_SLUGS.filter(
       (category) =>
         COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category].status ===
@@ -189,6 +199,17 @@ describe("available component publication contracts", () => {
     expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishBatteryProviderProductInput>();
     expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishBatteryProviderProductResult>();
     expectTypeOf<Contract["repository"]>().toEqualTypeOf<BatteryPublicationRepository>();
+  });
+
+  it("references the exact esc publisher and correlated contracts", () => {
+    type Contract = AvailableComponentPublicationContracts["esc"];
+
+    expect(COMPONENT_PUBLICATION_CATEGORY_REGISTRY.esc.publish).toBe(
+      publishEscProviderProduct,
+    );
+    expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishEscProviderProductInput>();
+    expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishEscProviderProductResult>();
+    expectTypeOf<Contract["repository"]>().toEqualTypeOf<EscPublicationRepository>();
   });
 
   it("references the exact historical propeller publisher", () => {
@@ -357,6 +378,7 @@ describe("component publication category availability", () => {
 
     expect(publisherMocks.frame).not.toHaveBeenCalled();
     expect(publisherMocks.battery).not.toHaveBeenCalled();
+    expect(publisherMocks.esc).not.toHaveBeenCalled();
     expect(publisherMocks.motor).not.toHaveBeenCalled();
     expect(publisherMocks.propeller).not.toHaveBeenCalled();
   });

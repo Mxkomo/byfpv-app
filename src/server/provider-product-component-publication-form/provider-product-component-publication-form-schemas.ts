@@ -5,6 +5,7 @@ import {
 import {
   FrameSpecificationsSchema,
 } from "../../features/catalog/frame-specifications";
+import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
 import {
   BATTERY_PUBLICATION_QUALITY_WARNING_CODES,
 } from "../battery-publication-quality";
@@ -17,6 +18,7 @@ import {
 import {
   FRAME_PUBLICATION_QUALITY_WARNING_CODES,
 } from "../frame-publication-quality";
+import { ESC_PUBLICATION_QUALITY_WARNING_CODES } from "../esc-publication-quality";
 import {
   MOTOR_PUBLICATION_QUALITY_WARNING_CODES,
 } from "../motor-publication-quality/motor-publication-quality-types";
@@ -162,6 +164,15 @@ const BatteryAcknowledgementSchema = acknowledgementJson(
     .strict(),
 );
 
+const EscAcknowledgementSchema = acknowledgementJson(
+  z
+    .object({
+      code: z.enum(ESC_PUBLICATION_QUALITY_WARNING_CODES),
+      fingerprint: z.string().regex(/^esc-quality-v1:[a-f0-9]{64}$/),
+    })
+    .strict(),
+);
+
 const batteryShape = {
   ...commonShape,
   chemistry: optionalSpecificationText(
@@ -186,6 +197,37 @@ const batteryShape = {
     BatterySpecificationsSchema.shape.battery_weight_grams,
   ),
   qualityWarningAcknowledgement: z.array(BatteryAcknowledgementSchema),
+};
+
+const escShape = {
+  ...commonShape,
+  esc_type: optionalSpecificationText(EscSpecificationsSchema.shape.esc_type),
+  motor_output_count: optionalNumericText(
+    EscSpecificationsSchema.shape.motor_output_count,
+  ),
+  continuous_current_amps: optionalNumericText(
+    EscSpecificationsSchema.shape.continuous_current_amps,
+  ),
+  burst_current_amps: optionalNumericText(
+    EscSpecificationsSchema.shape.burst_current_amps,
+  ),
+  min_battery_cells: optionalNumericText(
+    EscSpecificationsSchema.shape.min_battery_cells,
+  ),
+  max_battery_cells: optionalNumericText(
+    EscSpecificationsSchema.shape.max_battery_cells,
+  ),
+  mount_pattern_mm: optionalSpecificationText(
+    EscSpecificationsSchema.shape.mount_pattern_mm,
+  ),
+  firmware: optionalSpecificationText(EscSpecificationsSchema.shape.firmware),
+  power_connector_type: optionalSpecificationText(
+    EscSpecificationsSchema.shape.power_connector_type,
+  ),
+  esc_weight_grams: optionalNumericText(
+    EscSpecificationsSchema.shape.esc_weight_grams,
+  ),
+  qualityWarningAcknowledgement: z.array(EscAcknowledgementSchema),
 };
 
 const frameShape = {
@@ -350,8 +392,36 @@ export const BatteryPublicationFormPublishSchema =
     battery_weight_grams: true,
   });
 
+export const EscPublicationFormSchema = z.object(escShape).strict();
+export const EscPublicationFormPublishSchema = EscPublicationFormSchema.required({
+  brand: true,
+  model: true,
+  slug: true,
+  esc_type: true,
+  motor_output_count: true,
+  continuous_current_amps: true,
+  burst_current_amps: true,
+  min_battery_cells: true,
+  max_battery_cells: true,
+  mount_pattern_mm: true,
+  firmware: true,
+  power_connector_type: true,
+  esc_weight_grams: true,
+})
+  .refine(
+    (value) => value.burst_current_amps >= value.continuous_current_amps,
+    { path: ["burst_current_amps"], message: "Courant de pointe ESC invalide." },
+  )
+  .refine(
+    (value) => value.max_battery_cells >= value.min_battery_cells,
+    { path: ["max_battery_cells"], message: "Plage de cellules ESC invalide." },
+  );
+
 export type ParsedBatteryPublicationFormFields = z.infer<
   typeof BatteryPublicationFormSchema
+>;
+export type ParsedEscPublicationFormFields = z.infer<
+  typeof EscPublicationFormSchema
 >;
 export type ParsedFramePublicationFormFields = z.infer<
   typeof FramePublicationFormSchema

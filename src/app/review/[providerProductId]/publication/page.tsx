@@ -35,6 +35,7 @@ import {
 } from "./provider-product-component-publication-action";
 import {
   resolveBatteryInitialPublicationEvaluationFailure,
+  resolveEscInitialPublicationEvaluationFailure,
   resolveFrameInitialPublicationEvaluationFailure,
   resolveMotorInitialPublicationEvaluationFailure,
   resolvePropellerInitialPublicationEvaluationFailure,
@@ -54,6 +55,10 @@ import { ProviderProductBatteryPublicationForm } from "./provider-product-batter
 import {
   loadInitialBatteryPublicationEvaluation,
 } from "./provider-product-battery-publication";
+import { ProviderProductEscPublicationForm } from "./provider-product-esc-publication-form";
+import {
+  loadInitialEscPublicationEvaluation,
+} from "./provider-product-esc-publication";
 import { ProviderProductFramePublicationForm } from "./provider-product-frame-publication-form";
 import {
   loadInitialFramePublicationEvaluation,
@@ -192,6 +197,16 @@ function ExistingPublicationState({
       publicComponentCategory:
         publicationState.publicComponentCategorySlug,
     });
+  const escWithdrawalVisible =
+    canRenderGenericPublicationWithdrawal({
+      category: "esc",
+      publicationEnabled,
+      withdrawalEnabled,
+      publicationStatus: publicationState.publicationStatus,
+      publicComponentId: publicationState.publicComponentId,
+      publicComponentCategory:
+        publicationState.publicComponentCategorySlug,
+    });
   const propellerWithdrawalVisible =
     canRenderPropellerPublicationWithdrawal({
       withdrawalEnabled:
@@ -207,7 +222,9 @@ function ExistingPublicationState({
         ? "propeller"
         : batteryWithdrawalVisible
           ? "battery"
-          : null;
+          : escWithdrawalVisible
+            ? "esc"
+            : null;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -393,6 +410,88 @@ export default async function ProviderPublicationDraftPage({
             </header>
 
             <ProviderProductBatteryPublicationForm
+              action={action}
+              initialState={
+                PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE
+              }
+              initialEvaluation={evaluation}
+              marketOffer={publicationMarketOffer}
+            />
+          </section>
+        </main>
+      );
+    }
+    case "generic-esc": {
+      if (!publicationEnabled) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Publication fournisseur désactivée."
+          />
+        );
+      }
+
+      const evaluationService =
+        createPostgresProviderProductComponentPublicationEvaluationService({
+          config: { databaseUrl: runtime.databaseUrl },
+          sql: runtime.sql,
+        });
+      const initialEvaluation =
+        await loadInitialEscPublicationEvaluation({
+          providerProductId,
+          evaluationService,
+        }).catch((error) => {
+          const failure =
+            resolveEscInitialPublicationEvaluationFailure(error);
+
+          if (failure === "not-found") {
+            notFound();
+          }
+
+          return null;
+        });
+
+      if (!initialEvaluation) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Le brouillon ESC est temporairement indisponible."
+          />
+        );
+      }
+
+      const { evaluation } = initialEvaluation;
+      const action =
+        submitProviderProductComponentPublicationAction.bind(
+          null,
+          "esc",
+          providerProductId,
+        );
+
+      return (
+        <main className="min-h-screen px-6 py-10 sm:px-10">
+          <section className="mx-auto flex max-w-6xl flex-col gap-8">
+            <header className="max-w-4xl">
+              <Link
+                href={`/review/${providerProductId}`}
+                className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+              >
+                Retour à la fiche review
+              </Link>
+              <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
+                Brouillon non enregistré
+              </p>
+              <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+                Préparer la publication ESC
+              </h1>
+              <p className="mt-4 text-base leading-7 text-zinc-700">
+                La preview recalcule le brouillon et la qualité depuis les
+                données fournisseur. Seule une publication explicitement
+                confirmée écrit dans le catalogue.
+              </p>
+            </header>
+
+            <ProviderProductEscPublicationForm
               action={action}
               initialState={
                 PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE

@@ -29,8 +29,12 @@ const factoryMocks = vi.hoisted(() => ({
   createLifecycleService: vi.fn(),
   batteryPublication: vi.fn(),
   batteryPublicationTransaction: vi.fn(),
+  escPublication: vi.fn(),
+  escPublicationTransaction: vi.fn(),
   batteryWithdrawal: vi.fn(),
   batteryWithdrawalTransaction: vi.fn(),
+  escWithdrawal: vi.fn(),
+  escWithdrawalTransaction: vi.fn(),
   framePublication: vi.fn(),
   framePublicationTransaction: vi.fn(),
   motorPublication: vi.fn(),
@@ -74,6 +78,19 @@ vi.mock("../battery-publication-withdrawal", () => ({
     factoryMocks.batteryWithdrawal,
   createPostgresBatteryPublicationWithdrawalTransactionRepository:
     factoryMocks.batteryWithdrawalTransaction,
+}));
+
+vi.mock("../esc-publication", () => ({
+  createPostgresEscPublicationRepository: factoryMocks.escPublication,
+  createPostgresEscPublicationTransactionRepository:
+    factoryMocks.escPublicationTransaction,
+}));
+
+vi.mock("../esc-publication-withdrawal", () => ({
+  createPostgresEscPublicationWithdrawalRepository:
+    factoryMocks.escWithdrawal,
+  createPostgresEscPublicationWithdrawalTransactionRepository:
+    factoryMocks.escWithdrawalTransaction,
 }));
 
 vi.mock("../frame-publication/postgres-frame-publication-repository", () => ({
@@ -179,16 +196,19 @@ function repositoryDouble(name: string) {
 
 const repositories = {
   batteryPublication: repositoryDouble("battery-publication"),
+  escPublication: repositoryDouble("esc-publication"),
   framePublication: repositoryDouble("frame-publication"),
   motorPublication: repositoryDouble("motor-publication"),
   propellerPublication: repositoryDouble("propeller-publication"),
   batteryWithdrawal: repositoryDouble("battery-withdrawal"),
+  escWithdrawal: repositoryDouble("esc-withdrawal"),
   frameWithdrawal: repositoryDouble("frame-withdrawal"),
   motorWithdrawal: repositoryDouble("motor-withdrawal"),
   propellerWithdrawal: repositoryDouble("propeller-withdrawal"),
   batteryPublicationTransaction: repositoryDouble(
     "battery-publication-transaction",
   ),
+  escPublicationTransaction: repositoryDouble("esc-publication-transaction"),
   framePublicationTransaction: repositoryDouble(
     "frame-publication-transaction",
   ),
@@ -201,6 +221,7 @@ const repositories = {
   batteryWithdrawalTransaction: repositoryDouble(
     "battery-withdrawal-transaction",
   ),
+  escWithdrawalTransaction: repositoryDouble("esc-withdrawal-transaction"),
   frameWithdrawalTransaction: repositoryDouble(
     "frame-withdrawal-transaction",
   ),
@@ -238,6 +259,7 @@ function configureFactoryReturns() {
   factoryMocks.batteryPublication.mockReturnValue(
     repositories.batteryPublication,
   );
+  factoryMocks.escPublication.mockReturnValue(repositories.escPublication);
   factoryMocks.framePublication.mockReturnValue(
     repositories.framePublication,
   );
@@ -250,6 +272,7 @@ function configureFactoryReturns() {
   factoryMocks.batteryWithdrawal.mockReturnValue(
     repositories.batteryWithdrawal,
   );
+  factoryMocks.escWithdrawal.mockReturnValue(repositories.escWithdrawal);
   factoryMocks.frameWithdrawal.mockReturnValue(repositories.frameWithdrawal);
   factoryMocks.motorWithdrawal.mockReturnValue(repositories.motorWithdrawal);
   factoryMocks.propellerWithdrawal.mockReturnValue(
@@ -267,8 +290,14 @@ function configureFactoryReturns() {
   factoryMocks.batteryPublicationTransaction.mockReturnValue(
     repositories.batteryPublicationTransaction,
   );
+  factoryMocks.escPublicationTransaction.mockReturnValue(
+    repositories.escPublicationTransaction,
+  );
   factoryMocks.batteryWithdrawalTransaction.mockReturnValue(
     repositories.batteryWithdrawalTransaction,
+  );
+  factoryMocks.escWithdrawalTransaction.mockReturnValue(
+    repositories.escWithdrawalTransaction,
   );
   factoryMocks.frameWithdrawalTransaction.mockReturnValue(
     repositories.frameWithdrawalTransaction,
@@ -382,6 +411,12 @@ describe("autonomous postgres lifecycle construction", () => {
     });
   });
 
+  it("creates the autonomous esc repository with shared Sql", () => {
+    createAutonomousService();
+    expect(factoryMocks.escPublication).toHaveBeenCalledOnce();
+    expect(factoryMocks.escPublication).toHaveBeenCalledWith({ config, sql });
+  });
+
   it("creates the autonomous frame publication repository", () => {
     createAutonomousService();
 
@@ -416,6 +451,13 @@ describe("autonomous postgres lifecycle construction", () => {
     });
   });
 
+  it("creates autonomous esc withdrawal with the shared Sql", () => {
+    createAutonomousService();
+
+    expect(factoryMocks.escWithdrawal).toHaveBeenCalledOnce();
+    expect(factoryMocks.escWithdrawal).toHaveBeenCalledWith({ config, sql });
+  });
+
   it("creates the autonomous motor withdrawal repository", () => {
     createAutonomousService();
 
@@ -428,15 +470,17 @@ describe("autonomous postgres lifecycle construction", () => {
     expect(factoryMocks.propellerWithdrawal).toHaveBeenCalledOnce();
   });
 
-  it("passes the same Sql and config to all six autonomous factories", () => {
+  it("passes the same Sql and config to all autonomous factories", () => {
     createAutonomousService();
 
     for (const factory of [
       factoryMocks.batteryPublication,
+      factoryMocks.escPublication,
       factoryMocks.framePublication,
       factoryMocks.motorPublication,
       factoryMocks.propellerPublication,
       factoryMocks.batteryWithdrawal,
+      factoryMocks.escWithdrawal,
       factoryMocks.frameWithdrawal,
       factoryMocks.motorWithdrawal,
       factoryMocks.propellerWithdrawal,
@@ -451,12 +495,14 @@ describe("autonomous postgres lifecycle construction", () => {
     expect(factoryMocks.createLifecycleService).toHaveBeenCalledWith({
       publicationRepositories: {
         battery: repositories.batteryPublication,
+        esc: repositories.escPublication,
         frame: repositories.framePublication,
         motor: repositories.motorPublication,
         propeller: repositories.propellerPublication,
       },
       withdrawalRepositories: {
         battery: repositories.batteryWithdrawal,
+        esc: repositories.escWithdrawal,
         frame: repositories.frameWithdrawal,
         motor: repositories.motorWithdrawal,
         propeller: repositories.propellerWithdrawal,
@@ -481,6 +527,14 @@ describe("transaction-bound postgres lifecycle construction", () => {
 
     expect(factoryMocks.batteryPublicationTransaction).toHaveBeenCalledOnce();
     expect(factoryMocks.batteryPublicationTransaction).toHaveBeenCalledWith({
+      transaction,
+    });
+  });
+
+  it("creates the esc transaction repository with the exact TransactionSql", () => {
+    createTransactionService();
+    expect(factoryMocks.escPublicationTransaction).toHaveBeenCalledOnce();
+    expect(factoryMocks.escPublicationTransaction).toHaveBeenCalledWith({
       transaction,
     });
   });
@@ -518,6 +572,15 @@ describe("transaction-bound postgres lifecycle construction", () => {
     });
   });
 
+  it("creates esc withdrawal with the exact TransactionSql", () => {
+    createTransactionService();
+
+    expect(factoryMocks.escWithdrawalTransaction).toHaveBeenCalledOnce();
+    expect(factoryMocks.escWithdrawalTransaction).toHaveBeenCalledWith({
+      transaction,
+    });
+  });
+
   it("creates the bound motor withdrawal repository", () => {
     createTransactionService();
 
@@ -537,9 +600,11 @@ describe("transaction-bound postgres lifecycle construction", () => {
 
     for (const factory of [
       factoryMocks.batteryPublicationTransaction,
+      factoryMocks.escPublicationTransaction,
       factoryMocks.framePublicationTransaction,
       factoryMocks.motorPublicationTransaction,
       factoryMocks.batteryWithdrawalTransaction,
+      factoryMocks.escWithdrawalTransaction,
       factoryMocks.frameWithdrawalTransaction,
       factoryMocks.motorWithdrawalTransaction,
       factoryMocks.propellerWithdrawalTransaction,
@@ -558,12 +623,14 @@ describe("transaction-bound postgres lifecycle construction", () => {
     expect(factoryMocks.createLifecycleService).toHaveBeenCalledWith({
       publicationRepositories: {
         battery: repositories.batteryPublicationTransaction,
+        esc: repositories.escPublicationTransaction,
         frame: repositories.framePublicationTransaction,
         motor: repositories.motorPublicationTransaction,
         propeller: repositories.propellerPublicationTransaction,
       },
       withdrawalRepositories: {
         battery: repositories.batteryWithdrawalTransaction,
+        esc: repositories.escWithdrawalTransaction,
         frame: repositories.frameWithdrawalTransaction,
         motor: repositories.motorWithdrawalTransaction,
         propeller: repositories.propellerWithdrawalTransaction,
@@ -588,10 +655,12 @@ describe("postgres lifecycle construction effects and mode separation", () => {
 
     for (const factory of [
       factoryMocks.batteryPublicationTransaction,
+      factoryMocks.escPublicationTransaction,
       factoryMocks.framePublicationTransaction,
       factoryMocks.motorPublicationTransaction,
       factoryMocks.propellerPublicationTransaction,
       factoryMocks.batteryWithdrawalTransaction,
+      factoryMocks.escWithdrawalTransaction,
       factoryMocks.frameWithdrawalTransaction,
       factoryMocks.motorWithdrawalTransaction,
       factoryMocks.propellerWithdrawalTransaction,
@@ -605,10 +674,12 @@ describe("postgres lifecycle construction effects and mode separation", () => {
 
     for (const factory of [
       factoryMocks.batteryPublication,
+      factoryMocks.escPublication,
       factoryMocks.framePublication,
       factoryMocks.motorPublication,
       factoryMocks.propellerPublication,
       factoryMocks.batteryWithdrawal,
+      factoryMocks.escWithdrawal,
       factoryMocks.frameWithdrawal,
       factoryMocks.motorWithdrawal,
       factoryMocks.propellerWithdrawal,

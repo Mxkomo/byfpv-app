@@ -37,6 +37,10 @@ export function publishRegisteredProviderProduct(
       return resolveRegisteredComponentPublisher("battery").publish(
         request.publicationArguments,
       );
+    case "esc":
+      return resolveRegisteredComponentPublisher("esc").publish(
+        request.publicationArguments,
+      );
     case "frame":
       return resolveRegisteredComponentPublisher("frame").publish(
         request.publicationArguments,

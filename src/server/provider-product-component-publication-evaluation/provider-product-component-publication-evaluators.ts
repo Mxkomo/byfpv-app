@@ -7,6 +7,12 @@ import type {
   evaluateBatteryPublicationQuality,
 } from "../battery-publication-quality";
 import type {
+  loadEscPublicationSource,
+  narrowEscPublicationExtraction,
+  toEscPublicationDraftProviderProduct,
+} from "../esc-publication";
+import type { evaluateEscPublicationQuality } from "../esc-publication-quality";
+import type {
   loadFramePublicationSource,
   narrowFramePublicationExtraction,
   toFramePublicationDraftProviderProduct,
@@ -25,6 +31,7 @@ import type {
 import type {
   loadPropellerPublicationReadinessDraftWithSource,
   prepareBatteryPublicationDraft,
+  prepareEscPublicationDraft,
   prepareFramePublicationDraft,
 } from "../provider-publication-readiness";
 import type {
@@ -51,6 +58,10 @@ type BatteryLoadSource = (
     "providerProductId"
   >,
 ) => ReturnType<typeof loadBatteryPublicationSource>;
+
+type EscLoadSource = (
+  input: Pick<Parameters<typeof loadEscPublicationSource>[0], "providerProductId">,
+) => ReturnType<typeof loadEscPublicationSource>;
 
 type MotorLoadSource = (
   input: Pick<
@@ -79,6 +90,13 @@ export type ProviderProductComponentPublicationEvaluatorDependencies =
         typeof toBatteryPublicationDraftProviderProduct;
       prepareDraft: typeof prepareBatteryPublicationDraft;
       evaluateQuality: typeof evaluateBatteryPublicationQuality;
+    }>;
+    esc: Readonly<{
+      loadSource: EscLoadSource;
+      narrowExtraction: typeof narrowEscPublicationExtraction;
+      toDraftProviderProduct: typeof toEscPublicationDraftProviderProduct;
+      prepareDraft: typeof prepareEscPublicationDraft;
+      evaluateQuality: typeof evaluateEscPublicationQuality;
     }>;
     frame: Readonly<{
       loadSource: FrameLoadSource;
@@ -134,6 +152,32 @@ export function createProviderProductComponentPublicationEvaluators(
       });
 
       return { category: "battery", draft, quality };
+    };
+
+  const esc: ProviderProductComponentPublicationEvaluator<"esc"> =
+    async (request) => {
+      const input = request.parsedForm.executionArguments.input;
+      const source = await dependencies.esc.loadSource({
+        providerProductId: input.providerProductId,
+      });
+      const extraction = dependencies.esc.narrowExtraction(source.extraction);
+      const providerProduct = dependencies.esc.toDraftProviderProduct({
+        providerProduct: source.providerProduct,
+        providerProductId: input.providerProductId,
+      });
+      const draft = dependencies.esc.prepareDraft({
+        providerProduct,
+        extraction,
+        overrides: input.overrides,
+      });
+      const quality = dependencies.esc.evaluateQuality({
+        providerTitle: source.providerProduct.title,
+        classification: source.providerProduct.classification,
+        draft,
+        extraction,
+        acknowledgedWarnings: input.acknowledgedQualityWarnings,
+      });
+      return { category: "esc", draft, quality };
     };
 
   const frame: ProviderProductComponentPublicationEvaluator<"frame"> =
@@ -221,5 +265,5 @@ export function createProviderProductComponentPublicationEvaluators(
       return { category: "propeller", draft, quality };
     };
 
-  return Object.freeze({ battery, frame, motor, propeller });
+  return Object.freeze({ battery, esc, frame, motor, propeller });
 }

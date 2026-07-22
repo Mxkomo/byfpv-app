@@ -11,6 +11,8 @@ export function resolveProviderProductPublicationPageCategory(
   switch (reviewedCategory) {
     case "battery":
       return "battery";
+    case "esc":
+      return "esc";
     case "frame":
       return "frame";
     case "motor":
@@ -24,6 +26,7 @@ export function resolveProviderProductPublicationPageCategory(
 
 export type ProviderProductPublicationPageRoute =
   | "generic-battery"
+  | "generic-esc"
   | "generic-frame"
   | "generic-motor"
   | "generic-propeller";
@@ -34,6 +37,8 @@ export function resolveProviderProductPublicationPageRoute(
   switch (resolveProviderProductPublicationPageCategory(reviewedCategory)) {
     case "battery":
       return "generic-battery";
+    case "esc":
+      return "generic-esc";
     case "frame":
       return "generic-frame";
     case "motor":
@@ -67,6 +72,7 @@ export function canRenderFramePublicationWithdrawal({
 
 export type GenericPublicationWithdrawalCategory =
   | "battery"
+  | "esc"
   | "frame"
   | "motor"
   | "propeller";

@@ -7,6 +7,7 @@ import type {
 import type {
   FramePublicationQualityAssessment,
 } from "../frame-publication-quality";
+import type { EscPublicationQualityAssessment } from "../esc-publication-quality";
 import type {
   MotorPublicationQualityAssessment,
 } from "../motor-publication-quality/motor-publication-quality-types";
@@ -18,6 +19,7 @@ import type {
 } from "../propeller-publication-quality";
 import type {
   BatteryProviderProductPublicationDraft,
+  EscProviderProductPublicationDraft,
   FrameProviderProductPublicationDraft,
   PropellerProviderProductPublicationDraft,
 } from "../provider-publication-readiness";
@@ -29,6 +31,10 @@ type ProviderProductComponentPublicationEvaluationContracts = {
   battery: {
     draft: BatteryProviderProductPublicationDraft;
     quality: BatteryPublicationQualityAssessment;
+  };
+  esc: {
+    draft: EscProviderProductPublicationDraft;
+    quality: EscPublicationQualityAssessment;
   };
   frame: {
     draft: FrameProviderProductPublicationDraft;

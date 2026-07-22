@@ -17,6 +17,12 @@ import type {
   BatteryPublicationWithdrawalRepository,
   WithdrawPublishedBatteryResult,
 } from "../battery-publication-withdrawal/battery-publication-withdrawal-types";
+import { EscPublicationWithdrawalError } from "../esc-publication-withdrawal/esc-publication-withdrawal-errors";
+import { withdrawPublishedEsc } from "../esc-publication-withdrawal/esc-publication-withdrawal";
+import type {
+  EscPublicationWithdrawalRepository,
+  WithdrawPublishedEscResult,
+} from "../esc-publication-withdrawal/esc-publication-withdrawal-types";
 import {
   FramePublicationWithdrawalError,
 } from "../frame-publication-withdrawal/frame-publication-withdrawal-errors";
@@ -55,6 +61,7 @@ import type {
 
 const withdrawalMocks = vi.hoisted(() => ({
   battery: vi.fn(),
+  esc: vi.fn(),
   frame: vi.fn(),
   motor: vi.fn(),
   propeller: vi.fn(),
@@ -62,6 +69,9 @@ const withdrawalMocks = vi.hoisted(() => ({
 
 vi.mock("../battery-publication-withdrawal/battery-publication-withdrawal", () => ({
   withdrawPublishedBattery: withdrawalMocks.battery,
+}));
+vi.mock("../esc-publication-withdrawal/esc-publication-withdrawal", () => ({
+  withdrawPublishedEsc: withdrawalMocks.esc,
 }));
 vi.mock("../frame-publication-withdrawal/frame-publication-withdrawal", () => ({
   withdrawPublishedFrame: withdrawalMocks.frame,
@@ -90,6 +100,23 @@ function batteryArguments(): ComponentPublicationWithdrawalArguments<"battery"> 
     input: {
       providerProductId: "provider-product-battery",
       reasonCode: "incorrect-data",
+    },
+    clock: { now: () => withdrawnAt },
+  };
+}
+
+function escArguments(): ComponentPublicationWithdrawalArguments<"esc"> {
+  const repository: EscPublicationWithdrawalRepository = {
+    async withTransaction<T>(): Promise<T> {
+      throw new Error("Repository must not run in dispatcher tests.");
+    },
+  };
+
+  return {
+    repository,
+    input: {
+      providerProductId: "provider-product-esc",
+      reasonCode: "other",
     },
     clock: { now: () => withdrawnAt },
   };
@@ -174,6 +201,20 @@ function batteryResult(): WithdrawPublishedBatteryResult {
   };
 }
 
+function escResult(): WithdrawPublishedEscResult {
+  return {
+    providerProductId: "provider-product-esc",
+    publicationId: "publication-esc",
+    publicComponentId: "component-esc",
+    category: "esc",
+    publicationStatus: "withdrawn",
+    componentCatalogStatus: "withdrawn",
+    reasonCode: "other",
+    changed: true,
+    withdrawnAt,
+  };
+}
+
 function motorResult(): WithdrawPublishedMotorResult {
   return {
     providerProductId: "provider-product-motor",
@@ -207,6 +248,7 @@ describe("component publication withdrawal dispatch types", () => {
   it("keeps the available category union exact", () => {
     expectTypeOf<AvailableComponentPublicationWithdrawalCategory>().toEqualTypeOf<
       "frame" | "motor" | "propeller" | "battery"
+      | "esc"
     >();
   });
 
@@ -216,6 +258,17 @@ describe("component publication withdrawal dispatch types", () => {
     >().toEqualTypeOf<Parameters<typeof withdrawPublishedBattery>[0]>();
     expectTypeOf<
       "note" extends keyof ComponentPublicationWithdrawalArguments<"battery">["input"]
+        ? true
+        : false
+    >().toEqualTypeOf<false>();
+  });
+
+  it("derives esc arguments from the esc domain without a note", () => {
+    expectTypeOf<
+      ComponentPublicationWithdrawalArguments<"esc">
+    >().toEqualTypeOf<Parameters<typeof withdrawPublishedEsc>[0]>();
+    expectTypeOf<
+      "note" extends keyof ComponentPublicationWithdrawalArguments<"esc">["input"]
         ? true
         : false
     >().toEqualTypeOf<false>();
@@ -244,6 +297,9 @@ describe("component publication withdrawal dispatch types", () => {
       ComponentPublicationWithdrawalResult<"battery">
     >().toEqualTypeOf<Awaited<ReturnType<typeof withdrawPublishedBattery>>>();
     expectTypeOf<
+      ComponentPublicationWithdrawalResult<"esc">
+    >().toEqualTypeOf<Awaited<ReturnType<typeof withdrawPublishedEsc>>>();
+    expectTypeOf<
       ComponentPublicationWithdrawalResult<"frame">
     >().toEqualTypeOf<Awaited<ReturnType<typeof withdrawPublishedFrame>>>();
     expectTypeOf<
@@ -260,6 +316,11 @@ describe("component publication withdrawal dispatch types", () => {
       | Readonly<{
           category: "battery";
           withdrawalArguments: ComponentPublicationWithdrawalArguments<"battery"> &
+            ServerCategory;
+        }>
+      | Readonly<{
+          category: "esc";
+          withdrawalArguments: ComponentPublicationWithdrawalArguments<"esc"> &
             ServerCategory;
         }>
       | Readonly<{
@@ -289,6 +350,11 @@ describe("component publication withdrawal dispatch types", () => {
         RegisteredComponentPublicationWithdrawalRequestFor<"battery">
       >
     >().toEqualTypeOf<ComponentPublicationWithdrawalResult<"battery">>();
+    expectTypeOf<
+      RegisteredComponentPublicationWithdrawalResultFor<
+        RegisteredComponentPublicationWithdrawalRequestFor<"esc">
+      >
+    >().toEqualTypeOf<ComponentPublicationWithdrawalResult<"esc">>();
     expectTypeOf<
       RegisteredComponentPublicationWithdrawalResultFor<
         RegisteredComponentPublicationWithdrawalRequestFor<"frame">
@@ -323,6 +389,21 @@ describe("component publication withdrawal dispatch types", () => {
     expectTypeOf<
       IsAssignable<
         BatteryRequest,
+        RegisteredComponentPublicationWithdrawalRequest
+      >
+    >().toEqualTypeOf<true>();
+  });
+
+  it("admits esc with its exact note-free request", () => {
+    type IsAssignable<From, To> = [From] extends [To] ? true : false;
+    type EscRequest = {
+      category: "esc";
+      withdrawalArguments: ComponentPublicationWithdrawalArguments<"esc">;
+    };
+
+    expectTypeOf<
+      IsAssignable<
+        EscRequest,
         RegisteredComponentPublicationWithdrawalRequest
       >
     >().toEqualTypeOf<true>();
@@ -378,6 +459,40 @@ describe("registered component publication withdrawal execution", () => {
       withdrawRegisteredProviderProductPublication({
         category: "battery",
         withdrawalArguments: batteryArguments(),
+      }),
+    ).rejects.toBe(error);
+  });
+
+  it("routes esc with exact arguments and preserves result identity", async () => {
+    const withdrawalArguments = escArguments();
+    const result = escResult();
+    withdrawalMocks.esc.mockResolvedValueOnce(result);
+
+    const actual = await withdrawRegisteredProviderProductPublication({
+      category: "esc",
+      withdrawalArguments,
+    });
+
+    expect(withdrawalMocks.esc).toHaveBeenCalledOnce();
+    expect(withdrawalMocks.esc.mock.calls[0]?.[0]).toBe(withdrawalArguments);
+    expect(actual).toBe(result);
+    expect(withdrawalMocks.battery).not.toHaveBeenCalled();
+    expect(withdrawalMocks.frame).not.toHaveBeenCalled();
+    expect(withdrawalMocks.motor).not.toHaveBeenCalled();
+    expect(withdrawalMocks.propeller).not.toHaveBeenCalled();
+  });
+
+  it("propagates an esc withdrawal error by identity", async () => {
+    const error = new EscPublicationWithdrawalError(
+      "repository-error",
+      "Retrait ESC impossible.",
+    );
+    withdrawalMocks.esc.mockRejectedValueOnce(error);
+
+    await expect(
+      withdrawRegisteredProviderProductPublication({
+        category: "esc",
+        withdrawalArguments: escArguments(),
       }),
     ).rejects.toBe(error);
   });
@@ -541,6 +656,9 @@ describe("registered component publication withdrawal execution", () => {
     expect(resolveRegisteredComponentWithdrawal("battery")).toBe(
       COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY.battery,
     );
+    expect(resolveRegisteredComponentWithdrawal("esc")).toBe(
+      COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY.esc,
+    );
     expect(resolveRegisteredComponentWithdrawal("frame")).toBe(
       COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY.frame,
     );
@@ -554,10 +672,13 @@ describe("registered component publication withdrawal execution", () => {
     expect(withdrawalMocks.motor).not.toHaveBeenCalled();
     expect(withdrawalMocks.propeller).not.toHaveBeenCalled();
     expect(withdrawalMocks.battery).not.toHaveBeenCalled();
+    expect(withdrawalMocks.esc).not.toHaveBeenCalled();
   });
 
   it("rejects unavailable categories before any facade call", () => {
-    expect(() => resolveRegisteredComponentWithdrawal("esc")).toThrowError(
+    expect(() =>
+      resolveRegisteredComponentWithdrawal("flight-controller"),
+    ).toThrowError(
       new ComponentPublicationWithdrawalRegistryError(
         "withdrawal-unavailable",
         "Retrait indisponible pour cette catégorie.",

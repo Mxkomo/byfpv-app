@@ -23,6 +23,7 @@ type ProviderProductComponentPublicationWithdrawalAction = (
 
 const CATEGORY_LABELS = {
   battery: "batterie",
+  esc: "ESC",
   frame: "frame",
   motor: "moteur",
   propeller: "hélice",
@@ -51,7 +52,9 @@ function WithdrawalSubmitButton({
     >
       {pending
         ? providerProductComponentPublicationWithdrawalSubmitLabel(true)
-        : category === "motor"
+        : category === "esc"
+          ? "Retirer l’ESC"
+          : category === "motor"
           ? "Retirer le moteur du catalogue"
           : category === "propeller"
             ? "Retirer du catalogue"
@@ -71,6 +74,7 @@ type ProviderProductComponentPublicationWithdrawalFormProps = Readonly<{
   (
     | Readonly<{ category: "frame" }>
     | Readonly<{ category: "battery" }>
+    | Readonly<{ category: "esc" }>
     | Readonly<{ category: "motor" }>
     | Readonly<{ category: "propeller" }>
   );
@@ -115,6 +119,8 @@ export function ProviderProductComponentPublicationWithdrawalForm({
         <p className="mt-4 text-sm font-semibold text-zinc-700">
           {category === "motor"
             ? "Ce moteur est actif dans le catalogue public."
+            : category === "esc"
+              ? "Cet ESC est actif dans le catalogue public."
             : `Cette ${categoryLabel} est active dans le catalogue public.`}
         </p>
         {publicComponentSlug ? (
@@ -136,6 +142,8 @@ export function ProviderProductComponentPublicationWithdrawalForm({
         <h2 className="text-xl font-bold tracking-normal text-zinc-950">
           {category === "motor"
             ? "Retirer ce moteur du catalogue"
+            : category === "esc"
+              ? "Retirer cet ESC du catalogue"
             : category === "propeller"
               ? "Retirer du catalogue"
               : category === "battery"
@@ -145,6 +153,8 @@ export function ProviderProductComponentPublicationWithdrawalForm({
         <p className="mt-2 text-sm font-semibold text-red-950">
           {category === "motor"
             ? "Le moteur disparaîtra du catalogue public et du builder. La ligne ne sera pas supprimée : la publication, le composant lié et l'historique resteront traçables."
+            : category === "esc"
+              ? "L’ESC ne sera plus visible ni sélectionnable dans le catalogue public et le builder. La publication et son historique resteront conservés."
             : category === "propeller"
               ? "Le composant ne sera plus visible ni sélectionnable dans le catalogue public. Les données et l'historique seront conservés."
               : category === "battery"
@@ -218,6 +228,8 @@ export function ProviderProductComponentPublicationWithdrawalForm({
             >
               {category === "motor"
                 ? "Je confirme le retrait immédiat de ce moteur du catalogue public."
+                : category === "esc"
+                  ? "Je confirme le retrait de cet ESC du catalogue public."
                 : category === "propeller"
                   ? "Je confirme le retrait immédiat de ce composant du catalogue public."
                   : category === "battery"

@@ -109,6 +109,28 @@ describe("ProviderProductComponentPublicationFeedback", () => {
     expect(html).toContain("Voir le composant public");
   });
 
+  it("renders the ESC public link from the server result", () => {
+    const html = render({
+      kind: "published",
+      category: "esc",
+      result: {
+        providerProductId: "provider-product-esc",
+        publicComponentId: "component-esc",
+        publicationId: "publication-esc",
+        category: "esc",
+        slug: "server-esc-slug",
+        publicationStatus: "published",
+        componentCatalogStatus: "active",
+        acknowledgedWarningCodes: [],
+        changed: true,
+      },
+    });
+    expect(html).toContain(
+      'href="/builder/components/esc/server-esc-slug"',
+    );
+    expect(html).toContain("Publication enregistrée");
+  });
+
   it("renders errors as assertive alerts", () => {
     const html = render({
       kind: "error",

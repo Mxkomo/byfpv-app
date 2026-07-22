@@ -10,6 +10,14 @@ import {
   createPostgresBatteryPublicationWithdrawalTransactionRepository,
 } from "../battery-publication-withdrawal";
 import {
+  createPostgresEscPublicationRepository,
+  createPostgresEscPublicationTransactionRepository,
+} from "../esc-publication";
+import {
+  createPostgresEscPublicationWithdrawalRepository,
+  createPostgresEscPublicationWithdrawalTransactionRepository,
+} from "../esc-publication-withdrawal";
+import {
   createPostgresComponentPublicationWithdrawalRepository,
   createPostgresComponentPublicationWithdrawalTransactionRepository,
 } from "../component-publication-withdrawal/postgres-component-publication-withdrawal-repository";
@@ -66,6 +74,7 @@ export function createPostgresProviderProductComponentLifecycleService({
   const dependencies = {
     publicationRepositories: {
       battery: createPostgresBatteryPublicationRepository({ config, sql }),
+      esc: createPostgresEscPublicationRepository({ config, sql }),
       frame: createPostgresFramePublicationRepository({ config, sql }),
       motor: createPostgresMotorPublicationRepository({ config, sql }),
       propeller: createPostgresPropellerPublicationRepository({ config, sql }),
@@ -75,6 +84,7 @@ export function createPostgresProviderProductComponentLifecycleService({
         config,
         sql,
       }),
+      esc: createPostgresEscPublicationWithdrawalRepository({ config, sql }),
       frame: createPostgresComponentPublicationWithdrawalRepository({
         config,
         sql,
@@ -102,6 +112,7 @@ export function createPostgresProviderProductComponentLifecycleTransactionServic
       battery: createPostgresBatteryPublicationTransactionRepository({
         transaction,
       }),
+      esc: createPostgresEscPublicationTransactionRepository({ transaction }),
       frame: createPostgresFramePublicationTransactionRepository({
         transaction,
       }),
@@ -118,6 +129,9 @@ export function createPostgresProviderProductComponentLifecycleTransactionServic
         createPostgresBatteryPublicationWithdrawalTransactionRepository({
           transaction,
         }),
+      esc: createPostgresEscPublicationWithdrawalTransactionRepository({
+        transaction,
+      }),
       frame: createPostgresComponentPublicationWithdrawalTransactionRepository({
         transaction,
       }),

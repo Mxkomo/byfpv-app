@@ -52,6 +52,7 @@ function service() {
       createProviderProductComponentPublicationEvaluationService({
         evaluators: {
           battery,
+          esc: unexpected,
           frame: unexpected,
           motor: unexpected,
           propeller: unexpected,

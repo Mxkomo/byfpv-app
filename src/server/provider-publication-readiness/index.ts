@@ -44,6 +44,14 @@ export {
   type PrepareBatteryPublicationDraftInput,
 } from "./battery-publication-draft";
 export {
+  prepareEscPublicationDraft,
+  validateReadyEscDraftSpecifications,
+  type EscProviderProductPublicationDraft,
+  type EscPublicationDraftOverrides,
+  type EscPublicationSpecificationOverrides,
+  type PrepareEscPublicationDraftInput,
+} from "./esc-publication-draft";
+export {
   loadPropellerPublicationReadinessDraft,
   loadPropellerPublicationReadinessDraftWithSource,
   type PropellerPublicationReadinessDraftSource,

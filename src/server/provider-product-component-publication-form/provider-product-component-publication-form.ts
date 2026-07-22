@@ -11,6 +11,8 @@ import {
 import {
   BatteryPublicationFormPublishSchema,
   BatteryPublicationFormSchema,
+  EscPublicationFormPublishSchema,
+  EscPublicationFormSchema,
   FramePublicationFormPublishSchema,
   FramePublicationFormSchema,
   MotorPublicationFormPublishSchema,
@@ -19,6 +21,7 @@ import {
   PropellerPublicationFormSchema,
   ProviderProductComponentPublicationFormIntentSchema,
   type ParsedBatteryPublicationFormFields,
+  type ParsedEscPublicationFormFields,
   type ParsedFramePublicationFormFields,
   type ParsedMotorPublicationFormFields,
   type ParsedPropellerPublicationFormFields,
@@ -157,6 +160,27 @@ const BATTERY_FORM_FIELDS = new Set([
   "qualityWarningAcknowledgement",
 ]);
 
+const ESC_FORM_FIELDS = new Set([
+  "intent",
+  "confirmPublication",
+  "brand",
+  "model",
+  "slug",
+  "description",
+  "imageUrl",
+  "esc_type",
+  "motor_output_count",
+  "continuous_current_amps",
+  "burst_current_amps",
+  "min_battery_cells",
+  "max_battery_cells",
+  "mount_pattern_mm",
+  "firmware",
+  "power_connector_type",
+  "esc_weight_grams",
+  "qualityWarningAcknowledgement",
+]);
+
 function assertBatteryFormFields(formData: FormData) {
   const unsupportedField = [...formData.keys()].find(
     (field) => !BATTERY_FORM_FIELDS.has(field),
@@ -177,6 +201,23 @@ function assertBatteryFormFields(formData: FormData) {
   }
 }
 
+function assertEscFormFields(formData: FormData) {
+  const unsupportedField = [...formData.keys()].find(
+    (field) => !ESC_FORM_FIELDS.has(field),
+  );
+  if (unsupportedField) {
+    throw new ProviderProductComponentPublicationFormError(
+      "invalid-form-data",
+      "Les valeurs du formulaire de publication sont invalides.",
+      [{
+        field: unsupportedField,
+        code: "unsupported-field",
+        message: "Valeur de formulaire invalide.",
+      }],
+    );
+  }
+}
+
 function batteryRawFields(formData: FormData) {
   assertBatteryFormFields(formData);
 
@@ -189,6 +230,26 @@ function batteryRawFields(formData: FormData) {
     burst_discharge_c: formData.get("burst_discharge_c"),
     connector_type: formData.get("connector_type"),
     battery_weight_grams: formData.get("battery_weight_grams"),
+    qualityWarningAcknowledgement: formData.getAll(
+      "qualityWarningAcknowledgement",
+    ),
+  };
+}
+
+function escRawFields(formData: FormData) {
+  assertEscFormFields(formData);
+  return {
+    ...commonRawFields(formData),
+    esc_type: formData.get("esc_type"),
+    motor_output_count: formData.get("motor_output_count"),
+    continuous_current_amps: formData.get("continuous_current_amps"),
+    burst_current_amps: formData.get("burst_current_amps"),
+    min_battery_cells: formData.get("min_battery_cells"),
+    max_battery_cells: formData.get("max_battery_cells"),
+    mount_pattern_mm: formData.get("mount_pattern_mm"),
+    firmware: formData.get("firmware"),
+    power_connector_type: formData.get("power_connector_type"),
+    esc_weight_grams: formData.get("esc_weight_grams"),
     qualityWarningAcknowledgement: formData.getAll(
       "qualityWarningAcknowledgement",
     ),
@@ -295,6 +356,52 @@ function batteryOverrides(fields: ParsedBatteryPublicationFormFields) {
     overrides.specifications = specifications;
   }
 
+  return overrides;
+}
+
+function escOverrides(fields: ParsedEscPublicationFormFields) {
+  const specifications: NonNullable<
+    ParsedProviderProductComponentPublicationFormFor<"esc">[
+      "executionArguments"
+    ]["input"]["overrides"]["specifications"]
+  > = {};
+  const overrides: ParsedProviderProductComponentPublicationFormFor<"esc">[
+    "executionArguments"
+  ]["input"]["overrides"] = {
+    description: fields.description,
+    imageUrl: fields.imageUrl,
+  };
+
+  if (fields.brand !== undefined) overrides.brand = fields.brand;
+  if (fields.model !== undefined) overrides.model = fields.model;
+  if (fields.slug !== undefined) overrides.slug = fields.slug;
+  if (fields.esc_type !== undefined) specifications.esc_type = fields.esc_type;
+  if (fields.motor_output_count !== undefined) {
+    specifications.motor_output_count = fields.motor_output_count;
+  }
+  if (fields.continuous_current_amps !== undefined) {
+    specifications.continuous_current_amps = fields.continuous_current_amps;
+  }
+  if (fields.burst_current_amps !== undefined) {
+    specifications.burst_current_amps = fields.burst_current_amps;
+  }
+  if (fields.min_battery_cells !== undefined) {
+    specifications.min_battery_cells = fields.min_battery_cells;
+  }
+  if (fields.max_battery_cells !== undefined) {
+    specifications.max_battery_cells = fields.max_battery_cells;
+  }
+  if (fields.mount_pattern_mm !== undefined) {
+    specifications.mount_pattern_mm = fields.mount_pattern_mm;
+  }
+  if (fields.firmware !== undefined) specifications.firmware = fields.firmware;
+  if (fields.power_connector_type !== undefined) {
+    specifications.power_connector_type = fields.power_connector_type;
+  }
+  if (fields.esc_weight_grams !== undefined) {
+    specifications.esc_weight_grams = fields.esc_weight_grams;
+  }
+  if (Object.keys(specifications).length) overrides.specifications = specifications;
   return overrides;
 }
 
@@ -468,6 +575,37 @@ function parseBatteryForm({
   };
 }
 
+function parseEscForm({
+  providerProductId,
+  formData,
+  intent,
+  confirmed,
+}: {
+  providerProductId: string;
+  formData: FormData;
+  intent: ProviderProductComponentPublicationFormIntent;
+  confirmed: boolean;
+}): ParsedProviderProductComponentPublicationFormFor<"esc"> {
+  const fields = parseFields(
+    intent === "publish"
+      ? EscPublicationFormPublishSchema
+      : EscPublicationFormSchema,
+    escRawFields(formData),
+  );
+  return {
+    category: "esc",
+    intent,
+    confirmed,
+    executionArguments: {
+      input: {
+        providerProductId,
+        overrides: escOverrides(fields),
+        acknowledgedQualityWarnings: fields.qualityWarningAcknowledgement,
+      },
+    },
+  };
+}
+
 function parseFrameForm({
   providerProductId,
   formData,
@@ -591,6 +729,13 @@ export function parseProviderProductComponentPublicationForm({
   switch (definition.category) {
     case "battery":
       return parseBatteryForm({
+        providerProductId: normalizedProviderProductId,
+        formData,
+        intent,
+        confirmed,
+      });
+    case "esc":
+      return parseEscForm({
         providerProductId: normalizedProviderProductId,
         formData,
         intent,

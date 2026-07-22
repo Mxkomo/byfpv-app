@@ -118,6 +118,10 @@ function createInitialMotorEvaluationService() {
     async () => {
       throw new Error("Unexpected frame evaluation.");
     };
+  const esc: ProviderProductComponentPublicationEvaluator<"esc"> =
+    async () => {
+      throw new Error("Unexpected ESC evaluation.");
+    };
   const propeller:
     ProviderProductComponentPublicationEvaluator<"propeller"> =
     async () => {
@@ -128,7 +132,7 @@ function createInitialMotorEvaluationService() {
     evaluate: motor,
     service:
       createProviderProductComponentPublicationEvaluationService({
-        evaluators: { battery, frame, motor, propeller },
+        evaluators: { battery, esc, frame, motor, propeller },
       }),
   };
 }
@@ -180,6 +184,69 @@ describe("provider product component publication page routing", () => {
     expect(pageSource).toContain("ProviderProductBatteryPublicationForm");
     expect(pageSource).toContain(
       "loadInitialBatteryPublicationEvaluation",
+    );
+  });
+
+  it("routes esc through its explicit generic publication branch", () => {
+    expect(resolveProviderProductPublicationPageCategory("esc")).toBe("esc");
+    expect(resolveProviderProductPublicationPageRoute("esc")).toBe(
+      "generic-esc",
+    );
+    expect(pageSource).toContain('case "generic-esc":');
+    expect(pageSource).toContain("ProviderProductEscPublicationForm");
+    expect(pageSource).toContain("loadInitialEscPublicationEvaluation");
+    expect(pageSource).toMatch(
+      /submitProviderProductComponentPublicationAction\.bind\(\s*null,\s*"esc",\s*providerProductId/,
+    );
+  });
+
+  it("keeps the publication gate ahead of the esc form", () => {
+    const branch = pageSource.slice(
+      pageSource.indexOf('case "generic-esc":'),
+      pageSource.indexOf('case "generic-frame":'),
+    );
+    expect(branch).toContain("if (!publicationEnabled)");
+    expect(branch.indexOf("if (!publicationEnabled)")).toBeLessThan(
+      branch.indexOf("<ProviderProductEscPublicationForm"),
+    );
+  });
+
+  it("renders esc withdrawal only for an active linked esc publication", () => {
+    expect(
+      canRenderGenericPublicationWithdrawal({
+        category: "esc",
+        publicationEnabled: true,
+        withdrawalEnabled: true,
+        publicationStatus: "published",
+        publicComponentId: "component-esc",
+        publicComponentCategory: "esc",
+      }),
+    ).toBe(true);
+    expect(pageSource).toContain("escWithdrawalVisible");
+    expect(pageSource).toMatch(/escWithdrawalVisible\s*\?\s*"esc"/);
+  });
+
+  it("hides esc withdrawal when a gate or publication invariant fails", () => {
+    for (const input of [
+      { publicationEnabled: false, withdrawalEnabled: true, publicationStatus: "published" as const, publicComponentId: "component-esc", publicComponentCategory: "esc" },
+      { publicationEnabled: true, withdrawalEnabled: false, publicationStatus: "published" as const, publicComponentId: "component-esc", publicComponentCategory: "esc" },
+      { publicationEnabled: true, withdrawalEnabled: true, publicationStatus: "unpublished" as const, publicComponentId: "component-esc", publicComponentCategory: "esc" },
+      { publicationEnabled: true, withdrawalEnabled: true, publicationStatus: "withdrawn" as const, publicComponentId: "component-esc", publicComponentCategory: "esc" },
+      { publicationEnabled: true, withdrawalEnabled: true, publicationStatus: "published" as const, publicComponentId: null, publicComponentCategory: "esc" },
+      { publicationEnabled: true, withdrawalEnabled: true, publicationStatus: "published" as const, publicComponentId: "component-esc", publicComponentCategory: "battery" },
+    ]) {
+      expect(
+        canRenderGenericPublicationWithdrawal({ category: "esc", ...input }),
+      ).toBe(false);
+    }
+  });
+
+  it("binds esc to the existing generic withdrawal action", () => {
+    expect(pageSource).toMatch(
+      /submitProviderProductComponentPublicationWithdrawalAction\.bind\(\s*null,\s*genericWithdrawalCategory,\s*providerProductId,\s*href/,
+    );
+    expect(pageSource).toContain(
+      "<ProviderProductComponentPublicationWithdrawalForm",
     );
   });
 

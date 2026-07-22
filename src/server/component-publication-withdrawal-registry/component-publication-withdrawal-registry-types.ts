@@ -5,6 +5,12 @@ import type {
   WithdrawPublishedBatteryInput,
   WithdrawPublishedBatteryResult,
 } from "../battery-publication-withdrawal/battery-publication-withdrawal-types";
+import type { withdrawPublishedEsc } from "../esc-publication-withdrawal/esc-publication-withdrawal";
+import type {
+  EscPublicationWithdrawalRepository,
+  WithdrawPublishedEscInput,
+  WithdrawPublishedEscResult,
+} from "../esc-publication-withdrawal/esc-publication-withdrawal-types";
 import type { withdrawPublishedFrame } from "../frame-publication-withdrawal/frame-publication-withdrawal";
 import type {
   FramePublicationWithdrawalRepository,
@@ -30,6 +36,12 @@ export type AvailableComponentPublicationWithdrawalContracts = {
     result: WithdrawPublishedBatteryResult;
     repository: BatteryPublicationWithdrawalRepository;
     withdraw: typeof withdrawPublishedBattery;
+  };
+  esc: {
+    input: WithdrawPublishedEscInput;
+    result: WithdrawPublishedEscResult;
+    repository: EscPublicationWithdrawalRepository;
+    withdraw: typeof withdrawPublishedEsc;
   };
   frame: {
     input: WithdrawPublishedFrameInput;

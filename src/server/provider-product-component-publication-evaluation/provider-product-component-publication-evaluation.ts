@@ -25,6 +25,8 @@ export function createProviderProductComponentPublicationEvaluationService(
     switch (request.category) {
       case "battery":
         return dependencies.evaluators.battery(request);
+      case "esc":
+        return dependencies.evaluators.esc(request);
       case "frame":
         return dependencies.evaluators.frame(request);
       case "motor":

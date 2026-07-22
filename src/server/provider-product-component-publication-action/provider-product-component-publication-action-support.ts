@@ -20,6 +20,8 @@ function publicComponentSlug(
   switch (input.category) {
     case "battery":
       return input.result.slug;
+    case "esc":
+      return input.result.slug;
     case "frame":
       return input.result.slug;
     case "motor":

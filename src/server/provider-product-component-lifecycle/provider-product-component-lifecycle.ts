@@ -43,6 +43,14 @@ export function createProviderProductComponentLifecycleService(
             repository: dependencies.publicationRepositories.battery,
           },
         });
+      case "esc":
+        return publishRegisteredProviderProduct({
+          category: "esc",
+          publicationArguments: {
+            ...request.executionArguments,
+            repository: dependencies.publicationRepositories.esc,
+          },
+        });
       case "frame":
         return publishRegisteredProviderProduct({
           category: "frame",
@@ -87,6 +95,14 @@ export function createProviderProductComponentLifecycleService(
           withdrawalArguments: {
             ...request.executionArguments,
             repository: dependencies.withdrawalRepositories.battery,
+          },
+        });
+      case "esc":
+        return withdrawRegisteredProviderProductPublication({
+          category: "esc",
+          withdrawalArguments: {
+            ...request.executionArguments,
+            repository: dependencies.withdrawalRepositories.esc,
           },
         });
       case "frame":

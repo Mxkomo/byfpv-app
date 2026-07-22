@@ -14,11 +14,22 @@ import {
 import {
   BatteryPublicationError,
 } from "../battery-publication/battery-publication-errors";
+import type {
+  EscPublicationRepository,
+  EscPublicationTransaction,
+  PublishEscProviderProductResult,
+} from "../esc-publication";
+import { EscPublicationError } from "../esc-publication/esc-publication-errors";
 import { BatteryPublicationWithdrawalError } from "../battery-publication-withdrawal/battery-publication-withdrawal-errors";
 import type {
   BatteryPublicationWithdrawalRepository,
   WithdrawPublishedBatteryResult,
 } from "../battery-publication-withdrawal/battery-publication-withdrawal-types";
+import { EscPublicationWithdrawalError } from "../esc-publication-withdrawal/esc-publication-withdrawal-errors";
+import type {
+  EscPublicationWithdrawalRepository,
+  WithdrawPublishedEscResult,
+} from "../esc-publication-withdrawal/esc-publication-withdrawal-types";
 import type {
   AvailableComponentPublicationCategory,
 } from "../component-publication-registry";
@@ -111,10 +122,12 @@ type IsAssignable<From, To> = [From] extends [To] ? true : false;
 
 const repositoryExecutions = {
   batteryPublication: vi.fn(),
+  escPublication: vi.fn(),
   framePublication: vi.fn(),
   motorPublication: vi.fn(),
   propellerPublication: vi.fn(),
   batteryWithdrawal: vi.fn(),
+  escWithdrawal: vi.fn(),
   frameWithdrawal: vi.fn(),
   motorWithdrawal: vi.fn(),
   propellerWithdrawal: vi.fn(),
@@ -126,6 +139,18 @@ function createBatteryPublicationRepository(): BatteryPublicationRepository {
       operation: (transaction: BatteryPublicationTransaction) => Promise<T>,
     ): Promise<T> {
       repositoryExecutions.batteryPublication();
+      void operation;
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
+
+function createEscPublicationRepository(): EscPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (transaction: EscPublicationTransaction) => Promise<T>,
+    ): Promise<T> {
+      repositoryExecutions.escPublication();
       void operation;
       return Promise.reject(new Error("Repository must not execute."));
     },
@@ -182,11 +207,15 @@ function createWithdrawalRepository(
 function createDependencies() {
   const repositories = {
     batteryPublication: createBatteryPublicationRepository(),
+    escPublication: createEscPublicationRepository(),
     framePublication: createFramePublicationRepository(),
     motorPublication: createMotorPublicationRepository(),
     propellerPublication: createPropellerPublicationRepository(),
     batteryWithdrawal: createWithdrawalRepository(
       repositoryExecutions.batteryWithdrawal,
+    ),
+    escWithdrawal: createWithdrawalRepository(
+      repositoryExecutions.escWithdrawal,
     ),
     frameWithdrawal: createWithdrawalRepository(
       repositoryExecutions.frameWithdrawal,
@@ -201,12 +230,14 @@ function createDependencies() {
   const dependencies: ProviderProductComponentLifecycleDependencies = {
     publicationRepositories: {
       battery: repositories.batteryPublication,
+      esc: repositories.escPublication,
       frame: repositories.framePublication,
       motor: repositories.motorPublication,
       propeller: repositories.propellerPublication,
     },
     withdrawalRepositories: {
       battery: repositories.batteryWithdrawal,
+      esc: repositories.escWithdrawal,
       frame: repositories.frameWithdrawal,
       motor: repositories.motorWithdrawal,
       propeller: repositories.propellerWithdrawal,
@@ -223,6 +254,17 @@ function batteryPublicationExecutionArguments(): ComponentPublicationExecutionAr
   return {
     input: {
       providerProductId: "provider-product-battery",
+      overrides: {},
+      acknowledgedQualityWarnings: [],
+    },
+    clock: { now: () => publishedAt },
+  };
+}
+
+function escPublicationExecutionArguments(): ComponentPublicationExecutionArguments<"esc"> {
+  return {
+    input: {
+      providerProductId: "provider-product-esc",
       overrides: {},
       acknowledgedQualityWarnings: [],
     },
@@ -286,6 +328,16 @@ function batteryWithdrawalExecutionArguments(): ComponentPublicationWithdrawalEx
   };
 }
 
+function escWithdrawalExecutionArguments(): ComponentPublicationWithdrawalExecutionArguments<"esc"> {
+  return {
+    input: {
+      providerProductId: "provider-product-esc",
+      reasonCode: "other",
+    },
+    clock: { now: () => withdrawnAt },
+  };
+}
+
 function motorWithdrawalExecutionArguments(): ComponentPublicationWithdrawalExecutionArguments<"motor"> {
   return {
     input: {
@@ -328,6 +380,20 @@ function batteryPublicationResult(): PublishBatteryProviderProductResult {
     publicationId: "publication-battery",
     category: "battery",
     slug: "battery-slug",
+    publicationStatus: "published",
+    componentCatalogStatus: "active",
+    acknowledgedWarningCodes: [],
+    changed: true,
+  };
+}
+
+function escPublicationResult(): PublishEscProviderProductResult {
+  return {
+    providerProductId: "provider-product-esc",
+    publicComponentId: "component-esc",
+    publicationId: "publication-esc",
+    category: "esc",
+    slug: "esc-slug",
     publicationStatus: "published",
     componentCatalogStatus: "active",
     acknowledgedWarningCodes: [],
@@ -387,6 +453,20 @@ function batteryWithdrawalResult(): WithdrawPublishedBatteryResult {
   };
 }
 
+function escWithdrawalResult(): WithdrawPublishedEscResult {
+  return {
+    providerProductId: "provider-product-esc",
+    publicationId: "publication-esc",
+    publicComponentId: "component-esc",
+    category: "esc",
+    publicationStatus: "withdrawn",
+    componentCatalogStatus: "withdrawn",
+    reasonCode: "other",
+    changed: true,
+    withdrawnAt,
+  };
+}
+
 function motorWithdrawalResult(): WithdrawPublishedMotorResult {
   return {
     providerProductId: "provider-product-motor",
@@ -419,14 +499,16 @@ beforeEach(() => {
 describe("provider product component lifecycle types and dependencies", () => {
   it("keeps the exact publication category union", () => {
     expectTypeOf<AvailableComponentPublicationCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery"
+      "frame" | "motor" | "propeller" | "battery" | "esc"
     >();
   });
 
   it("keeps the exact withdrawal category union", () => {
     expectTypeOf<
       AvailableComponentPublicationWithdrawalCategory
-    >().toEqualTypeOf<"frame" | "motor" | "propeller" | "battery">();
+    >().toEqualTypeOf<
+      "frame" | "motor" | "propeller" | "battery" | "esc"
+    >();
   });
 
   it("derives the frame publication repository", () => {
@@ -441,10 +523,22 @@ describe("provider product component lifecycle types and dependencies", () => {
     >().toEqualTypeOf<BatteryPublicationRepository>();
   });
 
+  it("derives the esc publication repository", () => {
+    expectTypeOf<ComponentPublicationRepositoryFor<"esc">>().toEqualTypeOf<
+      EscPublicationRepository
+    >();
+  });
+
   it("derives the battery withdrawal repository", () => {
     expectTypeOf<
       ComponentPublicationWithdrawalRepositoryFor<"battery">
     >().toEqualTypeOf<BatteryPublicationWithdrawalRepository>();
+  });
+
+  it("derives the esc withdrawal repository", () => {
+    expectTypeOf<
+      ComponentPublicationWithdrawalRepositoryFor<"esc">
+    >().toEqualTypeOf<EscPublicationWithdrawalRepository>();
   });
 
   it("derives the motor publication repository", () => {
@@ -517,6 +611,10 @@ describe("provider product component lifecycle types and dependencies", () => {
   it("defines the exact discriminated publication request", () => {
     type ExpectedRequest =
       | Readonly<{
+          category: "esc";
+          executionArguments: ComponentPublicationExecutionArguments<"esc">;
+        }>
+      | Readonly<{
           category: "battery";
           executionArguments:
             ComponentPublicationExecutionArguments<"battery">;
@@ -546,6 +644,11 @@ describe("provider product component lifecycle types and dependencies", () => {
           category: "battery";
           executionArguments:
             ComponentPublicationWithdrawalExecutionArguments<"battery">;
+        }>
+      | Readonly<{
+          category: "esc";
+          executionArguments:
+            ComponentPublicationWithdrawalExecutionArguments<"esc">;
         }>
       | Readonly<{
           category: "frame";
@@ -591,6 +694,11 @@ describe("provider product component lifecycle types and dependencies", () => {
     >().toEqualTypeOf<ComponentPublicationWithdrawalResult<"battery">>();
     expectTypeOf<
       ProviderProductComponentWithdrawalResultFor<
+        ProviderProductComponentWithdrawalRequestFor<"esc">
+      >
+    >().toEqualTypeOf<ComponentPublicationWithdrawalResult<"esc">>();
+    expectTypeOf<
+      ProviderProductComponentWithdrawalResultFor<
         ProviderProductComponentWithdrawalRequestFor<"frame">
       >
     >().toEqualTypeOf<ComponentPublicationWithdrawalResult<"frame">>();
@@ -621,10 +729,10 @@ describe("provider product component lifecycle types and dependencies", () => {
     }>;
 
     expectTypeOf<PublicationKeys>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery"
+      "frame" | "motor" | "propeller" | "battery" | "esc"
     >();
     expectTypeOf<WithdrawalKeys>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery"
+      "frame" | "motor" | "propeller" | "battery" | "esc"
     >();
     expectTypeOf<
       "battery" extends PublicationKeys ? true : false
@@ -710,6 +818,40 @@ describe("provider product component lifecycle construction", () => {
 });
 
 describe("provider product component lifecycle publication", () => {
+  it("dispatches esc with its exact repository, input, clock, and result", async () => {
+    const { dependencies, repositories } = createDependencies();
+    const service = createProviderProductComponentLifecycleService(dependencies);
+    const executionArguments = escPublicationExecutionArguments();
+    const result = escPublicationResult();
+    dispatcherMocks.publish.mockResolvedValueOnce(result);
+
+    await expect(
+      service.executePublication({ category: "esc", executionArguments }),
+    ).resolves.toBe(result);
+    const dispatched = dispatcherMocks.publish.mock.calls[0]?.[0];
+    expect(dispatched.category).toBe("esc");
+    expect(dispatched.publicationArguments.repository).toBe(
+      repositories.escPublication,
+    );
+    expect(dispatched.publicationArguments.input).toBe(executionArguments.input);
+    expect(dispatched.publicationArguments.clock).toBe(executionArguments.clock);
+  });
+
+  it("propagates an esc publication error by identity", async () => {
+    const service = createProviderProductComponentLifecycleService(
+      createDependencies().dependencies,
+    );
+    const error = new EscPublicationError("slug-conflict", "Slug ESC déjà utilisé.");
+    dispatcherMocks.publish.mockRejectedValueOnce(error);
+
+    await expect(
+      service.executePublication({
+        category: "esc",
+        executionArguments: escPublicationExecutionArguments(),
+      }),
+    ).rejects.toBe(error);
+  });
+
   it("dispatches battery with its exact repository, input, clock, and result", async () => {
     const { dependencies, repositories } = createDependencies();
     const service = createProviderProductComponentLifecycleService(dependencies);
@@ -939,6 +1081,30 @@ describe("provider product component lifecycle withdrawal", () => {
     );
   });
 
+  it("dispatches esc with its exact repository, input, clock, and result", async () => {
+    const { dependencies, repositories } = createDependencies();
+    const service = createProviderProductComponentLifecycleService(dependencies);
+    const executionArguments = escWithdrawalExecutionArguments();
+    const result = escWithdrawalResult();
+    dispatcherMocks.withdraw.mockResolvedValueOnce(result);
+
+    await expect(
+      service.executeWithdrawal({ category: "esc", executionArguments }),
+    ).resolves.toBe(result);
+
+    const dispatched = dispatcherMocks.withdraw.mock.calls[0]?.[0];
+    expect(dispatched.category).toBe("esc");
+    expect(dispatched.withdrawalArguments.repository).toBe(
+      repositories.escWithdrawal,
+    );
+    expect(dispatched.withdrawalArguments.input).toBe(
+      executionArguments.input,
+    );
+    expect(dispatched.withdrawalArguments.clock).toBe(
+      executionArguments.clock,
+    );
+  });
+
   it("dispatches frame withdrawal", async () => {
     const service = createProviderProductComponentLifecycleService(
       createDependencies().dependencies,
@@ -1067,6 +1233,14 @@ describe("provider product component lifecycle withdrawal", () => {
         error: new BatteryPublicationWithdrawalError(
           "repository-error",
           "safe battery withdrawal",
+        ),
+      },
+      {
+        category: "esc" as const,
+        executionArguments: escWithdrawalExecutionArguments(),
+        error: new EscPublicationWithdrawalError(
+          "repository-error",
+          "safe esc withdrawal",
         ),
       },
       {

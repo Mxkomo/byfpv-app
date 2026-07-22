@@ -9,6 +9,13 @@ import {
   evaluateBatteryPublicationQuality,
 } from "../battery-publication-quality";
 import {
+  createPostgresEscPublicationSourceReadModel,
+  loadEscPublicationSource,
+  narrowEscPublicationExtraction,
+  toEscPublicationDraftProviderProduct,
+} from "../esc-publication";
+import { evaluateEscPublicationQuality } from "../esc-publication-quality";
+import {
   createPostgresFramePublicationSourceReadModel,
   loadFramePublicationSource,
   narrowFramePublicationExtraction,
@@ -32,6 +39,7 @@ import type {
 import {
   loadPropellerPublicationReadinessDraftWithSource,
   prepareBatteryPublicationDraft,
+  prepareEscPublicationDraft,
   prepareFramePublicationDraft,
 } from "../provider-publication-readiness";
 import {
@@ -65,6 +73,7 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
 }: CreatePostgresProviderProductComponentPublicationEvaluationServiceOptions): ProviderProductComponentPublicationEvaluationService {
   const batteryReadModel =
     createPostgresBatteryPublicationSourceReadModel({ sql });
+  const escReadModel = createPostgresEscPublicationSourceReadModel({ sql });
   const frameReadModel =
     createPostgresFramePublicationSourceReadModel({ sql });
   const motorReadModel =
@@ -88,6 +97,18 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
           toBatteryPublicationDraftProviderProduct,
         prepareDraft: prepareBatteryPublicationDraft,
         evaluateQuality: evaluateBatteryPublicationQuality,
+      },
+      esc: {
+        loadSource({ providerProductId }) {
+          return loadEscPublicationSource({
+            reader: escReadModel,
+            providerProductId,
+          });
+        },
+        narrowExtraction: narrowEscPublicationExtraction,
+        toDraftProviderProduct: toEscPublicationDraftProviderProduct,
+        prepareDraft: prepareEscPublicationDraft,
+        evaluateQuality: evaluateEscPublicationQuality,
       },
       frame: {
         loadSource({ providerProductId }) {

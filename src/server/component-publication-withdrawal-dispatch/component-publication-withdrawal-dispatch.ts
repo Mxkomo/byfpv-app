@@ -37,6 +37,10 @@ export function withdrawRegisteredProviderProductPublication(
       return resolveRegisteredComponentWithdrawal("battery").withdraw(
         request.withdrawalArguments,
       );
+    case "esc":
+      return resolveRegisteredComponentWithdrawal("esc").withdraw(
+        request.withdrawalArguments,
+      );
     case "frame":
       return resolveRegisteredComponentWithdrawal("frame").withdraw(
         request.withdrawalArguments,
