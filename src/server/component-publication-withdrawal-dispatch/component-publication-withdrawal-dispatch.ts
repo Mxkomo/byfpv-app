@@ -41,6 +41,10 @@ export function withdrawRegisteredProviderProductPublication(
       return resolveRegisteredComponentWithdrawal("esc").withdraw(
         request.withdrawalArguments,
       );
+    case "flight-controller":
+      return resolveRegisteredComponentWithdrawal(
+        "flight-controller",
+      ).withdraw(request.withdrawalArguments);
     case "frame":
       return resolveRegisteredComponentWithdrawal("frame").withdraw(
         request.withdrawalArguments,

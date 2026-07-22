@@ -35,6 +35,11 @@ import type {
   EscPublicationWithdrawalRepository,
   WithdrawPublishedEscResult,
 } from "../esc-publication-withdrawal/esc-publication-withdrawal-types";
+import { FlightControllerPublicationWithdrawalError } from "../flight-controller-publication-withdrawal/flight-controller-publication-withdrawal-errors";
+import type {
+  FlightControllerPublicationWithdrawalRepository,
+  WithdrawPublishedFlightControllerResult,
+} from "../flight-controller-publication-withdrawal/flight-controller-publication-withdrawal-types";
 import type {
   AvailableComponentPublicationCategory,
 } from "../component-publication-registry";
@@ -134,6 +139,7 @@ const repositoryExecutions = {
   propellerPublication: vi.fn(),
   batteryWithdrawal: vi.fn(),
   escWithdrawal: vi.fn(),
+  flightControllerWithdrawal: vi.fn(),
   frameWithdrawal: vi.fn(),
   motorWithdrawal: vi.fn(),
   propellerWithdrawal: vi.fn(),
@@ -238,6 +244,9 @@ function createDependencies() {
     escWithdrawal: createWithdrawalRepository(
       repositoryExecutions.escWithdrawal,
     ),
+    flightControllerWithdrawal: createWithdrawalRepository(
+      repositoryExecutions.flightControllerWithdrawal,
+    ),
     frameWithdrawal: createWithdrawalRepository(
       repositoryExecutions.frameWithdrawal,
     ),
@@ -260,6 +269,7 @@ function createDependencies() {
     withdrawalRepositories: {
       battery: repositories.batteryWithdrawal,
       esc: repositories.escWithdrawal,
+      "flight-controller": repositories.flightControllerWithdrawal,
       frame: repositories.frameWithdrawal,
       motor: repositories.motorWithdrawal,
       propeller: repositories.propellerWithdrawal,
@@ -366,6 +376,16 @@ function escWithdrawalExecutionArguments(): ComponentPublicationWithdrawalExecut
     input: {
       providerProductId: "provider-product-esc",
       reasonCode: "other",
+    },
+    clock: { now: () => withdrawnAt },
+  };
+}
+
+function flightControllerWithdrawalExecutionArguments(): ComponentPublicationWithdrawalExecutionArguments<"flight-controller"> {
+  return {
+    input: {
+      providerProductId: "provider-product-flight-controller",
+      reasonCode: "duplicate",
     },
     clock: { now: () => withdrawnAt },
   };
@@ -514,6 +534,20 @@ function escWithdrawalResult(): WithdrawPublishedEscResult {
   };
 }
 
+function flightControllerWithdrawalResult(): WithdrawPublishedFlightControllerResult {
+  return {
+    providerProductId: "provider-product-flight-controller",
+    publicationId: "publication-flight-controller",
+    publicComponentId: "component-flight-controller",
+    category: "flight-controller",
+    publicationStatus: "withdrawn",
+    componentCatalogStatus: "withdrawn",
+    reasonCode: "duplicate",
+    changed: true,
+    withdrawnAt,
+  };
+}
+
 function motorWithdrawalResult(): WithdrawPublishedMotorResult {
   return {
     providerProductId: "provider-product-motor",
@@ -559,7 +593,12 @@ describe("provider product component lifecycle types and dependencies", () => {
     expectTypeOf<
       AvailableComponentPublicationWithdrawalCategory
     >().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery" | "esc"
+      | "frame"
+      | "motor"
+      | "propeller"
+      | "battery"
+      | "esc"
+      | "flight-controller"
     >();
   });
 
@@ -591,6 +630,12 @@ describe("provider product component lifecycle types and dependencies", () => {
     expectTypeOf<
       ComponentPublicationWithdrawalRepositoryFor<"esc">
     >().toEqualTypeOf<EscPublicationWithdrawalRepository>();
+  });
+
+  it("derives the flight controller withdrawal repository", () => {
+    expectTypeOf<
+      ComponentPublicationWithdrawalRepositoryFor<"flight-controller">
+    >().toEqualTypeOf<FlightControllerPublicationWithdrawalRepository>();
   });
 
   it("derives the motor publication repository", () => {
@@ -708,6 +753,11 @@ describe("provider product component lifecycle types and dependencies", () => {
             ComponentPublicationWithdrawalExecutionArguments<"esc">;
         }>
       | Readonly<{
+          category: "flight-controller";
+          executionArguments:
+            ComponentPublicationWithdrawalExecutionArguments<"flight-controller">;
+        }>
+      | Readonly<{
           category: "frame";
           executionArguments:
             ComponentPublicationWithdrawalExecutionArguments<"frame">;
@@ -756,6 +806,13 @@ describe("provider product component lifecycle types and dependencies", () => {
     >().toEqualTypeOf<ComponentPublicationWithdrawalResult<"esc">>();
     expectTypeOf<
       ProviderProductComponentWithdrawalResultFor<
+        ProviderProductComponentWithdrawalRequestFor<"flight-controller">
+      >
+    >().toEqualTypeOf<
+      ComponentPublicationWithdrawalResult<"flight-controller">
+    >();
+    expectTypeOf<
+      ProviderProductComponentWithdrawalResultFor<
         ProviderProductComponentWithdrawalRequestFor<"frame">
       >
     >().toEqualTypeOf<ComponentPublicationWithdrawalResult<"frame">>();
@@ -794,7 +851,12 @@ describe("provider product component lifecycle types and dependencies", () => {
       | "flight-controller"
     >();
     expectTypeOf<WithdrawalKeys>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery" | "esc"
+      | "frame"
+      | "motor"
+      | "propeller"
+      | "battery"
+      | "esc"
+      | "flight-controller"
     >();
     expectTypeOf<
       "battery" extends PublicationKeys ? true : false
@@ -959,6 +1021,34 @@ describe("provider product component lifecycle publication", () => {
       executionArguments.input,
     );
     expect(dispatched.publicationArguments.clock).toBe(
+      executionArguments.clock,
+    );
+  });
+
+  it("dispatches flight controller with its exact repository, input, clock, and result", async () => {
+    const { dependencies, repositories } = createDependencies();
+    const service = createProviderProductComponentLifecycleService(dependencies);
+    const executionArguments =
+      flightControllerWithdrawalExecutionArguments();
+    const result = flightControllerWithdrawalResult();
+    dispatcherMocks.withdraw.mockResolvedValueOnce(result);
+
+    await expect(
+      service.executeWithdrawal({
+        category: "flight-controller",
+        executionArguments,
+      }),
+    ).resolves.toBe(result);
+
+    const dispatched = dispatcherMocks.withdraw.mock.calls[0]?.[0];
+    expect(dispatched.category).toBe("flight-controller");
+    expect(dispatched.withdrawalArguments.repository).toBe(
+      repositories.flightControllerWithdrawal,
+    );
+    expect(dispatched.withdrawalArguments.input).toBe(
+      executionArguments.input,
+    );
+    expect(dispatched.withdrawalArguments.clock).toBe(
       executionArguments.clock,
     );
   });
@@ -1325,6 +1415,14 @@ describe("provider product component lifecycle withdrawal", () => {
         error: new EscPublicationWithdrawalError(
           "repository-error",
           "safe esc withdrawal",
+        ),
+      },
+      {
+        category: "flight-controller" as const,
+        executionArguments: flightControllerWithdrawalExecutionArguments(),
+        error: new FlightControllerPublicationWithdrawalError(
+          "repository-error",
+          "safe flight controller withdrawal",
         ),
       },
       {

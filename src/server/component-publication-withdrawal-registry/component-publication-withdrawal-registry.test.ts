@@ -10,6 +10,7 @@ import {
 } from "../../features/builder/builder-component-routes";
 import { withdrawPublishedBattery } from "../battery-publication-withdrawal/battery-publication-withdrawal";
 import { withdrawPublishedEsc } from "../esc-publication-withdrawal/esc-publication-withdrawal";
+import { withdrawPublishedFlightController } from "../flight-controller-publication-withdrawal/flight-controller-publication-withdrawal";
 import { ComponentPublicationDomainError } from "../component-publication/component-publication-errors";
 import { withdrawPublishedFrame } from "../frame-publication-withdrawal/frame-publication-withdrawal";
 import { withdrawPublishedMotor } from "../motor-publication-withdrawal/motor-publication-withdrawal";
@@ -25,6 +26,7 @@ import {
 const withdrawalMocks = vi.hoisted(() => ({
   battery: vi.fn(),
   esc: vi.fn(),
+  flightController: vi.fn(),
   frame: vi.fn(),
   motor: vi.fn(),
   propeller: vi.fn(),
@@ -36,6 +38,12 @@ vi.mock("../battery-publication-withdrawal/battery-publication-withdrawal", () =
 vi.mock("../esc-publication-withdrawal/esc-publication-withdrawal", () => ({
   withdrawPublishedEsc: withdrawalMocks.esc,
 }));
+vi.mock(
+  "../flight-controller-publication-withdrawal/flight-controller-publication-withdrawal",
+  () => ({
+    withdrawPublishedFlightController: withdrawalMocks.flightController,
+  }),
+);
 vi.mock("../frame-publication-withdrawal/frame-publication-withdrawal", () => ({
   withdrawPublishedFrame: withdrawalMocks.frame,
 }));
@@ -55,9 +63,9 @@ const availableCategories = [
   "motor",
   "battery",
   "esc",
+  "flight-controller",
 ] as const;
 const unavailableCategories = [
-  "flight-controller",
   "radio-receiver",
   "video-transmitter",
   "gps-module",
@@ -98,7 +106,7 @@ describe("component publication withdrawal registry", () => {
     );
   });
 
-  it("declares exactly frame, propeller, motor, battery, and esc available", () => {
+  it("declares exactly the six implemented categories available", () => {
     expect(
       Object.values(COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY)
         .filter((definition) => definition.status === "available")
@@ -106,7 +114,7 @@ describe("component publication withdrawal registry", () => {
     ).toEqual(availableCategories);
   });
 
-  it("declares exactly the other seven categories unavailable", () => {
+  it("declares exactly the other six categories unavailable", () => {
     expect(
       Object.values(COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY)
         .filter((definition) => definition.status === "unavailable")
@@ -121,6 +129,9 @@ describe("component publication withdrawal registry", () => {
     expect(COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY.esc.withdraw).toBe(
       withdrawPublishedEsc,
     );
+    expect(
+      COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY["flight-controller"].withdraw,
+    ).toBe(withdrawPublishedFlightController);
     expect(COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY.frame.withdraw).toBe(
       withdrawPublishedFrame,
     );
@@ -210,5 +221,6 @@ describe("component publication withdrawal registry", () => {
     expect(withdrawalMocks.propeller).not.toHaveBeenCalled();
     expect(withdrawalMocks.battery).not.toHaveBeenCalled();
     expect(withdrawalMocks.esc).not.toHaveBeenCalled();
+    expect(withdrawalMocks.flightController).not.toHaveBeenCalled();
   });
 });

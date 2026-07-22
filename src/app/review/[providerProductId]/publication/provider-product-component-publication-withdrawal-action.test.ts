@@ -189,6 +189,30 @@ describe("generic component publication withdrawal server action", () => {
     });
   });
 
+  it("passes flight controller server bindings and browser FormData to the generic core", async () => {
+    const browserFormData = new FormData();
+    browserFormData.set("reasonCode", "test-data");
+    browserFormData.set("confirmWithdrawal", "on");
+    browserFormData.set("$ACTION_KEY", "k-flight-controller-withdrawal");
+
+    await submitProviderProductComponentPublicationWithdrawalAction(
+      "flight-controller",
+      "provider-flight-controller",
+      "/builder/components/flight-controller/server-slug",
+      previousState,
+      browserFormData,
+    );
+
+    expect(mocks.executeAction).toHaveBeenCalledWith({
+      category: "flight-controller",
+      providerProductId: "provider-flight-controller",
+      publicComponentHref:
+        "/builder/components/flight-controller/server-slug",
+      formData: browserFormData,
+      lifecycleService: mocks.createLifecycle.mock.results[0]?.value,
+    });
+  });
+
   it("revalidates only paths returned by the pure core", async () => {
     mocks.executeAction.mockResolvedValue({
       state: previousState,

@@ -4,6 +4,7 @@ import {
 } from "../../features/builder/builder-component-routes";
 import { withdrawPublishedBattery } from "../battery-publication-withdrawal/battery-publication-withdrawal";
 import { withdrawPublishedEsc } from "../esc-publication-withdrawal/esc-publication-withdrawal";
+import { withdrawPublishedFlightController } from "../flight-controller-publication-withdrawal/flight-controller-publication-withdrawal";
 import { withdrawPublishedFrame } from "../frame-publication-withdrawal/frame-publication-withdrawal";
 import { withdrawPublishedMotor } from "../motor-publication-withdrawal/motor-publication-withdrawal";
 import { withdrawPublishedPropeller } from "../propeller-publication-withdrawal/propeller-publication-withdrawal";
@@ -42,9 +43,9 @@ export const COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY: Readonly<ComponentPublic
       withdraw: withdrawPublishedEsc,
     },
     "flight-controller": {
-      status: "unavailable",
+      status: "available",
       category: "flight-controller",
-      reason: "withdrawal-not-implemented",
+      withdraw: withdrawPublishedFlightController,
     },
     "radio-receiver": {
       status: "unavailable",

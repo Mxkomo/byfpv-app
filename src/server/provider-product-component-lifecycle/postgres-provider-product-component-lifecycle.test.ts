@@ -37,6 +37,8 @@ const factoryMocks = vi.hoisted(() => ({
   batteryWithdrawalTransaction: vi.fn(),
   escWithdrawal: vi.fn(),
   escWithdrawalTransaction: vi.fn(),
+  flightControllerWithdrawal: vi.fn(),
+  flightControllerWithdrawalTransaction: vi.fn(),
   framePublication: vi.fn(),
   framePublicationTransaction: vi.fn(),
   motorPublication: vi.fn(),
@@ -99,6 +101,13 @@ vi.mock("../esc-publication-withdrawal", () => ({
     factoryMocks.escWithdrawal,
   createPostgresEscPublicationWithdrawalTransactionRepository:
     factoryMocks.escWithdrawalTransaction,
+}));
+
+vi.mock("../flight-controller-publication-withdrawal", () => ({
+  createPostgresFlightControllerPublicationWithdrawalRepository:
+    factoryMocks.flightControllerWithdrawal,
+  createPostgresFlightControllerPublicationWithdrawalTransactionRepository:
+    factoryMocks.flightControllerWithdrawalTransaction,
 }));
 
 vi.mock("../frame-publication/postgres-frame-publication-repository", () => ({
@@ -213,6 +222,9 @@ const repositories = {
   propellerPublication: repositoryDouble("propeller-publication"),
   batteryWithdrawal: repositoryDouble("battery-withdrawal"),
   escWithdrawal: repositoryDouble("esc-withdrawal"),
+  flightControllerWithdrawal: repositoryDouble(
+    "flight-controller-withdrawal",
+  ),
   frameWithdrawal: repositoryDouble("frame-withdrawal"),
   motorWithdrawal: repositoryDouble("motor-withdrawal"),
   propellerWithdrawal: repositoryDouble("propeller-withdrawal"),
@@ -236,6 +248,9 @@ const repositories = {
     "battery-withdrawal-transaction",
   ),
   escWithdrawalTransaction: repositoryDouble("esc-withdrawal-transaction"),
+  flightControllerWithdrawalTransaction: repositoryDouble(
+    "flight-controller-withdrawal-transaction",
+  ),
   frameWithdrawalTransaction: repositoryDouble(
     "frame-withdrawal-transaction",
   ),
@@ -290,6 +305,9 @@ function configureFactoryReturns() {
     repositories.batteryWithdrawal,
   );
   factoryMocks.escWithdrawal.mockReturnValue(repositories.escWithdrawal);
+  factoryMocks.flightControllerWithdrawal.mockReturnValue(
+    repositories.flightControllerWithdrawal,
+  );
   factoryMocks.frameWithdrawal.mockReturnValue(repositories.frameWithdrawal);
   factoryMocks.motorWithdrawal.mockReturnValue(repositories.motorWithdrawal);
   factoryMocks.propellerWithdrawal.mockReturnValue(
@@ -318,6 +336,9 @@ function configureFactoryReturns() {
   );
   factoryMocks.escWithdrawalTransaction.mockReturnValue(
     repositories.escWithdrawalTransaction,
+  );
+  factoryMocks.flightControllerWithdrawalTransaction.mockReturnValue(
+    repositories.flightControllerWithdrawalTransaction,
   );
   factoryMocks.frameWithdrawalTransaction.mockReturnValue(
     repositories.frameWithdrawalTransaction,
@@ -478,6 +499,16 @@ describe("autonomous postgres lifecycle construction", () => {
     expect(factoryMocks.escWithdrawal).toHaveBeenCalledWith({ config, sql });
   });
 
+  it("creates autonomous flight controller withdrawal with the shared Sql", () => {
+    createAutonomousService();
+
+    expect(factoryMocks.flightControllerWithdrawal).toHaveBeenCalledOnce();
+    expect(factoryMocks.flightControllerWithdrawal).toHaveBeenCalledWith({
+      config,
+      sql,
+    });
+  });
+
   it("creates the autonomous motor withdrawal repository", () => {
     createAutonomousService();
 
@@ -502,6 +533,7 @@ describe("autonomous postgres lifecycle construction", () => {
       factoryMocks.propellerPublication,
       factoryMocks.batteryWithdrawal,
       factoryMocks.escWithdrawal,
+      factoryMocks.flightControllerWithdrawal,
       factoryMocks.frameWithdrawal,
       factoryMocks.motorWithdrawal,
       factoryMocks.propellerWithdrawal,
@@ -525,6 +557,7 @@ describe("autonomous postgres lifecycle construction", () => {
       withdrawalRepositories: {
         battery: repositories.batteryWithdrawal,
         esc: repositories.escWithdrawal,
+        "flight-controller": repositories.flightControllerWithdrawal,
         frame: repositories.frameWithdrawal,
         motor: repositories.motorWithdrawal,
         propeller: repositories.propellerWithdrawal,
@@ -603,6 +636,17 @@ describe("transaction-bound postgres lifecycle construction", () => {
     });
   });
 
+  it("creates flight controller withdrawal with the exact TransactionSql", () => {
+    createTransactionService();
+
+    expect(
+      factoryMocks.flightControllerWithdrawalTransaction,
+    ).toHaveBeenCalledOnce();
+    expect(
+      factoryMocks.flightControllerWithdrawalTransaction,
+    ).toHaveBeenCalledWith({ transaction });
+  });
+
   it("creates the bound motor withdrawal repository", () => {
     createTransactionService();
 
@@ -628,6 +672,7 @@ describe("transaction-bound postgres lifecycle construction", () => {
       factoryMocks.motorPublicationTransaction,
       factoryMocks.batteryWithdrawalTransaction,
       factoryMocks.escWithdrawalTransaction,
+      factoryMocks.flightControllerWithdrawalTransaction,
       factoryMocks.frameWithdrawalTransaction,
       factoryMocks.motorWithdrawalTransaction,
       factoryMocks.propellerWithdrawalTransaction,
@@ -656,6 +701,8 @@ describe("transaction-bound postgres lifecycle construction", () => {
       withdrawalRepositories: {
         battery: repositories.batteryWithdrawalTransaction,
         esc: repositories.escWithdrawalTransaction,
+        "flight-controller":
+          repositories.flightControllerWithdrawalTransaction,
         frame: repositories.frameWithdrawalTransaction,
         motor: repositories.motorWithdrawalTransaction,
         propeller: repositories.propellerWithdrawalTransaction,
@@ -686,6 +733,7 @@ describe("postgres lifecycle construction effects and mode separation", () => {
       factoryMocks.propellerPublicationTransaction,
       factoryMocks.batteryWithdrawalTransaction,
       factoryMocks.escWithdrawalTransaction,
+      factoryMocks.flightControllerWithdrawalTransaction,
       factoryMocks.frameWithdrawalTransaction,
       factoryMocks.motorWithdrawalTransaction,
       factoryMocks.propellerWithdrawalTransaction,
@@ -705,6 +753,7 @@ describe("postgres lifecycle construction effects and mode separation", () => {
       factoryMocks.propellerPublication,
       factoryMocks.batteryWithdrawal,
       factoryMocks.escWithdrawal,
+      factoryMocks.flightControllerWithdrawal,
       factoryMocks.frameWithdrawal,
       factoryMocks.motorWithdrawal,
       factoryMocks.propellerWithdrawal,

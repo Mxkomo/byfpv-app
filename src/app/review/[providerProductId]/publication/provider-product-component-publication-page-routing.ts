@@ -78,6 +78,7 @@ export function canRenderFramePublicationWithdrawal({
 export type GenericPublicationWithdrawalCategory =
   | "battery"
   | "esc"
+  | "flight-controller"
   | "frame"
   | "motor"
   | "propeller";

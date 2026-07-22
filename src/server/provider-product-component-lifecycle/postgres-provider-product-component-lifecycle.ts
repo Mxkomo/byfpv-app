@@ -22,6 +22,10 @@ import {
   createPostgresEscPublicationWithdrawalTransactionRepository,
 } from "../esc-publication-withdrawal";
 import {
+  createPostgresFlightControllerPublicationWithdrawalRepository,
+  createPostgresFlightControllerPublicationWithdrawalTransactionRepository,
+} from "../flight-controller-publication-withdrawal";
+import {
   createPostgresComponentPublicationWithdrawalRepository,
   createPostgresComponentPublicationWithdrawalTransactionRepository,
 } from "../component-publication-withdrawal/postgres-component-publication-withdrawal-repository";
@@ -91,6 +95,11 @@ export function createPostgresProviderProductComponentLifecycleService({
         sql,
       }),
       esc: createPostgresEscPublicationWithdrawalRepository({ config, sql }),
+      "flight-controller":
+        createPostgresFlightControllerPublicationWithdrawalRepository({
+          config,
+          sql,
+        }),
       frame: createPostgresComponentPublicationWithdrawalRepository({
         config,
         sql,
@@ -142,6 +151,10 @@ export function createPostgresProviderProductComponentLifecycleTransactionServic
       esc: createPostgresEscPublicationWithdrawalTransactionRepository({
         transaction,
       }),
+      "flight-controller":
+        createPostgresFlightControllerPublicationWithdrawalTransactionRepository(
+          { transaction },
+        ),
       frame: createPostgresComponentPublicationWithdrawalTransactionRepository({
         transaction,
       }),

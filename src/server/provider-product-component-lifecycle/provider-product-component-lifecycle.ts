@@ -114,6 +114,15 @@ export function createProviderProductComponentLifecycleService(
             repository: dependencies.withdrawalRepositories.esc,
           },
         });
+      case "flight-controller":
+        return withdrawRegisteredProviderProductPublication({
+          category: "flight-controller",
+          withdrawalArguments: {
+            ...request.executionArguments,
+            repository:
+              dependencies.withdrawalRepositories["flight-controller"],
+          },
+        });
       case "frame":
         return withdrawRegisteredProviderProductPublication({
           category: "frame",

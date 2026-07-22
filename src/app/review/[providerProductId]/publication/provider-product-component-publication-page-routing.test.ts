@@ -278,10 +278,111 @@ describe("provider product component publication page routing", () => {
     );
   });
 
-  it("does not expose flight-controller withdrawal in this tranche", () => {
-    expect(pageSource).not.toContain("flightControllerWithdrawalVisible");
-    expect(pageSource).not.toMatch(
-      /genericWithdrawalCategory[\s\S]*\?\s*"flight-controller"/,
+  it("renders flight-controller withdrawal for an active linked publication", () => {
+    expect(
+      canRenderGenericPublicationWithdrawal({
+        category: "flight-controller",
+        publicationEnabled: true,
+        withdrawalEnabled: true,
+        publicationStatus: "published",
+        publicComponentId: "component-flight-controller",
+        publicComponentCategory: "flight-controller",
+      }),
+    ).toBe(true);
+    expect(pageSource).toContain("flightControllerWithdrawalVisible");
+    expect(pageSource).toMatch(
+      /flightControllerWithdrawalVisible\s*\?\s*"flight-controller"/,
+    );
+  });
+
+  it("hides flight-controller withdrawal when a gate or publication invariant fails", () => {
+    for (const input of [
+      {
+        publicationEnabled: false,
+        withdrawalEnabled: true,
+        publicationStatus: "published" as const,
+        publicComponentId: "component-flight-controller",
+        publicComponentCategory: "flight-controller",
+      },
+      {
+        publicationEnabled: true,
+        withdrawalEnabled: false,
+        publicationStatus: "published" as const,
+        publicComponentId: "component-flight-controller",
+        publicComponentCategory: "flight-controller",
+      },
+      {
+        publicationEnabled: true,
+        withdrawalEnabled: true,
+        publicationStatus: "unpublished" as const,
+        publicComponentId: "component-flight-controller",
+        publicComponentCategory: "flight-controller",
+      },
+      {
+        publicationEnabled: true,
+        withdrawalEnabled: true,
+        publicationStatus: "withdrawn" as const,
+        publicComponentId: "component-flight-controller",
+        publicComponentCategory: "flight-controller",
+      },
+      {
+        publicationEnabled: true,
+        withdrawalEnabled: true,
+        publicationStatus: "published" as const,
+        publicComponentId: null,
+        publicComponentCategory: "flight-controller",
+      },
+      {
+        publicationEnabled: true,
+        withdrawalEnabled: true,
+        publicationStatus: "published" as const,
+        publicComponentId: "component-flight-controller",
+        publicComponentCategory: "esc",
+      },
+    ]) {
+      expect(
+        canRenderGenericPublicationWithdrawal({
+          category: "flight-controller",
+          ...input,
+        }),
+      ).toBe(false);
+    }
+  });
+
+  it("binds flight-controller to the generic withdrawal action with server data", () => {
+    expect(pageSource).toMatch(
+      /submitProviderProductComponentPublicationWithdrawalAction\.bind\(\s*null,\s*genericWithdrawalCategory,\s*providerProductId,\s*href/,
+    );
+    expect(pageSource).toContain(
+      "<ProviderProductComponentPublicationWithdrawalForm",
+    );
+    expect(genericWithdrawalFormSource).not.toMatch(
+      /name="(?:category|providerProductId|publicComponentHref)"/,
+    );
+  });
+
+  it("keeps a withdrawn flight-controller publication out of creation and withdrawal forms", () => {
+    expect(
+      getPropellerPublicationPageMode({
+        kind: "publication",
+        publicationStatus: "withdrawn",
+        publicComponentId: "component-flight-controller",
+      }),
+    ).toBe("withdrawn");
+    expect(
+      canRenderGenericPublicationWithdrawal({
+        category: "flight-controller",
+        publicationEnabled: true,
+        withdrawalEnabled: true,
+        publicationStatus: "withdrawn",
+        publicComponentId: "component-flight-controller",
+        publicComponentCategory: "flight-controller",
+      }),
+    ).toBe(false);
+    expect(pageSource.indexOf("<ExistingPublicationState")).toBeLessThan(
+      pageSource.indexOf(
+        "const pageRoute = resolveProviderProductPublicationPageRoute",
+      ),
     );
   });
 

@@ -11,6 +11,12 @@ import type {
   WithdrawPublishedEscInput,
   WithdrawPublishedEscResult,
 } from "../esc-publication-withdrawal/esc-publication-withdrawal-types";
+import type { withdrawPublishedFlightController } from "../flight-controller-publication-withdrawal/flight-controller-publication-withdrawal";
+import type {
+  FlightControllerPublicationWithdrawalRepository,
+  WithdrawPublishedFlightControllerInput,
+  WithdrawPublishedFlightControllerResult,
+} from "../flight-controller-publication-withdrawal/flight-controller-publication-withdrawal-types";
 import type { withdrawPublishedFrame } from "../frame-publication-withdrawal/frame-publication-withdrawal";
 import type {
   FramePublicationWithdrawalRepository,
@@ -42,6 +48,12 @@ export type AvailableComponentPublicationWithdrawalContracts = {
     result: WithdrawPublishedEscResult;
     repository: EscPublicationWithdrawalRepository;
     withdraw: typeof withdrawPublishedEsc;
+  };
+  "flight-controller": {
+    input: WithdrawPublishedFlightControllerInput;
+    result: WithdrawPublishedFlightControllerResult;
+    repository: FlightControllerPublicationWithdrawalRepository;
+    withdraw: typeof withdrawPublishedFlightController;
   };
   frame: {
     input: WithdrawPublishedFrameInput;

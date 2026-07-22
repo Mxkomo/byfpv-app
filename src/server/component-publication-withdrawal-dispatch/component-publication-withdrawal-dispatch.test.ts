@@ -23,6 +23,12 @@ import type {
   EscPublicationWithdrawalRepository,
   WithdrawPublishedEscResult,
 } from "../esc-publication-withdrawal/esc-publication-withdrawal-types";
+import { FlightControllerPublicationWithdrawalError } from "../flight-controller-publication-withdrawal/flight-controller-publication-withdrawal-errors";
+import { withdrawPublishedFlightController } from "../flight-controller-publication-withdrawal/flight-controller-publication-withdrawal";
+import type {
+  FlightControllerPublicationWithdrawalRepository,
+  WithdrawPublishedFlightControllerResult,
+} from "../flight-controller-publication-withdrawal/flight-controller-publication-withdrawal-types";
 import {
   FramePublicationWithdrawalError,
 } from "../frame-publication-withdrawal/frame-publication-withdrawal-errors";
@@ -62,6 +68,7 @@ import type {
 const withdrawalMocks = vi.hoisted(() => ({
   battery: vi.fn(),
   esc: vi.fn(),
+  flightController: vi.fn(),
   frame: vi.fn(),
   motor: vi.fn(),
   propeller: vi.fn(),
@@ -73,6 +80,12 @@ vi.mock("../battery-publication-withdrawal/battery-publication-withdrawal", () =
 vi.mock("../esc-publication-withdrawal/esc-publication-withdrawal", () => ({
   withdrawPublishedEsc: withdrawalMocks.esc,
 }));
+vi.mock(
+  "../flight-controller-publication-withdrawal/flight-controller-publication-withdrawal",
+  () => ({
+    withdrawPublishedFlightController: withdrawalMocks.flightController,
+  }),
+);
 vi.mock("../frame-publication-withdrawal/frame-publication-withdrawal", () => ({
   withdrawPublishedFrame: withdrawalMocks.frame,
 }));
@@ -117,6 +130,23 @@ function escArguments(): ComponentPublicationWithdrawalArguments<"esc"> {
     input: {
       providerProductId: "provider-product-esc",
       reasonCode: "other",
+    },
+    clock: { now: () => withdrawnAt },
+  };
+}
+
+function flightControllerArguments(): ComponentPublicationWithdrawalArguments<"flight-controller"> {
+  const repository: FlightControllerPublicationWithdrawalRepository = {
+    async withTransaction<T>(): Promise<T> {
+      throw new Error("Repository must not run in dispatcher tests.");
+    },
+  };
+
+  return {
+    repository,
+    input: {
+      providerProductId: "provider-product-flight-controller",
+      reasonCode: "duplicate",
     },
     clock: { now: () => withdrawnAt },
   };
@@ -215,6 +245,20 @@ function escResult(): WithdrawPublishedEscResult {
   };
 }
 
+function flightControllerResult(): WithdrawPublishedFlightControllerResult {
+  return {
+    providerProductId: "provider-product-flight-controller",
+    publicationId: "publication-flight-controller",
+    publicComponentId: "component-flight-controller",
+    category: "flight-controller",
+    publicationStatus: "withdrawn",
+    componentCatalogStatus: "withdrawn",
+    reasonCode: "duplicate",
+    changed: true,
+    withdrawnAt,
+  };
+}
+
 function motorResult(): WithdrawPublishedMotorResult {
   return {
     providerProductId: "provider-product-motor",
@@ -247,8 +291,12 @@ beforeEach(() => {
 describe("component publication withdrawal dispatch types", () => {
   it("keeps the available category union exact", () => {
     expectTypeOf<AvailableComponentPublicationWithdrawalCategory>().toEqualTypeOf<
-      "frame" | "motor" | "propeller" | "battery"
+      | "frame"
+      | "motor"
+      | "propeller"
+      | "battery"
       | "esc"
+      | "flight-controller"
     >();
   });
 
@@ -269,6 +317,17 @@ describe("component publication withdrawal dispatch types", () => {
     >().toEqualTypeOf<Parameters<typeof withdrawPublishedEsc>[0]>();
     expectTypeOf<
       "note" extends keyof ComponentPublicationWithdrawalArguments<"esc">["input"]
+        ? true
+        : false
+    >().toEqualTypeOf<false>();
+  });
+
+  it("derives flight controller arguments without a note", () => {
+    expectTypeOf<
+      ComponentPublicationWithdrawalArguments<"flight-controller">
+    >().toEqualTypeOf<Parameters<typeof withdrawPublishedFlightController>[0]>();
+    expectTypeOf<
+      "note" extends keyof ComponentPublicationWithdrawalArguments<"flight-controller">["input"]
         ? true
         : false
     >().toEqualTypeOf<false>();
@@ -300,6 +359,11 @@ describe("component publication withdrawal dispatch types", () => {
       ComponentPublicationWithdrawalResult<"esc">
     >().toEqualTypeOf<Awaited<ReturnType<typeof withdrawPublishedEsc>>>();
     expectTypeOf<
+      ComponentPublicationWithdrawalResult<"flight-controller">
+    >().toEqualTypeOf<
+      Awaited<ReturnType<typeof withdrawPublishedFlightController>>
+    >();
+    expectTypeOf<
       ComponentPublicationWithdrawalResult<"frame">
     >().toEqualTypeOf<Awaited<ReturnType<typeof withdrawPublishedFrame>>>();
     expectTypeOf<
@@ -321,6 +385,11 @@ describe("component publication withdrawal dispatch types", () => {
       | Readonly<{
           category: "esc";
           withdrawalArguments: ComponentPublicationWithdrawalArguments<"esc"> &
+            ServerCategory;
+        }>
+      | Readonly<{
+          category: "flight-controller";
+          withdrawalArguments: ComponentPublicationWithdrawalArguments<"flight-controller"> &
             ServerCategory;
         }>
       | Readonly<{
@@ -355,6 +424,13 @@ describe("component publication withdrawal dispatch types", () => {
         RegisteredComponentPublicationWithdrawalRequestFor<"esc">
       >
     >().toEqualTypeOf<ComponentPublicationWithdrawalResult<"esc">>();
+    expectTypeOf<
+      RegisteredComponentPublicationWithdrawalResultFor<
+        RegisteredComponentPublicationWithdrawalRequestFor<"flight-controller">
+      >
+    >().toEqualTypeOf<
+      ComponentPublicationWithdrawalResult<"flight-controller">
+    >();
     expectTypeOf<
       RegisteredComponentPublicationWithdrawalResultFor<
         RegisteredComponentPublicationWithdrawalRequestFor<"frame">
@@ -493,6 +569,43 @@ describe("registered component publication withdrawal execution", () => {
       withdrawRegisteredProviderProductPublication({
         category: "esc",
         withdrawalArguments: escArguments(),
+      }),
+    ).rejects.toBe(error);
+  });
+
+  it("routes flight controller with exact arguments and result identities", async () => {
+    const withdrawalArguments = flightControllerArguments();
+    const result = flightControllerResult();
+    withdrawalMocks.flightController.mockResolvedValueOnce(result);
+
+    const actual = await withdrawRegisteredProviderProductPublication({
+      category: "flight-controller",
+      withdrawalArguments,
+    });
+
+    expect(withdrawalMocks.flightController).toHaveBeenCalledOnce();
+    expect(withdrawalMocks.flightController.mock.calls[0]?.[0]).toBe(
+      withdrawalArguments,
+    );
+    expect(actual).toBe(result);
+    expect(withdrawalMocks.battery).not.toHaveBeenCalled();
+    expect(withdrawalMocks.esc).not.toHaveBeenCalled();
+    expect(withdrawalMocks.frame).not.toHaveBeenCalled();
+    expect(withdrawalMocks.motor).not.toHaveBeenCalled();
+    expect(withdrawalMocks.propeller).not.toHaveBeenCalled();
+  });
+
+  it("propagates a flight controller withdrawal error by identity", async () => {
+    const error = new FlightControllerPublicationWithdrawalError(
+      "repository-error",
+      "Retrait du contrôleur de vol impossible.",
+    );
+    withdrawalMocks.flightController.mockRejectedValueOnce(error);
+
+    await expect(
+      withdrawRegisteredProviderProductPublication({
+        category: "flight-controller",
+        withdrawalArguments: flightControllerArguments(),
       }),
     ).rejects.toBe(error);
   });
@@ -659,6 +772,9 @@ describe("registered component publication withdrawal execution", () => {
     expect(resolveRegisteredComponentWithdrawal("esc")).toBe(
       COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY.esc,
     );
+    expect(resolveRegisteredComponentWithdrawal("flight-controller")).toBe(
+      COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY["flight-controller"],
+    );
     expect(resolveRegisteredComponentWithdrawal("frame")).toBe(
       COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY.frame,
     );
@@ -673,11 +789,12 @@ describe("registered component publication withdrawal execution", () => {
     expect(withdrawalMocks.propeller).not.toHaveBeenCalled();
     expect(withdrawalMocks.battery).not.toHaveBeenCalled();
     expect(withdrawalMocks.esc).not.toHaveBeenCalled();
+    expect(withdrawalMocks.flightController).not.toHaveBeenCalled();
   });
 
   it("rejects unavailable categories before any facade call", () => {
     expect(() =>
-      resolveRegisteredComponentWithdrawal("flight-controller"),
+      resolveRegisteredComponentWithdrawal("radio-receiver"),
     ).toThrowError(
       new ComponentPublicationWithdrawalRegistryError(
         "withdrawal-unavailable",
@@ -687,6 +804,7 @@ describe("registered component publication withdrawal execution", () => {
     expect(withdrawalMocks.frame).not.toHaveBeenCalled();
     expect(withdrawalMocks.motor).not.toHaveBeenCalled();
     expect(withdrawalMocks.propeller).not.toHaveBeenCalled();
+    expect(withdrawalMocks.flightController).not.toHaveBeenCalled();
   });
 
   it("keeps runtime resolution canonical and payload-safe", () => {

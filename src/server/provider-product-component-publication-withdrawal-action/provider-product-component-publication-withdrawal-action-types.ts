@@ -11,6 +11,7 @@ import type {
 import type {
   EscPublicationWithdrawalErrorCode,
 } from "../esc-publication-withdrawal/esc-publication-withdrawal-errors";
+import type { FlightControllerPublicationWithdrawalErrorCode } from "../flight-controller-publication-withdrawal/flight-controller-publication-withdrawal-errors";
 import type {
   MotorPublicationWithdrawalErrorCode,
 } from "../motor-publication-withdrawal/motor-publication-withdrawal-errors";
@@ -42,6 +43,7 @@ export type ProviderProductComponentPublicationWithdrawalActionErrorCode =
   | ComponentPublicationWithdrawalErrorCode
   | ComponentPublicationWithdrawalRegistryErrorCode
   | EscPublicationWithdrawalErrorCode
+  | FlightControllerPublicationWithdrawalErrorCode
   | FramePublicationWithdrawalErrorCode
   | MotorPublicationWithdrawalErrorCode
   | PropellerPublicationWithdrawalErrorCode

@@ -212,6 +212,16 @@ function ExistingPublicationState({
       publicComponentCategory:
         publicationState.publicComponentCategorySlug,
     });
+  const flightControllerWithdrawalVisible =
+    canRenderGenericPublicationWithdrawal({
+      category: "flight-controller",
+      publicationEnabled,
+      withdrawalEnabled,
+      publicationStatus: publicationState.publicationStatus,
+      publicComponentId: publicationState.publicComponentId,
+      publicComponentCategory:
+        publicationState.publicComponentCategorySlug,
+    });
   const propellerWithdrawalVisible =
     canRenderPropellerPublicationWithdrawal({
       withdrawalEnabled:
@@ -229,7 +239,9 @@ function ExistingPublicationState({
           ? "battery"
           : escWithdrawalVisible
             ? "esc"
-            : null;
+            : flightControllerWithdrawalVisible
+              ? "flight-controller"
+              : null;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">

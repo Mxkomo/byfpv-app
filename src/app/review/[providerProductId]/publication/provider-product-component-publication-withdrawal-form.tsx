@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { type SyntheticEvent, useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import {
@@ -24,6 +24,7 @@ type ProviderProductComponentPublicationWithdrawalAction = (
 const CATEGORY_LABELS = {
   battery: "batterie",
   esc: "ESC",
+  "flight-controller": "contrôleur de vol",
   frame: "frame",
   motor: "moteur",
   propeller: "hélice",
@@ -35,25 +36,57 @@ export function providerProductComponentPublicationWithdrawalSubmitLabel(
   return pending ? "Retrait en cours" : "Retirer la publication";
 }
 
+export function isProviderProductComponentPublicationWithdrawalSubmitDisabled({
+  reasonCode,
+  confirmed,
+  pending,
+}: {
+  reasonCode: string;
+  confirmed: boolean;
+  pending: boolean | null | undefined;
+}) {
+  const hasReason = reasonCode.trim().length > 0;
+  const isConfirmed = confirmed === true;
+  const isPending = pending === true;
+
+  return !hasReason || !isConfirmed || isPending;
+}
+
+export function preserveProviderProductComponentPublicationWithdrawalFormState(
+  event: Pick<SyntheticEvent<HTMLFormElement>, "preventDefault">,
+) {
+  event.preventDefault();
+}
+
 function WithdrawalSubmitButton({
   category,
-  disabled,
+  reasonCode,
+  confirmed,
 }: {
   category: GenericPublicationWithdrawalCategory;
-  disabled: boolean;
+  reasonCode: string;
+  confirmed: boolean;
 }) {
   const { pending } = useFormStatus();
+  const disabled =
+    isProviderProductComponentPublicationWithdrawalSubmitDisabled({
+      reasonCode,
+      confirmed,
+      pending,
+    });
 
   return (
     <button
       type="submit"
-      disabled={pending || disabled}
+      disabled={disabled}
       className="inline-flex min-h-10 items-center justify-center rounded-md border border-red-800 bg-red-800 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-white hover:text-red-800 focus:ring-2 focus:ring-red-200 disabled:cursor-wait disabled:border-zinc-300 disabled:bg-zinc-200 disabled:text-zinc-600"
     >
       {pending
         ? providerProductComponentPublicationWithdrawalSubmitLabel(true)
         : category === "esc"
           ? "Retirer l’ESC"
+          : category === "flight-controller"
+            ? "Retirer le contrôleur de vol"
           : category === "motor"
           ? "Retirer le moteur du catalogue"
           : category === "propeller"
@@ -75,6 +108,7 @@ type ProviderProductComponentPublicationWithdrawalFormProps = Readonly<{
     | Readonly<{ category: "frame" }>
     | Readonly<{ category: "battery" }>
     | Readonly<{ category: "esc" }>
+    | Readonly<{ category: "flight-controller" }>
     | Readonly<{ category: "motor" }>
     | Readonly<{ category: "propeller" }>
   );
@@ -90,7 +124,6 @@ export function ProviderProductComponentPublicationWithdrawalForm({
   const [reasonCode, setReasonCode] = useState("");
   const [note, setNote] = useState("");
   const [confirmed, setConfirmed] = useState(false);
-  const submitDisabled = reasonCode === "" || !confirmed;
   const categoryLabel = CATEGORY_LABELS[category];
 
   if (state.kind === "withdrawn") {
@@ -121,7 +154,9 @@ export function ProviderProductComponentPublicationWithdrawalForm({
             ? "Ce moteur est actif dans le catalogue public."
             : category === "esc"
               ? "Cet ESC est actif dans le catalogue public."
-            : `Cette ${categoryLabel} est active dans le catalogue public.`}
+              : category === "flight-controller"
+                ? "Ce contrôleur de vol est actif dans le catalogue public."
+                : `Cette ${categoryLabel} est active dans le catalogue public.`}
         </p>
         {publicComponentSlug ? (
           <p className="mt-4 text-sm font-semibold text-zinc-700">
@@ -144,22 +179,26 @@ export function ProviderProductComponentPublicationWithdrawalForm({
             ? "Retirer ce moteur du catalogue"
             : category === "esc"
               ? "Retirer cet ESC du catalogue"
-            : category === "propeller"
-              ? "Retirer du catalogue"
-              : category === "battery"
-                ? "Retirer cette batterie du catalogue"
-                : "Retirer la publication"}
+              : category === "flight-controller"
+                ? "Retirer ce contrôleur de vol du catalogue"
+                : category === "propeller"
+                  ? "Retirer du catalogue"
+                  : category === "battery"
+                    ? "Retirer cette batterie du catalogue"
+                    : "Retirer la publication"}
         </h2>
         <p className="mt-2 text-sm font-semibold text-red-950">
           {category === "motor"
             ? "Le moteur disparaîtra du catalogue public et du builder. La ligne ne sera pas supprimée : la publication, le composant lié et l'historique resteront traçables."
             : category === "esc"
               ? "L’ESC ne sera plus visible ni sélectionnable dans le catalogue public et le builder. La publication et son historique resteront conservés."
-            : category === "propeller"
-              ? "Le composant ne sera plus visible ni sélectionnable dans le catalogue public. Les données et l'historique seront conservés."
-              : category === "battery"
-                ? "La batterie ne sera plus visible ni sélectionnable dans le catalogue public et le builder. La publication et son historique resteront conservés."
-                : "Cette action désactive immédiatement le composant dans le catalogue public et le builder. La publication et son historique restent conservés."}
+              : category === "flight-controller"
+                ? "Le contrôleur de vol sera retiré du catalogue actif et la publication fournisseur passera à l’état retiré. Aucune donnée ne sera supprimée physiquement. Si le retrait est déjà enregistré côté serveur, aucune seconde mutation ne sera créée."
+                : category === "propeller"
+                  ? "Le composant ne sera plus visible ni sélectionnable dans le catalogue public. Les données et l'historique seront conservés."
+                  : category === "battery"
+                    ? "La batterie ne sera plus visible ni sélectionnable dans le catalogue public et le builder. La publication et son historique resteront conservés."
+                    : "Cette action désactive immédiatement le composant dans le catalogue public et le builder. La publication et son historique restent conservés."}
         </p>
         {state.kind === "error" ? (
           <p
@@ -169,7 +208,13 @@ export function ProviderProductComponentPublicationWithdrawalForm({
             {state.message}
           </p>
         ) : null}
-        <form action={formAction} className="mt-4 grid gap-4">
+        <form
+          action={formAction}
+          onReset={
+            preserveProviderProductComponentPublicationWithdrawalFormState
+          }
+          className="mt-4 grid gap-4"
+        >
           <div>
             <label
               htmlFor={`component-withdrawal-reason-${category}`}
@@ -230,16 +275,19 @@ export function ProviderProductComponentPublicationWithdrawalForm({
                 ? "Je confirme le retrait immédiat de ce moteur du catalogue public."
                 : category === "esc"
                   ? "Je confirme le retrait de cet ESC du catalogue public."
-                : category === "propeller"
-                  ? "Je confirme le retrait immédiat de ce composant du catalogue public."
-                  : category === "battery"
-                    ? "Je confirme le retrait de cette batterie du catalogue public."
-                    : "Je confirme le retrait immédiat de cette publication du catalogue public."}
+                  : category === "flight-controller"
+                    ? "Je confirme le retrait de ce contrôleur de vol du catalogue public."
+                    : category === "propeller"
+                      ? "Je confirme le retrait immédiat de ce composant du catalogue public."
+                      : category === "battery"
+                        ? "Je confirme le retrait de cette batterie du catalogue public."
+                        : "Je confirme le retrait immédiat de cette publication du catalogue public."}
             </label>
           </div>
           <WithdrawalSubmitButton
             category={category}
-            disabled={submitDisabled}
+            reasonCode={reasonCode}
+            confirmed={confirmed}
           />
         </form>
       </section>

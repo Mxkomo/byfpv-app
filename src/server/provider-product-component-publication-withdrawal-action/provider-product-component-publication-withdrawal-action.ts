@@ -7,6 +7,7 @@ import {
 import {
   EscPublicationWithdrawalError,
 } from "../esc-publication-withdrawal/esc-publication-withdrawal-errors";
+import { FlightControllerPublicationWithdrawalError } from "../flight-controller-publication-withdrawal/flight-controller-publication-withdrawal-errors";
 import type {
   ComponentPublicationWithdrawalErrorCode,
 } from "../component-publication-withdrawal/component-publication-withdrawal-errors";
@@ -43,6 +44,16 @@ const NOTE_FREE_WITHDRAWAL_FORM_FIELDS = new Set([
   "confirmWithdrawal",
   "reasonCode",
 ]);
+
+function isReactServerActionTransportField(field: string): boolean {
+  return field.startsWith("$ACTION_");
+}
+
+function noteFreeWithdrawalBusinessFieldNames(formData: FormData) {
+  return [...formData.keys()].filter(
+    (field) => !isReactServerActionTransportField(field),
+  );
+}
 
 export const PROVIDER_PRODUCT_COMPONENT_PUBLICATION_WITHDRAWAL_INITIAL_STATE =
   Object.freeze({
@@ -137,6 +148,7 @@ function nominalErrorState({
   error:
     | BatteryPublicationWithdrawalError
     | EscPublicationWithdrawalError
+    | FlightControllerPublicationWithdrawalError
     | ComponentPublicationWithdrawalRegistryError
     | FramePublicationWithdrawalError
     | MotorPublicationWithdrawalError
@@ -226,8 +238,10 @@ export async function executeProviderProductComponentPublicationWithdrawalAction
     }
 
     if (
-      (definition.category === "battery" || definition.category === "esc") &&
-      [...formData.keys()].some(
+      (definition.category === "battery" ||
+        definition.category === "esc" ||
+        definition.category === "flight-controller") &&
+      noteFreeWithdrawalBusinessFieldNames(formData).some(
         (field) => !NOTE_FREE_WITHDRAWAL_FORM_FIELDS.has(field),
       )
     ) {
@@ -295,6 +309,31 @@ export async function executeProviderProductComponentPublicationWithdrawalAction
             ? createProviderProductComponentPublicationWithdrawalRevalidationPaths(
                 {
                   category: "esc",
+                  providerProductId,
+                  publicComponentHref,
+                },
+              )
+            : [],
+        };
+      }
+      case "flight-controller": {
+        const result = await lifecycleService.executeWithdrawal({
+          category: "flight-controller",
+          executionArguments: {
+            input: { providerProductId, reasonCode },
+          },
+        });
+
+        return {
+          state: {
+            kind: "withdrawn",
+            category: "flight-controller",
+            result,
+          },
+          revalidationPaths: result.changed
+            ? createProviderProductComponentPublicationWithdrawalRevalidationPaths(
+                {
+                  category: "flight-controller",
                   providerProductId,
                   publicComponentHref,
                 },
@@ -394,6 +433,7 @@ export async function executeProviderProductComponentPublicationWithdrawalAction
     const state =
       error instanceof BatteryPublicationWithdrawalError ||
       error instanceof EscPublicationWithdrawalError ||
+      error instanceof FlightControllerPublicationWithdrawalError ||
       error instanceof ComponentPublicationWithdrawalRegistryError ||
       error instanceof FramePublicationWithdrawalError ||
       error instanceof MotorPublicationWithdrawalError ||
