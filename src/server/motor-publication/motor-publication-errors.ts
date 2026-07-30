@@ -14,6 +14,7 @@ export type MotorPublicationErrorCode =
   | "quality-warning-unacknowledged"
   | "stale-quality-acknowledgement"
   | "public-category-not-found"
+  | "stale-structured-source-revision"
   | "slug-conflict"
   | "publication-already-linked"
   | "publication-already-published"
@@ -48,7 +49,10 @@ export function toSafeMotorPublicationRepositoryError(
   error: unknown,
   message: string,
 ) {
-  if (error instanceof MotorPublicationError) {
+  if (
+    error instanceof MotorPublicationError ||
+    error instanceof ComponentPublicationError
+  ) {
     return error;
   }
 
@@ -95,6 +99,8 @@ function toMotorPublicationErrorCode(
       return "invalid-publication-state";
     case "public-category-not-found":
       return "public-category-not-found";
+    case "stale-structured-source-revision":
+      return "stale-structured-source-revision";
     case "slug-conflict":
       return "slug-conflict";
     case "public-component-insert-failed":
@@ -124,6 +130,8 @@ function motorPublicationMessageForComponentError(
       return "État de publication fournisseur incohérent.";
     case "public-category-not-found":
       return "Catégorie publique motor introuvable.";
+    case "stale-structured-source-revision":
+      return "Les données techniques ont changé. Recalculez l’aperçu.";
     case "slug-conflict":
       return "Un composant public utilise déjà ce slug.";
     case "public-component-insert-failed":

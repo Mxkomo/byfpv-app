@@ -317,6 +317,8 @@ const catalogs = {
   batteries: [battery],
   escs: [esc],
   flightControllers: [flightController],
+  fcEscStacks: [],
+  historicalFcEscStacks: [],
   radioReceivers: [radioReceiver],
   videoTransmitters: [videoTransmitter],
   gpsModules: [gpsModule],
@@ -330,6 +332,7 @@ const completeSelection: BuilderSelectionIds = {
   propellerId: propeller.id,
   motorId: motor.id,
   batteryId: battery.id,
+    fcEscStackId: "",
   escId: esc.id,
   flightControllerId: flightController.id,
   radioReceiverId: radioReceiver.id,
@@ -381,6 +384,68 @@ describe("builder component detail routes", () => {
       resolveBuilderComponentDetail("frame", encodedSlug, catalogs)
         ?.componentId,
     ).not.toBe(doubleDecodedSlugFrame.id);
+  });
+
+  it("renders a bundle member as one complete FC + ESC stack detail", () => {
+    const bundleId = "11111111-1111-4111-8111-111111111111";
+    const stackEsc = {
+      ...esc,
+      id: `bundle:${bundleId}:esc`,
+      slug: "core-published-stack",
+      bundleMembership: {
+        bundleId,
+        bundleSlug: "core-published-stack",
+        bundleBrand: "ByFPV Test Lab",
+        bundleModel: "Core Published Stack",
+        role: "esc" as const,
+        counterpartId: `bundle:${bundleId}:flight-controller`,
+        totalWeightGrams: 25,
+        priceCents: null,
+        market: "FR",
+        currency: "EUR",
+        catalogStatus: "active" as const,
+      },
+    };
+    const stackFlightController = {
+      ...flightController,
+      id: `bundle:${bundleId}:flight-controller`,
+      slug: "core-published-stack",
+      bundleMembership: {
+        bundleId,
+        bundleSlug: "core-published-stack",
+        bundleBrand: "ByFPV Test Lab",
+        bundleModel: "Core Published Stack",
+        role: "flight-controller" as const,
+        counterpartId: `bundle:${bundleId}:esc`,
+        totalWeightGrams: 25,
+        priceCents: null,
+        market: "FR",
+        currency: "EUR",
+        catalogStatus: "active" as const,
+      },
+    };
+    const detail = resolveBuilderComponentDetail(
+      "esc",
+      "core-published-stack",
+      {
+        ...catalogs,
+        escs: [stackEsc],
+        flightControllers: [stackFlightController],
+      },
+    );
+
+    expect(detail).toMatchObject({
+      categoryLabel: "Stack FC + ESC",
+      weightGrams: 25,
+      formattedWeight: "25 g",
+    });
+    expect(detail?.specificationRows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: "bundle-total-weight" }),
+        expect.objectContaining({ key: "fc-mcu" }),
+        expect.objectContaining({ key: "esc-continuous-current" }),
+      ]),
+    );
   });
 
   it("refuse une catégorie inconnue", () => {

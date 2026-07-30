@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
 import {
   isComponentPublicationComponentsSlugUniqueViolation,
@@ -11,6 +10,7 @@ import {
   type PostgresComponentPublicationMessages,
 } from "../component-publication";
 import type { EscSpecs } from "../product-spec-extraction/product-spec-types";
+import { EscExtractionSpecsSchema } from "../product-spec-extraction/product-spec-schemas";
 import {
   EscPublicationError,
   toSafeEscPublicationRepositoryError,
@@ -22,27 +22,6 @@ import type {
 
 export type EscPublicationSourceRow = ComponentPublicationProviderSourceRow;
 export type EscPublicationComponentRow = ComponentPublicationComponentRow;
-
-const ConfidenceSchema = z.enum(["high", "medium", "low"]);
-const NumberSpecSchema = z
-  .object({ value: z.number(), confidence: ConfidenceSchema, evidence: z.string() })
-  .strict();
-const ArchitectureSpecSchema = z
-  .object({
-    value: z.enum(["single", "4in1"]),
-    confidence: ConfidenceSchema,
-    evidence: z.string(),
-  })
-  .strict();
-const EscSpecsSchema = z
-  .object({
-    continuousCurrentA: NumberSpecSchema.optional(),
-    burstCurrentA: NumberSpecSchema.optional(),
-    inputCellMin: NumberSpecSchema.optional(),
-    inputCellMax: NumberSpecSchema.optional(),
-    architecture: ArchitectureSpecSchema.optional(),
-  })
-  .strict();
 
 export const ESC_POSTGRES_PUBLICATION_ERRORS = {
   invalidDatabaseData(message) {
@@ -77,7 +56,7 @@ export const ESC_POSTGRES_PUBLICATION_MESSAGES = {
 } satisfies PostgresComponentPublicationMessages;
 
 export function parseEscPublicationExtractionSpecifications(value: unknown): EscSpecs {
-  const parsed = EscSpecsSchema.safeParse(value);
+  const parsed = EscExtractionSpecsSchema.safeParse(value);
   if (!parsed.success) {
     throw new EscPublicationError(
       "invalid-database-data",

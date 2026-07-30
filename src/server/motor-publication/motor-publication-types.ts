@@ -21,6 +21,7 @@ import type {
 
 export type PublishMotorProviderProductInput = {
   providerProductId: string;
+  structuredSourceRevision?: number;
   overrides: MotorPublicationDraftOverrides;
   acknowledgedQualityWarnings?: readonly MotorPublicationQualityAcknowledgement[];
   note?: string | null;

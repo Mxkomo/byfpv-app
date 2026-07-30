@@ -152,6 +152,8 @@ describe("generic publication server action", () => {
       formData,
       lifecycleService,
       evaluationService,
+      structuredSpecSourceRepository: undefined,
+      previousState,
     });
   });
 
@@ -445,6 +447,8 @@ describe("generic publication server action", () => {
       formData,
       lifecycleService,
       evaluationService,
+      structuredSpecSourceRepository: undefined,
+      previousState,
     });
   });
 });

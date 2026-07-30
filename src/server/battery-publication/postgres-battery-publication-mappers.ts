@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { BatterySpecificationsSchema } from "../../features/catalog/battery-specifications";
 import {
   isComponentPublicationComponentsSlugUniqueViolation,
@@ -11,6 +10,7 @@ import {
   type PostgresComponentPublicationMessages,
 } from "../component-publication";
 import type { BatterySpecs } from "../product-spec-extraction/product-spec-types";
+import { BatteryExtractionSpecsSchema } from "../product-spec-extraction/product-spec-schemas";
 import {
   BatteryPublicationError,
   toSafeBatteryPublicationRepositoryError,
@@ -22,29 +22,6 @@ import type {
 
 export type BatteryPublicationSourceRow = ComponentPublicationProviderSourceRow;
 export type BatteryPublicationComponentRow = ComponentPublicationComponentRow;
-
-const ConfidenceSchema = z.enum(["high", "medium", "low"]);
-const ExtractedNumberSpecSchema = z
-  .object({
-    value: z.number(),
-    confidence: ConfidenceSchema,
-    evidence: z.string(),
-  })
-  .strict();
-const ExtractedChemistrySpecSchema = z
-  .object({
-    value: z.enum(["lipo", "lihv"]),
-    confidence: ConfidenceSchema,
-    evidence: z.string(),
-  })
-  .strict();
-const BatterySpecsSchema = z
-  .object({
-    cellCount: ExtractedNumberSpecSchema.optional(),
-    capacityMah: ExtractedNumberSpecSchema.optional(),
-    chemistry: ExtractedChemistrySpecSchema.optional(),
-  })
-  .strict();
 
 export const BATTERY_POSTGRES_PUBLICATION_ERRORS = {
   invalidDatabaseData(message) {
@@ -87,7 +64,7 @@ export const BATTERY_POSTGRES_PUBLICATION_MESSAGES = {
 export function parseBatteryPublicationExtractionSpecifications(
   value: unknown,
 ): BatterySpecs {
-  const parsed = BatterySpecsSchema.safeParse(value);
+  const parsed = BatteryExtractionSpecsSchema.safeParse(value);
 
   if (!parsed.success) {
     throw new BatteryPublicationError(

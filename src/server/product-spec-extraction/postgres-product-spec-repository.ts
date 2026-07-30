@@ -18,33 +18,17 @@ type ProductRow = {
   provider: "aliexpress";
   external_product_id: string;
   title: string | null;
-  raw_product_title: string | null;
-  raw_first_level_category_name: string | null;
-  raw_second_level_category_name: string | null;
+  raw_payload: Record<string, unknown>;
   classification_category: SupportedProductSpecCategory;
 };
 
 function toProduct(row: ProductRow): ProviderProductForSpecExtraction {
-  const rawPayload: Record<string, unknown> = {};
-
-  if (row.raw_product_title) {
-    rawPayload.product_title = row.raw_product_title;
-  }
-
-  if (row.raw_first_level_category_name) {
-    rawPayload.first_level_category_name = row.raw_first_level_category_name;
-  }
-
-  if (row.raw_second_level_category_name) {
-    rawPayload.second_level_category_name = row.raw_second_level_category_name;
-  }
-
   return {
     id: row.id,
     provider: row.provider,
     externalProductId: row.external_product_id,
     title: row.title,
-    rawPayload,
+    rawPayload: row.raw_payload,
     classificationCategory: row.classification_category,
   };
 }
@@ -65,21 +49,7 @@ export function createPostgresProductSpecExtractionRepository({
             product.provider,
             product.external_product_id,
             product.title,
-            case
-              when jsonb_typeof(snapshot.raw_payload -> 'product_title') = 'string'
-              then snapshot.raw_payload ->> 'product_title'
-              else null
-            end as raw_product_title,
-            case
-              when jsonb_typeof(snapshot.raw_payload -> 'first_level_category_name') = 'string'
-              then snapshot.raw_payload ->> 'first_level_category_name'
-              else null
-            end as raw_first_level_category_name,
-            case
-              when jsonb_typeof(snapshot.raw_payload -> 'second_level_category_name') = 'string'
-              then snapshot.raw_payload ->> 'second_level_category_name'
-              else null
-            end as raw_second_level_category_name,
+            snapshot.raw_payload,
             product.classification_category
           from private.provider_products product
           join private.provider_product_snapshots snapshot
@@ -128,6 +98,7 @@ export function createPostgresProductSpecExtractionRepository({
             ${input.extractedAt}
           )
           on conflict (provider_product_id, extractor_version)
+            where extraction_origin = 'automatic'
           do update set
             category = excluded.category,
             specs = excluded.specs,

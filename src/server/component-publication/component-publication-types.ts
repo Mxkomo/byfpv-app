@@ -54,6 +54,15 @@ export type ComponentPublicationTransaction = {
   lockProviderProductForPublication(input: {
     providerProductId: string;
   }): Promise<boolean>;
+  getStructuredSpecSourceEvent?(input: {
+    providerProductId: string;
+    category: BuilderComponentRouteSlug;
+  }): Promise<{ id: string; revision: number } | null>;
+  attachStructuredSpecSourceEvent?(input: {
+    publicationId: string;
+    providerProductId: string;
+    structuredSpecSourceEventId: string;
+  }): Promise<boolean>;
   getPublicationByProviderProductId(input: {
     providerProductId: string;
   }): Promise<ProviderProductPublication | null>;
@@ -78,4 +87,5 @@ export type ComponentPublicationRepository<
 
 export type PublishProviderProductComponentInput = {
   providerProductId: string;
+  structuredSourceRevision?: number;
 };

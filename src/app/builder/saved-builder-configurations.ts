@@ -1,6 +1,11 @@
 import type { BuilderSelectionIds } from "./builder-battery-selection";
-import { parseBuilderSelectionPayload } from "./builder-selection-payload";
-import { sanitizeBuilderSelectionIds } from "./builder-selection-sanitizer";
+import {
+  parseBuilderSelectionPayload,
+  resolveParsedBuilderSelectionPayload,
+} from "./builder-selection-payload";
+import {
+  sanitizeHistoricalBuilderSelectionIds,
+} from "./builder-selection-sanitizer";
 import {
   areBuilderSelectionIdsEqual,
   createEmptyBuilderSelectionIds,
@@ -8,6 +13,7 @@ import {
 } from "./builder-selection-state";
 import type { BuilderSelectionStorage } from "./builder-selection-persistence";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import { normalizeBuilderElectronicsSelection } from "./builder-fc-esc-stack-selection";
 
 export const BYFPV_SAVED_BUILDS_STORAGE_KEY =
   "byfpv.builder.saved-builds.v1";
@@ -39,6 +45,11 @@ export type SavedBuilderConfigurationResolution = {
   sanitizedSelection: BuilderSelectionIds;
   isPartiallySanitized: boolean;
   isUnavailable: boolean;
+  withdrawnStack: {
+    bundleId: string;
+    bundleSlug: string;
+    bundleModel: string;
+  } | null;
 };
 
 export type AddSavedBuilderConfigurationResult =
@@ -103,14 +114,26 @@ export function isSavedBuilderConfigurationsLimitReached(
   return builds.length >= MAX_SAVED_BUILDER_CONFIGURATIONS;
 }
 
-function parseSelection(value: unknown): BuilderSelectionIds | null {
+function parseSelection(
+  value: unknown,
+  catalogs?: Pick<BuilderCatalogs, "fcEscStacks" | "historicalFcEscStacks">,
+): BuilderSelectionIds | null {
   try {
-    return parseBuilderSelectionPayload(
+    const isV2Selection =
+      isRecord(value) && Object.hasOwn(value, "fcEscStackId");
+    const payload = parseBuilderSelectionPayload(
       JSON.stringify({
-        version: 1,
+        version: isV2Selection ? 2 : 1,
         selection: value,
       }),
     );
+    if (!payload) return null;
+    if (payload.version === 2) {
+      return normalizeBuilderElectronicsSelection(payload.selection);
+    }
+    return catalogs
+      ? resolveParsedBuilderSelectionPayload({ payload, catalogs })
+      : null;
   } catch {
     return null;
   }
@@ -118,6 +141,7 @@ function parseSelection(value: unknown): BuilderSelectionIds | null {
 
 function validateSavedBuilderConfiguration(
   value: unknown,
+  catalogs?: Pick<BuilderCatalogs, "fcEscStacks" | "historicalFcEscStacks">,
 ): SavedBuilderConfiguration | null {
   if (!isRecord(value) || !hasExactKeys(value, SAVED_BUILD_KEYS)) {
     return null;
@@ -139,7 +163,7 @@ function validateSavedBuilderConfiguration(
   }
 
   const normalizedName = normalizeBuildName(name);
-  const parsedSelection = parseSelection(selection);
+  const parsedSelection = parseSelection(selection, catalogs);
 
   if (!normalizedName || !parsedSelection) {
     return null;
@@ -156,6 +180,7 @@ function validateSavedBuilderConfiguration(
 
 function validateSavedBuilderConfigurationList(
   builds: unknown[],
+  catalogs?: Pick<BuilderCatalogs, "fcEscStacks" | "historicalFcEscStacks">,
 ): SavedBuilderConfiguration[] | null {
   if (builds.length > MAX_SAVED_BUILDER_CONFIGURATIONS) {
     return null;
@@ -165,7 +190,7 @@ function validateSavedBuilderConfigurationList(
   const validatedBuilds: SavedBuilderConfiguration[] = [];
 
   for (const item of builds) {
-    const build = validateSavedBuilderConfiguration(item);
+    const build = validateSavedBuilderConfiguration(item, catalogs);
 
     if (!build || seenIds.has(build.id)) {
       return null;
@@ -180,6 +205,7 @@ function validateSavedBuilderConfigurationList(
 
 export function parseSavedBuilderConfigurations(
   value: string | null,
+  catalogs: Pick<BuilderCatalogs, "fcEscStacks" | "historicalFcEscStacks">,
 ): SavedBuilderConfiguration[] | null {
   if (value === null) {
     return [];
@@ -197,7 +223,7 @@ export function parseSavedBuilderConfigurations(
       return null;
     }
 
-    const builds = validateSavedBuilderConfigurationList(parsed.builds);
+    const builds = validateSavedBuilderConfigurationList(parsed.builds, catalogs);
 
     return builds ? sortSavedBuilderConfigurations(builds) : null;
   } catch {
@@ -226,6 +252,7 @@ export function serializeSavedBuilderConfigurations(
 
 export function readSavedBuilderConfigurations(
   storage: BuilderSelectionStorage,
+  catalogs: Pick<BuilderCatalogs, "fcEscStacks" | "historicalFcEscStacks">,
 ): SavedBuilderConfiguration[] {
   let value: string | null;
 
@@ -235,7 +262,7 @@ export function readSavedBuilderConfigurations(
     return [];
   }
 
-  const parsed = parseSavedBuilderConfigurations(value);
+  const parsed = parseSavedBuilderConfigurations(value, catalogs);
 
   if (parsed === null) {
     removeSavedBuilderConfigurations(storage);
@@ -430,7 +457,11 @@ export function resolveSavedBuilderConfiguration(
   build: SavedBuilderConfiguration,
   catalogs: BuilderCatalogs,
 ): SavedBuilderConfigurationResolution {
-  const sanitizedSelection = sanitizeBuilderSelectionIds(build.selection, catalogs);
+  const historical = sanitizeHistoricalBuilderSelectionIds(
+    build.selection,
+    catalogs,
+  );
+  const sanitizedSelection = historical.selection;
 
   return {
     build,
@@ -440,6 +471,7 @@ export function resolveSavedBuilderConfiguration(
       sanitizedSelection,
     ),
     isUnavailable: isBuilderSelectionEmpty(sanitizedSelection),
+    withdrawnStack: historical.withdrawnStack,
   };
 }
 

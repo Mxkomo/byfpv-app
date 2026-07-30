@@ -15,7 +15,9 @@ import {
   getReviewFeedbackMessage,
   getReviewStatusLabel,
 } from "../provider-product-review-ui";
-import { canPrepareProviderProductPublicationDraft } from "./publication/provider-publication-draft-ui";
+import {
+  resolveProviderProductPublicationAvailability,
+} from "./publication/provider-product-component-publication-page-routing";
 
 export const dynamic = "force-dynamic";
 
@@ -116,10 +118,23 @@ export default async function ProviderProductReviewDetailPage({
   const categoryOptions = getReviewCategoryOptions();
   const publicationEnabled =
     isProviderProductPublicationUiEnabled(process.env);
-  const canPreparePublication = canPrepareProviderProductPublicationDraft({
-    product,
-    publicationEnabled,
-  });
+  const publicationAvailability =
+    resolveProviderProductPublicationAvailability({
+      reviewStatus: product.reviewStatus,
+      reviewedCategory: product.reviewedCategory,
+      structuredSource: product.structuredSpecSource,
+    });
+  const canPreparePublication =
+    publicationEnabled && publicationAvailability.kind === "ready";
+  const publicationStatusMessage = !publicationEnabled
+    ? "Publication fournisseur désactivée."
+    : product.publication?.status === "published"
+      ? "Publication déjà active"
+      : product.publication?.status === "withdrawn"
+        ? "Publication retirée"
+        : publicationAvailability.kind === "ready"
+          ? null
+          : publicationAvailability.message;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -147,6 +162,23 @@ export default async function ProviderProductReviewDetailPage({
             >
               Préparer la publication
             </Link>
+          ) : publicationStatusMessage ? (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <p
+                role="status"
+                className="text-sm font-semibold text-zinc-700"
+              >
+                {publicationStatusMessage}
+              </p>
+              {product.publication ? (
+                <Link
+                  href={`/review/${providerProductId}/publication`}
+                  className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
+                >
+                  Voir la publication
+                </Link>
+              ) : null}
+            </div>
           ) : null}
         </header>
 

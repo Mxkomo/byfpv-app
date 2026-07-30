@@ -2,7 +2,7 @@ import type {
   ProviderName,
   ProviderProductReviewStatus,
 } from "../product-ingestion/product-ingestion-types";
-import type { BuilderComponentRouteSlug } from "../../features/builder/builder-component-routes";
+import type { SupportedProductSpecCategory } from "../product-spec-extraction/product-spec-types";
 import type { MarketCountryCode } from "../../lib/market/market-context";
 import type {
   ProviderMarketOfferAvailabilityStatus,
@@ -16,6 +16,7 @@ export const PROVIDER_PRODUCT_REVIEW_STATUSES = [
 ] as const satisfies readonly ProviderProductReviewStatus[];
 
 export type ReviewStatus = ProviderProductReviewStatus;
+export type ProviderProductReviewCategory = SupportedProductSpecCategory;
 
 export type ProviderProductReviewClassification = {
   category: string | null;
@@ -47,13 +48,23 @@ export type ProviderProductReviewQueueItem = {
   externalProductId: string;
   title: string | null;
   reviewStatus: ReviewStatus;
-  reviewedCategory: BuilderComponentRouteSlug | null;
+  reviewedCategory: ProviderProductReviewCategory | null;
   price: ProviderProductReviewPrice | null;
   marketOffer: ProviderReviewMarketOfferView;
   supplierUrl: string | null;
   imageUrls: string[];
   classification: ProviderProductReviewClassification;
   specExtraction: ProviderProductReviewSpecExtraction;
+  structuredSpecSource?: {
+    category: ProviderProductReviewCategory;
+    revision: number;
+    updatedAt: Date;
+  } | null;
+  publication?: {
+    status: "unpublished" | "published" | "withdrawn";
+    targetType: "component" | "bundle" | null;
+    targetId: string | null;
+  } | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -63,8 +74,8 @@ export type ProviderProductReviewEvent = {
   providerProductId: string;
   previousStatus: ReviewStatus;
   nextStatus: ReviewStatus;
-  previousReviewedCategory: BuilderComponentRouteSlug | null;
-  nextReviewedCategory: BuilderComponentRouteSlug | null;
+  previousReviewedCategory: ProviderProductReviewCategory | null;
+  nextReviewedCategory: ProviderProductReviewCategory | null;
   note: string | null;
   classificationCategory: string | null;
   classificationVersion: string | null;
@@ -88,7 +99,7 @@ export type ProviderProductReviewResult = {
 export type ProviderProductReviewedCategoryChange =
   | {
       mode: "replace";
-      value: BuilderComponentRouteSlug;
+      value: ProviderProductReviewCategory;
     }
   | {
       mode: "preserve";

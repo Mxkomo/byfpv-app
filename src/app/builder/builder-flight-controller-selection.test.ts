@@ -111,6 +111,23 @@ const escCompatibleBatteryIncompatibleFlightController =
     id: "battery-mismatch",
     specifications: { min_battery_cells: 5, max_battery_cells: 6 },
   });
+const withdrawnStackFlightController: CatalogFlightController = {
+  ...compatibleFlightController,
+  id: "bundle:11111111-1111-4111-8111-111111111111:flight-controller",
+  bundleMembership: {
+    bundleId: "11111111-1111-4111-8111-111111111111",
+    bundleSlug: "withdrawn-stack",
+    bundleBrand: "ByFPV Test Lab",
+    bundleModel: "Stack retirée",
+    role: "flight-controller",
+    counterpartId: "bundle:11111111-1111-4111-8111-111111111111:esc",
+    totalWeightGrams: 25,
+    priceCents: 9_490,
+    market: "FR",
+    currency: "EUR",
+    catalogStatus: "withdrawn",
+  },
+};
 
 describe("builder flight controller integration", () => {
   it("transmet les FC à l'état de l'étape Contrôleur de vol", () => {
@@ -128,6 +145,25 @@ describe("builder flight controller integration", () => {
     ).toEqual([
       compatibleFlightController,
     ]);
+  });
+
+  it("exclut une stack retirée des nouvelles options FC", () => {
+    const state = getFlightControllerStepState({
+      selectedBattery: battery,
+      selectedEsc: esc,
+      flightControllers: [
+        compatibleFlightController,
+        withdrawnStackFlightController,
+      ],
+      selectedFlightControllerId: withdrawnStackFlightController.id,
+    });
+
+    expect(
+      state.flightControllerOptions.map(
+        (option) => option.flightController.id,
+      ),
+    ).toEqual([compatibleFlightController.id]);
+    expect(state.selectedFlightController).toBeUndefined();
   });
 
   it("place l'étape Contrôleur de vol après ESC", () => {
@@ -313,13 +349,14 @@ describe("builder flight controller integration", () => {
     });
   });
 
-  it("réinitialise le FC quand l'ESC change", () => {
+  it("conserve le FC autonome quand l'ESC change", () => {
     const nextSelection = updateSelectionAfterEscChange(
       {
         frameId: "frame-1",
         propellerId: "propeller-1",
         motorId: "motor-1",
         batteryId: "battery-4s",
+    fcEscStackId: "",
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
@@ -334,7 +371,7 @@ describe("builder flight controller integration", () => {
 
     expect(nextSelection.escId).toBe("esc-2");
     expect(nextSelection.buzzerId).toBe("buzzer-1");
-    expect(nextSelection.flightControllerId).toBe("");
+    expect(nextSelection.flightControllerId).toBe("fc-1");
     expect(nextSelection.radioReceiverId).toBe("");
     expect(nextSelection.videoTransmitterId).toBe("");
     expect(nextSelection.gpsModuleId).toBe("");
@@ -349,6 +386,7 @@ describe("builder flight controller integration", () => {
         propellerId: "propeller-1",
         motorId: "motor-1",
         batteryId: "battery-4s",
+    fcEscStackId: "",
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
@@ -379,6 +417,7 @@ describe("builder flight controller integration", () => {
         propellerId: "propeller-1",
         motorId: "motor-1",
         batteryId: "battery-4s",
+    fcEscStackId: "",
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
@@ -410,6 +449,7 @@ describe("builder flight controller integration", () => {
         propellerId: "propeller-1",
         motorId: "motor-1",
         batteryId: "battery-4s",
+    fcEscStackId: "",
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",

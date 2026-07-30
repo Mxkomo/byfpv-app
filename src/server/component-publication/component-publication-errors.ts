@@ -6,6 +6,7 @@ export type ComponentPublicationErrorCode =
   | "publication-withdrawn"
   | "invalid-publication-state"
   | "public-category-not-found"
+  | "stale-structured-source-revision"
   | "slug-conflict"
   | "public-component-insert-failed"
   | "publication-foundation-failed"

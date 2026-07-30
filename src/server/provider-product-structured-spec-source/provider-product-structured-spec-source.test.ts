@@ -1,0 +1,147 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  saveFcEscStackStructuredSpecSource,
+  saveProviderProductStructuredSpecSource,
+} from "./provider-product-structured-spec-source";
+import type { ProviderProductStructuredSpecSourceRepository } from "./provider-product-structured-spec-source-types";
+
+const draft = {
+  draftSourceVersion: "fc-esc-stack-draft-v1" as const,
+  bundleType: "fc-esc-stack" as const,
+  integrationMode: "two-board-stack" as const,
+  brand: "SpeedyBee",
+  model: "F7 V3",
+  slug: "speedybee-f7-v3",
+  description: null,
+  imageUrl: null,
+  mountPatternMm: "30.5x30.5",
+  fcEscConnection: "board-to-board",
+  stackHeightMm: 14,
+  totalWeightGrams: 23,
+  items: {
+    flightController: {
+      controller_type: "F7",
+      mcu: "STM32F722",
+      gyro: "ICM42688P",
+      uart_count: 6,
+      motor_output_count: 8,
+      min_battery_cells: 3,
+      max_battery_cells: 6,
+      mount_pattern_mm: "30.5x30.5",
+      firmware: "Betaflight",
+      has_osd: true,
+      blackbox_storage_mb: 16,
+      has_barometer: true,
+      fc_weight_grams: 8,
+    },
+    esc: {
+      esc_type: "4-in-1",
+      motor_output_count: 4,
+      continuous_current_amps: 50,
+      burst_current_amps: 60,
+      min_battery_cells: 3,
+      max_battery_cells: 6,
+      mount_pattern_mm: "30.5x30.5",
+      firmware: "AM32",
+      power_connector_type: "XT60",
+      esc_weight_grams: 15,
+    },
+  },
+};
+
+function createRepositoryMock() {
+  return {
+    getSource: vi.fn(),
+    saveSourceAndExtraction: vi.fn(),
+    getFcEscStackSource: vi.fn(),
+    saveFcEscStackSourceAndExtraction: vi.fn(),
+  } satisfies ProviderProductStructuredSpecSourceRepository;
+}
+
+describe("structured spec source", () => {
+  it("validates then persists FC ESC source through the generic lifecycle", async () => {
+    const repository = createRepositoryMock();
+    repository.saveSourceAndExtraction.mockResolvedValue({
+      source: {},
+      extractionId: "extraction-1",
+      extractorVersion: "spec-rules-v3",
+      changed: true,
+    });
+
+    const result = await saveFcEscStackStructuredSpecSource({
+      repository,
+      input: { providerProductId: "product-1", draft },
+      clock: { now: () => new Date("2026-07-24T00:00:00Z") },
+    });
+
+    expect(result.extractionId).toBe("extraction-1");
+    expect(repository.saveSourceAndExtraction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerProductId: "product-1",
+        category: "fc-esc-stack",
+        sourceVersion: "fc-esc-stack-draft-v1",
+        extractorVersion: "spec-rules-v3",
+        draft,
+      }),
+    );
+  });
+
+  it("persists a single-component category with its registered schema", async () => {
+    const repository = createRepositoryMock();
+    repository.saveSourceAndExtraction.mockResolvedValue({
+      source: {},
+      extractionId: "motor-extraction-1",
+      extractorVersion: "spec-rules-v3",
+      changed: true,
+    });
+    const motorDraft = {
+      stator_width_mm: 22,
+      stator_height_mm: 7,
+      kv: 1950,
+      mount_pattern_mm: "16x16",
+      propeller_mount_type: "M5",
+      shaft_diameter_mm: 5,
+      motor_weight_grams: 31,
+      min_battery_cells: 4,
+      max_battery_cells: 6,
+    };
+
+    await saveProviderProductStructuredSpecSource({
+      repository,
+      input: {
+        providerProductId: "product-2",
+        category: "motor",
+        draft: motorDraft,
+      },
+    });
+
+    expect(repository.saveSourceAndExtraction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerProductId: "product-2",
+        category: "motor",
+        sourceVersion: "motor-draft-v1",
+        draft: motorDraft,
+        extractionSpecs: expect.objectContaining({
+          kv: expect.objectContaining({ value: 1950, confidence: "high" }),
+          motorWeightGrams: expect.objectContaining({ value: 31 }),
+        }),
+      }),
+    );
+  });
+
+  it("rejects an incomplete draft before repository access", async () => {
+    const repository = createRepositoryMock();
+
+    await expect(
+      saveFcEscStackStructuredSpecSource({
+        repository,
+        input: {
+          providerProductId: "product-1",
+          draft: { ...draft, totalWeightGrams: null },
+        },
+      }),
+    ).rejects.toMatchObject({ code: "invalid-input" });
+
+    expect(repository.saveSourceAndExtraction).not.toHaveBeenCalled();
+  });
+});

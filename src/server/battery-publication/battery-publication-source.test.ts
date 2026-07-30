@@ -241,7 +241,7 @@ describe("battery publication source read path", () => {
         validSourceRow({
           extraction_specs: {
             cellCount: { value: 6, confidence: "high", evidence: "6S" },
-            connectorType: {
+            unsupportedBatteryField: {
               value: "XT60",
               confidence: "high",
               evidence: "XT60",

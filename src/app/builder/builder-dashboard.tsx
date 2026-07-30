@@ -16,18 +16,18 @@ export function BuilderDashboard({ catalogs }: { catalogs: BuilderCatalogs }) {
 
   if (!isReady) {
     return (
-      <main className="min-h-screen px-6 py-10 sm:px-10">
-        <section className="mx-auto flex max-w-6xl flex-col gap-8">
+      <main className="byfpv-builder-page px-5 py-8 sm:px-8">
+        <section className="byfpv-builder-container flex flex-col gap-8">
           <header className="max-w-3xl">
-            <p className="mb-4 text-sm font-semibold uppercase text-zinc-500">
+            <p className="mb-4 text-sm font-semibold uppercase text-[var(--byfpv-muted)]">
               Configurateur FPV
             </p>
-            <h1 className="text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+            <h1 className="text-[34px] font-bold tracking-normal text-[var(--byfpv-text)]">
               Construire une configuration composant par composant
             </h1>
             <p
               aria-live="polite"
-              className="mt-6 rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700"
+              className="byfpv-builder-panel mt-6 p-5 text-sm font-semibold leading-6 text-[var(--byfpv-muted)]"
             >
               Restauration de la configuration…
             </p>
@@ -45,143 +45,165 @@ export function BuilderDashboard({ catalogs }: { catalogs: BuilderCatalogs }) {
   });
 
   const handleReset = () => {
-    if (window.confirm("Réinitialiser les douze composants sélectionnés ?")) {
+    if (window.confirm("Réinitialiser les composants sélectionnés ?")) {
       resetSelection();
     }
   };
 
   return (
-    <main className="min-h-screen px-6 py-10 sm:px-10">
-      <section className="mx-auto flex max-w-6xl flex-col gap-8">
-        <header className="max-w-3xl">
-          <p className="mb-4 text-sm font-semibold uppercase text-zinc-500">
-            Configurateur FPV
-          </p>
-          <h1 className="text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
-            Construire une configuration composant par composant
-          </h1>
-          <p className="mt-5 text-lg leading-8 text-zinc-700">
-            Choisis chaque composant depuis sa page dédiée, puis reviens ici
-            pour suivre la progression de la configuration.
-          </p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <p className="rounded-md border border-zinc-200 bg-zinc-50 px-4 py-2 text-sm font-semibold text-zinc-800">
-              {progress.label}
+    <main
+      className="byfpv-builder-page px-5 py-8 sm:px-8"
+      data-testid="byfpv-configurator-shell"
+    >
+      <section className="byfpv-builder-container grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0">
+          <header className="max-w-3xl">
+            <h1 className="text-[30px] font-bold leading-tight tracking-normal text-[var(--byfpv-text)] sm:text-[34px]">
+              Construis ton drone FPV
+            </h1>
+            <p className="mt-2 text-base leading-7 text-[var(--byfpv-muted)]">
+              Choisis des composants compatibles. ByFPV vérifie les contraintes
+              techniques au fil de la configuration.
             </p>
-            <p className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-700">
-              Configuration enregistrée sur cet appareil.
-            </p>
+          </header>
+
+          <div
+            aria-label="Type de build"
+            className="mt-6 inline-flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[var(--byfpv-surface)] p-1.5 text-[13px]"
+          >
+            <span className="whitespace-nowrap rounded-lg bg-[var(--byfpv-surface-raised)] px-3 py-2.5 font-semibold text-[var(--byfpv-text)]">
+              5&quot; Freestyle
+            </span>
+            {["Cinematic", "Long range", "Racing"].map((mode) => (
+              <span
+                key={mode}
+                aria-disabled="true"
+                className="whitespace-nowrap px-3 py-2.5 text-[var(--byfpv-muted)] opacity-60"
+              >
+                {mode}
+              </span>
+            ))}
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
+              className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)]"
             >
-              Réinitialiser la configuration
+              Réinitialiser
             </button>
             <Link
               href="/builder/catalog"
-              className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
+              className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-muted)] hover:text-[var(--byfpv-text)]"
             >
-              Parcourir tous les composants
+              Catalogue
             </Link>
             <Link
               href="/builder/compare"
-              className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
+              className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-muted)] hover:text-[var(--byfpv-text)]"
             >
-              Comparer des composants
-            </Link>
-            <Link
-              href="/builder/saved"
-              className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
-            >
-              Configurations enregistrées
+              Comparer
             </Link>
           </div>
-        </header>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid gap-4">
           {slotStates.map((slot) => (
             <article
               key={slot.category.slug}
-              className="min-w-0 rounded-md border border-zinc-200 bg-white p-5 shadow-sm"
+              className="byfpv-builder-card group flex min-h-[84px] min-w-0 items-center gap-4 p-[18px] transition-colors"
             >
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-zinc-500">
-                    Étape {slot.category.position}
-                  </p>
-                  <h2 className="mt-1 break-words text-xl font-bold tracking-normal text-zinc-950">
-                    {slot.category.title}
-                  </h2>
-                </div>
-                <p className="shrink-0 rounded-md bg-zinc-100 px-2 py-1 text-xs font-semibold text-zinc-600">
-                  {slot.status}
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--byfpv-surface-raised)] text-xs font-bold text-[var(--byfpv-accent)]">
+                {String(slot.category.position).padStart(2, "0")}
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-[15px] font-semibold text-[var(--byfpv-text)]">
+                  {slot.category.title}
+                </h2>
+                <p className="mt-1 truncate text-[13px] text-[var(--byfpv-muted)]">
+                  {slot.value === "Aucune sélection"
+                    ? slot.message ?? "Choisir un composant"
+                    : slot.value}
                 </p>
               </div>
-
-              <p className="mt-4 break-words text-sm font-semibold leading-6 text-zinc-950">
-                {slot.value}
-              </p>
-              <p className="mt-1 break-words text-sm leading-6 text-zinc-600">
-                {slot.priceLabel}
-              </p>
-              {slot.message ? (
-                <p className="mt-3 text-sm leading-6 text-zinc-600">
-                  {slot.message}
-                </p>
-              ) : null}
-
-              <div className="mt-5">
-                {slot.href ? (
-                  <Link
-                    href={slot.href}
-                    className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none transition-colors hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
-                  >
-                    {slot.actionLabel}
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    disabled
-                    className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-200 bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-500"
-                  >
-                    {slot.actionLabel}
-                  </button>
-                )}
-              </div>
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-2 text-xs font-semibold ${
+                  slot.status === "Sélectionné"
+                    ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-success)]"
+                    : slot.status === "Désactivé"
+                      ? "bg-[var(--byfpv-bg)] text-[var(--byfpv-muted)] opacity-60"
+                      : "bg-[var(--byfpv-bg)] text-[var(--byfpv-muted)]"
+                }`}
+              >
+                {slot.status === "À sélectionner" ? "Requis" : slot.status}
+              </span>
+              {slot.href ? (
+                <Link
+                  href={slot.href}
+                  aria-label={`${slot.actionLabel} : ${slot.category.title}`}
+                  className="flex size-10 shrink-0 items-center justify-center rounded-lg text-2xl text-[var(--byfpv-muted)] hover:bg-[var(--byfpv-surface-raised)] hover:text-[var(--byfpv-text)]"
+                >
+                  ›
+                </Link>
+              ) : (
+                <span className="w-10 shrink-0 text-center text-[var(--byfpv-muted)] opacity-30">
+                  —
+                </span>
+              )}
             </article>
           ))}
+          </div>
         </div>
 
-        <section className="rounded-md border border-zinc-200 bg-zinc-50 p-5 shadow-sm">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold uppercase text-zinc-500">
-                Synthèse
-              </p>
-              <h2 className="mt-1 text-2xl font-bold tracking-normal text-zinc-950">
-                {resultCard.title}
-              </h2>
-              <p className="mt-3 text-sm font-semibold text-zinc-800">
-                {resultCard.statusLabel}
-              </p>
-              {resultCard.status === "incomplete" ? (
-                <p className="mt-2 text-sm leading-6 text-zinc-600">
-                  {resultCard.missingComponentCount} composant
-                  {resultCard.missingComponentCount > 1 ? "s" : ""} manquant
-                  {resultCard.missingComponentCount > 1 ? "s" : ""}
-                </p>
-              ) : null}
-            </div>
-
-            <Link
-              href={resultCard.href}
-              className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none transition-colors hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
-            >
-              Voir le résultat
-            </Link>
+        <aside className="byfpv-builder-panel p-[22px] lg:sticky lg:top-6">
+          <h2 className="text-[21px] font-bold text-[var(--byfpv-text)]">
+            Résumé du build
+          </h2>
+          <div className="mt-5 flex items-center gap-2.5 rounded-xl bg-[var(--byfpv-surface-raised)] p-3 text-[13px] font-semibold">
+            <span
+              className={`size-2 rounded-full ${
+                resultCard.status === "compatible"
+                  ? "bg-[var(--byfpv-success)]"
+                  : resultCard.status === "incompatible"
+                    ? "bg-[var(--byfpv-danger)]"
+                    : "bg-[var(--byfpv-accent)]"
+              }`}
+            />
+            {resultCard.statusLabel}
           </div>
-        </section>
+          <dl className="mt-5 grid gap-5">
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[13px] text-[var(--byfpv-muted)]">Prix estimé</dt>
+              <dd className="text-[15px] font-semibold">{resultCard.priceLabel}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[13px] text-[var(--byfpv-muted)]">Poids total</dt>
+              <dd className="text-[15px] font-semibold">{resultCard.weightLabel}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[13px] text-[var(--byfpv-muted)]">Étapes complètes</dt>
+              <dd className="text-[15px] font-semibold">{progress.selectedCount} / {progress.totalCount}</dd>
+            </div>
+          </dl>
+          <div className="my-5 h-px bg-[var(--byfpv-border)]" />
+          <p className="text-sm font-semibold text-[var(--byfpv-text)]">
+            {resultCard.status === "incomplete"
+              ? "Ton build est incomplet"
+              : resultCard.statusLabel}
+          </p>
+          {resultCard.status === "incomplete" ? (
+            <p className="mt-2 text-[13px] leading-6 text-[var(--byfpv-muted)]">
+              Il reste {resultCard.missingComponentCount} composant
+              {resultCard.missingComponentCount > 1 ? "s" : ""} à sélectionner.
+            </p>
+          ) : null}
+          <Link
+            href={resultCard.href}
+            className="byfpv-accent-button mt-5 inline-flex min-h-12 w-full items-center justify-center px-4 py-3.5 text-sm"
+          >
+            Voir le résultat
+          </Link>
+        </aside>
       </section>
     </main>
   );

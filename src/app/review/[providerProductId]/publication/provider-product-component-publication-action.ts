@@ -24,8 +24,6 @@ export async function submitProviderProductComponentPublicationAction(
   previousState: ProviderProductComponentPublicationActionState,
   formData: FormData,
 ): Promise<ProviderProductComponentPublicationActionState> {
-  void previousState;
-
   assertProviderProductPublicationUiEnabled();
 
   const runtime = getProviderProductReviewRuntime();
@@ -46,6 +44,9 @@ export async function submitProviderProductComponentPublicationAction(
     formData,
     lifecycleService,
     evaluationService,
+    structuredSpecSourceRepository:
+      runtime.structuredSpecSourceRepository,
+    previousState,
   });
 
   for (const path of result.revalidationPaths) {

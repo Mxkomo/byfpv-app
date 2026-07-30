@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { FlightControllerSpecificationsSchema } from "../../features/catalog/flight-controller-specifications";
 import {
   isComponentPublicationComponentsSlugUniqueViolation,
@@ -11,6 +10,7 @@ import {
   type PostgresComponentPublicationMessages,
 } from "../component-publication";
 import type { FlightControllerSpecs } from "../product-spec-extraction/product-spec-types";
+import { FlightControllerExtractionSpecsSchema } from "../product-spec-extraction/product-spec-schemas";
 import {
   FlightControllerPublicationError,
   toSafeFlightControllerPublicationRepositoryError,
@@ -24,31 +24,6 @@ export type FlightControllerPublicationSourceRow =
   ComponentPublicationProviderSourceRow;
 export type FlightControllerPublicationComponentRow =
   ComponentPublicationComponentRow;
-
-const ConfidenceSchema = z.enum(["high", "medium", "low"]);
-const extracted = <T extends z.ZodType>(value: T) =>
-  z
-    .object({
-      value,
-      confidence: ConfidenceSchema,
-      evidence: z.string(),
-    })
-    .strict();
-const FlightControllerSpecsSchema = z
-  .object({
-    mcu: extracted(z.enum(["F405", "F411", "F722", "H743"])).optional(),
-    gyro: extracted(
-      z.enum(["BMI270", "MPU6000", "ICM42688", "ICM42688P"]),
-    ).optional(),
-    mountingPatternMm: extracted(
-      z
-        .object({ widthMm: z.number(), heightMm: z.number() })
-        .strict(),
-    ).optional(),
-    inputCellMin: extracted(z.number()).optional(),
-    inputCellMax: extracted(z.number()).optional(),
-  })
-  .strict();
 
 export const FLIGHT_CONTROLLER_POSTGRES_PUBLICATION_ERRORS = {
   invalidDatabaseData(message) {
@@ -88,7 +63,7 @@ export const FLIGHT_CONTROLLER_POSTGRES_PUBLICATION_MESSAGES = {
 export function parseFlightControllerPublicationExtractionSpecifications(
   value: unknown,
 ): FlightControllerSpecs {
-  const parsed = FlightControllerSpecsSchema.safeParse(value);
+  const parsed = FlightControllerExtractionSpecsSchema.safeParse(value);
   if (!parsed.success) {
     throw new FlightControllerPublicationError(
       "invalid-database-data",

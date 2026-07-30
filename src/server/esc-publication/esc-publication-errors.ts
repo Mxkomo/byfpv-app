@@ -15,6 +15,7 @@ export type EscPublicationErrorCode =
   | "quality-warning-unacknowledged"
   | "stale-quality-acknowledgement"
   | "public-category-not-found"
+  | "stale-structured-source-revision"
   | "slug-conflict"
   | "publication-already-linked"
   | "publication-already-published"
@@ -45,7 +46,13 @@ export function toSafeEscPublicationRepositoryError(
   error: unknown,
   message: string,
 ) {
-  if (error instanceof ComponentPublicationDomainError) return error;
+  if (
+    error instanceof EscPublicationError ||
+    error instanceof ComponentPublicationError
+  ) {
+    return error;
+  }
+
   return new EscPublicationError("repository-error", message);
 }
 
@@ -79,6 +86,8 @@ function messageForComponentError(code: ComponentPublicationErrorCode) {
       return "État de publication fournisseur incohérent.";
     case "public-category-not-found":
       return "Catégorie publique esc introuvable.";
+    case "stale-structured-source-revision":
+      return "Les données techniques ont changé. Recalculez l’aperçu.";
     case "slug-conflict":
       return "Un composant public utilise déjà ce slug.";
     case "public-component-insert-failed":

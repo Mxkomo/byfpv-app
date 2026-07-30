@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { FrameSpecificationsSchema } from "../../features/catalog/frame-specifications";
 import {
   isComponentPublicationComponentsSlugUniqueViolation,
@@ -15,6 +14,7 @@ import {
   type PostgresComponentPublicationMessages,
 } from "../component-publication";
 import type { FrameSpecs } from "../product-spec-extraction/product-spec-types";
+import { FrameExtractionSpecsSchema } from "../product-spec-extraction/product-spec-schemas";
 import { FramePublicationError } from "./frame-publication-errors";
 import type {
   FramePublicationPublicCategory,
@@ -28,21 +28,6 @@ export type FramePublicationCategoryRow = ComponentPublicationCategoryRow;
 export type FramePublicationSlugConflictRow =
   ComponentPublicationSlugConflictRow;
 export type FramePublicationComponentRow = ComponentPublicationComponentRow;
-
-const ConfidenceSchema = z.enum(["high", "medium", "low"]);
-const ExtractedNumberSpecSchema = z
-  .object({
-    value: z.number(),
-    confidence: ConfidenceSchema,
-    evidence: z.string(),
-  })
-  .strict();
-const FrameSpecsSchema = z
-  .object({
-    supportedPropSizeIn: ExtractedNumberSpecSchema.optional(),
-    wheelbaseMm: ExtractedNumberSpecSchema.optional(),
-  })
-  .strict();
 
 export const FRAME_POSTGRES_PUBLICATION_ERRORS = {
   invalidDatabaseData(message) {
@@ -89,7 +74,7 @@ export const FRAME_POSTGRES_PUBLICATION_MESSAGES = {
 export function parseFramePublicationExtractionSpecifications(
   value: unknown,
 ): FrameSpecs {
-  const parsed = FrameSpecsSchema.safeParse(value);
+  const parsed = FrameExtractionSpecsSchema.safeParse(value);
 
   if (!parsed.success) {
     throw new FramePublicationError(

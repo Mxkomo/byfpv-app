@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { MotorSpecificationsSchema } from "../../features/catalog/motor-specifications";
 import {
   isComponentPublicationComponentsSlugUniqueViolation,
@@ -11,7 +10,11 @@ import {
   type PostgresComponentPublicationMessages,
 } from "../component-publication";
 import type { MotorSpecs } from "../product-spec-extraction/product-spec-types";
-import { MotorPublicationError } from "./motor-publication-errors";
+import { MotorExtractionSpecsSchema } from "../product-spec-extraction/product-spec-schemas";
+import {
+  MotorPublicationError,
+  toSafeMotorPublicationRepositoryError,
+} from "./motor-publication-errors";
 import type {
   MotorPublicationPublicComponent,
   MotorPublicationSource,
@@ -19,22 +22,6 @@ import type {
 
 export type MotorPublicationSourceRow = ComponentPublicationProviderSourceRow;
 export type MotorPublicationComponentRow = ComponentPublicationComponentRow;
-
-const ConfidenceSchema = z.enum(["high", "medium", "low"]);
-const ExtractedNumberSpecSchema = z
-  .object({
-    value: z.number(),
-    confidence: ConfidenceSchema,
-    evidence: z.string(),
-  })
-  .strict();
-const MotorSpecsSchema = z
-  .object({
-    kv: ExtractedNumberSpecSchema.optional(),
-    statorDiameterMm: ExtractedNumberSpecSchema.optional(),
-    statorHeightMm: ExtractedNumberSpecSchema.optional(),
-  })
-  .strict();
 
 export const MOTOR_POSTGRES_PUBLICATION_ERRORS = {
   invalidDatabaseData(message) {
@@ -52,11 +39,7 @@ export const MOTOR_POSTGRES_PUBLICATION_ERRORS = {
       "Création du composant public impossible.",
     );
   },
-  toSafeError(error, message) {
-    return error instanceof MotorPublicationError
-      ? error
-      : new MotorPublicationError("repository-error", message);
-  },
+  toSafeError: toSafeMotorPublicationRepositoryError,
 } satisfies PostgresComponentPublicationErrorAdapter;
 
 export const MOTOR_POSTGRES_PUBLICATION_MESSAGES = {
@@ -81,7 +64,7 @@ export const MOTOR_POSTGRES_PUBLICATION_MESSAGES = {
 export function parseMotorPublicationExtractionSpecifications(
   value: unknown,
 ): MotorSpecs {
-  const parsed = MotorSpecsSchema.safeParse(value);
+  const parsed = MotorExtractionSpecsSchema.safeParse(value);
 
   if (!parsed.success) {
     throw new MotorPublicationError(

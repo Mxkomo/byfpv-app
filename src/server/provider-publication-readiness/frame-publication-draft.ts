@@ -382,7 +382,9 @@ function buildSpecifications(
             specificationOverrides.motor_mount_patterns_mm,
           ),
         )
-      : missingField(),
+      : extraction?.specifications.motorMountPatternsMm
+        ? extractedField(extraction.specifications.motorMountPatternsMm)
+        : missingField(),
     stack_mount_patterns_mm: hasOwn(
       specificationOverrides,
       "stack_mount_patterns_mm",
@@ -393,7 +395,9 @@ function buildSpecifications(
             specificationOverrides.stack_mount_patterns_mm,
           ),
         )
-      : missingField(),
+      : extraction?.specifications.stackMountPatternsMm
+        ? extractedField(extraction.specifications.stackMountPatternsMm)
+        : missingField(),
     camera_widths_mm: hasOwn(specificationOverrides, "camera_widths_mm")
       ? humanField(
           validateFrameSpecificationOverride(
@@ -401,7 +405,9 @@ function buildSpecifications(
             specificationOverrides.camera_widths_mm,
           ),
         )
-      : missingField(),
+      : extraction?.specifications.cameraWidthsMm
+        ? extractedField(extraction.specifications.cameraWidthsMm)
+        : missingField(),
     frame_weight_grams: hasOwn(specificationOverrides, "frame_weight_grams")
       ? humanField(
           validateFrameSpecificationOverride(
@@ -409,7 +415,9 @@ function buildSpecifications(
             specificationOverrides.frame_weight_grams,
           ),
         )
-      : missingField(),
+      : extraction?.specifications.frameWeightGrams
+        ? extractedField(extraction.specifications.frameWeightGrams)
+        : missingField(),
     frame_format: hasOwn(specificationOverrides, "frame_format")
       ? humanField(
           validateFrameSpecificationOverride(
@@ -417,7 +425,9 @@ function buildSpecifications(
             specificationOverrides.frame_format,
           ),
         )
-      : missingField(),
+      : extraction?.specifications.frameFormat
+        ? extractedField(extraction.specifications.frameFormat)
+        : missingField(),
   };
 }
 

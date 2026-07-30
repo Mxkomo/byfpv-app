@@ -15,6 +15,7 @@ export type BatteryPublicationErrorCode =
   | "quality-warning-unacknowledged"
   | "stale-quality-acknowledgement"
   | "public-category-not-found"
+  | "stale-structured-source-revision"
   | "slug-conflict"
   | "publication-already-linked"
   | "publication-already-published"
@@ -49,7 +50,10 @@ export function toSafeBatteryPublicationRepositoryError(
   error: unknown,
   message: string,
 ) {
-  if (error instanceof ComponentPublicationDomainError) {
+  if (
+    error instanceof BatteryPublicationError ||
+    error instanceof ComponentPublicationError
+  ) {
     return error;
   }
 
@@ -102,6 +106,8 @@ function batteryPublicationMessageForComponentError(
       return "État de publication fournisseur incohérent.";
     case "public-category-not-found":
       return "Catégorie publique battery introuvable.";
+    case "stale-structured-source-revision":
+      return "Les données techniques ont changé. Recalculez l’aperçu.";
     case "slug-conflict":
       return "Un composant public utilise déjà ce slug.";
     case "public-component-insert-failed":

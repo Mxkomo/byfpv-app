@@ -19,6 +19,7 @@ import type {
 
 export type PublishEscProviderProductInput = {
   providerProductId: string;
+  structuredSourceRevision?: number;
   overrides: EscPublicationDraftOverrides;
   acknowledgedQualityWarnings?: readonly EscPublicationQualityAcknowledgement[];
 };

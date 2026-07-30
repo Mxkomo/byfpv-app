@@ -327,13 +327,55 @@ const videoAntenna = {
   },
 };
 
+const comparisonBundleId = "44444444-4444-4444-8444-444444444444";
+const stackEsc = {
+  ...esc,
+  id: `bundle:${comparisonBundleId}:esc`,
+  slug: "byfpv-comparison-stack",
+  priceCents: 9_490,
+  bundleMembership: {
+    bundleId: comparisonBundleId,
+    bundleSlug: "byfpv-comparison-stack",
+    bundleBrand: "ByFPV Test Lab",
+    bundleModel: "Comparison Stack",
+    role: "esc" as const,
+    counterpartId: `bundle:${comparisonBundleId}:flight-controller`,
+    totalWeightGrams: 25,
+    priceCents: 9_490,
+    market: "FR",
+    currency: "EUR",
+    catalogStatus: "active" as const,
+  },
+};
+const stackFlightController = {
+  ...flightController,
+  id: `bundle:${comparisonBundleId}:flight-controller`,
+  slug: "byfpv-comparison-stack",
+  priceCents: 9_490,
+  bundleMembership: {
+    bundleId: comparisonBundleId,
+    bundleSlug: "byfpv-comparison-stack",
+    bundleBrand: "ByFPV Test Lab",
+    bundleModel: "Comparison Stack",
+    role: "flight-controller" as const,
+    counterpartId: `bundle:${comparisonBundleId}:esc`,
+    totalWeightGrams: 25,
+    priceCents: 9_490,
+    market: "FR",
+    currency: "EUR",
+    catalogStatus: "active" as const,
+  },
+};
+
 const catalogs = {
   frames: [frame, frameAlt],
   propellers: [propeller, oversizedPropeller],
   motors: [motor, motorAlt],
   batteries: [battery],
-  escs: [esc],
-  flightControllers: [flightController],
+  escs: [esc, stackEsc],
+  flightControllers: [flightController, stackFlightController],
+  fcEscStacks: [],
+  historicalFcEscStacks: [],
   radioReceivers: [radioReceiver],
   videoTransmitters: [videoTransmitter],
   gpsModules: [gpsModule],
@@ -347,6 +389,7 @@ const completeSelection: BuilderSelectionIds = {
   propellerId: propeller.id,
   motorId: motor.id,
   batteryId: battery.id,
+    fcEscStackId: "",
   escId: esc.id,
   flightControllerId: flightController.id,
   radioReceiverId: radioReceiver.id,
@@ -638,6 +681,24 @@ describe("builder component comparison resolution and rows", () => {
 });
 
 describe("builder component comparison compatibility and selection", () => {
+  it("compares a stack as one commercial bundle at 9 490 cents", () => {
+    const resolution = resolveBuilderComponentComparison(
+      {
+        category: "esc",
+        componentSlugs: [stackEsc.slug, stackEsc.slug],
+      },
+      catalogs,
+    );
+
+    expect(resolution.details).toHaveLength(1);
+    expect(resolution.details[0]).toMatchObject({
+      categoryLabel: "Stack FC + ESC",
+      priceCents: 9_490,
+      weightGrams: 25,
+    });
+    expect(resolution.isInvalid).toBe(true);
+  });
+
   it("résout un composant sélectionnable", () => {
     const state = getComparisonState(
       "frame",

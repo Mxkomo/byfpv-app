@@ -1,4 +1,7 @@
-import type { BuilderSelectionIds } from "../../app/builder/builder-battery-selection";
+import {
+  isBuilderElectronicsGroupComplete,
+  type BuilderSelectionIds,
+} from "../../app/builder/builder-battery-selection";
 import type { CatalogBattery } from "../catalog/battery-catalog";
 import type { CatalogBuzzer } from "../catalog/buzzer-catalog";
 import type { CatalogEsc } from "../catalog/esc-catalog";
@@ -11,6 +14,7 @@ import type { CatalogPropeller } from "../catalog/propeller-catalog";
 import type { CatalogRadioReceiver } from "../catalog/radio-receiver-catalog";
 import type { CatalogVideoAntenna } from "../catalog/video-antenna-catalog";
 import type { CatalogVideoTransmitter } from "../catalog/video-transmitter-catalog";
+import type { CatalogFcEscStack } from "../catalog/get-fc-esc-stacks";
 import { checkBatteryBuzzerCompatibility } from "../compatibility/battery-buzzer-compatibility";
 import { checkBatteryEscCompatibility } from "../compatibility/battery-esc-compatibility";
 import { checkBatteryFlightControllerCompatibility } from "../compatibility/battery-flight-controller-compatibility";
@@ -39,6 +43,7 @@ export type BuilderResultCatalogs = {
   buzzers: CatalogBuzzer[];
   fpvCameras: CatalogFpvCamera[];
   videoAntennas: CatalogVideoAntenna[];
+  fcEscStacks: CatalogFcEscStack[];
 };
 
 export type BuilderResultStatus = "incomplete" | "compatible" | "incompatible";
@@ -48,6 +53,7 @@ export type BuilderResultComponentSlug =
   | "propeller"
   | "motor"
   | "battery"
+  | "fc-esc-stack"
   | "esc"
   | "flight-controller"
   | "radio-receiver"
@@ -90,6 +96,7 @@ export type BuilderResultResolvedComponents = {
   buzzer: CatalogBuzzer | undefined;
   fpvCamera: CatalogFpvCamera | undefined;
   videoAntenna: CatalogVideoAntenna | undefined;
+  fcEscStack: CatalogFcEscStack | null;
 };
 
 type CompleteBuilderResultResolvedComponents = {
@@ -105,6 +112,7 @@ type CompleteBuilderResultResolvedComponents = {
   buzzer: CatalogBuzzer;
   fpvCamera: CatalogFpvCamera;
   videoAntenna: CatalogVideoAntenna;
+  fcEscStack: CatalogFcEscStack | null;
 };
 
 export type BuilderResultPriceSummary = {
@@ -132,6 +140,7 @@ export const BUILDER_RESULT_QUANTITIES = {
   propeller: 4,
   motor: 4,
   battery: 1,
+  "fc-esc-stack": 1,
   esc: 1,
   "flight-controller": 1,
   "radio-receiver": 1,
@@ -257,7 +266,7 @@ type CatalogComponent =
   | CatalogFpvCamera
   | CatalogVideoAntenna;
 
-function findById<T extends CatalogComponent>(items: T[], id: string) {
+function findById<T extends { id: string }>(items: T[], id: string) {
   return id === "" ? undefined : items.find((item) => item.id === id);
 }
 
@@ -270,6 +279,8 @@ function getResolvedComponents(
     propeller: findById(catalogs.propellers, selection.propellerId),
     motor: findById(catalogs.motors, selection.motorId),
     battery: findById(catalogs.batteries, selection.batteryId),
+    fcEscStack:
+      findById(catalogs.fcEscStacks, selection.fcEscStackId) || null,
     esc: findById(catalogs.escs, selection.escId),
     flightController: findById(
       catalogs.flightControllers,
@@ -300,6 +311,10 @@ function getMissingComponents(
   const missingComponents: string[] = [];
 
   for (const config of RESULT_COMPONENT_ORDER) {
+    if (
+      resolvedComponents.fcEscStack &&
+      (config.slug === "esc" || config.slug === "flight-controller")
+    ) continue;
     if (!getComponentFromResolved(config, resolvedComponents)) {
       missingComponents.push(config.missingLabel);
     }
@@ -342,21 +357,76 @@ function getUnitWeightGrams(
     case "video-antenna":
       return (component as CatalogVideoAntenna).specifications
         .antenna_weight_grams;
+    case "fc-esc-stack":
+      return 0;
   }
 }
 
 function getResultLines(
   resolvedComponents: BuilderResultResolvedComponents,
 ): BuilderResultComponentLine[] {
-  return RESULT_COMPONENT_ORDER.flatMap((config) => {
+  const escMembership = resolvedComponents.esc?.bundleMembership;
+  const flightControllerMembership =
+    resolvedComponents.flightController?.bundleMembership;
+  const bundleMembership =
+    escMembership?.role === "esc" &&
+    flightControllerMembership?.role === "flight-controller" &&
+    escMembership.bundleId === flightControllerMembership.bundleId &&
+    escMembership.counterpartId === resolvedComponents.flightController?.id &&
+    flightControllerMembership.counterpartId === resolvedComponents.esc?.id
+      ? escMembership
+      : null;
+
+  const nativeStackLines: BuilderResultComponentLine[] = resolvedComponents.fcEscStack
+    ? [{
+        slug: "fc-esc-stack",
+        componentSlug: resolvedComponents.fcEscStack.slug,
+        category: "Stack FC + ESC",
+        brand: resolvedComponents.fcEscStack.brand,
+        model: resolvedComponents.fcEscStack.model,
+        quantity: 1,
+        unitPriceCents: resolvedComponents.fcEscStack.priceCents,
+        subtotalPriceCents: resolvedComponents.fcEscStack.priceCents,
+        unitWeightGrams: resolvedComponents.fcEscStack.totalWeightGrams,
+        subtotalWeightGrams: resolvedComponents.fcEscStack.totalWeightGrams,
+      }]
+    : [];
+
+  return [...nativeStackLines, ...RESULT_COMPONENT_ORDER.flatMap(
+    (config): BuilderResultComponentLine[] => {
     const component = getComponentFromResolved(config, resolvedComponents);
 
-    if (!component) {
+    if (!component || (resolvedComponents.fcEscStack && (config.slug === "esc" || config.slug === "flight-controller"))) {
       return [];
+    }
+
+    if (bundleMembership && config.slug === "flight-controller") {
+      return [];
+    }
+
+    if (bundleMembership && config.slug === "esc") {
+      return [
+        {
+          slug: "esc",
+          componentSlug: bundleMembership.bundleSlug,
+          category: "Stack FC + ESC",
+          brand: bundleMembership.bundleBrand,
+          model: bundleMembership.bundleModel,
+          quantity: 1,
+          unitPriceCents: bundleMembership.priceCents,
+          subtotalPriceCents: bundleMembership.priceCents,
+          unitWeightGrams: bundleMembership.totalWeightGrams,
+          subtotalWeightGrams: bundleMembership.totalWeightGrams,
+        },
+      ];
     }
 
     const quantity = BUILDER_RESULT_QUANTITIES[config.slug];
     const unitWeightGrams = getUnitWeightGrams(config.slug, component);
+    const unitPriceCents =
+      "bundleMembership" in component && component.bundleMembership
+        ? null
+        : component.priceCents;
 
     return [
       {
@@ -366,14 +436,15 @@ function getResultLines(
         brand: component.brand,
         model: component.model,
         quantity,
-        unitPriceCents: component.priceCents,
+        unitPriceCents,
         subtotalPriceCents:
-          component.priceCents === null ? null : component.priceCents * quantity,
+          unitPriceCents === null ? null : unitPriceCents * quantity,
         unitWeightGrams,
         subtotalWeightGrams: unitWeightGrams * quantity,
       },
     ];
-  });
+    },
+  )];
 }
 
 function getPriceSummary(
@@ -437,6 +508,10 @@ function buildCheck(
 function getCompatibilityChecks(
   components: CompleteBuilderResultResolvedComponents,
 ): BuilderResultCompatibilityCheck[] {
+  if (components.fcEscStack) {
+    return [];
+  }
+
   return [
     buildCheck(
       "frame-propeller",
@@ -557,11 +632,19 @@ function getCompatibilityChecks(
 }
 
 function hasAllComponents(
+  selection: BuilderSelectionIds,
   components: BuilderResultResolvedComponents,
 ): components is CompleteBuilderResultResolvedComponents {
-  return RESULT_COMPONENT_ORDER.every((config) =>
-    Boolean(getComponentFromResolved(config, components)),
-  );
+  if (!isBuilderElectronicsGroupComplete(selection)) {
+    return false;
+  }
+
+  return RESULT_COMPONENT_ORDER
+    .filter(
+      (config) =>
+        config.slug !== "esc" && config.slug !== "flight-controller",
+    )
+    .every((config) => Boolean(getComponentFromResolved(config, components)));
 }
 
 export function formatBuilderWeight(weightGrams: number) {
@@ -582,7 +665,7 @@ export function getBuilderResult(
   const price = getPriceSummary(lines);
   const weight = getWeightSummary(lines);
 
-  if (!hasAllComponents(resolvedComponents)) {
+  if (!hasAllComponents(selection, resolvedComponents)) {
     return {
       status: "incomplete",
       missingComponents,

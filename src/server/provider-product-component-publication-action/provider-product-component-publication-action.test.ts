@@ -740,6 +740,105 @@ describe("preview", () => {
 });
 
 describe("publication", () => {
+  it("requires the matching current structured-source preview before publication", async () => {
+    const lifecycleService = createLifecycleService();
+    const evaluation = createEvaluationService();
+    const source = {
+      id: "source-frame",
+      providerProductId: "provider-product-frame",
+      category: "frame" as const,
+      sourceVersion: "frame-draft-v1" as const,
+      revision: 2,
+      currentExtractionId: "extraction-frame-2",
+      specs: {
+        wheelbase_mm: 225,
+        max_prop_size_inches: 5,
+        motor_mount_patterns_mm: ["16x16"],
+        stack_mount_patterns_mm: ["30.5x30.5"],
+        camera_widths_mm: [19],
+        frame_weight_grams: 120,
+        frame_format: "freestyle",
+      },
+      createdBy: null,
+      createdAt: new Date("2026-07-26T10:00:00Z"),
+      updatedAt: new Date("2026-07-26T10:05:00Z"),
+    };
+    const structuredSpecSourceRepository = {
+      getSource: vi.fn(async () => source),
+    } as never;
+    const submittedFormData = new FormData();
+    submittedFormData.set("structuredSourceRevision", "2");
+    const parsedPreview = {
+      ...frameParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    parserMocks.parse.mockReturnValueOnce(parsedPreview);
+
+    const preview =
+      await executeProviderProductComponentPublicationAction({
+        category: "frame",
+        providerProductId: "provider-product-frame",
+        formData: submittedFormData,
+        lifecycleService,
+        evaluationService: evaluation.service,
+        structuredSpecSourceRepository,
+      });
+
+    expect(preview.state).toMatchObject({
+      kind: "validated-preview",
+      category: "frame",
+      structuredSourceRevision: 2,
+    });
+
+    parserMocks.parse.mockReturnValueOnce(frameParsed);
+    const withoutPreview =
+      await executeProviderProductComponentPublicationAction({
+        category: "frame",
+        providerProductId: "provider-product-frame",
+        formData: submittedFormData,
+        lifecycleService,
+        evaluationService: evaluation.service,
+        structuredSpecSourceRepository,
+      });
+
+    expect(withoutPreview.state).toMatchObject({
+      kind: "error",
+      code: "preview-required",
+    });
+    expect(lifecycleService.executePublication).not.toHaveBeenCalled();
+
+    parserMocks.parse.mockReturnValueOnce(frameParsed);
+    vi.mocked(lifecycleService.executePublication).mockResolvedValue(
+      frameResult,
+    );
+    const published =
+      await executeProviderProductComponentPublicationAction({
+        category: "frame",
+        providerProductId: "provider-product-frame",
+        formData: submittedFormData,
+        lifecycleService,
+        evaluationService: evaluation.service,
+        structuredSpecSourceRepository,
+        previousState: preview.state,
+      });
+
+    expect(published.state).toMatchObject({
+      kind: "published",
+      category: "frame",
+    });
+    expect(lifecycleService.executePublication).toHaveBeenCalledWith({
+      category: "frame",
+      executionArguments: {
+        ...frameParsed.executionArguments,
+        input: {
+          ...frameParsed.executionArguments.input,
+          structuredSourceRevision: 2,
+        },
+      },
+    });
+  });
+
   it("re-evaluates then publishes flight-controller through the lifecycle", async () => {
     const { evaluators, lifecycleService, actionResult } =
       await execute(flightControllerParsed, flightControllerResult);

@@ -369,17 +369,6 @@ function overrideOrExtracted<
     : extractedCanonicalField(field, extracted);
 }
 
-function overrideOrMissing<
-  TField extends FlightControllerSpecificationField,
->(
-  field: TField,
-  overrides: FlightControllerPublicationSpecificationOverrides | undefined,
-): DraftField<FlightControllerSpecifications[TField]> {
-  return hasOwn(overrides, field)
-    ? humanField(validateSpecificationOverride(field, overrides[field]))
-    : missingField();
-}
-
 function buildSpecifications(
   extraction: PrepareFlightControllerPublicationDraftInput["extraction"],
   overrides: FlightControllerPublicationDraftOverrides | undefined,
@@ -389,13 +378,30 @@ function buildSpecifications(
   validateRelatedOverrides(specificationOverrides);
 
   return {
-    controller_type: overrideOrMissing("controller_type", specificationOverrides),
-    mcu: overrideOrExtracted("mcu", specificationOverrides, extracted?.mcu),
-    gyro: overrideOrExtracted("gyro", specificationOverrides, extracted?.gyro),
-    uart_count: overrideOrMissing("uart_count", specificationOverrides),
-    motor_output_count: overrideOrMissing(
+    controller_type: overrideOrExtracted(
+      "controller_type",
+      specificationOverrides,
+      extracted?.controllerType,
+    ),
+    mcu: overrideOrExtracted(
+      "mcu",
+      specificationOverrides,
+      extracted?.mcuText ?? extracted?.mcu,
+    ),
+    gyro: overrideOrExtracted(
+      "gyro",
+      specificationOverrides,
+      extracted?.gyroText ?? extracted?.gyro,
+    ),
+    uart_count: overrideOrExtracted(
+      "uart_count",
+      specificationOverrides,
+      extracted?.uartCount,
+    ),
+    motor_output_count: overrideOrExtracted(
       "motor_output_count",
       specificationOverrides,
+      extracted?.motorOutputCount,
     ),
     min_battery_cells: overrideOrExtracted(
       "min_battery_cells",
@@ -410,18 +416,33 @@ function buildSpecifications(
     mount_pattern_mm: overrideOrExtracted(
       "mount_pattern_mm",
       specificationOverrides,
-      extractedMountingPattern(extracted?.mountingPatternMm),
+      extracted?.mountPatternMmText ??
+        extractedMountingPattern(extracted?.mountingPatternMm),
     ),
-    firmware: overrideOrMissing("firmware", specificationOverrides),
-    has_osd: overrideOrMissing("has_osd", specificationOverrides),
-    blackbox_storage_mb: overrideOrMissing(
+    firmware: overrideOrExtracted(
+      "firmware",
+      specificationOverrides,
+      extracted?.firmware,
+    ),
+    has_osd: overrideOrExtracted(
+      "has_osd",
+      specificationOverrides,
+      extracted?.hasOsd,
+    ),
+    blackbox_storage_mb: overrideOrExtracted(
       "blackbox_storage_mb",
       specificationOverrides,
+      extracted?.blackboxStorageMb,
     ),
-    has_barometer: overrideOrMissing("has_barometer", specificationOverrides),
-    fc_weight_grams: overrideOrMissing(
+    has_barometer: overrideOrExtracted(
+      "has_barometer",
+      specificationOverrides,
+      extracted?.hasBarometer,
+    ),
+    fc_weight_grams: overrideOrExtracted(
       "fc_weight_grams",
       specificationOverrides,
+      extracted?.fcWeightGrams,
     ),
   };
 }

@@ -10,6 +10,7 @@ import type { ProviderPublicationReadinessRepository } from "../provider-publica
 
 export type PublishPropellerProviderProductInput = {
   providerProductId: string;
+  structuredSourceRevision?: number;
   overrides: PropellerPublicationDraftOverrides;
   acknowledgedQualityWarningCodes?: readonly PropellerPublicationQualityIssueCode[];
 };

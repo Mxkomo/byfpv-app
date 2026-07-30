@@ -506,7 +506,7 @@ describe("product spec extraction buzzer", () => {
 });
 
 describe("product spec extraction secondary orchestrator and version", () => {
-  it("rend spec-rules-v1 eligible pour spec-rules-v2", async () => {
+  it("rend une extraction historique eligible pour spec-rules-v3", async () => {
     const product = createProduct("1", "motor", "2207 1750KV brushless motor");
     const store = createInMemoryProductSpecExtractionRepository({
       products: [product],
@@ -531,7 +531,7 @@ describe("product spec extraction secondary orchestrator and version", () => {
     expect(products.map((item) => item.id)).toEqual(["1"]);
   });
 
-  it("ne retraite pas spec-rules-v2", async () => {
+  it("ne retraite pas spec-rules-v3", async () => {
     const product = createProduct("1", "video-transmitter", "Analog VTX 800mW");
     const store = createInMemoryProductSpecExtractionRepository({
       products: [product],
@@ -556,7 +556,7 @@ describe("product spec extraction secondary orchestrator and version", () => {
     ).resolves.toEqual([]);
   });
 
-  it("conserve l'historique v1 apres v2", async () => {
+  it("conserve l'historique v1 apres v3", async () => {
     const product = createProduct("1", "motor", "2207 1750KV brushless motor");
     const store = createInMemoryProductSpecExtractionRepository({
       products: [product],
@@ -581,7 +581,7 @@ describe("product spec extraction secondary orchestrator and version", () => {
 
     expect(store.extractions.map((item) => item.extractorVersion).sort()).toEqual([
       "spec-rules-v1",
-      "spec-rules-v2",
+      "spec-rules-v3",
     ]);
   });
 

@@ -22,6 +22,7 @@ import {
   type SavedBuilderConfiguration,
 } from "./saved-builder-configurations";
 import { isBuilderSelectionEmpty } from "./builder-selection-state";
+import type { BuilderCatalogs } from "./load-builder-catalogs";
 
 type SavedBuilderConfigurationActionResult =
   | { ok: true }
@@ -70,8 +71,10 @@ function nowIso() {
 
 export function SavedBuilderConfigurationsProvider({
   children,
+  catalogs,
 }: {
   children: ReactNode;
+  catalogs: BuilderCatalogs;
 }) {
   const [builds, setBuilds] = useState<SavedBuilderConfiguration[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
@@ -91,14 +94,14 @@ export function SavedBuilderConfigurationsProvider({
       }
 
       const storage = getBrowserStorage();
-      commitBuilds(storage ? readSavedBuilderConfigurations(storage) : []);
+      commitBuilds(storage ? readSavedBuilderConfigurations(storage, catalogs) : []);
       setIsHydrated(true);
     });
 
     return () => {
       isActive = false;
     };
-  }, [commitBuilds]);
+  }, [catalogs, commitBuilds]);
 
   useEffect(() => {
     if (!isHydrated) {

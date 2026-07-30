@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "builds": [
+    {
+      "id": "byfpv-review-withdrawn-stack",
+      "name": "Configuration avec stack retirée",
+      "createdAt": "2026-07-26T12:00:00.000Z",
+      "updatedAt": "2026-07-26T12:00:00.000Z",
+      "selection": {
+        "frameId": "",
+        "propellerId": "",
+        "motorId": "",
+        "batteryId": "",
+        "escId": "bundle:78000000-0000-4000-8000-000000000010:esc",
+        "flightControllerId": "bundle:78000000-0000-4000-8000-000000000010:flight-controller",
+        "radioReceiverId": "",
+        "videoTransmitterId": "",
+        "gpsModuleId": "",
+        "buzzerId": "",
+        "fpvCameraId": "",
+        "videoAntennaId": ""
+      }
+    }
+  ]
+}

@@ -12,8 +12,8 @@ import {
   BYFPV_SAVED_BUILDS_STORAGE_KEY,
   deleteSavedBuilderConfiguration,
   findSavedBuilderConfigurationById,
-  parseSavedBuilderConfigurations,
-  readSavedBuilderConfigurations,
+  parseSavedBuilderConfigurations as parseSavedBuilderConfigurationsWithCatalogs,
+  readSavedBuilderConfigurations as readSavedBuilderConfigurationsWithCatalogs,
   renameSavedBuilderConfiguration,
   replaceSavedBuilderConfigurationSelection,
   resolveSavedBuilderConfiguration,
@@ -299,6 +299,25 @@ const videoAntenna = {
   },
 };
 
+const withdrawnBundleId = "22222222-2222-4222-8222-222222222222";
+const withdrawnStack = {
+  id: withdrawnBundleId,
+  brand: "ByFPV Test Lab",
+  model: "Stack retirée",
+  slug: "withdrawn-review-stack",
+  description: null,
+  imageUrl: null,
+  mountPatternMm: "20x20",
+  fcEscConnection: "board-to-board",
+  stackHeightMm: null,
+  totalWeightGrams: 23,
+  priceCents: null,
+  market: "FR" as const,
+  catalogStatus: "withdrawn" as const,
+  flightControllerSpecifications: flightController.specifications,
+  escSpecifications: esc.specifications,
+};
+
 const catalogs = {
   frames: [frame],
   propellers: [propeller],
@@ -306,6 +325,8 @@ const catalogs = {
   batteries: [battery],
   escs: [esc],
   flightControllers: [flightController],
+  fcEscStacks: [],
+  historicalFcEscStacks: [withdrawnStack],
   radioReceivers: [radioReceiver],
   videoTransmitters: [videoTransmitter],
   gpsModules: [gpsModule],
@@ -314,11 +335,17 @@ const catalogs = {
   videoAntennas: [videoAntenna],
 } satisfies BuilderCatalogs;
 
+const parseSavedBuilderConfigurations = (value: string | null) =>
+  parseSavedBuilderConfigurationsWithCatalogs(value, catalogs);
+const readSavedBuilderConfigurations = (storage: import("./builder-selection-persistence").BuilderSelectionStorage) =>
+  readSavedBuilderConfigurationsWithCatalogs(storage, catalogs);
+
 const completeSelection: BuilderSelectionIds = {
   frameId: frame.id,
   propellerId: propeller.id,
   motorId: motor.id,
   batteryId: battery.id,
+    fcEscStackId: "",
   escId: esc.id,
   flightControllerId: flightController.id,
   radioReceiverId: radioReceiver.id,
@@ -715,7 +742,7 @@ describe("saved builder configurations catalog resolution", () => {
     );
 
     expect(getBuilderSelectionProgress(resolved.sanitizedSelection).selectedCount).toBe(
-      11,
+      10,
     );
     expect(getBuilderResult(resolved.sanitizedSelection, catalogs).status).toBe(
       "incomplete",
@@ -730,5 +757,93 @@ describe("saved builder configurations catalog resolution", () => {
 
     expect(canShareBuilderSelection(resolved.sanitizedSelection)).toBe(false);
     expect(createBuilderSharePath(resolved.sanitizedSelection)).toBeNull();
+  });
+
+  it("conserve une stack retirée connue comme historique lisible", () => {
+    const historicalSelection = {
+      ...completeSelection,
+      fcEscStackId: withdrawnBundleId,
+      escId: "",
+      flightControllerId: "",
+    };
+    const resolved = resolveSavedBuilderConfiguration(
+      makeBuild({ selection: historicalSelection }),
+      catalogs,
+    );
+
+    expect(resolved).toMatchObject({
+      sanitizedSelection: historicalSelection,
+      isPartiallySanitized: false,
+      isUnavailable: false,
+      withdrawnStack: {
+        bundleId: withdrawnBundleId,
+        bundleSlug: "withdrawn-review-stack",
+        bundleModel: "Stack retirée",
+      },
+    });
+    expect(getBuilderResult(resolved.sanitizedSelection, {
+      ...catalogs,
+      fcEscStacks: [withdrawnStack],
+    })).toMatchObject({
+      weight: expect.objectContaining({
+        totalGrams: expect.any(Number),
+      }),
+      lines: expect.arrayContaining([
+        expect.objectContaining({
+          category: "Stack FC + ESC",
+          unitPriceCents: null,
+          unitWeightGrams: 23,
+        }),
+      ]),
+    });
+  });
+
+  it("recharge une stack active avec un prix commercial compté une fois", () => {
+    const activeStack = { ...withdrawnStack, priceCents: 9_490, catalogStatus: "active" as const };
+    const activeCatalogs = {
+      ...catalogs,
+      fcEscStacks: [activeStack],
+      historicalFcEscStacks: [],
+    };
+    const selection = {
+      ...completeSelection,
+      fcEscStackId: withdrawnBundleId,
+      escId: "",
+      flightControllerId: "",
+    };
+    const resolved = resolveSavedBuilderConfiguration(
+      makeBuild({ selection }),
+      activeCatalogs,
+    );
+    const result = getBuilderResult(
+      resolved.sanitizedSelection,
+      activeCatalogs,
+    );
+
+    expect(resolved.sanitizedSelection).toEqual(selection);
+    expect(result.lines.filter((line) => line.category === "Stack FC + ESC")).toEqual([
+      expect.objectContaining({
+        unitPriceCents: 9_490,
+        unitWeightGrams: 23,
+      }),
+    ]);
+  });
+
+  it("rejette des identifiants de bundle réellement inconnus", () => {
+    const unknownBundleId = "33333333-3333-4333-8333-333333333333";
+    const resolved = resolveSavedBuilderConfiguration(
+      makeBuild({
+        selection: {
+          ...completeSelection,
+          escId: `bundle:${unknownBundleId}:esc`,
+          flightControllerId: `bundle:${unknownBundleId}:flight-controller`,
+        },
+      }),
+      catalogs,
+    );
+
+    expect(resolved.withdrawnStack).toBeNull();
+    expect(resolved.sanitizedSelection.escId).toBe("");
+    expect(resolved.sanitizedSelection.flightControllerId).toBe("");
   });
 });

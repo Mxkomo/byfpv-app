@@ -1,13 +1,11 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { BUILDER_COMPONENT_SELECTION_PATHS } from "./features/builder/builder-component-routes";
+import { NextResponse } from "next/server";
 
-const builderSelectionPaths = new Set<string>(BUILDER_COMPONENT_SELECTION_PATHS);
-
-export function proxy(request: NextRequest) {
-  if (!builderSelectionPaths.has(request.nextUrl.pathname)) {
-    return new NextResponse(null, { status: 404 });
-  }
-
+/**
+ * Le proxy ne porte aucune règle métier de catalogue. Les segments connus,
+ * les produits Builder natifs et les véritables 404 appartiennent aux pages
+ * App Router qui disposent de leur contexte complet.
+ */
+export function proxy() {
   return NextResponse.next();
 }
 

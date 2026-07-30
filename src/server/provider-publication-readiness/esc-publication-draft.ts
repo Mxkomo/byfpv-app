@@ -374,15 +374,6 @@ function overrideOrExtracted<TField extends EscSpecificationField>(
     : buildExtractedField(field, extracted);
 }
 
-function overrideOrMissing<TField extends EscSpecificationField>(
-  field: TField,
-  overrides: EscPublicationSpecificationOverrides | undefined,
-): DraftField<EscSpecifications[TField]> {
-  return hasOwn(overrides, field)
-    ? humanField(validateEscSpecificationOverride(field, overrides[field]))
-    : missingField();
-}
-
 function buildSpecifications(
   extraction: PrepareEscPublicationDraftInput["extraction"],
   overrides: EscPublicationDraftOverrides | undefined,
@@ -395,11 +386,12 @@ function buildSpecifications(
     esc_type: overrideOrExtracted(
       "esc_type",
       specificationOverrides,
-      extracted?.architecture,
+      extracted?.escType ?? extracted?.architecture,
     ),
-    motor_output_count: overrideOrMissing(
+    motor_output_count: overrideOrExtracted(
       "motor_output_count",
       specificationOverrides,
+      extracted?.motorOutputCount,
     ),
     continuous_current_amps: overrideOrExtracted(
       "continuous_current_amps",
@@ -421,18 +413,25 @@ function buildSpecifications(
       specificationOverrides,
       extracted?.inputCellMax,
     ),
-    mount_pattern_mm: overrideOrMissing(
+    mount_pattern_mm: overrideOrExtracted(
       "mount_pattern_mm",
       specificationOverrides,
+      extracted?.mountPatternMm,
     ),
-    firmware: overrideOrMissing("firmware", specificationOverrides),
-    power_connector_type: overrideOrMissing(
+    firmware: overrideOrExtracted(
+      "firmware",
+      specificationOverrides,
+      extracted?.firmware,
+    ),
+    power_connector_type: overrideOrExtracted(
       "power_connector_type",
       specificationOverrides,
+      extracted?.powerConnectorType,
     ),
-    esc_weight_grams: overrideOrMissing(
+    esc_weight_grams: overrideOrExtracted(
       "esc_weight_grams",
       specificationOverrides,
+      extracted?.escWeightGrams,
     ),
   };
 }

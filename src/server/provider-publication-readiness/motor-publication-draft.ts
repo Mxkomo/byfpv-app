@@ -314,9 +314,9 @@ function buildIdentity(
   };
 }
 
-function buildExtractedSpecificationField(
-  extracted: ExtractedSpecValue<number> | undefined,
-) {
+function buildExtractedSpecificationField<T>(
+  extracted: ExtractedSpecValue<T> | undefined,
+): DraftField<T> {
   return extracted ? extractedField(extracted) : missingField();
 }
 
@@ -360,7 +360,7 @@ function buildSpecifications(
             specificationOverrides.mount_pattern_mm,
           ),
         )
-      : missingField(),
+      : buildExtractedSpecificationField(extraction?.specifications.mountPatternMm),
     propeller_mount_type: hasOwn(specificationOverrides, "propeller_mount_type")
       ? humanField(
           validateMotorSpecificationOverride(
@@ -368,7 +368,7 @@ function buildSpecifications(
             specificationOverrides.propeller_mount_type,
           ),
         )
-      : missingField(),
+      : buildExtractedSpecificationField(extraction?.specifications.propellerMountType),
     shaft_diameter_mm: hasOwn(specificationOverrides, "shaft_diameter_mm")
       ? humanField(
           validateMotorSpecificationOverride(
@@ -376,7 +376,7 @@ function buildSpecifications(
             specificationOverrides.shaft_diameter_mm,
           ),
         )
-      : missingField(),
+      : buildExtractedSpecificationField(extraction?.specifications.shaftDiameterMm),
     motor_weight_grams: hasOwn(specificationOverrides, "motor_weight_grams")
       ? humanField(
           validateMotorSpecificationOverride(
@@ -384,7 +384,7 @@ function buildSpecifications(
             specificationOverrides.motor_weight_grams,
           ),
         )
-      : missingField(),
+      : buildExtractedSpecificationField(extraction?.specifications.motorWeightGrams),
     min_battery_cells: hasOwn(specificationOverrides, "min_battery_cells")
       ? humanField(
           validateMotorSpecificationOverride(
@@ -392,7 +392,7 @@ function buildSpecifications(
             specificationOverrides.min_battery_cells,
           ),
         )
-      : missingField(),
+      : buildExtractedSpecificationField(extraction?.specifications.inputCellMin),
     max_battery_cells: hasOwn(specificationOverrides, "max_battery_cells")
       ? humanField(
           validateMotorSpecificationOverride(
@@ -400,7 +400,7 @@ function buildSpecifications(
             specificationOverrides.max_battery_cells,
           ),
         )
-      : missingField(),
+      : buildExtractedSpecificationField(extraction?.specifications.inputCellMax),
   };
 
   validateMotorBatteryCellRangeOverrides(specificationOverrides);

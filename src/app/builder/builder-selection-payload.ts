@@ -4,13 +4,20 @@ import {
   createEmptyBuilderSelectionIds,
   isBuilderSelectionEmpty,
 } from "./builder-selection-state";
+import {
+  migrateLegacyFcEscStackSelection,
+  type LegacyBuilderSelectionIdsV1,
+} from "./builder-legacy-fc-esc-stack-selection";
+import { normalizeBuilderElectronicsSelection } from "./builder-fc-esc-stack-selection";
+import type { BuilderCatalogs } from "./load-builder-catalogs";
 
-export const BUILDER_SELECTION_PAYLOAD_VERSION = 1;
+export const BUILDER_SELECTION_PAYLOAD_VERSION = 2;
 
-type BuilderSelectionPayload = {
-  version: 1;
-  selection: BuilderSelectionIds;
-};
+export type { LegacyBuilderSelectionIdsV1 } from "./builder-legacy-fc-esc-stack-selection";
+
+export type ParsedBuilderSelectionPayload =
+  | { version: 1; selection: LegacyBuilderSelectionIdsV1 }
+  | { version: 2; selection: BuilderSelectionIds };
 
 const BUILDER_SELECTION_PAYLOAD_ROOT_KEYS = [
   "version",
@@ -33,14 +40,24 @@ function hasExactKeys(
   );
 }
 
-function parseSelectionObject(value: unknown): BuilderSelectionIds | null {
-  if (!isRecord(value) || !hasExactKeys(value, BUILDER_SELECTION_ID_KEYS)) {
+const LEGACY_BUILDER_SELECTION_ID_KEYS = [
+  "frameId", "propellerId", "motorId", "batteryId", "escId",
+  "flightControllerId", "radioReceiverId", "videoTransmitterId",
+  "gpsModuleId", "buzzerId", "fpvCameraId", "videoAntennaId",
+] as const satisfies readonly (keyof LegacyBuilderSelectionIdsV1)[];
+
+function parseSelectionObject<T extends Record<string, string>>(
+  value: unknown,
+  expectedKeys: readonly string[],
+): T | null {
+
+  if (!isRecord(value) || !hasExactKeys(value, expectedKeys)) {
     return null;
   }
 
-  const selection = createEmptyBuilderSelectionIds();
+  const selection: Record<string, string> = {};
 
-  for (const key of BUILDER_SELECTION_ID_KEYS) {
+  for (const key of expectedKeys) {
     const id = value[key];
 
     if (typeof id !== "string") {
@@ -50,7 +67,7 @@ function parseSelectionObject(value: unknown): BuilderSelectionIds | null {
     selection[key] = id;
   }
 
-  return selection;
+  return selection as T;
 }
 
 export function serializeBuilderSelectionPayload(
@@ -60,9 +77,9 @@ export function serializeBuilderSelectionPayload(
     return null;
   }
 
-  const payload: BuilderSelectionPayload = {
+  const payload: ParsedBuilderSelectionPayload = {
     version: BUILDER_SELECTION_PAYLOAD_VERSION,
-    selection,
+    selection: { ...createEmptyBuilderSelectionIds(), ...selection },
   };
 
   return JSON.stringify(payload);
@@ -70,7 +87,7 @@ export function serializeBuilderSelectionPayload(
 
 export function parseBuilderSelectionPayload(
   value: string | null,
-): BuilderSelectionIds | null {
+): ParsedBuilderSelectionPayload | null {
   if (value === null) {
     return null;
   }
@@ -81,13 +98,45 @@ export function parseBuilderSelectionPayload(
     if (
       !isRecord(parsed) ||
       !hasExactKeys(parsed, BUILDER_SELECTION_PAYLOAD_ROOT_KEYS) ||
-      parsed.version !== BUILDER_SELECTION_PAYLOAD_VERSION
+      (parsed.version !== 1 && parsed.version !== BUILDER_SELECTION_PAYLOAD_VERSION)
     ) {
       return null;
     }
 
-    return parseSelectionObject(parsed.selection);
+    return parsed.version === 1
+      ? (() => {
+          const selection = parseSelectionObject<LegacyBuilderSelectionIdsV1>(
+            parsed.selection,
+            LEGACY_BUILDER_SELECTION_ID_KEYS,
+          );
+          return selection ? { version: 1 as const, selection } : null;
+        })()
+      : (() => {
+          const selection = parseSelectionObject<BuilderSelectionIds>(
+            parsed.selection,
+            BUILDER_SELECTION_ID_KEYS,
+          );
+          return selection ? { version: 2 as const, selection } : null;
+        })();
   } catch {
     return null;
   }
+}
+
+export function resolveParsedBuilderSelectionPayload({
+  payload,
+  catalogs,
+}: {
+  payload: ParsedBuilderSelectionPayload;
+  catalogs: Pick<BuilderCatalogs, "fcEscStacks" | "historicalFcEscStacks">;
+}): BuilderSelectionIds {
+  if (payload.version === 1) {
+    const knownBundleIds = new Set([
+      ...catalogs.fcEscStacks.map((stack) => stack.id),
+      ...catalogs.historicalFcEscStacks.map((stack) => stack.id),
+    ]);
+    return migrateLegacyFcEscStackSelection(payload.selection, knownBundleIds);
+  }
+
+  return normalizeBuilderElectronicsSelection(payload.selection);
 }

@@ -24,6 +24,7 @@ import type {
   FrameProviderProductPublicationDraft,
 } from "@/server/provider-publication-readiness";
 import { ProviderProductComponentPublicationFeedback } from "./provider-product-component-publication-feedback";
+import { ProviderProductPublicationTechnicalSummary } from "./provider-product-publication-technical-summary";
 import {
   createFramePublicationDraftPrefill,
   createFramePublicationParsedFormPrefill,
@@ -393,73 +394,6 @@ function ScalarField({
   );
 }
 
-function RepeatedField({
-  field,
-  values,
-  draftField,
-  onAdd,
-  onRemove,
-  onChange,
-}: {
-  field: (typeof REPEATED_FIELDS)[number];
-  values: readonly string[];
-  draftField: DraftField<unknown>;
-  onAdd(): void;
-  onRemove(index: number): void;
-  onChange(index: number, value: string): void;
-}) {
-  return (
-    <fieldset className="rounded-md border border-zinc-200 bg-white p-4">
-      <legend className="px-1 text-sm font-semibold text-zinc-800">
-        {field.label}
-      </legend>
-      <div className="mt-2 grid gap-2">
-        {values.map((value, index) => {
-          const id = `frame-publication-${field.name}-${index}`;
-
-          return (
-            <div key={id} className="flex flex-col gap-2 sm:flex-row">
-              <div className="min-w-0 flex-1">
-                <label htmlFor={id} className="sr-only">
-                  {field.label}, valeur {index + 1}
-                </label>
-                <input
-                  id={id}
-                  name={field.name}
-                  type={field.inputType}
-                  step={field.inputType === "number" ? "any" : undefined}
-                  value={value}
-                  onChange={(event) =>
-                    onChange(index, event.currentTarget.value)
-                  }
-                  className="min-h-10 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300"
-                />
-              </div>
-              {values.length > 1 ? (
-                <button
-                  type="button"
-                  onClick={() => onRemove(index)}
-                  className="min-h-10 rounded-md border border-zinc-300 px-3 py-2 text-sm font-semibold text-zinc-700 outline-none hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
-                >
-                  Supprimer la valeur {index + 1}
-                </button>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-      <button
-        type="button"
-        onClick={onAdd}
-        className="mt-3 min-h-10 rounded-md border border-zinc-950 px-3 py-2 text-sm font-semibold text-zinc-950 outline-none hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
-      >
-        Ajouter une valeur
-      </button>
-      <DraftSuggestion field={draftField} />
-    </fieldset>
-  );
-}
-
 function ReadinessSection({
   draft,
 }: {
@@ -687,12 +621,14 @@ export function ProviderProductFramePublicationForm({
   initialState,
   initialEvaluation,
   marketOffer,
+  structuredSourceRevision = 1,
 }: {
   action: FramePublicationAction;
   initialState: ProviderProductComponentPublicationActionState;
   initialEvaluation:
     ProviderProductComponentPublicationEvaluationResultFor<"frame">;
   marketOffer: ProviderProductMarketOfferPresentation;
+  structuredSourceRevision?: number | null;
 }) {
   const initialValues = createFramePublicationFormValues(
     initialState,
@@ -754,7 +690,18 @@ export function ProviderProductFramePublicationForm({
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form
+      action={formAction}
+      autoComplete="off"
+      className="flex flex-col gap-6"
+    >
+      {structuredSourceRevision !== null ? (
+        <input
+          type="hidden"
+          name="structuredSourceRevision"
+          value={structuredSourceRevision}
+        />
+      ) : null}
       <ProviderProductComponentPublicationFeedback state={state} />
       <ProviderProductMarketOfferCard offer={marketOffer} />
       <ReadinessSection draft={draft} />
@@ -785,59 +732,16 @@ export function ProviderProductFramePublicationForm({
         </div>
       </section>
 
-      <section className="rounded-md border border-zinc-200 bg-zinc-50 p-4">
-        <h2 className="text-xl font-bold tracking-normal text-zinc-950">
-          Spécifications frame
-        </h2>
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          {SPECIFICATION_FIELDS.map((field) => (
-            <ScalarField
-              key={field.name}
-              field={field}
-              value={scalarValues[field.name]}
-              draftField={draft.specifications[field.name]}
-              onChange={(value) =>
-                setScalarValues((current) => ({
-                  ...current,
-                  [field.name]: value,
-                }))
-              }
-            />
-          ))}
-          {REPEATED_FIELDS.map((field) => (
-            <RepeatedField
-              key={field.name}
-              field={field}
-              values={repeatedValues[field.name]}
-              draftField={draft.specifications[field.name]}
-              onAdd={() =>
-                setRepeatedValues((current) =>
-                  appendFramePublicationRepeatedValue(current, field.name),
-                )
-              }
-              onRemove={(index) =>
-                setRepeatedValues((current) =>
-                  removeFramePublicationRepeatedValue(
-                    current,
-                    field.name,
-                    index,
-                  ),
-                )
-              }
-              onChange={(index, value) =>
-                setRepeatedValues((current) =>
-                  updateFramePublicationRepeatedValue(
-                    current,
-                    field.name,
-                    index,
-                    value,
-                  ),
-                )
-              }
-            />
-          ))}
-        </div>
-      </section>
+      <ProviderProductPublicationTechnicalSummary
+        fields={[...SPECIFICATION_FIELDS, ...REPEATED_FIELDS]}
+        values={
+          {
+            ...scalarValues,
+            ...repeatedValues,
+          } as Readonly<Record<string, unknown>>
+        }
+        structuredSourceRevision={structuredSourceRevision}
+      />
 
       <section className="rounded-md border border-zinc-200 bg-white p-4">
         <h2 className="text-xl font-bold tracking-normal text-zinc-950">
@@ -870,12 +774,14 @@ export function ProviderProductFramePublicationForm({
           intent="preview"
           label="Recalculer la preview"
           pendingLabel="Recalcul en cours"
+          disabled={structuredSourceRevision === null}
         />
         <SubmitButton
           intent="publish"
           label="Publier la frame"
           pendingLabel="Publication en cours"
           disabled={
+            structuredSourceRevision === null ||
             !hasValidatedPreview ||
             !evaluation.quality.canProceedToPublicationValidation
           }

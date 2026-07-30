@@ -23,7 +23,7 @@ export function MarketSelector({
       ) : (
         <MarketReturnPathInput />
       )}
-      <label className="text-xs font-semibold uppercase text-zinc-500">
+      <label className="text-xs font-semibold uppercase text-[var(--byfpv-muted)]">
         {label}
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -31,7 +31,7 @@ export function MarketSelector({
           name="countryCode"
           defaultValue={viewModel.activeCountryCode}
           aria-label={label}
-          className="min-h-10 rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-semibold text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300"
+          className="min-h-10 rounded-[10px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-3 py-2 text-sm font-semibold text-[var(--byfpv-text)] outline-none"
         >
           {viewModel.options.map((option) => (
             <option key={option.value} value={option.value}>
@@ -41,16 +41,16 @@ export function MarketSelector({
         </select>
         <button
           type="submit"
-          className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
+          className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] outline-none hover:bg-[var(--byfpv-surface-raised)]"
         >
           Appliquer
         </button>
       </div>
-      <p className="text-xs font-medium text-zinc-600">
+      <p className="text-xs font-medium text-[var(--byfpv-muted)]">
         Marché sélectionné : {viewModel.activeLabel}
       </p>
       {description ? (
-        <p className="max-w-md text-xs leading-5 text-zinc-600">{description}</p>
+        <p className="max-w-md text-xs leading-5 text-[var(--byfpv-muted)]">{description}</p>
       ) : null}
     </form>
   );

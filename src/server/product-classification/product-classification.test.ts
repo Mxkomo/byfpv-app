@@ -399,3 +399,34 @@ describe("FPV product classification persistence and version", () => {
     expect(products.map((product) => product.id)).toEqual(["1"]);
   });
 });
+
+describe("FPV structured FC ESC stack classification", () => {
+  it("classifies an explicitly structured FC ESC stack", () => {
+    const result = classifyFpvProduct({
+      title: "Generic product title",
+      rawPayload: {
+        byfpv_structured_product: {
+          category: "fc-esc-stack",
+          draft: { draftSourceVersion: "fc-esc-stack-draft-v1" },
+        },
+      },
+    });
+
+    expect(result).toEqual({
+      category: "fc-esc-stack",
+      confidence: "high",
+      score: 100,
+      reasons: [
+        {
+          code: "fc_esc_stack.structured_source",
+          weight: 100,
+          evidence: "byfpv_structured_product",
+        },
+      ],
+    });
+  });
+
+  it("does not classify a title-only stack without structured evidence", () => {
+    expectCategory("F722 FC + 60A 4in1 ESC stack", "unknown");
+  });
+});

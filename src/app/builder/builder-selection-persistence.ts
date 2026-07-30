@@ -1,8 +1,10 @@
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import {
   parseBuilderSelectionPayload,
+  resolveParsedBuilderSelectionPayload,
   serializeBuilderSelectionPayload,
 } from "./builder-selection-payload";
+import type { BuilderCatalogs } from "./load-builder-catalogs";
 
 export const BYFPV_BUILDER_SELECTION_STORAGE_KEY =
   "byfpv.builder.selection.v1";
@@ -21,12 +23,18 @@ export function serializeBuilderSelection(
 
 export function parsePersistedBuilderSelection(
   value: string | null,
+  catalogs: Pick<BuilderCatalogs, "fcEscStacks" | "historicalFcEscStacks">,
 ): BuilderSelectionIds | null {
-  return parseBuilderSelectionPayload(value);
+  const payload = parseBuilderSelectionPayload(value);
+
+  return payload
+    ? resolveParsedBuilderSelectionPayload({ payload, catalogs })
+    : null;
 }
 
 export function readPersistedBuilderSelection(
   storage: BuilderSelectionStorage,
+  catalogs: Pick<BuilderCatalogs, "fcEscStacks" | "historicalFcEscStacks">,
 ): BuilderSelectionIds | null {
   let value: string | null;
 
@@ -36,7 +44,7 @@ export function readPersistedBuilderSelection(
     return null;
   }
 
-  const selection = parsePersistedBuilderSelection(value);
+  const selection = parsePersistedBuilderSelection(value, catalogs);
 
   if (value !== null && selection === null) {
     removePersistedBuilderSelection(storage);

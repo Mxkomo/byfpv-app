@@ -5,6 +5,7 @@ export const BUILDER_SELECTION_ID_KEYS = [
   "propellerId",
   "motorId",
   "batteryId",
+  "fcEscStackId",
   "escId",
   "flightControllerId",
   "radioReceiverId",
@@ -21,6 +22,7 @@ export function createEmptyBuilderSelectionIds(): BuilderSelectionIds {
     propellerId: "",
     motorId: "",
     batteryId: "",
+    fcEscStackId: "",
     escId: "",
     flightControllerId: "",
     radioReceiverId: "",
@@ -36,7 +38,9 @@ export function areBuilderSelectionIdsEqual(
   first: BuilderSelectionIds,
   second: BuilderSelectionIds,
 ) {
-  return BUILDER_SELECTION_ID_KEYS.every((key) => first[key] === second[key]);
+  return BUILDER_SELECTION_ID_KEYS.every(
+    (key) => first[key] === second[key],
+  );
 }
 
 export function isBuilderSelectionEmpty(selection: BuilderSelectionIds) {

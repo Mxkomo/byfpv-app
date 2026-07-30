@@ -24,7 +24,7 @@ function createProduct(
   id: string,
   reviewStatus: ReviewStatus = "pending",
   updatedAt = firstDate,
-  specVersion = "spec-rules-v2",
+  specVersion = "spec-rules-v3",
 ): ProviderProductReviewQueueItem & {
   specExtractions: NonNullable<ProviderProductReviewQueueItem["specExtraction"]>[];
 } {
@@ -195,13 +195,13 @@ describe("provider product review queue", () => {
     });
   });
 
-  it("inclut la spec-rules-v2", async () => {
+  it("inclut la spec-rules-v3", async () => {
     const queue = await getProviderProductReviewQueue({
       repository: createStore().repository,
       limit: 10,
     });
 
-    expect(queue[0]?.specExtraction?.extractorVersion).toBe("spec-rules-v2");
+    expect(queue[0]?.specExtraction?.extractorVersion).toBe("spec-rules-v3");
     expect(queue[0]?.specExtraction?.id).toBe("spec-1");
   });
 
@@ -412,7 +412,7 @@ describe("provider product review audit", () => {
     const event = await createAuditEvent();
 
     expect(event.specExtractionId).toBe("spec-1");
-    expect(event.specExtractorVersion).toBe("spec-rules-v2");
+    expect(event.specExtractorVersion).toBe("spec-rules-v3");
   });
 });
 

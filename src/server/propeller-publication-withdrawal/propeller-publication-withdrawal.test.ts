@@ -107,6 +107,8 @@ function emptyCatalogs(): BuilderCatalogs {
     batteries: [],
     escs: [],
     flightControllers: [],
+  fcEscStacks: [],
+  historicalFcEscStacks: [],
     radioReceivers: [],
     videoTransmitters: [],
     gpsModules: [],

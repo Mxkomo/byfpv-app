@@ -6,6 +6,8 @@ import {
 } from "./builder-selection-adapters";
 import { createEmptyBuilderSelectionIds } from "./builder-selection-state";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import { normalizeBuilderElectronicsSelection } from "./builder-fc-esc-stack-selection";
+import { evaluateFcEscStackCompatibility } from "./fc-esc-stack-compatibility";
 
 const SELECTION_ID_BY_ROUTE = {
   frame: "frameId",
@@ -29,6 +31,10 @@ export function sanitizeBuilderSelectionIds(
   selection: BuilderSelectionIds,
   catalogs: BuilderCatalogs,
 ): BuilderSelectionIds {
+  const selectedStack = catalogs.fcEscStacks.find(
+    (item) => item.id === selection.fcEscStackId,
+  );
+
   let sanitized = createEmptyBuilderSelectionIds();
 
   for (const slug of BUILDER_COMPONENT_ROUTE_SLUGS) {
@@ -40,7 +46,10 @@ export function sanitizeBuilderSelectionIds(
 
     const pageState = getSelectionPageState({
       slug,
-      selection: sanitized,
+      selection: {
+        ...sanitized,
+        fcEscStackId: selectedStack?.id ?? "",
+      },
       catalogs,
     });
     const option = pageState.options.find(
@@ -54,5 +63,69 @@ export function sanitizeBuilderSelectionIds(
     sanitized = applyBuilderSelectionChange(sanitized, slug, componentId);
   }
 
-  return sanitized;
+  if (selectedStack && evaluateFcEscStackCompatibility({
+    stack: selectedStack,
+    selection: { ...sanitized, fcEscStackId: selectedStack.id },
+    catalogs,
+  }).status === "incompatible") {
+    return sanitized;
+  }
+
+  return normalizeBuilderElectronicsSelection({
+    ...sanitized,
+    fcEscStackId: selectedStack?.id ?? "",
+  });
+}
+
+export type WithdrawnBuilderStackResolution = Readonly<{
+  bundleId: string;
+  bundleSlug: string;
+  bundleModel: string;
+}>;
+
+export function getWithdrawnBuilderStackResolution(
+  selection: BuilderSelectionIds,
+  catalogs: BuilderCatalogs,
+): WithdrawnBuilderStackResolution | null {
+  const stack = catalogs.historicalFcEscStacks.find(
+    (item) => item.id === selection.fcEscStackId,
+  );
+
+  if (!stack) return null;
+
+  return {
+    bundleId: stack.id,
+    bundleSlug: stack.slug,
+    bundleModel: stack.model,
+  };
+}
+
+export function sanitizeHistoricalBuilderSelectionIds(
+  selection: BuilderSelectionIds,
+  catalogs: BuilderCatalogs,
+) {
+  const withdrawnStack = getWithdrawnBuilderStackResolution(
+    selection,
+    catalogs,
+  );
+
+  if (!withdrawnStack) {
+    return {
+      selection: sanitizeBuilderSelectionIds(selection, catalogs),
+      withdrawnStack: null,
+    };
+  }
+
+  const historicalCatalogs: BuilderCatalogs = {
+    ...catalogs,
+    fcEscStacks: [...catalogs.fcEscStacks, ...catalogs.historicalFcEscStacks],
+  };
+
+  return {
+    selection: normalizeBuilderElectronicsSelection({
+      ...sanitizeBuilderSelectionIds(selection, historicalCatalogs),
+      fcEscStackId: withdrawnStack.bundleId,
+    }),
+    withdrawnStack,
+  };
 }

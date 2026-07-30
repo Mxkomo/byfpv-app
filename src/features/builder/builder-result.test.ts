@@ -302,6 +302,8 @@ const catalogs = {
   batteries: [battery],
   escs: [esc],
   flightControllers: [flightController],
+  fcEscStacks: [],
+  historicalFcEscStacks: [],
   radioReceivers: [radioReceiver],
   videoTransmitters: [videoTransmitter],
   gpsModules: [gpsModule],
@@ -315,6 +317,7 @@ const completeSelection: BuilderSelectionIds = {
   propellerId: propeller.id,
   motorId: motor.id,
   batteryId: battery.id,
+    fcEscStackId: "",
   escId: esc.id,
   flightControllerId: flightController.id,
   radioReceiverId: radioReceiver.id,
@@ -323,6 +326,52 @@ const completeSelection: BuilderSelectionIds = {
   buzzerId: buzzer.id,
   fpvCameraId: fpvCamera.id,
   videoAntennaId: videoAntenna.id,
+};
+
+const stackBundleId = "11111111-1111-4111-8111-111111111111";
+const stackEsc = {
+  ...esc,
+  id: `bundle:${stackBundleId}:esc`,
+  slug: "byfpv-test-lab-core-f7-55a-stack",
+  specifications: {
+    ...esc.specifications,
+    esc_weight_grams: 16,
+  },
+  bundleMembership: {
+    bundleId: stackBundleId,
+    bundleSlug: "byfpv-test-lab-core-f7-55a-stack",
+    bundleBrand: "ByFPV Test Lab",
+    bundleModel: "Core F7 55A Stack",
+    role: "esc" as const,
+    counterpartId: `bundle:${stackBundleId}:flight-controller`,
+    totalWeightGrams: 25,
+    priceCents: 9_490,
+    market: "FR",
+    currency: "EUR",
+    catalogStatus: "active" as const,
+  },
+};
+const stackFlightController = {
+  ...flightController,
+  id: `bundle:${stackBundleId}:flight-controller`,
+  slug: "byfpv-test-lab-core-f7-55a-stack",
+  specifications: {
+    ...flightController.specifications,
+    fc_weight_grams: 8,
+  },
+  bundleMembership: {
+    bundleId: stackBundleId,
+    bundleSlug: "byfpv-test-lab-core-f7-55a-stack",
+    bundleBrand: "ByFPV Test Lab",
+    bundleModel: "Core F7 55A Stack",
+    role: "flight-controller" as const,
+    counterpartId: `bundle:${stackBundleId}:esc`,
+    totalWeightGrams: 25,
+    priceCents: 9_490,
+    market: "FR",
+    currency: "EUR",
+    catalogStatus: "active" as const,
+  },
 };
 
 function getCompleteResult() {
@@ -389,6 +438,98 @@ describe("builder result completeness", () => {
     expect(Object.values(getCompleteResult().resolvedComponents)).not.toContain(
       undefined,
     );
+  });
+
+  it("counts a correlated FC + ESC stack exactly once", () => {
+    const result = getBuilderResult(
+      {
+        ...completeSelection,
+        escId: stackEsc.id,
+        flightControllerId: stackFlightController.id,
+      },
+      {
+        ...catalogs,
+        escs: [stackEsc],
+        flightControllers: [stackFlightController],
+      },
+    );
+    const stackLines = result.lines.filter(
+      (line) => line.componentSlug === stackEsc.slug,
+    );
+
+    expect(result.status).toBe("compatible");
+    expect(stackLines).toEqual([
+      expect.objectContaining({
+        category: "Stack FC + ESC",
+        quantity: 1,
+        unitPriceCents: 9_490,
+        subtotalPriceCents: 9_490,
+        unitWeightGrams: 25,
+        subtotalWeightGrams: 25,
+      }),
+    ]);
+  });
+
+  it("removes the bundle price when one member is replaced by an autonomous ESC", () => {
+    const result = getBuilderResult(
+      {
+        ...completeSelection,
+        escId: esc.id,
+        flightControllerId: stackFlightController.id,
+      },
+      {
+        ...catalogs,
+        escs: [esc, stackEsc],
+        flightControllers: [stackFlightController],
+      },
+    );
+    const orphanMemberLine = result.lines.find(
+      (line) => line.slug === "flight-controller",
+    );
+
+    expect(result.lines.some((line) => line.category === "Stack FC + ESC")).toBe(
+      false,
+    );
+    expect(orphanMemberLine).toMatchObject({
+      unitPriceCents: null,
+      subtotalPriceCents: null,
+    });
+    expect(
+      result.lines.find((line) => line.slug === "esc")?.unitPriceCents,
+    ).toBe(esc.priceCents);
+  });
+
+  it("does not collapse mismatched or incomplete bundle members", () => {
+    const corruptedFlightController = {
+      ...stackFlightController,
+      bundleMembership: {
+        ...stackFlightController.bundleMembership,
+        counterpartId: "bundle:other:esc",
+      },
+    };
+    const result = getBuilderResult(
+      {
+        ...completeSelection,
+        escId: stackEsc.id,
+        flightControllerId: corruptedFlightController.id,
+      },
+      {
+        ...catalogs,
+        escs: [stackEsc],
+        flightControllers: [corruptedFlightController],
+      },
+    );
+    const fcAndEscLines = result.lines.filter(
+      (line) => line.slug === "esc" || line.slug === "flight-controller",
+    );
+
+    expect(fcAndEscLines).toHaveLength(2);
+    expect(fcAndEscLines.every((line) => line.unitPriceCents === null)).toBe(
+      true,
+    );
+    expect(
+      fcAndEscLines.some((line) => line.category === "Stack FC + ESC"),
+    ).toBe(false);
   });
 
   it("expose la carte Résultat incomplète avec son lien", () => {

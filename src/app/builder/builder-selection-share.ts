@@ -1,9 +1,12 @@
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import {
   parseBuilderSelectionPayload,
+  resolveParsedBuilderSelectionPayload,
   serializeBuilderSelectionPayload,
 } from "./builder-selection-payload";
-import { sanitizeBuilderSelectionIds } from "./builder-selection-sanitizer";
+import {
+  sanitizeHistoricalBuilderSelectionIds,
+} from "./builder-selection-sanitizer";
 import {
   areBuilderSelectionIdsEqual,
   isBuilderSelectionEmpty,
@@ -21,6 +24,7 @@ export type BuilderSharedSelectionResolution =
       sharedSelection: null;
       isInvalidSharedSelection: false;
       isSanitizedSharedSelection: false;
+      withdrawnStack: null;
     }
   | {
       kind: "invalid";
@@ -28,6 +32,7 @@ export type BuilderSharedSelectionResolution =
       sharedSelection: null;
       isInvalidSharedSelection: true;
       isSanitizedSharedSelection: false;
+      withdrawnStack: null;
     }
   | {
       kind: "shared";
@@ -35,6 +40,11 @@ export type BuilderSharedSelectionResolution =
       sharedSelection: BuilderSelectionIds;
       isInvalidSharedSelection: false;
       isSanitizedSharedSelection: boolean;
+      withdrawnStack: {
+        bundleId: string;
+        bundleSlug: string;
+        bundleModel: string;
+      } | null;
     };
 
 export function createBuilderShareParamValue(
@@ -45,12 +55,16 @@ export function createBuilderShareParamValue(
 
 export function parseBuilderShareParamValue(
   value: string | null,
+  catalogs: Pick<BuilderCatalogs, "fcEscStacks" | "historicalFcEscStacks">,
 ): BuilderSelectionIds | null {
   if (value === null || value.length > BYFPV_BUILDER_SHARE_MAX_PARAM_LENGTH) {
     return null;
   }
 
-  const selection = parseBuilderSelectionPayload(value);
+  const payload = parseBuilderSelectionPayload(value);
+  const selection = payload
+    ? resolveParsedBuilderSelectionPayload({ payload, catalogs })
+    : null;
 
   if (!selection || isBuilderSelectionEmpty(selection)) {
     return null;
@@ -80,6 +94,7 @@ export function getBuilderResultPathWithoutShareParam() {
 
 export function extractBuilderShareSelection(
   searchParams: URLSearchParams,
+  catalogs: Pick<BuilderCatalogs, "fcEscStacks" | "historicalFcEscStacks">,
 ): BuilderSelectionIds | null {
   const values = searchParams.getAll(BYFPV_BUILDER_SHARE_QUERY_KEY);
 
@@ -87,13 +102,16 @@ export function extractBuilderShareSelection(
     return null;
   }
 
-  return parseBuilderShareParamValue(values[0]);
+  return parseBuilderShareParamValue(values[0], catalogs);
 }
 
-export function hasInvalidBuilderShareParam(searchParams: URLSearchParams) {
+export function hasInvalidBuilderShareParam(
+  searchParams: URLSearchParams,
+  catalogs: Pick<BuilderCatalogs, "fcEscStacks" | "historicalFcEscStacks">,
+) {
   return (
     searchParams.has(BYFPV_BUILDER_SHARE_QUERY_KEY) &&
-    extractBuilderShareSelection(searchParams) === null
+    extractBuilderShareSelection(searchParams, catalogs) === null
   );
 }
 
@@ -113,10 +131,11 @@ export function resolveBuilderResultSelection({
       sharedSelection: null,
       isInvalidSharedSelection: false,
       isSanitizedSharedSelection: false,
+      withdrawnStack: null,
     };
   }
 
-  const sharedSelection = extractBuilderShareSelection(searchParams);
+  const sharedSelection = extractBuilderShareSelection(searchParams, catalogs);
 
   if (!sharedSelection) {
     return {
@@ -125,13 +144,15 @@ export function resolveBuilderResultSelection({
       sharedSelection: null,
       isInvalidSharedSelection: true,
       isSanitizedSharedSelection: false,
+      withdrawnStack: null,
     };
   }
 
-  const sanitizedSharedSelection = sanitizeBuilderSelectionIds(
+  const historical = sanitizeHistoricalBuilderSelectionIds(
     sharedSelection,
     catalogs,
   );
+  const sanitizedSharedSelection = historical.selection;
 
   if (isBuilderSelectionEmpty(sanitizedSharedSelection)) {
     return {
@@ -140,6 +161,7 @@ export function resolveBuilderResultSelection({
       sharedSelection: null,
       isInvalidSharedSelection: true,
       isSanitizedSharedSelection: false,
+      withdrawnStack: null,
     };
   }
 
@@ -150,6 +172,7 @@ export function resolveBuilderResultSelection({
     isInvalidSharedSelection: false,
     isSanitizedSharedSelection:
       !areBuilderSelectionIdsEqual(sharedSelection, sanitizedSharedSelection),
+    withdrawnStack: historical.withdrawnStack,
   };
 }
 

@@ -2,6 +2,30 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createBuilderComponentDetailPath } from "@/app/builder/builder-component-detail";
+import {
+  safeParseBatterySpecifications,
+  type BatterySpecifications,
+} from "../../../../features/catalog/battery-specifications";
+import {
+  safeParseEscSpecifications,
+  type EscSpecifications,
+} from "../../../../features/catalog/esc-specifications";
+import {
+  safeParseFlightControllerSpecifications,
+  type FlightControllerSpecifications,
+} from "../../../../features/catalog/flight-controller-specifications";
+import {
+  safeParseFrameSpecifications,
+  type FrameSpecifications,
+} from "../../../../features/catalog/frame-specifications";
+import {
+  safeParseMotorSpecifications,
+  type MotorSpecifications,
+} from "../../../../features/catalog/motor-specifications";
+import {
+  safeParsePropellerSpecifications,
+  type PropellerSpecifications,
+} from "../../../../features/catalog/propeller-specifications";
 import { createReviewMarketOfferViewModel } from "@/app/review/provider-product-review-ui";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import {
@@ -18,6 +42,16 @@ import {
   isProviderProductPublicationUiEnabled,
 } from "@/server/provider-product-publication/provider-product-publication-ui-access";
 import type { ProviderProductPublicationUiState } from "@/server/provider-product-publication/provider-product-publication-ui-state";
+import { saveProviderProductBatteryStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-battery-structured-spec-source-action";
+import { saveProviderProductFcEscStackStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-fc-esc-stack-structured-spec-source-action";
+import { saveProviderProductEscStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-esc-structured-spec-source-action";
+import { saveProviderProductFlightControllerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-flight-controller-structured-spec-source-action";
+import { saveProviderProductFrameStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-frame-structured-spec-source-action";
+import { saveProviderProductMotorStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-motor-structured-spec-source-action";
+import { saveProviderProductPropellerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-propeller-structured-spec-source-action";
+import { publishProviderProductFcEscStackCanonicalAction } from "@/server/provider-product-review/provider-product-fc-esc-stack-canonical-publication-action";
+import { resolveProviderProductFcEscStackPublicationDraft } from "@/server/provider-product-review/provider-product-fc-esc-stack-publication-draft";
+import { withdrawProviderProductFcEscStackPublicationAction } from "@/server/provider-product-review/provider-product-fc-esc-stack-publication-withdrawal-action";
 import {
   getProviderProductReviewProduct,
 } from "@/server/provider-product-review/provider-product-review";
@@ -44,35 +78,47 @@ import {
 import {
   canRenderGenericPublicationWithdrawal,
   canRenderFramePublicationWithdrawal,
-  resolveProviderProductPublicationPageRoute,
+  resolveProviderProductPublicationAvailability,
 } from "./provider-product-component-publication-page-routing";
 import {
   submitProviderProductComponentPublicationWithdrawalAction,
 } from "./provider-product-component-publication-withdrawal-action";
+import { ProviderProductFcEscStackCanonicalPublicationForm } from "./provider-product-fc-esc-stack-canonical-publication-form";
+import { ProviderProductFcEscStackStructuredSpecSourceForm } from "./provider-product-fc-esc-stack-structured-spec-source-form";
+import {
+  ProviderProductFcEscStackPublicationControls,
+  shouldRenderProviderProductFcEscStackPublicationControls,
+} from "./provider-product-fc-esc-stack-publication-controls";
 import {
   ProviderProductComponentPublicationWithdrawalForm,
 } from "./provider-product-component-publication-withdrawal-form";
 import { ProviderProductBatteryPublicationForm } from "./provider-product-battery-publication-form";
+import { ProviderProductBatteryStructuredSpecSourceForm } from "./provider-product-battery-structured-spec-source-form";
 import {
   loadInitialBatteryPublicationEvaluation,
 } from "./provider-product-battery-publication";
 import { ProviderProductEscPublicationForm } from "./provider-product-esc-publication-form";
+import { ProviderProductEscStructuredSpecSourceForm } from "./provider-product-esc-structured-spec-source-form";
 import {
   loadInitialEscPublicationEvaluation,
 } from "./provider-product-esc-publication";
 import { ProviderProductFlightControllerPublicationForm } from "./provider-product-flight-controller-publication-form";
+import { ProviderProductFlightControllerStructuredSpecSourceForm } from "./provider-product-flight-controller-structured-spec-source-form";
 import {
   loadInitialFlightControllerPublicationEvaluation,
 } from "./provider-product-flight-controller-publication";
 import { ProviderProductFramePublicationForm } from "./provider-product-frame-publication-form";
+import { ProviderProductFrameStructuredSpecSourceForm } from "./provider-product-frame-structured-spec-source-form";
 import {
   loadInitialFramePublicationEvaluation,
 } from "./provider-product-frame-publication";
 import { ProviderProductMotorPublicationForm } from "./provider-product-motor-publication-form";
+import { ProviderProductMotorStructuredSpecSourceForm } from "./provider-product-motor-structured-spec-source-form";
 import {
   loadInitialMotorPublicationEvaluation,
 } from "./provider-product-motor-publication";
 import { ProviderProductPropellerPublicationForm } from "./provider-product-propeller-publication-form";
+import { ProviderProductPropellerStructuredSpecSourceForm } from "./provider-product-propeller-structured-spec-source-form";
 import {
   loadInitialPropellerPublicationEvaluation,
 } from "./provider-product-propeller-publication";
@@ -82,6 +128,150 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Préparer la publication | ByFPV",
 };
+
+function draftFieldValue<T>(
+  field: import("@/server/provider-publication-readiness").DraftField<T>,
+): T | undefined {
+  return field.status === "missing" ? undefined : field.value;
+}
+
+function resolveBatteryStructuredSpecDraftFromEvaluation(
+  evaluation: Awaited<
+    ReturnType<typeof loadInitialBatteryPublicationEvaluation>
+  >["evaluation"],
+): BatterySpecifications | null {
+  const specifications = evaluation.draft.specifications;
+  const parsed = safeParseBatterySpecifications({
+    chemistry: draftFieldValue(specifications.chemistry),
+    cell_count: draftFieldValue(specifications.cell_count),
+    capacity_mah: draftFieldValue(specifications.capacity_mah),
+    continuous_discharge_c: draftFieldValue(
+      specifications.continuous_discharge_c,
+    ),
+    burst_discharge_c: draftFieldValue(specifications.burst_discharge_c),
+    connector_type: draftFieldValue(specifications.connector_type),
+    battery_weight_grams: draftFieldValue(
+      specifications.battery_weight_grams,
+    ),
+  });
+
+  return parsed.success ? parsed.data : null;
+}
+
+function resolveEscStructuredSpecDraftFromEvaluation(
+  evaluation: Awaited<ReturnType<typeof loadInitialEscPublicationEvaluation>>["evaluation"],
+): EscSpecifications | null {
+  const specifications = evaluation.draft.specifications;
+  const parsed = safeParseEscSpecifications({
+    esc_type: draftFieldValue(specifications.esc_type),
+    motor_output_count: draftFieldValue(specifications.motor_output_count),
+    continuous_current_amps: draftFieldValue(specifications.continuous_current_amps),
+    burst_current_amps: draftFieldValue(specifications.burst_current_amps),
+    min_battery_cells: draftFieldValue(specifications.min_battery_cells),
+    max_battery_cells: draftFieldValue(specifications.max_battery_cells),
+    mount_pattern_mm: draftFieldValue(specifications.mount_pattern_mm),
+    firmware: draftFieldValue(specifications.firmware),
+    power_connector_type: draftFieldValue(specifications.power_connector_type),
+    esc_weight_grams: draftFieldValue(specifications.esc_weight_grams),
+  });
+
+  return parsed.success ? parsed.data : null;
+}
+
+function resolveFlightControllerStructuredSpecDraftFromEvaluation(
+  evaluation: Awaited<
+    ReturnType<typeof loadInitialFlightControllerPublicationEvaluation>
+  >["evaluation"],
+): FlightControllerSpecifications | null {
+  const specifications = evaluation.draft.specifications;
+  const parsed = safeParseFlightControllerSpecifications({
+    controller_type: draftFieldValue(specifications.controller_type),
+    mcu: draftFieldValue(specifications.mcu),
+    gyro: draftFieldValue(specifications.gyro),
+    uart_count: draftFieldValue(specifications.uart_count),
+    motor_output_count: draftFieldValue(specifications.motor_output_count),
+    min_battery_cells: draftFieldValue(specifications.min_battery_cells),
+    max_battery_cells: draftFieldValue(specifications.max_battery_cells),
+    mount_pattern_mm: draftFieldValue(specifications.mount_pattern_mm),
+    firmware: draftFieldValue(specifications.firmware),
+    has_osd: draftFieldValue(specifications.has_osd),
+    blackbox_storage_mb: draftFieldValue(specifications.blackbox_storage_mb),
+    has_barometer: draftFieldValue(specifications.has_barometer),
+    fc_weight_grams: draftFieldValue(specifications.fc_weight_grams),
+  });
+
+  return parsed.success ? parsed.data : null;
+}
+
+function resolveFrameStructuredSpecDraftFromEvaluation(
+  evaluation: Awaited<
+    ReturnType<typeof loadInitialFramePublicationEvaluation>
+  >["evaluation"],
+): FrameSpecifications | null {
+  const specifications = evaluation.draft.specifications;
+  const parsed = safeParseFrameSpecifications({
+    wheelbase_mm: draftFieldValue(specifications.wheelbase_mm),
+    max_prop_size_inches: draftFieldValue(
+      specifications.max_prop_size_inches,
+    ),
+    motor_mount_patterns_mm: draftFieldValue(
+      specifications.motor_mount_patterns_mm,
+    ),
+    stack_mount_patterns_mm: draftFieldValue(
+      specifications.stack_mount_patterns_mm,
+    ),
+    camera_widths_mm: draftFieldValue(specifications.camera_widths_mm),
+    frame_weight_grams: draftFieldValue(specifications.frame_weight_grams),
+    frame_format: draftFieldValue(specifications.frame_format),
+  });
+
+  return parsed.success ? parsed.data : null;
+}
+
+function resolveMotorStructuredSpecDraftFromEvaluation(
+  evaluation: Awaited<
+    ReturnType<typeof loadInitialMotorPublicationEvaluation>
+  >["evaluation"],
+): MotorSpecifications | null {
+  const specifications = evaluation.draft.specifications;
+  const parsed = safeParseMotorSpecifications({
+    stator_width_mm: draftFieldValue(specifications.stator_width_mm),
+    stator_height_mm: draftFieldValue(specifications.stator_height_mm),
+    kv: draftFieldValue(specifications.kv),
+    mount_pattern_mm: draftFieldValue(specifications.mount_pattern_mm),
+    propeller_mount_type: draftFieldValue(
+      specifications.propeller_mount_type,
+    ),
+    shaft_diameter_mm: draftFieldValue(specifications.shaft_diameter_mm),
+    motor_weight_grams: draftFieldValue(specifications.motor_weight_grams),
+    min_battery_cells: draftFieldValue(specifications.min_battery_cells),
+    max_battery_cells: draftFieldValue(specifications.max_battery_cells),
+  });
+
+  return parsed.success ? parsed.data : null;
+}
+
+function resolvePropellerStructuredSpecDraftFromEvaluation(
+  evaluation: Awaited<
+    ReturnType<typeof loadInitialPropellerPublicationEvaluation>
+  >["evaluation"],
+): PropellerSpecifications | null {
+  const specifications = evaluation.draft.specifications;
+  const parsed = safeParsePropellerSpecifications({
+    diameter_inches: draftFieldValue(specifications.diameter_inches),
+    pitch_inches: draftFieldValue(specifications.pitch_inches),
+    blade_count: draftFieldValue(specifications.blade_count),
+    shaft_hole_mm: draftFieldValue(specifications.shaft_hole_mm),
+    hub_thickness_mm: draftFieldValue(specifications.hub_thickness_mm),
+    material: draftFieldValue(specifications.material),
+    mount_type: draftFieldValue(specifications.mount_type),
+    propeller_weight_grams: draftFieldValue(
+      specifications.propeller_weight_grams,
+    ),
+  });
+
+  return parsed.success ? parsed.data : null;
+}
 
 function getRuntimeOrNotFound() {
   try {
@@ -310,6 +500,31 @@ export default async function ProviderPublicationDraftPage({
   const publicationEnabled = isProviderProductPublicationUiEnabled(process.env);
   const withdrawalEnabled = canUseProviderProductWithdrawalUi(process.env);
 
+  if (
+    shouldRenderProviderProductFcEscStackPublicationControls(publicationState)
+  ) {
+    return (
+      <main className="min-h-screen px-6 py-10 sm:px-10">
+        <section className="mx-auto flex max-w-4xl flex-col gap-6">
+          <Link
+            href={`/review/${providerProductId}`}
+            className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+          >
+            Retour à la fiche review
+          </Link>
+          <ProviderProductFcEscStackPublicationControls
+            providerProductId={providerProductId}
+            publicationState={publicationState.fcEscStackPublication}
+            withdrawalEnabled={withdrawalEnabled}
+            withdrawalAction={
+              withdrawProviderProductFcEscStackPublicationAction
+            }
+          />
+        </section>
+      </main>
+    );
+  }
+
   const pageMode = getPropellerPublicationPageMode(publicationState);
 
   if (publicationState.kind === "publication" && pageMode !== "form") {
@@ -338,9 +553,16 @@ export default async function ProviderPublicationDraftPage({
 
     throw error;
   });
-  const pageRoute = resolveProviderProductPublicationPageRoute(
-    product.reviewedCategory,
-  );
+  const publicationAvailability =
+    resolveProviderProductPublicationAvailability({
+      reviewStatus: product.reviewStatus,
+      reviewedCategory: product.reviewedCategory,
+      structuredSource: product.structuredSpecSource,
+    });
+  const pageRoute =
+    publicationAvailability.kind === "ready"
+      ? publicationAvailability.route
+      : null;
   const reviewMarketOffer = createReviewMarketOfferViewModel({
     marketOffer: product.marketOffer,
     activeMarket,
@@ -354,6 +576,82 @@ export default async function ProviderPublicationDraftPage({
     affiliateDisplayValue: reviewMarketOffer.affiliateUrl,
     availabilityLabel: reviewMarketOffer.availabilityLabel,
   };
+  const fcEscStackDraftSource =
+    resolveProviderProductFcEscStackPublicationDraft(product);
+
+  if (publicationAvailability.kind !== "ready") {
+    return (
+      <UnsupportedDraftMessage
+        providerProductId={providerProductId}
+        message={publicationAvailability.message}
+      />
+    );
+  }
+
+  if (pageRoute === "fc-esc-stack") {
+    if (!publicationEnabled) {
+      return (
+        <UnsupportedDraftMessage
+          providerProductId={providerProductId}
+          message="Publication fournisseur désactivée."
+        />
+      );
+    }
+
+    const existingStructuredSource =
+      await runtime.structuredSpecSourceRepository.getFcEscStackSource(
+        providerProductId,
+      );
+    if (!existingStructuredSource) {
+      return (
+        <UnsupportedDraftMessage
+          providerProductId={providerProductId}
+          message="La source technique structurée FC + ESC est manquante."
+        />
+      );
+    }
+    const initialDraft =
+      existingStructuredSource?.specs ??
+      (fcEscStackDraftSource.kind === "available"
+        ? fcEscStackDraftSource.draft
+        : null);
+
+    return (
+      <main className="min-h-screen px-6 py-10 sm:px-10">
+        <section className="mx-auto flex max-w-5xl flex-col gap-6">
+          <Link
+            href={`/review/${providerProductId}`}
+            className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+          >
+            Retour à la fiche review
+          </Link>
+          <ProviderProductFcEscStackStructuredSpecSourceForm
+            action={saveProviderProductFcEscStackStructuredSpecSourceAction}
+            providerProductId={providerProductId}
+            initialDraft={initialDraft}
+          />
+          {existingStructuredSource ? (
+            <p className="text-xs text-zinc-500">
+              Source privée mise à jour le{" "}
+              {existingStructuredSource.updatedAt.toISOString()}.
+            </p>
+          ) : null}
+          {fcEscStackDraftSource.kind === "available" ? (
+            <ProviderProductFcEscStackCanonicalPublicationForm
+              key={`fc-esc-stack-${providerProductId}-${existingStructuredSource?.revision ?? "none"}`}
+              action={publishProviderProductFcEscStackCanonicalAction}
+              extractionId={fcEscStackDraftSource.extractionId}
+              extractorVersion={fcEscStackDraftSource.extractorVersion}
+              draft={fcEscStackDraftSource.draft}
+              structuredSourceRevision={
+                existingStructuredSource?.revision ?? null
+              }
+            />
+          ) : null}
+        </section>
+      </main>
+    );
+  }
 
   switch (pageRoute) {
     case "generic-battery": {
@@ -395,7 +693,15 @@ export default async function ProviderPublicationDraftPage({
         );
       }
 
+      const existingStructuredSource =
+        await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "battery",
+        );
       const { evaluation } = initialEvaluation;
+      const structuredSpecInitialDraft =
+        existingStructuredSource?.specs ??
+        resolveBatteryStructuredSpecDraftFromEvaluation(evaluation);
       const action =
         submitProviderProductComponentPublicationAction.bind(
           null,
@@ -414,25 +720,41 @@ export default async function ProviderPublicationDraftPage({
                 Retour à la fiche review
               </Link>
               <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
-                Brouillon non enregistré
+                Publication non enregistrée
               </p>
               <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
                 Préparer la publication batterie
               </h1>
               <p className="mt-4 text-base leading-7 text-zinc-700">
-                La preview recalcule le brouillon et la qualité depuis les
-                données fournisseur. Seule une publication explicitement
-                confirmée écrit dans le catalogue.
+                Les données techniques de référence sont la source unique des
+                spécifications publiées. L’aperçu ne permet de modifier que
+                l’identité publique et les confirmations de publication.
               </p>
             </header>
 
+            <ProviderProductBatteryStructuredSpecSourceForm
+              action={saveProviderProductBatteryStructuredSpecSourceAction}
+              providerProductId={providerProductId}
+              initialDraft={structuredSpecInitialDraft}
+            />
+            {existingStructuredSource ? (
+              <p className="text-xs text-zinc-500">
+                Source privée de la batterie, révision{" "}
+                {existingStructuredSource.revision}, mise à jour le{" "}
+                {existingStructuredSource.updatedAt.toISOString()}.
+              </p>
+            ) : null}
             <ProviderProductBatteryPublicationForm
+              key={`battery-${providerProductId}-${existingStructuredSource?.revision ?? "none"}`}
               action={action}
               initialState={
                 PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE
               }
               initialEvaluation={evaluation}
               marketOffer={publicationMarketOffer}
+              structuredSourceRevision={
+                existingStructuredSource?.revision ?? null
+              }
             />
           </section>
         </main>
@@ -477,7 +799,15 @@ export default async function ProviderPublicationDraftPage({
         );
       }
 
+      const existingStructuredSource =
+        await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "esc",
+        );
       const { evaluation } = initialEvaluation;
+      const structuredSpecInitialDraft =
+        existingStructuredSource?.specs ??
+        resolveEscStructuredSpecDraftFromEvaluation(evaluation);
       const action =
         submitProviderProductComponentPublicationAction.bind(
           null,
@@ -496,25 +826,40 @@ export default async function ProviderPublicationDraftPage({
                 Retour à la fiche review
               </Link>
               <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
-                Brouillon non enregistré
+                Publication non enregistrée
               </p>
               <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
                 Préparer la publication ESC
               </h1>
               <p className="mt-4 text-base leading-7 text-zinc-700">
-                La preview recalcule le brouillon et la qualité depuis les
-                données fournisseur. Seule une publication explicitement
-                confirmée écrit dans le catalogue.
+                Les données techniques de référence sont la source unique des
+                spécifications publiées. L’aperçu ne permet de modifier que
+                l’identité publique et les confirmations de publication.
               </p>
             </header>
 
+            <ProviderProductEscStructuredSpecSourceForm
+              action={saveProviderProductEscStructuredSpecSourceAction}
+              providerProductId={providerProductId}
+              initialDraft={structuredSpecInitialDraft}
+            />
+            {existingStructuredSource ? (
+              <p className="text-xs text-zinc-500">
+                Source privée ESC, révision {existingStructuredSource.revision},
+                mise à jour le {existingStructuredSource.updatedAt.toISOString()}.
+              </p>
+            ) : null}
             <ProviderProductEscPublicationForm
+              key={`esc-${providerProductId}-${existingStructuredSource?.revision ?? "none"}`}
               action={action}
               initialState={
                 PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE
               }
               initialEvaluation={evaluation}
               marketOffer={publicationMarketOffer}
+              structuredSourceRevision={
+                existingStructuredSource?.revision ?? null
+              }
             />
           </section>
         </main>
@@ -559,7 +904,15 @@ export default async function ProviderPublicationDraftPage({
         );
       }
 
+      const existingStructuredSource =
+        await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "flight-controller",
+        );
       const { evaluation } = initialEvaluation;
+      const structuredSpecInitialDraft =
+        existingStructuredSource?.specs ??
+        resolveFlightControllerStructuredSpecDraftFromEvaluation(evaluation);
       const action =
         submitProviderProductComponentPublicationAction.bind(
           null,
@@ -578,25 +931,43 @@ export default async function ProviderPublicationDraftPage({
                 Retour à la fiche review
               </Link>
               <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
-                Brouillon non enregistré
+                Publication non enregistrée
               </p>
               <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
                 Préparer la publication du contrôleur de vol
               </h1>
               <p className="mt-4 text-base leading-7 text-zinc-700">
-                La preview recalcule le brouillon et la qualité depuis les
-                données fournisseur. Seule une publication explicitement
-                confirmée écrit dans le catalogue.
+                Les données techniques de référence sont la source unique des
+                spécifications publiées. L’aperçu ne permet de modifier que
+                l’identité publique et les confirmations de publication.
               </p>
             </header>
 
+            <ProviderProductFlightControllerStructuredSpecSourceForm
+              action={
+                saveProviderProductFlightControllerStructuredSpecSourceAction
+              }
+              providerProductId={providerProductId}
+              initialDraft={structuredSpecInitialDraft}
+            />
+            {existingStructuredSource ? (
+              <p className="text-xs text-zinc-500">
+                Source privée du contrôleur de vol, révision{" "}
+                {existingStructuredSource.revision}, mise à jour le{" "}
+                {existingStructuredSource.updatedAt.toISOString()}.
+              </p>
+            ) : null}
             <ProviderProductFlightControllerPublicationForm
+              key={`flight-controller-${providerProductId}-${existingStructuredSource?.revision ?? "none"}`}
               action={action}
               initialState={
                 PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE
               }
               initialEvaluation={evaluation}
               marketOffer={publicationMarketOffer}
+              structuredSourceRevision={
+                existingStructuredSource?.revision ?? null
+              }
             />
           </section>
         </main>
@@ -641,7 +1012,15 @@ export default async function ProviderPublicationDraftPage({
         );
       }
 
+      const existingStructuredSource =
+        await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "frame",
+        );
       const { evaluation } = initialEvaluation;
+      const structuredSpecInitialDraft =
+        existingStructuredSource?.specs ??
+        resolveFrameStructuredSpecDraftFromEvaluation(evaluation);
       const action =
         submitProviderProductComponentPublicationAction.bind(
           null,
@@ -660,25 +1039,41 @@ export default async function ProviderPublicationDraftPage({
                 Retour à la fiche review
               </Link>
               <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
-                Brouillon non enregistré
+                Publication non enregistrée
               </p>
               <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
                 Préparer la publication frame
               </h1>
               <p className="mt-4 text-base leading-7 text-zinc-700">
-                La preview recalcule le brouillon et la qualité depuis les
-                données fournisseur. Seule une publication explicitement
-                confirmée écrit dans le catalogue.
+                Les données techniques de référence sont la source unique des
+                spécifications publiées. L’aperçu ne permet de modifier que
+                l’identité publique et les confirmations de publication.
               </p>
             </header>
 
+            <ProviderProductFrameStructuredSpecSourceForm
+              action={saveProviderProductFrameStructuredSpecSourceAction}
+              providerProductId={providerProductId}
+              initialDraft={structuredSpecInitialDraft}
+            />
+            {existingStructuredSource ? (
+              <p className="text-xs text-zinc-500">
+                Source privée de la frame, révision{" "}
+                {existingStructuredSource.revision}, mise à jour le{" "}
+                {existingStructuredSource.updatedAt.toISOString()}.
+              </p>
+            ) : null}
             <ProviderProductFramePublicationForm
+              key={`frame-${providerProductId}-${existingStructuredSource?.revision ?? "none"}`}
               action={action}
               initialState={
                 PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE
               }
               initialEvaluation={evaluation}
               marketOffer={publicationMarketOffer}
+              structuredSourceRevision={
+                existingStructuredSource?.revision ?? null
+              }
             />
           </section>
         </main>
@@ -723,7 +1118,15 @@ export default async function ProviderPublicationDraftPage({
         );
       }
 
+      const existingStructuredSource =
+        await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "motor",
+        );
       const { evaluation } = initialEvaluation;
+      const structuredSpecInitialDraft =
+        existingStructuredSource?.specs ??
+        resolveMotorStructuredSpecDraftFromEvaluation(evaluation);
       const action =
         submitProviderProductComponentPublicationAction.bind(
           null,
@@ -742,25 +1145,41 @@ export default async function ProviderPublicationDraftPage({
                 Retour à la fiche review
               </Link>
               <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
-                Brouillon non enregistré
+                Publication non enregistrée
               </p>
               <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
                 Préparer la publication moteur
               </h1>
               <p className="mt-4 text-base leading-7 text-zinc-700">
-                La preview recalcule le brouillon et la qualité depuis les
-                données fournisseur. Seule une publication explicitement
-                confirmée écrit dans le catalogue.
+                Les données techniques de référence sont la source unique des
+                spécifications publiées. L’aperçu ne permet de modifier que
+                l’identité publique et les confirmations de publication.
               </p>
             </header>
 
+            <ProviderProductMotorStructuredSpecSourceForm
+              action={saveProviderProductMotorStructuredSpecSourceAction}
+              providerProductId={providerProductId}
+              initialDraft={structuredSpecInitialDraft}
+            />
+            {existingStructuredSource ? (
+              <p className="text-xs text-zinc-500">
+                Source privée du moteur, révision{" "}
+                {existingStructuredSource.revision}, mise à jour le{" "}
+                {existingStructuredSource.updatedAt.toISOString()}.
+              </p>
+            ) : null}
             <ProviderProductMotorPublicationForm
+              key={`motor-${providerProductId}-${existingStructuredSource?.revision ?? "none"}`}
               action={action}
               initialState={
                 PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE
               }
               initialEvaluation={evaluation}
               marketOffer={publicationMarketOffer}
+              structuredSourceRevision={
+                existingStructuredSource?.revision ?? null
+              }
             />
           </section>
         </main>
@@ -805,7 +1224,15 @@ export default async function ProviderPublicationDraftPage({
         );
       }
 
+      const existingStructuredSource =
+        await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "propeller",
+        );
       const { evaluation } = initialEvaluation;
+      const structuredSpecInitialDraft =
+        existingStructuredSource?.specs ??
+        resolvePropellerStructuredSpecDraftFromEvaluation(evaluation);
       const action =
         submitProviderProductComponentPublicationAction.bind(
           null,
@@ -824,25 +1251,41 @@ export default async function ProviderPublicationDraftPage({
                 Retour à la fiche review
               </Link>
               <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
-                Brouillon non enregistré
+                Publication non enregistrée
               </p>
               <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
                 Préparer la publication hélice
               </h1>
               <p className="mt-4 text-base leading-7 text-zinc-700">
-                La preview recalcule le brouillon et la qualité depuis les
-                données fournisseur. Seule une publication explicitement
-                confirmée écrit dans le catalogue.
+                Les données techniques de référence sont la source unique des
+                spécifications publiées. L’aperçu ne permet de modifier que
+                l’identité publique et les confirmations de publication.
               </p>
             </header>
 
+            <ProviderProductPropellerStructuredSpecSourceForm
+              action={saveProviderProductPropellerStructuredSpecSourceAction}
+              providerProductId={providerProductId}
+              initialDraft={structuredSpecInitialDraft}
+            />
+            {existingStructuredSource ? (
+              <p className="text-xs text-zinc-500">
+                Source privée de l’hélice, révision{" "}
+                {existingStructuredSource.revision}, mise à jour le{" "}
+                {existingStructuredSource.updatedAt.toISOString()}.
+              </p>
+            ) : null}
             <ProviderProductPropellerPublicationForm
+              key={`propeller-${providerProductId}-${existingStructuredSource?.revision ?? "none"}`}
               action={action}
               initialState={
                 PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE
               }
               initialEvaluation={evaluation}
               marketOffer={publicationMarketOffer}
+              structuredSourceRevision={
+                existingStructuredSource?.revision ?? null
+              }
             />
           </section>
         </main>

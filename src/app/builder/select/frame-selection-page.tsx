@@ -157,7 +157,7 @@ export function FrameSelectionPage({ frames }: { frames: CatalogFrame[] }) {
   };
 
   return (
-    <main className="min-h-screen px-6 py-10 sm:px-10">
+    <main className="byfpv-builder-page px-5 py-8 sm:px-8">
       <section className="mx-auto flex max-w-6xl flex-col gap-8">
         <header className="max-w-3xl">
           <Link

@@ -1,0 +1,377 @@
+import { describe, expect, it } from "vitest";
+import builderGoldenPathComponents from "../../../scripts/fixtures/builder-golden-path-components.json";
+import { getBuilderResult } from "../../features/builder/builder-result";
+import type { CatalogFcEscStack } from "../../features/catalog/get-fc-esc-stacks";
+import { parseBuzzerSpecifications } from "../../features/catalog/buzzer-specifications";
+import { parseFpvCameraSpecifications } from "../../features/catalog/fpv-camera-specifications";
+import { parseGpsModuleSpecifications } from "../../features/catalog/gps-module-specifications";
+import { parseRadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
+import { parseVideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
+import { parseVideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
+import {
+  getBuilderConfigurationCompleteness,
+  isBuilderElectronicsGroupComplete,
+} from "./builder-battery-selection";
+import {
+  applyBuilderSelectionChange,
+  getSelectionPageState,
+} from "./builder-selection-adapters";
+import { sanitizeBuilderSelectionIds } from "./builder-selection-sanitizer";
+import { selectFcEscStack } from "./builder-fc-esc-stack-selection";
+import {
+  createBuilderCatalogsFixture,
+  createBuilderSelectionFixture,
+} from "./builder-test-fixtures";
+import { evaluateFcEscStackCompatibility } from "./fc-esc-stack-compatibility";
+
+const frame = {
+  id: "frame-apex",
+  brand: "ByFPV Test Lab",
+  model: "Apex EVO 5",
+  slug: "byfpv-test-lab-apex-evo-5",
+  description: null,
+  imageUrl: null,
+  priceCents: 3990,
+  specifications: {
+    wheelbase_mm: 225,
+    max_prop_size_inches: 5,
+    motor_mount_patterns_mm: ["16x16"],
+    stack_mount_patterns_mm: ["30.5x30.5"],
+    camera_widths_mm: [19],
+    frame_weight_grams: 120,
+    frame_format: "Freestyle",
+  },
+};
+
+const propeller = {
+  id: "propeller-5x43",
+  brand: "ByFPV Test Lab",
+  model: "5x4.3x3",
+  slug: "byfpv-test-lab-5x4-3x3",
+  description: null,
+  imageUrl: null,
+  priceCents: 390,
+  specifications: {
+    diameter_inches: 5,
+    pitch_inches: 4.3,
+    blade_count: 3,
+    shaft_hole_mm: 5,
+    hub_thickness_mm: 6,
+    material: "polycarbonate",
+    mount_type: "standard-shaft",
+    propeller_weight_grams: 4,
+  },
+};
+
+const motor = {
+  id: "motor-2207",
+  brand: "ByFPV Test Lab",
+  model: "2207 1950KV",
+  slug: "byfpv-test-lab-2207-1950kv",
+  description: null,
+  imageUrl: null,
+  priceCents: 1790,
+  specifications: {
+    stator_width_mm: 22,
+    stator_height_mm: 7,
+    kv: 1950,
+    mount_pattern_mm: "16x16",
+    propeller_mount_type: "standard-shaft",
+    shaft_diameter_mm: 5,
+    motor_weight_grams: 31,
+    min_battery_cells: 3,
+    max_battery_cells: 6,
+  },
+};
+
+const battery = {
+  id: "battery-6s",
+  brand: "ByFPV Test Lab",
+  model: "6S 1300mAh",
+  slug: "byfpv-test-lab-6s-1300mah",
+  description: null,
+  imageUrl: null,
+  priceCents: 2990,
+  specifications: {
+    chemistry: "LiPo",
+    cell_count: 6,
+    capacity_mah: 1300,
+    continuous_discharge_c: 100,
+    burst_discharge_c: 150,
+    connector_type: "XT60",
+    battery_weight_grams: 220,
+  },
+};
+
+const stack: CatalogFcEscStack = {
+  id: "10000000-0000-4000-8000-000000000001",
+  brand: "ByFPV Test Lab",
+  model: "Core F7 55A Stack",
+  slug: "byfpv-test-lab-core-f7-55a-stack",
+  description: null,
+  imageUrl: null,
+  mountPatternMm: "30.5x30.5",
+  fcEscConnection: "board-to-board",
+  stackHeightMm: 14,
+  totalWeightGrams: 25,
+  priceCents: 9490,
+  market: "FR",
+  catalogStatus: "active",
+  flightControllerSpecifications: {
+    controller_type: "Standalone FC",
+    mcu: "F7",
+    gyro: "ICM42688P",
+    uart_count: 5,
+    motor_output_count: 4,
+    min_battery_cells: 3,
+    max_battery_cells: 6,
+    mount_pattern_mm: "30.5x30.5",
+    firmware: "Betaflight",
+    has_osd: true,
+    blackbox_storage_mb: 16,
+    has_barometer: false,
+    fc_weight_grams: 8,
+  },
+  escSpecifications: {
+    esc_type: "4-in-1",
+    motor_output_count: 4,
+    continuous_current_amps: 55,
+    burst_current_amps: 65,
+    min_battery_cells: 3,
+    max_battery_cells: 6,
+    mount_pattern_mm: "30.5x30.5",
+    firmware: "AM32",
+    power_connector_type: "XT60",
+    esc_weight_grams: 17,
+  },
+};
+
+function fixtureComponent(
+  fixture: (typeof builderGoldenPathComponents)[number],
+) {
+  return {
+    id: fixture.publicComponentId,
+    brand: "ByFPV Test Lab",
+    model: fixture.model,
+    slug: fixture.slug,
+    description: null,
+    imageUrl: null,
+    priceCents: fixture.priceCents,
+  };
+}
+
+const [
+  radioReceiverFixture,
+  videoTransmitterFixture,
+  gpsModuleFixture,
+  buzzerFixture,
+  fpvCameraFixture,
+  videoAntennaFixture,
+] = builderGoldenPathComponents;
+
+const radioReceiver = {
+  ...fixtureComponent(radioReceiverFixture),
+  specifications: parseRadioReceiverSpecifications(
+    radioReceiverFixture.specifications,
+  ),
+};
+const videoTransmitter = {
+  ...fixtureComponent(videoTransmitterFixture),
+  specifications: parseVideoTransmitterSpecifications(
+    videoTransmitterFixture.specifications,
+  ),
+};
+const gpsModule = {
+  ...fixtureComponent(gpsModuleFixture),
+  specifications: parseGpsModuleSpecifications(
+    gpsModuleFixture.specifications,
+  ),
+};
+const buzzer = {
+  ...fixtureComponent(buzzerFixture),
+  specifications: parseBuzzerSpecifications(buzzerFixture.specifications),
+};
+const fpvCamera = {
+  ...fixtureComponent(fpvCameraFixture),
+  specifications: parseFpvCameraSpecifications(
+    fpvCameraFixture.specifications,
+  ),
+};
+const videoAntenna = {
+  ...fixtureComponent(videoAntennaFixture),
+  specifications: parseVideoAntennaSpecifications(
+    videoAntennaFixture.specifications,
+  ),
+};
+
+const catalogs = createBuilderCatalogsFixture({
+  frames: [frame],
+  propellers: [propeller],
+  motors: [motor],
+  batteries: [battery],
+  fcEscStacks: [stack],
+  radioReceivers: [radioReceiver],
+  videoTransmitters: [videoTransmitter],
+  gpsModules: [gpsModule],
+  buzzers: [buzzer],
+  fpvCameras: [fpvCamera],
+  videoAntennas: [videoAntenna],
+});
+
+describe("golden path Builder avec stack FC + ESC", () => {
+  it("reste compatible de la frame au résultat avec une seule ligne de stack", () => {
+    let selection = createBuilderSelectionFixture();
+
+    for (const [slug, id] of [
+      ["frame", frame.id],
+      ["propeller", propeller.id],
+      ["motor", motor.id],
+      ["battery", battery.id],
+    ] as const) {
+      const page = getSelectionPageState({ slug, selection, catalogs });
+      expect(page.message).toBeNull();
+      expect(page.options.find((option) => option.component.id === id)?.isCompatible)
+        .toBe(true);
+      selection = applyBuilderSelectionChange(selection, slug, id);
+    }
+
+    expect(
+      evaluateFcEscStackCompatibility({ stack, selection, catalogs }).status,
+    ).toBe("compatible");
+
+    selection = selectFcEscStack(selection, stack.id);
+    expect(sanitizeBuilderSelectionIds(selection, catalogs)).toEqual(selection);
+
+    for (const [slug, component] of [
+      ["radio-receiver", radioReceiver],
+      ["video-transmitter", videoTransmitter],
+      ["gps-module", gpsModule],
+      ["buzzer", buzzer],
+      ["fpv-camera", fpvCamera],
+      ["video-antenna", videoAntenna],
+    ] as const) {
+      const previousSelection = selection;
+      const page = getSelectionPageState({ slug, selection, catalogs });
+      const option = page.options.find(
+        (candidate) => candidate.component.id === component.id,
+      );
+
+      expect(page.isDisabled).toBe(false);
+      expect(option?.isCompatible).toBe(true);
+      selection = applyBuilderSelectionChange(selection, slug, component.id);
+      for (const [key, id] of Object.entries(previousSelection)) {
+        if (id !== "") {
+          expect(selection[key as keyof typeof selection]).toBe(id);
+        }
+      }
+      expect(sanitizeBuilderSelectionIds(selection, catalogs)).toEqual(
+        selection,
+      );
+    }
+
+    expect(isBuilderElectronicsGroupComplete(selection)).toBe(true);
+
+    const completeness = getBuilderConfigurationCompleteness({
+      fcEscStackId: selection.fcEscStackId,
+      selectedFrame: frame,
+      selectedPropeller: propeller,
+      selectedMotor: motor,
+      selectedBattery: battery,
+      selectedEsc: null,
+      selectedFlightController: null,
+      selectedRadioReceiver: radioReceiver,
+      selectedVideoTransmitter: videoTransmitter,
+      selectedGpsModule: gpsModule,
+      selectedBuzzer: buzzer,
+      selectedFpvCamera: fpvCamera,
+      selectedVideoAntenna: videoAntenna,
+    });
+    expect(completeness).toEqual({
+      isComplete: true,
+      missingCompatibleComponents: [],
+    });
+
+    const result = getBuilderResult(selection, catalogs);
+    expect(result.status).toBe("compatible");
+    expect(result.missingComponents).toEqual([]);
+    const stackLines = result.lines.filter(
+      (line) => line.slug === "fc-esc-stack",
+    );
+    expect(stackLines).toHaveLength(1);
+    expect(stackLines[0]).toMatchObject({
+      unitPriceCents: 9490,
+      unitWeightGrams: 25,
+      quantity: 1,
+    });
+    expect(result.lines.some((line) => line.slug === "esc")).toBe(false);
+    expect(
+      result.lines.some((line) => line.slug === "flight-controller"),
+    ).toBe(false);
+    expect(result.lines.map((line) => line.slug)).toEqual([
+      "fc-esc-stack",
+      "frame",
+      "propeller",
+      "motor",
+      "battery",
+      "radio-receiver",
+      "video-transmitter",
+      "gps-module",
+      "buzzer",
+      "fpv-camera",
+      "video-antenna",
+    ]);
+    const expectedTotalCents =
+      frame.priceCents +
+      propeller.priceCents * 4 +
+      motor.priceCents * 4 +
+      battery.priceCents +
+      stack.priceCents! +
+      radioReceiver.priceCents +
+      videoTransmitter.priceCents +
+      gpsModule.priceCents +
+      buzzer.priceCents +
+      fpvCamera.priceCents +
+      videoAntenna.priceCents;
+
+    expect(expectedTotalCents).toBe(39_430);
+    expect(result.price).toEqual({
+      totalCents: expectedTotalCents,
+      knownSubtotalCents: expectedTotalCents,
+      unknownPriceCategories: [],
+    });
+  });
+
+  it("distingue une stack incompatible et une vérification incomplète", () => {
+    expect(
+      evaluateFcEscStackCompatibility({
+        stack,
+        selection: createBuilderSelectionFixture(),
+        catalogs,
+      }).status,
+    ).toBe("indeterminate");
+
+    const invalidStack: CatalogFcEscStack = {
+      ...stack,
+      id: "10000000-0000-4000-8000-000000000002",
+      flightControllerSpecifications: {
+        ...stack.flightControllerSpecifications,
+        max_battery_cells: 4,
+      },
+      escSpecifications: {
+        ...stack.escSpecifications,
+        min_battery_cells: 5,
+      },
+    };
+    expect(
+      evaluateFcEscStackCompatibility({
+        stack: invalidStack,
+        selection: createBuilderSelectionFixture({
+          frameId: frame.id,
+          motorId: motor.id,
+          batteryId: battery.id,
+        }),
+        catalogs,
+      }).status,
+    ).toBe("incompatible");
+  });
+});

@@ -10,6 +10,7 @@ import {
   type EscFlightControllerCompatibilityResult,
 } from "../../features/compatibility/esc-flight-controller-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
+import { selectStandaloneEsc } from "./builder-fc-esc-stack-selection";
 
 export const SELECT_BATTERY_BEFORE_FLIGHT_CONTROLLER_MESSAGE =
   "Sélectionne d’abord une batterie pour préparer la sélection du contrôleur de vol.";
@@ -51,7 +52,7 @@ export function getCompatibleFlightControllers({
   flightControllers,
 }: {
   selectedBattery: CatalogBattery | undefined;
-  selectedEsc: CatalogEsc | undefined;
+  selectedEsc: Pick<CatalogEsc, "specifications"> | undefined;
   flightControllers: CatalogFlightController[];
 }): CatalogFlightController[] {
   return getFlightControllerBuilderOptions({
@@ -69,14 +70,19 @@ export function getFlightControllerBuilderOptions({
   flightControllers,
 }: {
   selectedBattery: CatalogBattery | undefined;
-  selectedEsc: CatalogEsc | undefined;
+  selectedEsc: Pick<CatalogEsc, "specifications"> | undefined;
   flightControllers: CatalogFlightController[];
 }): FlightControllerBuilderOption[] {
   if (!selectedBattery || !selectedEsc) {
     return [];
   }
 
-  return flightControllers.map((flightController) => {
+  return flightControllers
+    .filter(
+      (flightController) =>
+        flightController.bundleMembership?.catalogStatus !== "withdrawn",
+    )
+    .map((flightController) => {
     const batteryResult = checkBatteryFlightControllerCompatibility(
       selectedBattery.specifications,
       flightController.specifications,
@@ -99,7 +105,7 @@ export function getFlightControllerBuilderOptions({
       isDisabled: !isCompatible,
       incompatibilityMessages,
     };
-  });
+    });
 }
 
 export function getFlightControllerStepState({
@@ -109,7 +115,7 @@ export function getFlightControllerStepState({
   selectedFlightControllerId,
 }: {
   selectedBattery: CatalogBattery | undefined;
-  selectedEsc: CatalogEsc | undefined;
+  selectedEsc: Pick<CatalogEsc, "specifications"> | undefined;
   flightControllers: CatalogFlightController[];
   selectedFlightControllerId: string;
 }): FlightControllerStepState {
@@ -163,9 +169,7 @@ export function updateSelectionAfterEscChange(
   escId: string,
 ): BuilderSelectionIds {
   return {
-    ...selection,
-    escId,
-    flightControllerId: "",
+    ...selectStandaloneEsc(selection, escId),
     radioReceiverId: "",
     videoTransmitterId: "",
     gpsModuleId: "",

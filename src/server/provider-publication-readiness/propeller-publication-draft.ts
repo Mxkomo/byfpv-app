@@ -224,9 +224,9 @@ function buildIdentity(
   };
 }
 
-function buildExtractedSpecificationField(
-  extracted: ExtractedSpecValue<number> | undefined,
-) {
+function buildExtractedSpecificationField<T>(
+  extracted: ExtractedSpecValue<T> | undefined,
+): DraftField<T> {
   return extracted ? extractedField(extracted) : missingField();
 }
 
@@ -268,7 +268,7 @@ function buildSpecifications(
             specificationOverrides.shaft_hole_mm,
           ),
         )
-      : missingField(),
+      : buildExtractedSpecificationField(extraction?.specifications.shaftHoleMm),
     hub_thickness_mm: hasOwn(specificationOverrides, "hub_thickness_mm")
       ? humanField(
           validatePropellerSpecificationOverride(
@@ -276,7 +276,7 @@ function buildSpecifications(
             specificationOverrides.hub_thickness_mm,
           ),
         )
-      : missingField(),
+      : buildExtractedSpecificationField(extraction?.specifications.hubThicknessMm),
     propeller_weight_grams: hasOwn(specificationOverrides, "propeller_weight_grams")
       ? humanField(
           validatePropellerSpecificationOverride(
@@ -284,7 +284,9 @@ function buildSpecifications(
             specificationOverrides.propeller_weight_grams,
           ),
         )
-      : missingField(),
+      : buildExtractedSpecificationField(
+          extraction?.specifications.propellerWeightGrams,
+        ),
     material: hasOwn(specificationOverrides, "material")
       ? humanField(
           validatePropellerSpecificationOverride(
@@ -292,7 +294,9 @@ function buildSpecifications(
             specificationOverrides.material,
           ),
         )
-      : missingField(),
+      : extraction?.specifications.material
+        ? extractedField(extraction.specifications.material)
+        : missingField(),
     mount_type: hasOwn(specificationOverrides, "mount_type")
       ? humanField(
           validatePropellerSpecificationOverride(
@@ -300,7 +304,9 @@ function buildSpecifications(
             specificationOverrides.mount_type,
           ),
         )
-      : missingField(),
+      : extraction?.specifications.mountType
+        ? extractedField(extraction.specifications.mountType)
+        : missingField(),
   };
 }
 

@@ -246,6 +246,30 @@ export default async function ProviderProductReviewPage({
                           {item.classificationScore}
                         </dd>
                       </div>
+                      <div className="min-w-0">
+                        <dt className="font-medium text-zinc-500">
+                          Source structurée
+                        </dt>
+                        <dd className="mt-1 break-words font-semibold text-zinc-950">
+                          {item.structuredSourceLabel}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="font-medium text-zinc-500">
+                          Publication
+                        </dt>
+                        <dd className="mt-1 break-words font-semibold text-zinc-950">
+                          {item.publicationLabel}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="font-medium text-zinc-500">
+                          Dernière modification
+                        </dt>
+                        <dd className="mt-1 break-words font-semibold text-zinc-950">
+                          {item.updatedAtLabel}
+                        </dd>
+                      </div>
                     </dl>
                     <p className="text-sm font-semibold text-zinc-700">
                       Disponibilité marché :{" "}

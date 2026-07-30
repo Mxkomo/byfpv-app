@@ -232,8 +232,6 @@ describe("ProviderProductBatteryPublicationForm", () => {
       "Poids",
       " S ",
       "mAh",
-      " C ",
-      " g ",
     ]) {
       expect(text).toContain(label);
     }
@@ -272,11 +270,16 @@ describe("ProviderProductBatteryPublicationForm", () => {
     }
   });
 
-  it("keeps scan suggestions visibly marked without confirming them", () => {
+  it("keeps scan suggestions on public identity fields only", () => {
     const text = visibleText(render());
 
     expect(text).toContain("Prérempli par le scan — à vérifier");
-    expect(text).toContain("Suggestion : LiPo");
+    expect(text).toContain(
+      "Suggestion : Tattu R-Line LiPo 6S 1300mAh",
+    );
+    expect(text).not.toContain("Suggestion : LiPo");
+    expect(text).toContain("Données techniques publiées");
+    expect(text).toContain("Chimie LiPo");
     expect(render()).toContain('value="preview"');
   });
 

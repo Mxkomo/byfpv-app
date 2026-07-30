@@ -7,10 +7,10 @@ import {
   BYFPV_BUILDER_SHARE_QUERY_KEY,
   createBuilderShareParamValue,
   createBuilderSharePath,
-  extractBuilderShareSelection,
+  extractBuilderShareSelection as extractBuilderShareSelectionWithCatalogs,
   getBuilderResultPathWithoutShareParam,
-  hasInvalidBuilderShareParam,
-  parseBuilderShareParamValue,
+  hasInvalidBuilderShareParam as hasInvalidBuilderShareParamWithCatalogs,
+  parseBuilderShareParamValue as parseBuilderShareParamValueWithCatalogs,
   resolveBuilderResultSelection,
 } from "./builder-selection-share";
 import { createEmptyBuilderSelectionIds } from "./builder-selection-state";
@@ -290,6 +290,25 @@ const videoAntenna = {
   },
 };
 
+const withdrawnBundleId = "22222222-2222-4222-8222-222222222222";
+const withdrawnStack = {
+  id: withdrawnBundleId,
+  brand: "ByFPV Test Lab",
+  model: "Stack retirée",
+  slug: "withdrawn-review-stack",
+  description: null,
+  imageUrl: null,
+  mountPatternMm: "20x20",
+  fcEscConnection: "board-to-board",
+  stackHeightMm: null,
+  totalWeightGrams: 23,
+  priceCents: null,
+  market: "FR" as const,
+  catalogStatus: "withdrawn" as const,
+  flightControllerSpecifications: flightController.specifications,
+  escSpecifications: esc.specifications,
+};
+
 const catalogs = {
   frames: [frame],
   propellers: [propeller],
@@ -297,6 +316,8 @@ const catalogs = {
   batteries: [battery],
   escs: [esc],
   flightControllers: [flightController],
+  fcEscStacks: [],
+  historicalFcEscStacks: [withdrawnStack],
   radioReceivers: [radioReceiver],
   videoTransmitters: [videoTransmitter],
   gpsModules: [gpsModule],
@@ -305,11 +326,19 @@ const catalogs = {
   videoAntennas: [videoAntenna],
 } satisfies BuilderCatalogs;
 
+const parseBuilderShareParamValue = (value: string | null) =>
+  parseBuilderShareParamValueWithCatalogs(value, catalogs);
+const extractBuilderShareSelection = (params: URLSearchParams) =>
+  extractBuilderShareSelectionWithCatalogs(params, catalogs);
+const hasInvalidBuilderShareParam = (params: URLSearchParams) =>
+  hasInvalidBuilderShareParamWithCatalogs(params, catalogs);
+
 const completeSelection: BuilderSelectionIds = {
   frameId: frame.id,
   propellerId: propeller.id,
   motorId: motor.id,
   batteryId: battery.id,
+    fcEscStackId: "",
   escId: esc.id,
   flightControllerId: flightController.id,
   radioReceiverId: radioReceiver.id,
@@ -337,9 +366,24 @@ function paramsForSelection(selection: BuilderSelectionIds) {
 }
 
 describe("builder share payload and URL", () => {
+  it("résout une paire V1 avec les catalogues du partage", () => {
+    const bundleId = "11111111-1111-4111-8111-111111111111";
+    const selection = {
+      frameId: frame.id, propellerId: propeller.id, motorId: motor.id, batteryId: battery.id,
+      escId: `bundle:${bundleId}:esc`, flightControllerId: `bundle:${bundleId}:flight-controller`,
+      radioReceiverId: "", videoTransmitterId: "", gpsModuleId: "", buzzerId: "",
+      fpvCameraId: "", videoAntennaId: "",
+    };
+
+    expect(parseBuilderShareParamValueWithCatalogs(
+      JSON.stringify({ version: 1, selection }),
+      { fcEscStacks: [{ id: bundleId } as BuilderCatalogs["fcEscStacks"][number]], historicalFcEscStacks: [] },
+    )).toMatchObject({ fcEscStackId: bundleId, escId: "", flightControllerId: "" });
+  });
+
   it("sérialise une sélection complète", () => {
     expect(JSON.parse(createBuilderShareParamValue(completeSelection) ?? "")).toEqual({
-      version: 1,
+      version: 2,
       selection: completeSelection,
     });
   });
@@ -379,7 +423,7 @@ describe("builder share payload and URL", () => {
   it("refuse une version inconnue", () => {
     expect(
       parseBuilderShareParamValue(
-        JSON.stringify({ version: 2, selection: completeSelection }),
+        JSON.stringify({ version: 3, selection: completeSelection }),
       ),
     ).toBeNull();
   });
@@ -470,7 +514,7 @@ describe("builder share extraction and resolution", () => {
     });
 
     expect(resolved.kind).toBe("shared");
-    expect(resolved.displayedSelection).toEqual(completeSelection);
+    expect(resolved.displayedSelection).toEqual({ ...completeSelection, fcEscStackId: "" });
   });
 
   it("résout une sélection partagée partielle valide", () => {
@@ -519,6 +563,7 @@ describe("builder share extraction and resolution", () => {
     expect(resolved.isSanitizedSharedSelection).toBe(true);
     expect(resolved.displayedSelection).toEqual({
       ...completeSelection,
+      fcEscStackId: "",
       videoAntennaId: "",
     });
   });
@@ -540,7 +585,7 @@ describe("builder share extraction and resolution", () => {
         searchParams: paramsForSelection(completeSelection),
         catalogs,
       }).displayedSelection,
-    ).toEqual(completeSelection);
+    ).toEqual({ ...completeSelection, fcEscStackId: "" });
   });
 
   it("ne mute ni la sélection locale ni la sélection partagée", () => {
@@ -555,6 +600,30 @@ describe("builder share extraction and resolution", () => {
 
     expect(localSelection).toEqual(localSnapshot);
     expect(completeSelection).toEqual(sharedSnapshot);
+  });
+
+  it("rouvre une stack retirée connue depuis un lien historique", () => {
+    const historicalSelection = {
+      ...completeSelection,
+      fcEscStackId: withdrawnBundleId,
+      escId: "",
+      flightControllerId: "",
+    };
+    const resolved = resolveBuilderResultSelection({
+      localSelection,
+      searchParams: paramsForSelection(historicalSelection),
+      catalogs,
+    });
+
+    expect(resolved).toMatchObject({
+      kind: "shared",
+      displayedSelection: historicalSelection,
+      isSanitizedSharedSelection: false,
+      withdrawnStack: {
+        bundleId: withdrawnBundleId,
+        bundleSlug: "withdrawn-review-stack",
+      },
+    });
   });
 });
 

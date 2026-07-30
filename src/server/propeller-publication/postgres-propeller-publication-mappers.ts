@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { PropellerSpecificationsSchema } from "../../features/catalog/propeller-specifications";
 import type {
   ComponentPublicationProviderSource,
@@ -6,31 +5,18 @@ import type {
 import type {
   PropellerSpecs,
 } from "../product-spec-extraction/product-spec-types";
+import {
+  PropellerExtractionSpecsSchema,
+} from "../product-spec-extraction/product-spec-schemas";
 import type {
   ProviderPublicationReadinessSource,
 } from "../provider-publication-readiness";
 import { PropellerPublicationError } from "./propeller-publication-errors";
 
-const ConfidenceSchema = z.enum(["high", "medium", "low"]);
-const ExtractedNumberSpecSchema = z
-  .object({
-    value: z.number(),
-    confidence: ConfidenceSchema,
-    evidence: z.string(),
-  })
-  .strict();
-const PropellerSpecsSchema = z
-  .object({
-    diameterIn: ExtractedNumberSpecSchema.optional(),
-    pitchIn: ExtractedNumberSpecSchema.optional(),
-    bladeCount: ExtractedNumberSpecSchema.optional(),
-  })
-  .strict();
-
 export function parsePropellerPublicationExtractionSpecifications(
   value: unknown,
 ): PropellerSpecs {
-  const parsed = PropellerSpecsSchema.safeParse(value);
+  const parsed = PropellerExtractionSpecsSchema.safeParse(value);
 
   if (!parsed.success) {
     throw new PropellerPublicationError(

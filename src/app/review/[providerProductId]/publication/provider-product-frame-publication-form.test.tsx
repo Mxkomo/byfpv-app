@@ -266,8 +266,8 @@ describe("ProviderProductFramePublicationForm contract", () => {
     );
 
     expect(next.motor_mount_patterns_mm).toEqual(["", ""]);
-    expect(render()).toContain('type="button"');
-    expect(render()).toContain("Ajouter une valeur");
+    expect(render()).toContain("Données techniques publiées");
+    expect(render()).not.toContain("Ajouter une valeur");
   });
 
   it("removes a repeated input while preserving at least one row", () => {

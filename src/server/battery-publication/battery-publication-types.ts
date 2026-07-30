@@ -21,6 +21,7 @@ import type {
 
 export type PublishBatteryProviderProductInput = {
   providerProductId: string;
+  structuredSourceRevision?: number;
   overrides: BatteryPublicationDraftOverrides;
   acknowledgedQualityWarnings?: readonly BatteryPublicationQualityAcknowledgement[];
 };

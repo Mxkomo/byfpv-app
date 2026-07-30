@@ -7,8 +7,8 @@ import {
 } from "./builder-selection-adapters";
 import {
   BYFPV_BUILDER_SELECTION_STORAGE_KEY,
-  parsePersistedBuilderSelection,
-  readPersistedBuilderSelection,
+  parsePersistedBuilderSelection as parsePersistedBuilderSelectionWithCatalogs,
+  readPersistedBuilderSelection as readPersistedBuilderSelectionWithCatalogs,
   removePersistedBuilderSelection,
   serializeBuilderSelection,
   writePersistedBuilderSelection,
@@ -371,6 +371,8 @@ const catalogs = {
   batteries: [battery],
   escs: [esc],
   flightControllers: [flightController],
+  fcEscStacks: [],
+  historicalFcEscStacks: [],
   radioReceivers: [radioReceiver],
   videoTransmitters: [videoTransmitter, incompatibleVideoTransmitter],
   gpsModules: [gpsModule, incompatibleGpsModule],
@@ -379,11 +381,17 @@ const catalogs = {
   videoAntennas: [videoAntenna],
 } satisfies BuilderCatalogs;
 
+const parsePersistedBuilderSelection = (value: string | null) =>
+  parsePersistedBuilderSelectionWithCatalogs(value, catalogs);
+const readPersistedBuilderSelection = (storage: BuilderSelectionStorage) =>
+  readPersistedBuilderSelectionWithCatalogs(storage, catalogs);
+
 const completeSelection: BuilderSelectionIds = {
   frameId: frame.id,
   propellerId: propeller.id,
   motorId: motor.id,
   batteryId: battery.id,
+    fcEscStackId: "",
   escId: esc.id,
   flightControllerId: flightController.id,
   radioReceiverId: radioReceiver.id,
@@ -395,11 +403,27 @@ const completeSelection: BuilderSelectionIds = {
 };
 
 describe("builder selection persistence", () => {
+  it("diffère la migration V1 jusqu'aux catalogues de stockage réels", () => {
+    const bundleId = "11111111-1111-4111-8111-111111111111";
+    const legacySelection = {
+      frameId: frame.id, propellerId: propeller.id, motorId: motor.id, batteryId: battery.id,
+      escId: `bundle:${bundleId}:esc`, flightControllerId: `bundle:${bundleId}:flight-controller`,
+      radioReceiverId: "", videoTransmitterId: "", gpsModuleId: "", buzzerId: "",
+      fpvCameraId: "", videoAntennaId: "",
+    };
+    const resolved = parsePersistedBuilderSelectionWithCatalogs(
+      JSON.stringify({ version: 1, selection: legacySelection }),
+      { fcEscStacks: [{ id: bundleId } as BuilderCatalogs["fcEscStacks"][number]], historicalFcEscStacks: [] },
+    );
+
+    expect(resolved).toMatchObject({ fcEscStackId: bundleId, escId: "", flightControllerId: "" });
+  });
+
   it("sérialise une sélection complète dans un payload versionné", () => {
     const serialized = serializeBuilderSelection(completeSelection);
 
     expect(JSON.parse(serialized ?? "")).toEqual({
-      version: 1,
+      version: 2,
       selection: completeSelection,
     });
   });
@@ -407,7 +431,7 @@ describe("builder selection persistence", () => {
   it("parse une sélection persistée valide", () => {
     expect(
       parsePersistedBuilderSelection(
-        JSON.stringify({ version: 1, selection: completeSelection }),
+        JSON.stringify({ version: 2, selection: completeSelection }),
       ),
     ).toEqual(completeSelection);
   });
@@ -423,7 +447,7 @@ describe("builder selection persistence", () => {
   });
 
   it("refuse une version inconnue", () => {
-    for (const version of [0, 2]) {
+    for (const version of [0, 3]) {
       expect(
         parsePersistedBuilderSelection(
           JSON.stringify({ version, selection: completeSelection }),
@@ -494,9 +518,10 @@ describe("builder selection persistence", () => {
 
 describe("builder selection sanitization", () => {
   it("conserve une sélection complète valide", () => {
-    expect(sanitizeBuilderSelectionIds(completeSelection, catalogs)).toEqual(
-      completeSelection,
-    );
+    expect(sanitizeBuilderSelectionIds(completeSelection, catalogs)).toEqual({
+      ...completeSelection,
+      fcEscStackId: "",
+    });
   });
 
   it("ne mute pas la sélection à assainir", () => {
@@ -638,8 +663,9 @@ describe("builder selection state helpers", () => {
     expect(isBuilderSelectionEmpty(createEmptyBuilderSelectionIds())).toBe(true);
   });
 
-  it("produit un reset avec exactement douze IDs vides", () => {
+  it("produit un reset avec exactement treize IDs vides", () => {
     expect(Object.values(createEmptyBuilderSelectionIds())).toEqual([
+      "",
       "",
       "",
       "",

@@ -1,13 +1,16 @@
 import { formatComponentPrice } from "../../features/builder/format-component-price";
 import {
+  formatBuilderWeight,
   getBuilderResult,
   type BuilderResultStatus,
 } from "../../features/builder/builder-result";
 import {
-  BUILDER_COMPONENT_CATEGORIES,
   type BuilderComponentCategoryConfig,
 } from "./builder-selection-categories";
-import type { BuilderSelectionIds } from "./builder-battery-selection";
+import {
+  isBuilderElectronicsGroupComplete,
+  type BuilderSelectionIds,
+} from "./builder-battery-selection";
 import {
   getMissingPrerequisiteMessage,
   getSelectedBuilderComponents,
@@ -15,6 +18,12 @@ import {
   type BuilderCatalogComponent,
 } from "./builder-selection-adapters";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import {
+  BUILDER_SELECTION_SLOT_SLUGS,
+  BUILDER_SELECTION_SLOTS,
+  type BuilderProductRouteSlug,
+  type BuilderSelectionSlotConfig,
+} from "../../features/builder/builder-component-routes";
 
 export type BuilderSelectionProgress = {
   selectedCount: number;
@@ -23,7 +32,10 @@ export type BuilderSelectionProgress = {
 };
 
 export type BuilderDashboardSlotState = {
-  category: BuilderComponentCategoryConfig;
+  category: Pick<BuilderComponentCategoryConfig, "title" | "position"> & {
+    slug: BuilderProductRouteSlug;
+    path: string;
+  };
   value: string;
   priceLabel: string;
   status: string;
@@ -39,16 +51,16 @@ export type BuilderDashboardResultCardState = {
   status: BuilderResultStatus;
   statusLabel: "Configuration incomplète" | "Compatible" | "Incompatible";
   missingComponentCount: number;
+  priceLabel: string;
+  weightLabel: string;
   href: "/builder/result";
 };
 
-const SELECTION_ID_KEYS = [
+const INDEPENDENT_SELECTION_ID_KEYS = [
   "frameId",
   "propellerId",
   "motorId",
   "batteryId",
-  "escId",
-  "flightControllerId",
   "radioReceiverId",
   "videoTransmitterId",
   "gpsModuleId",
@@ -60,10 +72,10 @@ const SELECTION_ID_KEYS = [
 export function getBuilderSelectionProgress(
   selection: BuilderSelectionIds,
 ): BuilderSelectionProgress {
-  const selectedCount = SELECTION_ID_KEYS.filter(
+  const selectedCount = INDEPENDENT_SELECTION_ID_KEYS.filter(
     (key) => selection[key] !== "",
-  ).length;
-  const totalCount = SELECTION_ID_KEYS.length;
+  ).length + (isBuilderElectronicsGroupComplete(selection) ? 1 : 0);
+  const totalCount = INDEPENDENT_SELECTION_ID_KEYS.length + 1;
 
   return {
     selectedCount,
@@ -78,6 +90,93 @@ function formatComponentValue(
   return component ? `${component.brand} — ${component.model}` : "Aucune sélection";
 }
 
+function resolveStackDashboardSlot({
+  slot,
+  selection,
+  catalogs,
+}: {
+  slot: BuilderSelectionSlotConfig;
+  selection: BuilderSelectionIds;
+  catalogs: BuilderCatalogs;
+}): BuilderDashboardSlotState {
+  const selectedStack = catalogs.fcEscStacks.find(
+    (stack) => stack.id === selection.fcEscStackId,
+  );
+  const hasStandaloneElectronics =
+    selection.escId !== "" || selection.flightControllerId !== "";
+
+  return {
+    category: slot,
+    value: selectedStack
+      ? `${selectedStack.brand} — ${selectedStack.model}`
+      : "Aucune sélection",
+    priceLabel: selectedStack
+      ? formatComponentPrice(selectedStack.priceCents)
+      : "Prix inconnu",
+    status: selectedStack
+      ? "Sélectionné"
+      : hasStandaloneElectronics
+        ? "Désactivé"
+        : "À sélectionner",
+    actionLabel: selectedStack ? "Modifier" : "Choisir",
+    href: hasStandaloneElectronics ? null : slot.path,
+    isDisabled: hasStandaloneElectronics,
+    message: selectedStack
+      ? "La stack fournit l'ESC et le contrôleur de vol."
+      : hasStandaloneElectronics
+        ? "Un ESC ou un contrôleur de vol séparé est déjà sélectionné."
+        : null,
+    selectedComponent: undefined,
+  };
+}
+
+function resolveUnitDashboardSlot({
+  slot,
+  selection,
+  selected,
+}: {
+  slot: BuilderSelectionSlotConfig;
+  selection: BuilderSelectionIds;
+  selected: ReturnType<typeof getSelectedBuilderComponents>;
+}): BuilderDashboardSlotState {
+  if (slot.slug === "fc-esc-stack") {
+    throw new Error("La stack FC + ESC utilise son resolver dédié.");
+  }
+
+  const category: BuilderDashboardSlotState["category"] = slot;
+  const selectedComponent = getSelectedComponentForRoute(slot.slug, selected);
+  const missingPrerequisiteMessage = getMissingPrerequisiteMessage(
+    slot.slug,
+    selected,
+  );
+  const isDisabled = Boolean(missingPrerequisiteMessage);
+  const unitSlot: BuilderDashboardSlotState = {
+    category,
+    value: formatComponentValue(selectedComponent),
+    priceLabel: selectedComponent
+      ? formatComponentPrice(selectedComponent.priceCents)
+      : "Prix inconnu",
+    status: selectedComponent ? "Sélectionné" : "À sélectionner",
+    actionLabel: selectedComponent ? "Modifier" : "Choisir",
+    href: isDisabled ? null : slot.path,
+    isDisabled,
+    message: missingPrerequisiteMessage,
+    selectedComponent,
+  };
+
+  return selection.fcEscStackId !== "" &&
+    (slot.slug === "esc" || slot.slug === "flight-controller")
+    ? {
+        ...unitSlot,
+        status: "Désactivé",
+        href: null,
+        isDisabled: true,
+        message:
+          "Une stack FC + ESC est sélectionnée. Retirez-la pour choisir ces composants séparément.",
+      }
+    : unitSlot;
+}
+
 export function getBuilderDashboardSlotStates({
   selection,
   catalogs,
@@ -86,31 +185,15 @@ export function getBuilderDashboardSlotStates({
   catalogs: BuilderCatalogs;
 }): BuilderDashboardSlotState[] {
   const selected = getSelectedBuilderComponents(selection, catalogs);
+  return BUILDER_SELECTION_SLOT_SLUGS.map((slug) => {
+    const slot = BUILDER_SELECTION_SLOTS.find((candidate) => candidate.slug === slug);
+    if (!slot) {
+      throw new Error(`Slot Builder introuvable: ${slug}`);
+    }
 
-  return BUILDER_COMPONENT_CATEGORIES.map((category) => {
-    const selectedComponent = getSelectedComponentForRoute(
-      category.slug,
-      selected,
-    );
-    const missingPrerequisiteMessage = getMissingPrerequisiteMessage(
-      category.slug,
-      selected,
-    );
-    const isDisabled = Boolean(missingPrerequisiteMessage);
-
-    return {
-      category,
-      value: formatComponentValue(selectedComponent),
-      priceLabel: selectedComponent
-        ? formatComponentPrice(selectedComponent.priceCents)
-        : "Prix inconnu",
-      status: selectedComponent ? "Sélectionné" : "À sélectionner",
-      actionLabel: selectedComponent ? "Modifier" : "Choisir",
-      href: isDisabled ? null : category.path,
-      isDisabled,
-      message: missingPrerequisiteMessage,
-      selectedComponent,
-    };
+    return slot.slug === "fc-esc-stack"
+      ? resolveStackDashboardSlot({ slot, selection, catalogs })
+      : resolveUnitDashboardSlot({ slot, selection, selected });
   });
 }
 
@@ -133,6 +216,11 @@ export function getBuilderDashboardResultCardState({
           ? "Compatible"
           : "Incompatible",
     missingComponentCount: result.missingComponents.length,
+    priceLabel:
+      result.price.totalCents === null
+        ? formatComponentPrice(result.price.knownSubtotalCents)
+        : formatComponentPrice(result.price.totalCents),
+    weightLabel: formatBuilderWeight(result.weight.totalGrams),
     href: "/builder/result",
   };
 }

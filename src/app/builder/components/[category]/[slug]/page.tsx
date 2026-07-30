@@ -108,13 +108,12 @@ export default async function BuilderComponentDetailPage({
     createUnavailablePublicComponentMarketOffersViewModel(activeMarket);
 
   try {
-    marketOffersViewModel =
-      (await loadPublicComponentMarketOffersSectionViewModel({
-        enabled: true,
-        repository: getPublicComponentMarketOffersRuntime().repository,
-        publicComponentId: detail.componentId,
-        market: activeMarket,
-      })) ?? marketOffersViewModel;
+    marketOffersViewModel = (await loadPublicComponentMarketOffersSectionViewModel({
+          enabled: true,
+          repository: getPublicComponentMarketOffersRuntime().repository,
+          publicComponentId: detail.componentId,
+          market: activeMarket,
+        })) ?? marketOffersViewModel;
   } catch (error) {
     if (
       error instanceof PublicComponentMarketOffersError &&
@@ -123,7 +122,10 @@ export default async function BuilderComponentDetailPage({
       notFound();
     }
 
-    if (!isUnavailablePublicComponentMarketOffersError(error)) {
+    if (
+      !isUnavailablePublicComponentMarketOffersError(error) &&
+      !(error instanceof PublicComponentMarketOffersError)
+    ) {
       throw error;
     }
   }

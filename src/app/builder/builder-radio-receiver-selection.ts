@@ -5,6 +5,7 @@ import {
   type FlightControllerRadioReceiverCompatibilityResult,
 } from "../../features/compatibility/flight-controller-radio-receiver-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
+import { selectStandaloneFlightController } from "./builder-fc-esc-stack-selection";
 
 export const SELECT_FLIGHT_CONTROLLER_BEFORE_RADIO_RECEIVER_MESSAGE =
   "Sélectionne d’abord un contrôleur de vol pour afficher les récepteurs radio compatibles.";
@@ -32,7 +33,7 @@ function formatVoltageRange(minVolts: number, maxVolts: number) {
 }
 
 export function getCompatibleRadioReceiversForFlightController(
-  flightController: CatalogFlightController | undefined,
+  flightController: Pick<CatalogFlightController, "specifications"> | undefined,
   radioReceivers: CatalogRadioReceiver[],
 ): CatalogRadioReceiver[] {
   return getRadioReceiverBuilderOptions(
@@ -44,7 +45,7 @@ export function getCompatibleRadioReceiversForFlightController(
 }
 
 export function getRadioReceiverBuilderOptions(
-  flightController: CatalogFlightController | undefined,
+  flightController: Pick<CatalogFlightController, "specifications"> | undefined,
   radioReceivers: CatalogRadioReceiver[],
 ): RadioReceiverBuilderOption[] {
   if (!flightController) {
@@ -73,7 +74,7 @@ export function getRadioReceiverStepState({
   radioReceivers,
   selectedRadioReceiverId,
 }: {
-  selectedFlightController: CatalogFlightController | undefined;
+  selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   radioReceivers: CatalogRadioReceiver[];
   selectedRadioReceiverId: string;
 }): RadioReceiverStepState {
@@ -116,8 +117,7 @@ export function updateSelectionAfterFlightControllerChange(
   flightControllerId: string,
 ): BuilderSelectionIds {
   return {
-    ...selection,
-    flightControllerId,
+    ...selectStandaloneFlightController(selection, flightControllerId),
     radioReceiverId: "",
     videoTransmitterId: "",
     gpsModuleId: "",

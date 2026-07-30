@@ -107,7 +107,10 @@ async function publishThroughFoundation<
 
 export async function publishProviderProductComponent<
   TTransaction extends ComponentPublicationTransaction,
-  TInput extends { providerProductId: string },
+  TInput extends {
+    providerProductId: string;
+    structuredSourceRevision?: number;
+  },
   TSource,
   TPrepared,
   TSpecifications,
@@ -143,6 +146,37 @@ export async function publishProviderProductComponent<
           "provider-product-not-found",
           "Produit fournisseur introuvable.",
         );
+      }
+
+      let structuredSpecSourceEventId: string | null = null;
+      const attachStructuredSpecSourceEvent =
+        transaction.attachStructuredSpecSourceEvent;
+
+      if (input.structuredSourceRevision !== undefined) {
+        if (
+          !transaction.getStructuredSpecSourceEvent ||
+          !attachStructuredSpecSourceEvent
+        ) {
+          throw new ComponentPublicationError(
+            "repository-error",
+            "Contrôle de révision de la source structurée indisponible.",
+          );
+        }
+
+        const currentEvent =
+          await transaction.getStructuredSpecSourceEvent({
+            providerProductId,
+            category: adapter.category,
+          });
+
+        if (currentEvent?.revision !== input.structuredSourceRevision) {
+          throw new ComponentPublicationError(
+            "stale-structured-source-revision",
+            "Les données techniques ont changé. Recalculez l’aperçu avant de publier.",
+          );
+        }
+
+        structuredSpecSourceEventId = currentEvent.id;
       }
 
       const source = await adapter.loadSource({
@@ -217,6 +251,22 @@ export async function publishProviderProductComponent<
           "publication-foundation-failed",
           "Publication du composant impossible.",
         );
+      }
+
+      if (structuredSpecSourceEventId !== null) {
+        if (
+          !attachStructuredSpecSourceEvent ||
+          !(await attachStructuredSpecSourceEvent({
+            publicationId: publicationResult.publicationId,
+            providerProductId,
+            structuredSpecSourceEventId,
+          }))
+        ) {
+          throw new ComponentPublicationError(
+            "repository-error",
+            "Traçabilité de la révision publiée impossible.",
+          );
+        }
       }
 
       return adapter.toPublicResult({

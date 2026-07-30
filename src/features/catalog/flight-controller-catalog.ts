@@ -3,6 +3,7 @@ import {
   FlightControllerSpecificationsSchema,
   type FlightControllerSpecifications,
 } from "./flight-controller-specifications";
+import type { ComponentBundleMembership } from "./component-bundle";
 
 export type CatalogFlightController = {
   id: string;
@@ -13,6 +14,7 @@ export type CatalogFlightController = {
   imageUrl: string | null;
   priceCents: number | null;
   specifications: FlightControllerSpecifications;
+  bundleMembership?: ComponentBundleMembership;
 };
 
 export type ComponentFlightControllerRow = {

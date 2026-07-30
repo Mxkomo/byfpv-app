@@ -18,6 +18,7 @@ import type {
 
 export type PublishFrameProviderProductInput = {
   providerProductId: string;
+  structuredSourceRevision?: number;
   overrides: FramePublicationDraftOverrides;
   acknowledgedQualityWarnings?: readonly FramePublicationQualityAcknowledgement[];
 };

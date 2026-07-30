@@ -81,6 +81,24 @@ const belowBatteryRangeEsc = createEsc({
   minBatteryCells: 2,
   maxBatteryCells: 3,
 });
+const withdrawnStackEsc: CatalogEsc = {
+  ...compatibleEsc,
+  id: "bundle:11111111-1111-4111-8111-111111111111:esc",
+  bundleMembership: {
+    bundleId: "11111111-1111-4111-8111-111111111111",
+    bundleSlug: "withdrawn-stack",
+    bundleBrand: "ByFPV Test Lab",
+    bundleModel: "Stack retirée",
+    role: "esc",
+    counterpartId:
+      "bundle:11111111-1111-4111-8111-111111111111:flight-controller",
+    totalWeightGrams: 25,
+    priceCents: 9_490,
+    market: "FR",
+    currency: "EUR",
+    catalogStatus: "withdrawn",
+  },
+};
 
 describe("builder ESC integration", () => {
   it("transmet les ESC à l'état de l'étape ESC", () => {
@@ -93,6 +111,19 @@ describe("builder ESC integration", () => {
     expect(state.escOptions.map((option) => option.esc)).toEqual([
       compatibleEsc,
     ]);
+  });
+
+  it("exclut une stack retirée des nouvelles options ESC", () => {
+    const state = getEscStepState({
+      selectedBattery: createBattery(),
+      escs: [compatibleEsc, withdrawnStackEsc],
+      selectedEscId: withdrawnStackEsc.id,
+    });
+
+    expect(state.escOptions.map((option) => option.esc.id)).toEqual([
+      compatibleEsc.id,
+    ]);
+    expect(state.selectedEsc).toBeUndefined();
   });
 
   it("place l'étape ESC après Batterie", () => {
@@ -222,6 +253,7 @@ describe("builder ESC integration", () => {
         propellerId: "propeller-1",
         motorId: "motor-1",
         batteryId: "battery-4s",
+    fcEscStackId: "",
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
@@ -252,6 +284,7 @@ describe("builder ESC integration", () => {
         propellerId: "propeller-1",
         motorId: "motor-1",
         batteryId: "battery-4s",
+    fcEscStackId: "",
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
@@ -283,6 +316,7 @@ describe("builder ESC integration", () => {
         propellerId: "propeller-1",
         motorId: "motor-1",
         batteryId: "battery-4s",
+    fcEscStackId: "",
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",

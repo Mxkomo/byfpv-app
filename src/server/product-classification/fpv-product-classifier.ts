@@ -4,9 +4,12 @@ import {
   type BuilderComponentRouteSlug,
 } from "../../features/builder/builder-component-routes";
 
-export const FPV_PRODUCT_CLASSIFIER_VERSION = "rules-v1";
+export const FPV_PRODUCT_CLASSIFIER_VERSION = "rules-v2";
 
-export type FpvProductCategory = BuilderComponentRouteSlug | "unknown";
+export type FpvProductCategory =
+  | BuilderComponentRouteSlug
+  | "fc-esc-stack"
+  | "unknown";
 
 export type ProductClassificationConfidence = "high" | "medium" | "low";
 
@@ -45,7 +48,10 @@ type CategoryRule = {
   signals: readonly TextSignal[];
 };
 
-const FPV_PRODUCT_CATEGORIES = BUILDER_COMPONENT_ROUTE_SLUGS;
+const FPV_PRODUCT_CATEGORIES = [
+  ...BUILDER_COMPONENT_ROUTE_SLUGS,
+  "fc-esc-stack",
+] as const;
 
 const SCORE_MAX = 100;
 const HIGH_CONFIDENCE_SCORE = 70;
@@ -54,6 +60,24 @@ const LOW_CONFIDENCE_SCORE = 30;
 const HIGH_CONFIDENCE_MARGIN = 30;
 const MEDIUM_CONFIDENCE_MARGIN = 20;
 const AMBIGUOUS_MARGIN = 25;
+
+const STRUCTURED_PRODUCT_PAYLOAD_KEY = "byfpv_structured_product" as const;
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function hasExplicitFcEscStackClassification(
+  rawPayload: Record<string, unknown> | undefined,
+) {
+  const structured = rawPayload?.[STRUCTURED_PRODUCT_PAYLOAD_KEY];
+
+  return (
+    isPlainRecord(structured) &&
+    structured.category === "fc-esc-stack" &&
+    isPlainRecord(structured.draft)
+  );
+}
 
 const RAW_TEXT_FIELDS = [
   "product_title",
@@ -401,7 +425,11 @@ function classifyConfidence(score: number, margin: number): ProductClassificatio
 }
 
 export function isFpvProductCategory(value: string): value is FpvProductCategory {
-  return value === "unknown" || isBuilderComponentRouteSlug(value);
+  return (
+    value === "unknown" ||
+    value === "fc-esc-stack" ||
+    isBuilderComponentRouteSlug(value)
+  );
 }
 
 export function getFpvProductCategories() {
@@ -411,6 +439,21 @@ export function getFpvProductCategories() {
 export function classifyFpvProduct(
   input: ProductClassificationInput,
 ): ProductClassificationResult {
+  if (hasExplicitFcEscStackClassification(input.rawPayload)) {
+    return {
+      category: "fc-esc-stack",
+      confidence: "high",
+      score: 100,
+      reasons: [
+        {
+          code: "fc_esc_stack.structured_source",
+          weight: 100,
+          evidence: STRUCTURED_PRODUCT_PAYLOAD_KEY,
+        },
+      ],
+    };
+  }
+
   const text = normalizeProductClassificationText(
     collectProductClassificationTextFields(input).join(" "),
   );

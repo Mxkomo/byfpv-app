@@ -24,6 +24,7 @@ import type {
   DraftField,
 } from "../../../../server/provider-publication-readiness";
 import { ProviderProductComponentPublicationFeedback } from "./provider-product-component-publication-feedback";
+import { ProviderProductPublicationTechnicalSummary } from "./provider-product-publication-technical-summary";
 import {
   createBatteryPublicationDraftPrefill,
   createBatteryPublicationParsedFormPrefill,
@@ -591,12 +592,14 @@ export function ProviderProductBatteryPublicationForm({
   initialState,
   initialEvaluation,
   marketOffer,
+  structuredSourceRevision = 1,
 }: Readonly<{
   action: BatteryPublicationAction;
   initialState: ProviderProductComponentPublicationActionState;
   initialEvaluation:
     ProviderProductComponentPublicationEvaluationResultFor<"battery">;
   marketOffer: ProviderProductMarketOfferPresentation;
+  structuredSourceRevision?: number | null;
 }>) {
   const initialValues = createBatteryPublicationFormValues(
     initialState,
@@ -671,7 +674,18 @@ export function ProviderProductBatteryPublicationForm({
   };
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form
+      action={formAction}
+      autoComplete="off"
+      className="flex flex-col gap-6"
+    >
+      {structuredSourceRevision !== null ? (
+        <input
+          type="hidden"
+          name="structuredSourceRevision"
+          value={structuredSourceRevision}
+        />
+      ) : null}
       <ProviderProductComponentPublicationFeedback state={state} />
       <ProviderProductMarketOfferCard offer={marketOffer} />
       <ReadinessSection draft={evaluation.draft} />
@@ -716,22 +730,11 @@ export function ProviderProductBatteryPublicationForm({
         </div>
       </section>
 
-      <section className="rounded-md border border-zinc-200 bg-zinc-50 p-4">
-        <h2 className="text-xl font-bold tracking-normal text-zinc-950">
-          Spécifications batterie
-        </h2>
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          {SPECIFICATION_FIELDS.map((field) => (
-            <Field
-              key={field.name}
-              field={field}
-              value={values[field.name]}
-              draft={evaluation.draft}
-              onChange={(value) => updateValue(field.name, value)}
-            />
-          ))}
-        </div>
-      </section>
+      <ProviderProductPublicationTechnicalSummary
+        fields={SPECIFICATION_FIELDS}
+        values={values as unknown as Readonly<Record<string, unknown>>}
+        structuredSourceRevision={structuredSourceRevision}
+      />
 
       <section className="rounded-md border border-zinc-200 bg-white p-4">
         <h2 className="text-xl font-bold tracking-normal text-zinc-950">
@@ -764,12 +767,14 @@ export function ProviderProductBatteryPublicationForm({
           intent="preview"
           label="Recalculer la preview"
           pendingLabel="Recalcul en cours"
+          disabled={structuredSourceRevision === null}
         />
         <SubmitButton
           intent="publish"
           label="Publier la batterie"
           pendingLabel="Publication en cours"
           disabled={
+            structuredSourceRevision === null ||
             !hasValidatedPreview ||
             !evaluation.quality.canProceedToPublicationValidation
           }

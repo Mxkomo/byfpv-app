@@ -454,3 +454,93 @@ describe("product spec extraction orchestrator and version", () => {
     expect(products.map((item) => item.id)).toEqual(["1"]);
   });
 });
+
+describe("product spec extraction FC ESC stack", () => {
+  const canonicalDraft = {
+    draftSourceVersion: "fc-esc-stack-draft-v1" as const,
+    bundleType: "fc-esc-stack" as const,
+    integrationMode: "two-board-stack" as const,
+    brand: "SpeedyBee",
+    model: "F7 V3 Stack",
+    slug: "speedybee-f7-v3-stack",
+    description: "Stack complète FC et ESC",
+    imageUrl: "https://example.invalid/stack.jpg",
+    mountPatternMm: "30.5x30.5",
+    fcEscConnection: "board-to-board",
+    stackHeightMm: 14,
+    totalWeightGrams: 23,
+    items: {
+      flightController: {
+        controller_type: "F7",
+        mcu: "STM32F722",
+        gyro: "ICM42688P",
+        uart_count: 6,
+        motor_output_count: 8,
+        min_battery_cells: 3,
+        max_battery_cells: 6,
+        mount_pattern_mm: "30.5x30.5",
+        firmware: "Betaflight",
+        has_osd: true,
+        blackbox_storage_mb: 16,
+        has_barometer: true,
+        fc_weight_grams: 8,
+      },
+      esc: {
+        esc_type: "4-in-1",
+        motor_output_count: 4,
+        continuous_current_amps: 50,
+        burst_current_amps: 60,
+        min_battery_cells: 3,
+        max_battery_cells: 6,
+        mount_pattern_mm: "30.5x30.5",
+        firmware: "AM32",
+        power_connector_type: "XT60",
+        esc_weight_grams: 15,
+      },
+    },
+  };
+
+  it("copies a complete explicit canonical draft", () => {
+    const result = extractProductSpecs({
+      category: "fc-esc-stack",
+      title: "title is not used as a draft source",
+      rawPayload: {
+        byfpv_structured_product: {
+          category: "fc-esc-stack",
+          draft: canonicalDraft,
+        },
+      },
+    });
+
+    expect(result).toEqual({
+      category: "fc-esc-stack",
+      specs: canonicalDraft,
+    });
+    expect(result.specs).not.toBe(canonicalDraft);
+  });
+
+  it("returns an empty extraction for an incomplete structured draft", () => {
+    const result = extractProductSpecs({
+      category: "fc-esc-stack",
+      title: "F722 FC 60A ESC stack",
+      rawPayload: {
+        byfpv_structured_product: {
+          category: "fc-esc-stack",
+          draft: { ...canonicalDraft, totalWeightGrams: null },
+        },
+      },
+    });
+
+    expect(result).toEqual({ category: "fc-esc-stack", specs: {} });
+  });
+
+  it("never derives a canonical draft from title keywords", () => {
+    expect(
+      extractProductSpecs({
+        category: "fc-esc-stack",
+        title: "SpeedyBee F7 V3 60A 4in1 FC ESC stack",
+        rawPayload: {},
+      }),
+    ).toEqual({ category: "fc-esc-stack", specs: {} });
+  });
+});

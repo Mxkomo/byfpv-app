@@ -1,7 +1,12 @@
 import { BUILDER_COMPONENT_ROUTE_SLUGS } from "../../features/builder/builder-component-routes";
+import type { EscSpecifications } from "../../features/catalog/esc-specifications";
+import type { FlightControllerSpecifications } from "../../features/catalog/flight-controller-specifications";
 import type { ProviderName } from "../product-ingestion/product-ingestion-types";
 
-export const SUPPORTED_PRODUCT_SPEC_CATEGORIES = BUILDER_COMPONENT_ROUTE_SLUGS;
+export const SUPPORTED_PRODUCT_SPEC_CATEGORIES = [
+  ...BUILDER_COMPONENT_ROUTE_SLUGS,
+  "fc-esc-stack",
+] as const;
 
 export type SupportedProductSpecCategory =
   (typeof SUPPORTED_PRODUCT_SPEC_CATEGORIES)[number];
@@ -42,12 +47,23 @@ export type MotorSpecs = {
   kv?: ExtractedSpecValue<number>;
   statorDiameterMm?: ExtractedSpecValue<number>;
   statorHeightMm?: ExtractedSpecValue<number>;
+  mountPatternMm?: ExtractedSpecValue<string>;
+  propellerMountType?: ExtractedSpecValue<string>;
+  shaftDiameterMm?: ExtractedSpecValue<number>;
+  motorWeightGrams?: ExtractedSpecValue<number>;
+  inputCellMin?: ExtractedSpecValue<number>;
+  inputCellMax?: ExtractedSpecValue<number>;
 };
 
 export type BatterySpecs = {
   cellCount?: ExtractedSpecValue<number>;
   capacityMah?: ExtractedSpecValue<number>;
   chemistry?: ExtractedSpecValue<"lipo" | "lihv">;
+  chemistryText?: ExtractedSpecValue<string>;
+  continuousDischargeC?: ExtractedSpecValue<number>;
+  burstDischargeC?: ExtractedSpecValue<number>;
+  connectorType?: ExtractedSpecValue<string>;
+  batteryWeightGrams?: ExtractedSpecValue<number>;
 };
 
 export type EscSpecs = {
@@ -56,6 +72,12 @@ export type EscSpecs = {
   inputCellMin?: ExtractedSpecValue<number>;
   inputCellMax?: ExtractedSpecValue<number>;
   architecture?: ExtractedSpecValue<"single" | "4in1">;
+  escType?: ExtractedSpecValue<string>;
+  motorOutputCount?: ExtractedSpecValue<number>;
+  mountPatternMm?: ExtractedSpecValue<string>;
+  firmware?: ExtractedSpecValue<string>;
+  powerConnectorType?: ExtractedSpecValue<string>;
+  escWeightGrams?: ExtractedSpecValue<number>;
 };
 
 export type FlightControllerSpecs = {
@@ -64,17 +86,38 @@ export type FlightControllerSpecs = {
   mountingPatternMm?: ExtractedSpecValue<MountingPatternMm>;
   inputCellMin?: ExtractedSpecValue<number>;
   inputCellMax?: ExtractedSpecValue<number>;
+  controllerType?: ExtractedSpecValue<string>;
+  mcuText?: ExtractedSpecValue<string>;
+  gyroText?: ExtractedSpecValue<string>;
+  uartCount?: ExtractedSpecValue<number>;
+  motorOutputCount?: ExtractedSpecValue<number>;
+  mountPatternMmText?: ExtractedSpecValue<string>;
+  firmware?: ExtractedSpecValue<string>;
+  hasOsd?: ExtractedSpecValue<boolean>;
+  blackboxStorageMb?: ExtractedSpecValue<number>;
+  hasBarometer?: ExtractedSpecValue<boolean>;
+  fcWeightGrams?: ExtractedSpecValue<number>;
 };
 
 export type PropellerSpecs = {
   diameterIn?: ExtractedSpecValue<number>;
   pitchIn?: ExtractedSpecValue<number>;
   bladeCount?: ExtractedSpecValue<number>;
+  shaftHoleMm?: ExtractedSpecValue<number>;
+  hubThicknessMm?: ExtractedSpecValue<number>;
+  material?: ExtractedSpecValue<string>;
+  mountType?: ExtractedSpecValue<string>;
+  propellerWeightGrams?: ExtractedSpecValue<number>;
 };
 
 export type FrameSpecs = {
   supportedPropSizeIn?: ExtractedSpecValue<number>;
   wheelbaseMm?: ExtractedSpecValue<number>;
+  motorMountPatternsMm?: ExtractedSpecValue<string[]>;
+  stackMountPatternsMm?: ExtractedSpecValue<string[]>;
+  cameraWidthsMm?: ExtractedSpecValue<number[]>;
+  frameWeightGrams?: ExtractedSpecValue<number>;
+  frameFormat?: ExtractedSpecValue<string>;
 };
 
 export type RadioReceiverSpecs = {
@@ -111,6 +154,25 @@ export type BuzzerSpecs = {
   inputVoltageMaxV?: ExtractedSpecValue<number>;
 };
 
+export type FcEscStackSpecs = {
+  draftSourceVersion?: "fc-esc-stack-draft-v1";
+  bundleType?: "fc-esc-stack";
+  integrationMode?: "two-board-stack" | "aio";
+  brand?: string;
+  model?: string;
+  slug?: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  mountPatternMm?: string;
+  fcEscConnection?: string;
+  stackHeightMm?: number | null;
+  totalWeightGrams?: number;
+  items?: {
+    flightController: FlightControllerSpecifications;
+    esc: EscSpecifications;
+  };
+};
+
 export type ProductSpecExtractionInput = {
   category: SupportedProductSpecCategory;
   title: string | null;
@@ -129,7 +191,8 @@ export type ProductSpecExtractionResult =
   | { category: "gps-module"; specs: GpsModuleSpecs }
   | { category: "buzzer"; specs: BuzzerSpecs }
   | { category: "fpv-camera"; specs: FpvCameraSpecs }
-  | { category: "video-antenna"; specs: VideoAntennaSpecs };
+  | { category: "video-antenna"; specs: VideoAntennaSpecs }
+  | { category: "fc-esc-stack"; specs: FcEscStackSpecs };
 
 export type ProviderProductForSpecExtraction = {
   id: string;

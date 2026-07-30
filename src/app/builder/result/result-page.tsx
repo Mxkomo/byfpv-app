@@ -96,8 +96,8 @@ export function BuilderResultPage({ catalogs }: { catalogs: BuilderCatalogs }) {
 
   if (!isReady) {
     return (
-      <main className="min-h-screen px-6 py-10 sm:px-10">
-        <section className="mx-auto flex max-w-6xl flex-col gap-8">
+      <main className="byfpv-builder-page px-5 py-8 sm:px-8">
+        <section className="byfpv-builder-container flex flex-col gap-8">
           <header className="max-w-3xl">
             <Link
               href="/builder"
@@ -179,8 +179,8 @@ export function BuilderResultPage({ catalogs }: { catalogs: BuilderCatalogs }) {
   };
 
   return (
-    <main className="min-h-screen px-6 py-10 sm:px-10">
-      <section className="mx-auto flex max-w-6xl flex-col gap-8">
+    <main className="byfpv-builder-page px-5 py-8 sm:px-8">
+      <section className="byfpv-builder-container flex flex-col gap-8">
         <header className="max-w-3xl">
           <Link
             href="/builder"
@@ -221,11 +221,22 @@ export function BuilderResultPage({ catalogs }: { catalogs: BuilderCatalogs }) {
                 compatibles.
               </p>
             ) : null}
+            {sharedResolution.withdrawnStack ? (
+              <p
+                className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm font-semibold leading-6 text-amber-950"
+                role="status"
+              >
+                Stack retirée — {sharedResolution.withdrawnStack.bundleModel}.
+                Le snapshot historique reste lisible, mais ne peut plus être
+                importé dans une nouvelle configuration.
+              </p>
+            ) : null}
             <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
               <button
                 type="button"
+                disabled={sharedResolution.withdrawnStack !== null}
                 onClick={handleImportSharedSelection}
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none transition-colors hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
+                className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none transition-colors hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500"
               >
                 Utiliser cette configuration
               </button>

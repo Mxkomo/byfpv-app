@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
+import { FlightControllerSpecificationsSchema } from "../../features/catalog/flight-controller-specifications";
 import {
   SUPPORTED_PRODUCT_SPEC_CATEGORIES,
   type BuzzerSpecs,
@@ -18,6 +21,7 @@ import {
   type ExtractedSpecConfidence,
   type ExtractedSpecValue,
   type FlightControllerSpecs,
+  type FcEscStackSpecs,
   type FrameSpecs,
   type MotorSpecs,
   type ProductSpecExtractionInput,
@@ -26,7 +30,71 @@ import {
   type SupportedProductSpecCategory,
 } from "./product-spec-types";
 
-export const FPV_PRODUCT_SPEC_EXTRACTOR_VERSION = "spec-rules-v2";
+export const FPV_PRODUCT_SPEC_EXTRACTOR_VERSION = "spec-rules-v3";
+
+const STRUCTURED_PRODUCT_PAYLOAD_KEY = "byfpv_structured_product" as const;
+
+const OptionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === "http:" || url.protocol === "https:";
+    } catch {
+      return false;
+    }
+  })
+  .nullable();
+
+const FcEscStackStructuredDraftSchema = z
+  .object({
+    draftSourceVersion: z.literal("fc-esc-stack-draft-v1"),
+    bundleType: z.literal("fc-esc-stack"),
+    integrationMode: z.enum(["two-board-stack", "aio"]),
+    brand: z.string().trim().min(1),
+    model: z.string().trim().min(1),
+    slug: z.string().trim().min(1),
+    description: z
+      .string()
+      .trim()
+      .transform((value) => value || null)
+      .nullable(),
+    imageUrl: OptionalHttpUrlSchema,
+    mountPatternMm: z.string().trim().min(1),
+    fcEscConnection: z.string().trim().min(1),
+    stackHeightMm: z.number().finite().positive().nullable(),
+    totalWeightGrams: z.number().finite().positive(),
+    items: z
+      .object({
+        flightController: FlightControllerSpecificationsSchema,
+        esc: EscSpecificationsSchema,
+      })
+      .strict(),
+  })
+  .strict();
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function extractFcEscStackSpecs(
+  rawPayload: Record<string, unknown> | undefined,
+): FcEscStackSpecs {
+  const structured = rawPayload?.[STRUCTURED_PRODUCT_PAYLOAD_KEY];
+
+  if (!isPlainRecord(structured) || structured.category !== "fc-esc-stack") {
+    return {};
+  }
+
+  const parsed = FcEscStackStructuredDraftSchema.safeParse(structured.draft);
+
+  if (!parsed.success) {
+    return {};
+  }
+
+  return parsed.data;
+}
 
 const RAW_TEXT_FIELDS = [
   "product_title",
@@ -810,6 +878,9 @@ export function extractProductSpecs(
   input: ProductSpecExtractionInput & { category: "buzzer" },
 ): { category: "buzzer"; specs: BuzzerSpecs };
 export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "fc-esc-stack" },
+): { category: "fc-esc-stack"; specs: FcEscStackSpecs };
+export function extractProductSpecs(
   input: ProductSpecExtractionInput,
 ): ProductSpecExtractionResult;
 export function extractProductSpecs(
@@ -847,5 +918,10 @@ export function extractProductSpecs(
       return { category: input.category, specs: extractGpsModuleSpecs(text) };
     case "buzzer":
       return { category: input.category, specs: extractBuzzerSpecs(text) };
+    case "fc-esc-stack":
+      return {
+        category: input.category,
+        specs: extractFcEscStackSpecs(input.rawPayload),
+      };
   }
 }

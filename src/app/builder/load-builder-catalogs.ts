@@ -2,6 +2,7 @@ import { getBatteries } from "@/features/catalog/get-batteries";
 import { getBuzzers } from "@/features/catalog/get-buzzers";
 import { getEscs } from "@/features/catalog/get-escs";
 import { getFlightControllers } from "@/features/catalog/get-flight-controllers";
+import { getFcEscStacks } from "@/features/catalog/get-fc-esc-stacks";
 import { getFpvCameras } from "@/features/catalog/get-fpv-cameras";
 import { getFrames } from "@/features/catalog/get-frames";
 import { getGpsModules } from "@/features/catalog/get-gps-modules";
@@ -10,8 +11,10 @@ import { getPropellers } from "@/features/catalog/get-propellers";
 import { getRadioReceivers } from "@/features/catalog/get-radio-receivers";
 import { getVideoAntennas } from "@/features/catalog/get-video-antennas";
 import { getVideoTransmitters } from "@/features/catalog/get-video-transmitters";
+import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 
 export async function loadBuilderCatalogs() {
+  const market = await getActiveMarketCountryCode();
   const [
     frames,
     motors,
@@ -25,6 +28,7 @@ export async function loadBuilderCatalogs() {
     buzzers,
     fpvCameras,
     videoAntennas,
+    fcEscStacks,
   ] = await Promise.all([
     getFrames(),
     getMotors(),
@@ -38,6 +42,7 @@ export async function loadBuilderCatalogs() {
     getBuzzers(),
     getFpvCameras(),
     getVideoAntennas(),
+    getFcEscStacks({ market }),
   ]);
 
   return {
@@ -47,6 +52,8 @@ export async function loadBuilderCatalogs() {
     batteries,
     escs,
     flightControllers,
+    fcEscStacks: fcEscStacks.filter((stack) => stack.catalogStatus === "active"),
+    historicalFcEscStacks: fcEscStacks.filter((stack) => stack.catalogStatus === "withdrawn"),
     radioReceivers,
     videoTransmitters,
     gpsModules,

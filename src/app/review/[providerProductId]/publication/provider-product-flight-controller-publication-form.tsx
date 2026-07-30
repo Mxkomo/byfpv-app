@@ -24,6 +24,7 @@ import type {
   FlightControllerProviderProductPublicationDraft,
 } from "../../../../server/provider-publication-readiness";
 import { ProviderProductComponentPublicationFeedback } from "./provider-product-component-publication-feedback";
+import { ProviderProductPublicationTechnicalSummary } from "./provider-product-publication-technical-summary";
 import {
   createFlightControllerPublicationDraftPrefill,
   createFlightControllerPublicationParsedFormPrefill,
@@ -468,60 +469,6 @@ function Field({
   );
 }
 
-function isFlightControllerBooleanFieldValue(
-  value: string,
-): value is FlightControllerBooleanFieldValue {
-  return value === "" || value === "true" || value === "false";
-}
-
-function BooleanField({
-  name,
-  label,
-  value,
-  draft,
-  onChange,
-}: Readonly<{
-  name: FlightControllerBooleanFieldName;
-  label: string;
-  value: string;
-  draft: FlightControllerProviderProductPublicationDraft;
-  onChange: (
-    name: FlightControllerBooleanFieldName,
-    value: FlightControllerBooleanFieldValue,
-  ) => void;
-}>) {
-  const sourceField = draft.specifications[name];
-  const id = `flight-controller-publication-${name}`;
-
-  return (
-    <div className="rounded-md border border-zinc-200 bg-white p-4">
-      <label htmlFor={id} className="text-sm font-semibold text-zinc-800">
-        {label}
-      </label>
-      <select
-        id={id}
-        name={name}
-        value={value}
-        required
-        onChange={(event) => {
-          const nextValue = event.currentTarget.value;
-          if (isFlightControllerBooleanFieldValue(nextValue)) {
-            onChange(name, nextValue);
-          }
-        }}
-        className="mt-2 min-h-10 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300"
-      >
-        <option value="">Sélectionner</option>
-        <option value="true">Oui</option>
-        <option value="false">Non</option>
-      </select>
-      <p className="mt-2 text-xs font-semibold text-zinc-600">
-        {draftFieldPrefillLabel(sourceField)}
-      </p>
-    </div>
-  );
-}
-
 function ReadinessList({
   title,
   values,
@@ -762,12 +709,14 @@ export function ProviderProductFlightControllerPublicationForm({
   initialState,
   initialEvaluation,
   marketOffer,
+  structuredSourceRevision = 1,
 }: Readonly<{
   action: FlightControllerPublicationAction;
   initialState: ProviderProductComponentPublicationActionState;
   initialEvaluation:
     ProviderProductComponentPublicationEvaluationResultFor<"flight-controller">;
   marketOffer: ProviderProductMarketOfferPresentation;
+  structuredSourceRevision?: number | null;
 }>) {
   const initialValues = createFlightControllerPublicationFormValues(
     initialState,
@@ -859,17 +808,19 @@ export function ProviderProductFlightControllerPublicationForm({
     }));
   };
 
-  const updateBooleanValue = (
-    name: FlightControllerBooleanFieldName,
-    value: FlightControllerBooleanFieldValue,
-  ) => {
-    setFormControl((current) =>
-      updateFlightControllerBooleanFormControlState(current, name, value),
-    );
-  };
-
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form
+      action={formAction}
+      autoComplete="off"
+      className="flex flex-col gap-6"
+    >
+      {structuredSourceRevision !== null ? (
+        <input
+          type="hidden"
+          name="structuredSourceRevision"
+          value={structuredSourceRevision}
+        />
+      ) : null}
       <ProviderProductComponentPublicationFeedback state={state} />
       <ProviderProductMarketOfferCard offer={marketOffer} />
       <ReadinessSection draft={evaluation.draft} />
@@ -917,36 +868,17 @@ export function ProviderProductFlightControllerPublicationForm({
         </div>
       </section>
 
-      <section className="rounded-md border border-zinc-200 bg-zinc-50 p-4">
-        <h2 className="text-xl font-bold tracking-normal text-zinc-950">
-          Spécifications du contrôleur de vol
-        </h2>
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          {SPECIFICATION_FIELDS.map((field) => (
-            <Field
-              key={field.name}
-              field={field}
-              value={formControl.values[field.name]}
-              draft={evaluation.draft}
-              onChange={(value) => updateValue(field.name, value)}
-            />
-          ))}
-          <BooleanField
-            name="has_osd"
-            label="OSD intégré"
-            value={formControl.values.has_osd}
-            draft={evaluation.draft}
-            onChange={updateBooleanValue}
-          />
-          <BooleanField
-            name="has_barometer"
-            label="Baromètre intégré"
-            value={formControl.values.has_barometer}
-            draft={evaluation.draft}
-            onChange={updateBooleanValue}
-          />
-        </div>
-      </section>
+      <ProviderProductPublicationTechnicalSummary
+        fields={[
+          ...SPECIFICATION_FIELDS,
+          { name: "has_osd", label: "OSD intégré", inputType: "text" },
+          { name: "has_barometer", label: "Baromètre intégré", inputType: "text" },
+        ]}
+        values={
+          formControl.values as unknown as Readonly<Record<string, unknown>>
+        }
+        structuredSourceRevision={structuredSourceRevision}
+      />
 
       <section className="rounded-md border border-zinc-200 bg-white p-4">
         <h2 className="text-xl font-bold tracking-normal text-zinc-950">
@@ -979,12 +911,14 @@ export function ProviderProductFlightControllerPublicationForm({
           intent="preview"
           label="Recalculer la preview"
           pendingLabel="Recalcul en cours"
+          disabled={structuredSourceRevision === null}
         />
         <SubmitButton
           intent="publish"
           label="Publier le contrôleur de vol"
           pendingLabel="Publication en cours"
           disabled={
+            structuredSourceRevision === null ||
             !hasValidatedPreview ||
             !evaluation.quality.canProceedToPublicationValidation
           }

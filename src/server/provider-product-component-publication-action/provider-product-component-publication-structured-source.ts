@@ -1,0 +1,398 @@
+import type { AvailableComponentPublicationCategory } from "../component-publication-registry";
+import {
+  ProviderProductComponentPublicationFormError,
+} from "../provider-product-component-publication-form";
+import type {
+  ProviderProductStructuredSpecSourceRepository,
+} from "../provider-product-structured-spec-source";
+
+export const STRUCTURED_SOURCE_REVISION_FORM_FIELD =
+  "structuredSourceRevision" as const;
+
+const SPECIFICATION_FIELDS = Object.freeze({
+  battery: Object.freeze([
+    "chemistry",
+    "cell_count",
+    "capacity_mah",
+    "continuous_discharge_c",
+    "burst_discharge_c",
+    "connector_type",
+    "battery_weight_grams",
+  ]),
+  esc: Object.freeze([
+    "esc_type",
+    "motor_output_count",
+    "continuous_current_amps",
+    "burst_current_amps",
+    "min_battery_cells",
+    "max_battery_cells",
+    "mount_pattern_mm",
+    "firmware",
+    "power_connector_type",
+    "esc_weight_grams",
+  ]),
+  "flight-controller": Object.freeze([
+    "controller_type",
+    "mcu",
+    "gyro",
+    "uart_count",
+    "motor_output_count",
+    "min_battery_cells",
+    "max_battery_cells",
+    "mount_pattern_mm",
+    "firmware",
+    "has_osd",
+    "blackbox_storage_mb",
+    "has_barometer",
+    "fc_weight_grams",
+  ]),
+  frame: Object.freeze([
+    "wheelbase_mm",
+    "max_prop_size_inches",
+    "motor_mount_patterns_mm",
+    "stack_mount_patterns_mm",
+    "camera_widths_mm",
+    "frame_weight_grams",
+    "frame_format",
+  ]),
+  motor: Object.freeze([
+    "stator_width_mm",
+    "stator_height_mm",
+    "kv",
+    "mount_pattern_mm",
+    "propeller_mount_type",
+    "shaft_diameter_mm",
+    "motor_weight_grams",
+    "min_battery_cells",
+    "max_battery_cells",
+  ]),
+  propeller: Object.freeze([
+    "diameter_inches",
+    "pitch_inches",
+    "blade_count",
+    "shaft_hole_mm",
+    "hub_thickness_mm",
+    "propeller_weight_grams",
+    "material",
+    "mount_type",
+  ]),
+} as const);
+
+function formError(
+  message: string,
+  code: string,
+): ProviderProductComponentPublicationFormError {
+  return new ProviderProductComponentPublicationFormError(
+    "invalid-form-data",
+    message,
+    [
+      {
+        field: STRUCTURED_SOURCE_REVISION_FORM_FIELD,
+        code,
+        message,
+      },
+    ],
+  );
+}
+
+function requiredExpectedRevision(formData: FormData): number {
+  const values = formData.getAll(STRUCTURED_SOURCE_REVISION_FORM_FIELD);
+
+  if (values.length !== 1 || typeof values[0] !== "string") {
+    throw formError(
+      "Enregistrez les données techniques avant de préparer la publication.",
+      "missing-structured-source-revision",
+    );
+  }
+
+  const normalized = values[0].trim();
+
+  if (!/^\d+$/.test(normalized)) {
+    throw formError(
+      "La révision des données techniques est invalide.",
+      "invalid-structured-source-revision",
+    );
+  }
+
+  const revision = Number(normalized);
+
+  if (!Number.isSafeInteger(revision) || revision < 1) {
+    throw formError(
+      "La révision des données techniques est invalide.",
+      "invalid-structured-source-revision",
+    );
+  }
+
+  return revision;
+}
+
+
+function specificationFields(
+  category: AvailableComponentPublicationCategory,
+): readonly string[] {
+  switch (category) {
+    case "battery":
+      return SPECIFICATION_FIELDS.battery;
+    case "esc":
+      return SPECIFICATION_FIELDS.esc;
+    case "flight-controller":
+      return SPECIFICATION_FIELDS["flight-controller"];
+    case "frame":
+      return SPECIFICATION_FIELDS.frame;
+    case "motor":
+      return SPECIFICATION_FIELDS.motor;
+    case "propeller":
+      return SPECIFICATION_FIELDS.propeller;
+    default:
+      throw formError(
+        "Cette catégorie ne prend pas encore en charge la source technique unique.",
+        "unsupported-structured-source-category",
+      );
+  }
+}
+
+function cloneWithoutTechnicalFields({
+  category,
+  formData,
+}: {
+  category: AvailableComponentPublicationCategory;
+  formData: FormData;
+}) {
+  const technicalFields = new Set<string>(specificationFields(category));
+  const hydrated = new FormData();
+
+  for (const [name, value] of formData.entries()) {
+    if (
+      name !== STRUCTURED_SOURCE_REVISION_FORM_FIELD &&
+      !technicalFields.has(name)
+    ) {
+      hydrated.append(name, value);
+    }
+  }
+
+  return hydrated;
+}
+
+function setScalar(formData: FormData, name: string, value: unknown) {
+  if (typeof value === "boolean") {
+    formData.set(name, value ? "true" : "false");
+    return;
+  }
+
+  formData.set(name, String(value));
+}
+
+function setList(formData: FormData, name: string, values: readonly unknown[]) {
+  formData.delete(name);
+
+  for (const value of values) {
+    formData.append(name, String(value));
+  }
+}
+
+function assertCurrentRevision({
+  expectedRevision,
+  actualRevision,
+}: {
+  expectedRevision: number;
+  actualRevision: number;
+}) {
+  if (actualRevision !== expectedRevision) {
+    throw formError(
+      "Les données techniques ont changé. Recalculez l’aperçu avant de publier.",
+      "stale-structured-source-revision",
+    );
+  }
+}
+
+export async function hydrateProviderProductComponentPublicationFormFromStructuredSource({
+  category,
+  providerProductId,
+  formData,
+  repository,
+}: Readonly<{
+  category: AvailableComponentPublicationCategory;
+  providerProductId: string;
+  formData: FormData;
+  repository: ProviderProductStructuredSpecSourceRepository;
+}>): Promise<Readonly<{ formData: FormData; revision: number }>> {
+  const expectedRevision = requiredExpectedRevision(formData);
+  const hydrated = cloneWithoutTechnicalFields({ category, formData });
+
+  switch (category) {
+    case "battery": {
+      const source = await repository.getSource(providerProductId, "battery");
+
+      if (!source) {
+        throw formError(
+          "Enregistrez les données techniques de la batterie avant publication.",
+          "missing-structured-source",
+        );
+      }
+
+      assertCurrentRevision({
+        expectedRevision,
+        actualRevision: source.revision,
+      });
+
+      for (const field of SPECIFICATION_FIELDS.battery) {
+        setScalar(
+          hydrated,
+          field,
+          source.specs[field as keyof typeof source.specs],
+        );
+      }
+
+      return Object.freeze({ formData: hydrated, revision: source.revision });
+    }
+    case "esc": {
+      const source = await repository.getSource(providerProductId, "esc");
+
+      if (!source) {
+        throw formError(
+          "Enregistrez les données techniques de l’ESC avant publication.",
+          "missing-structured-source",
+        );
+      }
+
+      assertCurrentRevision({
+        expectedRevision,
+        actualRevision: source.revision,
+      });
+
+      for (const field of SPECIFICATION_FIELDS.esc) {
+        setScalar(
+          hydrated,
+          field,
+          source.specs[field as keyof typeof source.specs],
+        );
+      }
+
+      return Object.freeze({ formData: hydrated, revision: source.revision });
+    }
+    case "flight-controller": {
+      const source = await repository.getSource(
+        providerProductId,
+        "flight-controller",
+      );
+
+      if (!source) {
+        throw formError(
+          "Enregistrez les données techniques du contrôleur de vol avant publication.",
+          "missing-structured-source",
+        );
+      }
+
+      assertCurrentRevision({
+        expectedRevision,
+        actualRevision: source.revision,
+      });
+
+      for (const field of SPECIFICATION_FIELDS["flight-controller"]) {
+        setScalar(
+          hydrated,
+          field,
+          source.specs[field as keyof typeof source.specs],
+        );
+      }
+
+      return Object.freeze({ formData: hydrated, revision: source.revision });
+    }
+    case "frame": {
+      const source = await repository.getSource(providerProductId, "frame");
+
+      if (!source) {
+        throw formError(
+          "Enregistrez les données techniques de la frame avant publication.",
+          "missing-structured-source",
+        );
+      }
+
+      assertCurrentRevision({
+        expectedRevision,
+        actualRevision: source.revision,
+      });
+
+      setScalar(hydrated, "wheelbase_mm", source.specs.wheelbase_mm);
+      setScalar(
+        hydrated,
+        "max_prop_size_inches",
+        source.specs.max_prop_size_inches,
+      );
+      setList(
+        hydrated,
+        "motor_mount_patterns_mm",
+        source.specs.motor_mount_patterns_mm,
+      );
+      setList(
+        hydrated,
+        "stack_mount_patterns_mm",
+        source.specs.stack_mount_patterns_mm,
+      );
+      setList(hydrated, "camera_widths_mm", source.specs.camera_widths_mm);
+      setScalar(
+        hydrated,
+        "frame_weight_grams",
+        source.specs.frame_weight_grams,
+      );
+      setScalar(hydrated, "frame_format", source.specs.frame_format);
+
+      return Object.freeze({ formData: hydrated, revision: source.revision });
+    }
+    case "motor": {
+      const source = await repository.getSource(providerProductId, "motor");
+
+      if (!source) {
+        throw formError(
+          "Enregistrez les données techniques du moteur avant publication.",
+          "missing-structured-source",
+        );
+      }
+
+      assertCurrentRevision({
+        expectedRevision,
+        actualRevision: source.revision,
+      });
+
+      for (const field of SPECIFICATION_FIELDS.motor) {
+        setScalar(
+          hydrated,
+          field,
+          source.specs[field as keyof typeof source.specs],
+        );
+      }
+
+      return Object.freeze({ formData: hydrated, revision: source.revision });
+    }
+    case "propeller": {
+      const source = await repository.getSource(providerProductId, "propeller");
+
+      if (!source) {
+        throw formError(
+          "Enregistrez les données techniques de l’hélice avant publication.",
+          "missing-structured-source",
+        );
+      }
+
+      assertCurrentRevision({
+        expectedRevision,
+        actualRevision: source.revision,
+      });
+
+      for (const field of SPECIFICATION_FIELDS.propeller) {
+        setScalar(
+          hydrated,
+          field,
+          source.specs[field as keyof typeof source.specs],
+        );
+      }
+
+      return Object.freeze({ formData: hydrated, revision: source.revision });
+    }
+    default:
+      throw formError(
+        "Cette catégorie ne prend pas encore en charge la source technique unique.",
+        "unsupported-structured-source-category",
+      );
+  }
+}

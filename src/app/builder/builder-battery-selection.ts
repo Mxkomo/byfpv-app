@@ -31,6 +31,7 @@ export type BuilderSelectionIds = {
   propellerId: string;
   motorId: string;
   batteryId: string;
+  fcEscStackId: string;
   escId: string;
   flightControllerId: string;
   radioReceiverId: string;
@@ -42,6 +43,7 @@ export type BuilderSelectionIds = {
 };
 
 export type BuilderConfigurationCompletenessInput = {
+  fcEscStackId: string;
   selectedFrame: unknown | null | undefined;
   selectedMotor: unknown | null | undefined;
   selectedPropeller: unknown | null | undefined;
@@ -55,6 +57,14 @@ export type BuilderConfigurationCompletenessInput = {
   selectedFpvCamera: unknown | null | undefined;
   selectedVideoAntenna: unknown | null | undefined;
 };
+
+export function isBuilderElectronicsGroupComplete(selection: Pick<
+  BuilderSelectionIds,
+  "fcEscStackId" | "escId" | "flightControllerId"
+>) {
+  return selection.fcEscStackId !== "" ||
+    (selection.escId !== "" && selection.flightControllerId !== "");
+}
 
 export type BuilderConfigurationCompleteness = {
   isComplete: boolean;
@@ -74,14 +84,19 @@ export function getBuilderConfigurationCompleteness({
   selectedBuzzer,
   selectedFpvCamera,
   selectedVideoAntenna,
+  fcEscStackId,
 }: BuilderConfigurationCompletenessInput): BuilderConfigurationCompleteness {
+  const electronicsComplete = isBuilderElectronicsGroupComplete({
+    fcEscStackId,
+    escId: selectedEsc ? "selected-esc" : "",
+    flightControllerId: selectedFlightController ? "selected-flight-controller" : "",
+  });
   const missingCompatibleComponents = [
     selectedFrame ? null : "une frame",
     selectedPropeller ? null : "une hélice",
     selectedMotor ? null : "un moteur",
     selectedBattery ? null : "une batterie compatible",
-    selectedEsc ? null : "un ESC compatible",
-    selectedFlightController ? null : "un contrôleur de vol compatible",
+    electronicsComplete ? null : "un ensemble ESC + contrôleur de vol compatible",
     selectedRadioReceiver ? null : "un récepteur radio compatible",
     selectedVideoTransmitter ? null : "un émetteur vidéo compatible",
     selectedGpsModule ? null : "un module GPS compatible",
@@ -199,6 +214,7 @@ export function updateSelectionAfterFrameChange(
     frameId,
     motorId: "",
     batteryId: "",
+    fcEscStackId: "",
     escId: "",
     flightControllerId: "",
     radioReceiverId: "",
@@ -219,6 +235,7 @@ export function updateSelectionAfterPropellerChange(
     propellerId,
     motorId: "",
     batteryId: "",
+    fcEscStackId: "",
     escId: "",
     flightControllerId: "",
     radioReceiverId: "",
@@ -238,6 +255,7 @@ export function updateSelectionAfterMotorChange(
     ...selection,
     motorId,
     batteryId: "",
+    fcEscStackId: "",
     escId: "",
     flightControllerId: "",
     radioReceiverId: "",

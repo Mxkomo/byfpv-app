@@ -18,3 +18,8 @@ export type {
   ProviderProductComponentPublishedActionState,
 } from "./provider-product-component-publication-action-types";
 
+
+export {
+  hydrateProviderProductComponentPublicationFormFromStructuredSource,
+  STRUCTURED_SOURCE_REVISION_FORM_FIELD,
+} from "./provider-product-component-publication-structured-source";

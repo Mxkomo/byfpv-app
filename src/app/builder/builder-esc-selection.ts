@@ -52,7 +52,11 @@ export function getEscBuilderOptions(
     return [];
   }
 
-  return escs.map((esc) => {
+  return escs
+    .filter(
+      (esc) => esc.bundleMembership?.catalogStatus !== "withdrawn",
+    )
+    .map((esc) => {
     const compatibility = checkBatteryEscCompatibility(
       battery.specifications,
       esc.specifications,
@@ -65,7 +69,7 @@ export function getEscBuilderOptions(
       isCompatible,
       isDisabled: !isCompatible,
     };
-  });
+    });
 }
 
 export function getEscStepState({
@@ -111,6 +115,7 @@ export function updateSelectionAfterBatteryChange(
   return {
     ...selection,
     batteryId,
+    fcEscStackId: "",
     escId: "",
     flightControllerId: "",
     radioReceiverId: "",

@@ -361,7 +361,10 @@ export function canPrepareProviderProductPublicationDraft({
     (product.reviewedCategory === "battery" ||
       product.reviewedCategory === "frame" ||
       product.reviewedCategory === "propeller" ||
-      product.reviewedCategory === "motor")
+      product.reviewedCategory === "motor" ||
+      product.reviewedCategory === "esc" ||
+      product.reviewedCategory === "flight-controller" ||
+      product.reviewedCategory === "fc-esc-stack")
   );
 }
 

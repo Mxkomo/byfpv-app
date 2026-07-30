@@ -97,6 +97,61 @@ function createPostgresComponentPublicationTransactionContext<
       }
     },
 
+    async getStructuredSpecSourceEvent(input) {
+      try {
+        const rows = (await transaction`
+          select event.id, source.revision
+          from private.provider_product_structured_spec_sources source
+          join private.provider_product_structured_spec_source_events event
+            on event.structured_spec_source_id = source.id
+            and event.revision = source.revision
+            and event.provider_product_id = source.provider_product_id
+            and event.category = source.category
+          where source.provider_product_id = ${input.providerProductId}
+            and source.category = ${input.category}
+          limit 1
+          for share of source, event
+        `) as Array<{ id: unknown; revision: unknown }>;
+        const event = rows[0];
+
+        return typeof event?.id === "string" &&
+          event.id.trim() &&
+          typeof event.revision === "number" &&
+          Number.isSafeInteger(event.revision) &&
+          event.revision > 0
+          ? { id: event.id, revision: event.revision }
+          : null;
+      } catch (error) {
+        throw toSafeRepositoryError(
+          error,
+          messages.readSource,
+          configuration,
+        );
+      }
+    },
+
+    async attachStructuredSpecSourceEvent(input) {
+      try {
+        const rows = (await transaction`
+          update private.provider_product_publications
+          set structured_spec_source_event_id =
+            ${input.structuredSpecSourceEventId}
+          where id = ${input.publicationId}
+            and provider_product_id = ${input.providerProductId}
+            and structured_spec_source_event_id is null
+          returning id
+        `) as Array<{ id: unknown }>;
+
+        return rows.length === 1;
+      } catch (error) {
+        throw toSafeRepositoryError(
+          error,
+          messages.readSource,
+          configuration,
+        );
+      }
+    },
+
     async getProviderProductPublicationSource(input) {
       try {
         return await sourceReader.getProviderProductPublicationSource(input);

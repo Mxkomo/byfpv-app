@@ -12,6 +12,7 @@ export type PropellerPublicationErrorCode =
   | "publication-quality-warning-unacknowledged"
   | "invalid-quality-acknowledgement"
   | "public-category-not-found"
+  | "stale-structured-source-revision"
   | "slug-conflict"
   | "already-published"
   | "withdrawn-republication-not-supported"
@@ -33,7 +34,10 @@ export function toSafePropellerPublicationRepositoryError(
   error: unknown,
   message: string,
 ) {
-  if (error instanceof PropellerPublicationError) {
+  if (
+    error instanceof PropellerPublicationError ||
+    error instanceof ComponentPublicationError
+  ) {
     return error;
   }
 
@@ -76,6 +80,8 @@ function toPropellerPublicationErrorCode(
       return "repository-error";
     case "public-category-not-found":
       return "public-category-not-found";
+    case "stale-structured-source-revision":
+      return "stale-structured-source-revision";
     case "slug-conflict":
       return "slug-conflict";
     case "public-component-insert-failed":
@@ -101,6 +107,8 @@ function propellerPublicationMessageForComponentError(
       return "La republication d'une publication retirée n'est pas supportée.";
     case "public-category-not-found":
       return "Catégorie publique propeller introuvable.";
+    case "stale-structured-source-revision":
+      return "Les données techniques ont changé. Recalculez l’aperçu.";
     case "slug-conflict":
       return "Un composant public utilise déjà ce slug.";
     case "invalid-publication-state":

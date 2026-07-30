@@ -202,25 +202,26 @@ function render(
   );
 }
 
-function renderedSelect(html: string, name: "has_osd" | "has_barometer") {
-  const select = html.match(
-    new RegExp(`<select(?=[^>]*name="${name}")[\\s\\S]*?</select>`),
-  )?.[0];
-  expect(select).toBeDefined();
-  return select ?? "";
-}
-
-function renderedSelectedValue(
+function renderedTechnicalInput(
   html: string,
   name: "has_osd" | "has_barometer",
 ) {
-  const option = [
-    ...renderedSelect(html, name).matchAll(
-      /<option value="([^"]*)"([^>]*)>/g,
-    ),
-  ].find((match) => match[2].includes("selected"));
+  const input = html.match(
+    new RegExp(`<input(?=[^>]*name="${name}")[^>]*>`),
+  )?.[0];
 
-  return option?.[1] ?? "";
+  expect(input).toBeDefined();
+  return input ?? "";
+}
+
+function renderedTechnicalInputValue(
+  html: string,
+  name: "has_osd" | "has_barometer",
+) {
+  return (
+    renderedTechnicalInput(html, name)
+      .match(/value="([^"]*)"/)?.[1] ?? ""
+  );
 }
 
 describe("ProviderProductFlightControllerPublicationForm", () => {
@@ -295,26 +296,31 @@ describe("ProviderProductFlightControllerPublicationForm", () => {
         new RegExp(`<input(?=[^>]*name="${name}")(?=[^>]*value="")`),
       );
     }
-    for (const name of ["has_osd", "has_barometer"]) {
-      expect(html).toMatch(
-        new RegExp(`<select(?=[^>]*name="${name}")(?=[^>]*required)`),
+    for (
+      const name of ["has_osd", "has_barometer"] as const
+    ) {
+      expect(renderedTechnicalInputValue(html, name)).toBe("");
+      expect(renderedTechnicalInput(html, name)).toContain(
+        'readOnly=""',
       );
     }
   });
 
-  it("submits both booleans through explicit true and false choices", () => {
-    const html = render();
-    for (const name of ["has_osd", "has_barometer"]) {
-      const select = renderedSelect(
-        html,
-        name as "has_osd" | "has_barometer",
-      );
-      expect(select).toContain('<option value="true">Oui</option>');
-      expect(select).toContain('<option value="false">Non</option>');
-    }
-    const values = createFlightControllerPublicationFormValues(previewState);
-    expect(values.has_osd).toBe("false");
-    expect(values.has_barometer).toBe("false");
+  it("serializes both booleans from the technical source", () => {
+    const html = render(
+      previewStateWithBooleans(true, false),
+    );
+
+    expect(
+      renderedTechnicalInputValue(html, "has_osd"),
+    ).toBe("true");
+
+    expect(
+      renderedTechnicalInputValue(html, "has_barometer"),
+    ).toBe("false");
+
+    expect(html).not.toContain('<select name="has_osd"');
+    expect(html).not.toContain('<select name="has_barometer"');
   });
 
   it("updates has_osd and has_barometer independently", () => {
@@ -366,16 +372,24 @@ describe("ProviderProductFlightControllerPublicationForm", () => {
 
       expect(restored.values.has_osd).toBe(osdValue);
       expect(restored.values.has_barometer).toBe(barometerValue);
-      expect(renderedSelectedValue(html, "has_osd")).toBe(osdValue);
-      expect(renderedSelectedValue(html, "has_barometer")).toBe(
-        barometerValue,
-      );
+      expect(
+        renderedTechnicalInputValue(html, "has_osd"),
+      ).toBe(osdValue);
+
+      expect(
+        renderedTechnicalInputValue(html, "has_barometer"),
+      ).toBe(barometerValue);
+
       expect(html.match(/name="has_osd"/g)).toHaveLength(1);
       expect(html.match(/name="has_barometer"/g)).toHaveLength(1);
-      expect(html).toContain('id="flight-controller-publication-has_osd"');
-      expect(html).toContain(
-        'id="flight-controller-publication-has_barometer"',
-      );
+
+      expect(
+        renderedTechnicalInput(html, "has_osd"),
+      ).toContain('aria-hidden="true"');
+
+      expect(
+        renderedTechnicalInput(html, "has_barometer"),
+      ).toContain('aria-hidden="true"');
     },
   );
 
@@ -478,7 +492,8 @@ describe("ProviderProductFlightControllerPublicationForm", () => {
     expect(html).toMatch(
       /<input(?=[^>]*name="fc_weight_grams")(?=[^>]*min="0.01")(?=[^>]*step="any")/,
     );
-    expect(html).toContain(
+    expect(html).toContain("Données techniques publiées");
+    expect(html).not.toContain(
       "La valeur maximale doit être supérieure ou égale à la valeur minimale.",
     );
   });

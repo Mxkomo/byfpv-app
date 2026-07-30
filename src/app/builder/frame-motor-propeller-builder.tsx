@@ -2332,6 +2332,7 @@ export function FrameMotorPropellerBuilder({
     propellerId: selectedPropellerId,
     motorId: selectedMotorId,
     batteryId: selectedBatteryId,
+    fcEscStackId: "",
     escId: selectedEscId,
     flightControllerId: selectedFlightControllerId,
     radioReceiverId: selectedRadioReceiverId,
@@ -2696,6 +2697,7 @@ export function FrameMotorPropellerBuilder({
   const hasMotors = motors.length > 0;
   const hasPropellers = propellers.length > 0;
   const configurationCompleteness = getBuilderConfigurationCompleteness({
+    fcEscStackId: currentSelection.fcEscStackId,
     selectedFrame,
     selectedMotor,
     selectedPropeller,

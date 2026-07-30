@@ -36,10 +36,10 @@ const BATTERY_SPECIFICATION_FIELDS = [
 ] as const;
 
 type BatterySpecificationField = (typeof BATTERY_SPECIFICATION_FIELDS)[number];
-type ExtractedBatterySpecificationField =
-  | "chemistry"
-  | "cell_count"
-  | "capacity_mah";
+type ExtractedBatteryNumericSpecificationField = Exclude<
+  BatterySpecificationField,
+  "chemistry" | "connector_type"
+>;
 
 export type BatteryPublicationSpecificationOverrides =
   Partial<BatterySpecifications>;
@@ -366,9 +366,9 @@ function buildIdentity(
 }
 
 function buildExtractedNumberField(
-  field: Extract<ExtractedBatterySpecificationField, "cell_count" | "capacity_mah">,
+  field: ExtractedBatteryNumericSpecificationField,
   extracted: ExtractedSpecValue<number> | undefined,
-) {
+): DraftField<number> {
   if (!extracted) {
     return missingField();
   }
@@ -410,7 +410,9 @@ function buildSpecifications(
             specificationOverrides.chemistry,
           ),
         )
-      : buildExtractedChemistryField(extraction?.specifications.chemistry),
+      : extraction?.specifications.chemistryText
+        ? extractedField(extraction.specifications.chemistryText)
+        : buildExtractedChemistryField(extraction?.specifications.chemistry),
     cell_count: hasOwn(specificationOverrides, "cell_count")
       ? humanField(
           validateBatterySpecificationOverride(
@@ -443,7 +445,10 @@ function buildSpecifications(
             specificationOverrides.continuous_discharge_c,
           ),
         )
-      : missingField(),
+      : buildExtractedNumberField(
+          "continuous_discharge_c",
+          extraction?.specifications.continuousDischargeC,
+        ),
     burst_discharge_c: hasOwn(specificationOverrides, "burst_discharge_c")
       ? humanField(
           validateBatterySpecificationOverride(
@@ -451,7 +456,10 @@ function buildSpecifications(
             specificationOverrides.burst_discharge_c,
           ),
         )
-      : missingField(),
+      : buildExtractedNumberField(
+          "burst_discharge_c",
+          extraction?.specifications.burstDischargeC,
+        ),
     connector_type: hasOwn(specificationOverrides, "connector_type")
       ? humanField(
           validateBatterySpecificationOverride(
@@ -459,7 +467,9 @@ function buildSpecifications(
             specificationOverrides.connector_type,
           ),
         )
-      : missingField(),
+      : extraction?.specifications.connectorType
+        ? extractedField(extraction.specifications.connectorType)
+        : missingField(),
     battery_weight_grams: hasOwn(
       specificationOverrides,
       "battery_weight_grams",
@@ -470,7 +480,10 @@ function buildSpecifications(
             specificationOverrides.battery_weight_grams,
           ),
         )
-      : missingField(),
+      : buildExtractedNumberField(
+          "battery_weight_grams",
+          extraction?.specifications.batteryWeightGrams,
+        ),
   };
 }
 

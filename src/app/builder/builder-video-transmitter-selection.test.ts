@@ -412,6 +412,7 @@ describe("builder video transmitter integration", () => {
         propellerId: "propeller-1",
         motorId: "motor-1",
         batteryId: "battery-4s",
+    fcEscStackId: "",
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",

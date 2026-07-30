@@ -50,7 +50,7 @@ export function getCompatibleVideoTransmitters({
   videoTransmitters,
 }: {
   selectedBattery: CatalogBattery | undefined;
-  selectedFlightController: CatalogFlightController | undefined;
+  selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   videoTransmitters: CatalogVideoTransmitter[];
 }): CatalogVideoTransmitter[] {
@@ -71,7 +71,7 @@ export function getVideoTransmitterBuilderOptions({
   videoTransmitters,
 }: {
   selectedBattery: CatalogBattery | undefined;
-  selectedFlightController: CatalogFlightController | undefined;
+  selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   videoTransmitters: CatalogVideoTransmitter[];
 }): VideoTransmitterBuilderOption[] {
@@ -118,7 +118,7 @@ export function getVideoTransmitterStepState({
   selectedVideoTransmitterId,
 }: {
   selectedBattery: CatalogBattery | undefined;
-  selectedFlightController: CatalogFlightController | undefined;
+  selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   videoTransmitters: CatalogVideoTransmitter[];
   selectedVideoTransmitterId: string;

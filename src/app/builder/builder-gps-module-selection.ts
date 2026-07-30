@@ -58,7 +58,7 @@ export function getGpsModuleBuilderOptions({
   selectedVideoTransmitter,
   gpsModules,
 }: {
-  selectedFlightController: CatalogFlightController | undefined;
+  selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
   gpsModules: CatalogGpsModule[];
@@ -97,7 +97,7 @@ export function getCompatibleGpsModules({
   selectedVideoTransmitter,
   gpsModules,
 }: {
-  selectedFlightController: CatalogFlightController | undefined;
+  selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
   gpsModules: CatalogGpsModule[];
@@ -119,7 +119,7 @@ export function getGpsModuleStepState({
   gpsModules,
   selectedGpsModuleId,
 }: {
-  selectedFlightController: CatalogFlightController | undefined;
+  selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
   gpsModules: CatalogGpsModule[];
@@ -203,7 +203,7 @@ export function getUartBudgetCompatibilityResult({
   selectedVideoTransmitter,
   selectedGpsModule,
 }: {
-  selectedFlightController: CatalogFlightController | undefined;
+  selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
   selectedGpsModule: CatalogGpsModule | undefined;

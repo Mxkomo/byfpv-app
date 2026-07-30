@@ -18,6 +18,7 @@ import {
   writePersistedBuilderSelection,
   type BuilderSelectionStorage,
 } from "./builder-selection-persistence";
+import type { BuilderCatalogs } from "./load-builder-catalogs";
 
 type BuilderSelectionContextValue = {
   selection: BuilderSelectionIds;
@@ -37,10 +38,39 @@ function getBrowserSelectionStorage(): BuilderSelectionStorage | null {
   }
 }
 
+export function initializeBuilderSelectionFromStorage({
+  storage,
+  catalogs,
+  onSelection,
+  onReady,
+  onError = console.error,
+}: {
+  storage: BuilderSelectionStorage | null;
+  catalogs: BuilderCatalogs;
+  onSelection: (selection: BuilderSelectionIds) => void;
+  onReady: () => void;
+  onError?: (error: unknown) => void;
+}) {
+  try {
+    const restoredSelection = storage
+      ? readPersistedBuilderSelection(storage, catalogs)
+      : null;
+
+    onSelection(restoredSelection ?? createEmptyBuilderSelectionIds());
+  } catch (error) {
+    onError(error);
+    onSelection(createEmptyBuilderSelectionIds());
+  } finally {
+    onReady();
+  }
+}
+
 export function BuilderSelectionProvider({
   children,
+  catalogs,
 }: {
   children: ReactNode;
+  catalogs: BuilderCatalogs;
 }) {
   const [selection, setSelection] = useState<BuilderSelectionIds>(
     createEmptyBuilderSelectionIds,
@@ -55,22 +85,18 @@ export function BuilderSelectionProvider({
         return;
       }
 
-      const storage = getBrowserSelectionStorage();
-      const restoredSelection = storage
-        ? readPersistedBuilderSelection(storage)
-        : null;
-
-      if (restoredSelection) {
-        setSelection(restoredSelection);
-      }
-
-      setIsHydrated(true);
+      initializeBuilderSelectionFromStorage({
+        storage: getBrowserSelectionStorage(),
+        catalogs,
+        onSelection: setSelection,
+        onReady: () => setIsHydrated(true),
+      });
     });
 
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [catalogs]);
 
   useEffect(() => {
     if (!isHydrated) {

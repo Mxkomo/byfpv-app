@@ -1,0 +1,150 @@
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CatalogFcEscStack } from "../../../../features/catalog/get-fc-esc-stacks";
+import type { BuilderSelectionIds } from "../../builder-battery-selection";
+import { createBuilderCatalogsFixture } from "../../builder-test-fixtures";
+import { createEmptyBuilderSelectionIds } from "../../builder-selection-state";
+import { FcEscStackSelectionEmptyState } from "./stack-selection-empty-state";
+
+const { loadBuilderCatalogs } = vi.hoisted(() => ({
+  loadBuilderCatalogs: vi.fn(),
+}));
+const clientState = vi.hoisted(() => ({
+  isReady: false,
+  selection: null as BuilderSelectionIds | null,
+  setSelection: vi.fn(),
+  push: vi.fn(),
+}));
+
+vi.mock("../../load-builder-catalogs", () => ({
+  loadBuilderCatalogs,
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: clientState.push }),
+}));
+vi.mock("../../builder-selection-provider", () => ({
+  useBuilderSelection: () => ({ setSelection: clientState.setSelection }),
+}));
+vi.mock("../../use-sanitized-builder-selection", () => ({
+  useSanitizedBuilderSelection: () => ({
+    selection: clientState.selection,
+    isReady: clientState.isReady,
+  }),
+}));
+
+const stack: CatalogFcEscStack = {
+  id: "10000000-0000-4000-8000-000000000001",
+  brand: "ByFPV Test Lab",
+  model: "Core F7 55A Stack",
+  slug: "byfpv-test-lab-core-f7-55a-stack",
+  description: null,
+  imageUrl: null,
+  mountPatternMm: "30.5x30.5",
+  fcEscConnection: "board-to-board",
+  stackHeightMm: 14,
+  totalWeightGrams: 25,
+  priceCents: 9490,
+  market: "FR",
+  catalogStatus: "active",
+  flightControllerSpecifications: {
+    controller_type: "Standalone FC",
+    mcu: "F7",
+    gyro: "ICM42688P",
+    uart_count: 5,
+    motor_output_count: 4,
+    min_battery_cells: 3,
+    max_battery_cells: 6,
+    mount_pattern_mm: "30.5x30.5",
+    firmware: "Betaflight",
+    has_osd: true,
+    blackbox_storage_mb: 16,
+    has_barometer: false,
+    fc_weight_grams: 8,
+  },
+  escSpecifications: {
+    esc_type: "4-in-1",
+    motor_output_count: 4,
+    continuous_current_amps: 55,
+    burst_current_amps: 65,
+    min_battery_cells: 3,
+    max_battery_cells: 6,
+    mount_pattern_mm: "30.5x30.5",
+    firmware: "AM32",
+    power_connector_type: "XT60",
+    esc_weight_grams: 17,
+  },
+};
+
+describe("route native de sélection FC + ESC Stack", () => {
+  beforeEach(() => {
+    loadBuilderCatalogs.mockReset();
+    clientState.isReady = false;
+    clientState.selection = createEmptyBuilderSelectionIds();
+    clientState.setSelection.mockReset();
+    clientState.push.mockReset();
+  });
+
+  it("charge les catalogues et rend la page Stack dédiée", async () => {
+    const catalogs = createBuilderCatalogsFixture();
+    loadBuilderCatalogs.mockResolvedValue(catalogs);
+    const { default: FcEscStackSelectionRoute } = await import("./page");
+    const { FcEscStackSelectionPage } = await import("./stack-selection-page");
+
+    const element = await FcEscStackSelectionRoute();
+
+    expect(element.type).toBe(FcEscStackSelectionPage);
+    expect(element.props).toEqual({ catalogs });
+  });
+
+  it("ne dépend ni du validateur unitaire ni de notFound", () => {
+    const source = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
+
+    expect(source).not.toContain("isBuilderComponentRouteSlug");
+    expect(source).not.toContain("PUBLIC_COMPONENT_ROUTE_SLUGS");
+    expect(source).not.toContain("notFound");
+  });
+
+  it("affiche un état vide explicite sans 404", () => {
+    const html = renderToStaticMarkup(<FcEscStackSelectionEmptyState />);
+
+    expect(html).toContain(
+      "Aucune stack FC + ESC n’est disponible pour ce marché.",
+    );
+  });
+
+  it("affiche un état de chargement visible tant que la sélection n'est pas prête", async () => {
+    const { FcEscStackSelectionPage } = await import("./stack-selection-page");
+    const html = renderToStaticMarkup(
+      <FcEscStackSelectionPage catalogs={createBuilderCatalogsFixture()} />,
+    );
+
+    expect(html).toContain("Chargement des stacks…");
+    expect(html).toContain('role="status"');
+  });
+
+  it("affiche l'état vide lorsque la sélection est prête et le catalogue vide", async () => {
+    clientState.isReady = true;
+    const { FcEscStackSelectionPage } = await import("./stack-selection-page");
+    const html = renderToStaticMarkup(
+      <FcEscStackSelectionPage catalogs={createBuilderCatalogsFixture()} />,
+    );
+
+    expect(html).toContain(
+      "Aucune stack FC + ESC n’est disponible pour ce marché.",
+    );
+  });
+
+  it("affiche une carte lorsque la sélection est prête et une stack existe", async () => {
+    clientState.isReady = true;
+    const { FcEscStackSelectionPage } = await import("./stack-selection-page");
+    const html = renderToStaticMarkup(
+      <FcEscStackSelectionPage
+        catalogs={createBuilderCatalogsFixture({ fcEscStacks: [stack] })}
+      />,
+    );
+
+    expect(html).toContain("Core F7 55A Stack");
+    expect(html).toContain("Voir la fiche");
+  });
+});

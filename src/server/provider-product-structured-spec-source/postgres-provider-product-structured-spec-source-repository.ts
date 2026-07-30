@@ -1,0 +1,337 @@
+import "server-only";
+
+import postgres, { type JSONValue, type Sql } from "postgres";
+import type { ProductIngestionDatabaseConfig } from "../product-ingestion/database-config";
+import {
+  ProviderProductStructuredSpecSourceError,
+  toSafeProviderProductStructuredSpecSourceRepositoryError,
+} from "./provider-product-structured-spec-source-errors";
+import {
+  getProviderProductStructuredSpecSourceDefinition,
+  isProviderProductStructuredSpecSourceCategory,
+} from "./provider-product-structured-spec-source-registry";
+import type {
+  ProviderProductStructuredSpecSource,
+  ProviderProductStructuredSpecSourceCategory,
+  ProviderProductStructuredSpecSourceRepository,
+  SaveProviderProductStructuredSpecSourceRepositoryInput,
+} from "./provider-product-structured-spec-source-types";
+
+type SourceRow = {
+  id: string;
+  provider_product_id: string;
+  category: string;
+  source_version: string;
+  revision: number;
+  current_extraction_id: string | null;
+  specs: unknown;
+  created_by: string | null;
+  created_at: Date;
+  updated_at: Date;
+};
+
+function rowToSource<
+  TCategory extends ProviderProductStructuredSpecSourceCategory,
+>(
+  row: SourceRow,
+  expectedCategory: TCategory,
+): ProviderProductStructuredSpecSource<TCategory> {
+  if (
+    !isProviderProductStructuredSpecSourceCategory(row.category) ||
+    row.category !== expectedCategory
+  ) {
+    throw new ProviderProductStructuredSpecSourceError(
+      "repository-error",
+      "La catégorie de source structurée enregistrée est invalide.",
+    );
+  }
+
+  const definition =
+    getProviderProductStructuredSpecSourceDefinition(expectedCategory);
+
+  if (row.source_version !== definition.sourceVersion) {
+    throw new ProviderProductStructuredSpecSourceError(
+      "repository-error",
+      "La version de source structurée enregistrée est invalide.",
+    );
+  }
+
+  const parsed = definition.schema.safeParse(row.specs);
+
+  if (!parsed.success) {
+    throw new ProviderProductStructuredSpecSourceError(
+      "repository-error",
+      "La source structurée enregistrée est invalide.",
+    );
+  }
+
+  return Object.freeze({
+    id: row.id,
+    providerProductId: row.provider_product_id,
+    category: expectedCategory,
+    sourceVersion: definition.sourceVersion,
+    revision: row.revision,
+    currentExtractionId: row.current_extraction_id,
+    specs: parsed.data,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  });
+}
+
+async function getSource<
+  TCategory extends ProviderProductStructuredSpecSourceCategory,
+>({
+  sql,
+  providerProductId,
+  category,
+}: {
+  sql: Sql;
+  providerProductId: string;
+  category: TCategory;
+}): Promise<ProviderProductStructuredSpecSource<TCategory> | null> {
+  const rows = (await sql`
+    select
+      id,
+      provider_product_id,
+      category,
+      source_version,
+      revision,
+      current_extraction_id,
+      specs,
+      created_by,
+      created_at,
+      updated_at
+    from private.provider_product_structured_spec_sources
+    where provider_product_id = ${providerProductId}
+      and category = ${category}
+    limit 1
+  `) as SourceRow[];
+
+  return rows[0] ? rowToSource(rows[0], category) : null;
+}
+
+async function saveSourceAndExtraction<
+  TCategory extends ProviderProductStructuredSpecSourceCategory,
+>({
+  sql,
+  input,
+}: {
+  sql: Sql;
+  input: SaveProviderProductStructuredSpecSourceRepositoryInput<TCategory>;
+}) {
+  return sql.begin(async (transaction) => {
+    const productRows = (await transaction`
+      select id
+      from private.provider_products
+      where id = ${input.providerProductId}
+      for update
+    `) as Array<{ id: string }>;
+
+    if (!productRows[0]) {
+      throw new ProviderProductStructuredSpecSourceError(
+        "provider-product-not-found",
+        "Le produit fournisseur est introuvable.",
+      );
+    }
+
+    const specs = transaction.json(input.draft as unknown as JSONValue);
+    const extractionSpecs = transaction.json(
+      input.extractionSpecs as unknown as JSONValue,
+    );
+
+    const existingRows = (await transaction`
+      select
+        id,
+        provider_product_id,
+        category,
+        source_version,
+        revision,
+        current_extraction_id,
+        specs,
+        created_by,
+        created_at,
+        updated_at
+      from private.provider_product_structured_spec_sources
+      where provider_product_id = ${input.providerProductId}
+        and category = ${input.category}
+      for update
+    `) as SourceRow[];
+    const existingRow = existingRows[0];
+
+    if (existingRow?.current_extraction_id) {
+      const existingSpecs = transaction.json(existingRow.specs as JSONValue);
+      const unchangedRows = (await transaction`
+        select
+          ${existingSpecs}::jsonb = ${specs}::jsonb
+          and ${existingRow.source_version} = ${input.sourceVersion}
+          as unchanged
+      `) as Array<{ unchanged: boolean }>;
+
+      if (unchangedRows[0]?.unchanged) {
+        return Object.freeze({
+          source: rowToSource(existingRow, input.category),
+          extractionId: existingRow.current_extraction_id,
+          extractorVersion: input.extractorVersion,
+          changed: false,
+        });
+      }
+    }
+
+    const extractionRows = (await transaction`
+      insert into private.provider_product_spec_extractions (
+        provider_product_id,
+        extractor_version,
+        extraction_origin,
+        category,
+        specs,
+        extracted_at,
+        created_at,
+        updated_at
+      ) values (
+        ${input.providerProductId},
+        ${input.extractorVersion},
+        'structured-source',
+        ${input.category},
+        ${extractionSpecs},
+        ${input.extractedAt},
+        ${input.extractedAt},
+        ${input.extractedAt}
+      )
+      returning id
+    `) as Array<{ id: string }>;
+    const extractionId = extractionRows[0]?.id;
+
+    if (!extractionId) {
+      throw new ProviderProductStructuredSpecSourceError(
+        "repository-error",
+        "Création de l’extraction impossible.",
+      );
+    }
+
+    const sourceRows = (await transaction`
+      insert into private.provider_product_structured_spec_sources (
+        provider_product_id,
+        category,
+        source_version,
+        revision,
+        current_extraction_id,
+        specs,
+        created_by,
+        updated_at
+      ) values (
+        ${input.providerProductId},
+        ${input.category},
+        ${input.sourceVersion},
+        1,
+        ${extractionId},
+        ${specs},
+        ${input.createdBy},
+        ${input.extractedAt}
+      )
+      on conflict (provider_product_id, category) do update set
+        source_version = excluded.source_version,
+        revision = private.provider_product_structured_spec_sources.revision + 1,
+        current_extraction_id = excluded.current_extraction_id,
+        specs = excluded.specs,
+        created_by = excluded.created_by,
+        updated_at = excluded.updated_at
+      returning
+        id,
+        provider_product_id,
+        category,
+        source_version,
+        revision,
+        current_extraction_id,
+        specs,
+        created_by,
+        created_at,
+        updated_at
+    `) as SourceRow[];
+    const sourceRow = sourceRows[0];
+
+    if (!sourceRow) {
+      throw new ProviderProductStructuredSpecSourceError(
+        "repository-error",
+        "Sauvegarde de la source structurée impossible.",
+      );
+    }
+
+    await transaction`
+      insert into private.provider_product_structured_spec_source_events (
+        provider_product_id,
+        structured_spec_source_id,
+        extraction_id,
+        category,
+        source_version,
+        revision,
+        specs,
+        created_by,
+        created_at
+      ) values (
+        ${input.providerProductId},
+        ${sourceRow.id},
+        ${extractionId},
+        ${input.category},
+        ${input.sourceVersion},
+        ${sourceRow.revision},
+        ${specs},
+        ${input.createdBy},
+        ${input.extractedAt}
+      )
+    `;
+
+    return Object.freeze({
+      source: rowToSource(sourceRow, input.category),
+      extractionId,
+      extractorVersion: input.extractorVersion,
+      changed: true,
+    });
+  });
+}
+
+export function createPostgresProviderProductStructuredSpecSourceRepository({
+  config,
+  sql = postgres(config.databaseUrl, { max: 1 }),
+}: {
+  config: ProductIngestionDatabaseConfig;
+  sql?: Sql;
+}): ProviderProductStructuredSpecSourceRepository {
+  const repository: ProviderProductStructuredSpecSourceRepository = {
+    async getSource(providerProductId, category) {
+      try {
+        return await getSource({ sql, providerProductId, category });
+      } catch (error) {
+        throw toSafeProviderProductStructuredSpecSourceRepositoryError(
+          error,
+          "Lecture de la source structurée impossible.",
+        );
+      }
+    },
+
+    async saveSourceAndExtraction(input) {
+      try {
+        return await saveSourceAndExtraction({ sql, input });
+      } catch (error) {
+        throw toSafeProviderProductStructuredSpecSourceRepositoryError(
+          error,
+          "Sauvegarde de la source structurée impossible.",
+        );
+      }
+    },
+
+    getFcEscStackSource(providerProductId) {
+      return repository.getSource(providerProductId, "fc-esc-stack");
+    },
+
+    saveFcEscStackSourceAndExtraction(input) {
+      return repository.saveSourceAndExtraction({
+        ...input,
+        category: "fc-esc-stack",
+        sourceVersion: "fc-esc-stack-draft-v1",
+      });
+    },
+  };
+
+  return repository;
+}

@@ -1,12 +1,10 @@
-import type {
-  BuilderComponentRouteSlug,
-} from "@/features/builder/builder-component-routes";
+import type { ProviderProductReviewCategory } from "@/server/provider-product-review/provider-product-review-types";
 import type {
   AvailableComponentPublicationCategory,
 } from "@/server/component-publication-registry";
 
 export function resolveProviderProductPublicationPageCategory(
-  reviewedCategory: BuilderComponentRouteSlug | null,
+  reviewedCategory: ProviderProductReviewCategory | null,
 ): AvailableComponentPublicationCategory | null {
   switch (reviewedCategory) {
     case "battery":
@@ -27,6 +25,7 @@ export function resolveProviderProductPublicationPageCategory(
 }
 
 export type ProviderProductPublicationPageRoute =
+  | "fc-esc-stack"
   | "generic-battery"
   | "generic-esc"
   | "generic-flight-controller"
@@ -35,8 +34,12 @@ export type ProviderProductPublicationPageRoute =
   | "generic-propeller";
 
 export function resolveProviderProductPublicationPageRoute(
-  reviewedCategory: BuilderComponentRouteSlug | null,
+  reviewedCategory: ProviderProductReviewCategory | null,
 ): ProviderProductPublicationPageRoute | null {
+  if (reviewedCategory === "fc-esc-stack") {
+    return "fc-esc-stack";
+  }
+
   switch (resolveProviderProductPublicationPageCategory(reviewedCategory)) {
     case "battery":
       return "generic-battery";
@@ -53,6 +56,63 @@ export function resolveProviderProductPublicationPageRoute(
     default:
       return null;
   }
+}
+
+export type ProviderProductPublicationAvailability =
+  | Readonly<{ kind: "ready"; route: ProviderProductPublicationPageRoute }>
+  | Readonly<{
+      kind:
+        | "not-approved"
+        | "unsupported-category"
+        | "source-missing"
+        | "category-mismatch";
+      message: string;
+    }>;
+
+export function resolveProviderProductPublicationAvailability({
+  reviewStatus,
+  reviewedCategory,
+  structuredSource,
+}: {
+  reviewStatus: "pending" | "approved" | "rejected";
+  reviewedCategory: ProviderProductReviewCategory | null;
+  structuredSource: {
+    category: ProviderProductReviewCategory;
+    revision: number;
+  } | null | undefined;
+}): ProviderProductPublicationAvailability {
+  if (reviewStatus !== "approved") {
+    return {
+      kind: "not-approved",
+      message: "Le produit doit être approuvé avant de préparer sa publication.",
+    };
+  }
+
+  const route = resolveProviderProductPublicationPageRoute(reviewedCategory);
+
+  if (!route || !reviewedCategory) {
+    return {
+      kind: "unsupported-category",
+      message: "La catégorie validée ne dispose pas d’un parcours de publication.",
+    };
+  }
+
+  if (!structuredSource || structuredSource.revision < 1) {
+    return {
+      kind: "source-missing",
+      message: "La source technique structurée est manquante ou ne possède pas de révision courante.",
+    };
+  }
+
+  if (structuredSource.category !== reviewedCategory) {
+    return {
+      kind: "category-mismatch",
+      message:
+        "La catégorie validée ne correspond pas à la source technique. Corrigez la catégorie dans la fiche Review.",
+    };
+  }
+
+  return { kind: "ready", route };
 }
 
 export function canRenderFramePublicationWithdrawal({

@@ -1,0 +1,136 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
+import {
+  ProviderProductStructuredSpecSourceError,
+  saveProviderProductStructuredSpecSource,
+} from "../provider-product-structured-spec-source";
+import { getProviderProductReviewRuntime } from "./provider-product-review-runtime";
+
+export type SaveProviderProductEscStructuredSpecSourceActionResult =
+  | Readonly<{
+      ok: true;
+      extractionId: string;
+      extractorVersion: string;
+      changed: boolean;
+    }>
+  | Readonly<{
+      ok: false;
+      code:
+        | "invalid-input"
+        | "provider-product-not-found"
+        | "save-failed";
+      message: string;
+      issues: readonly Readonly<{
+        field: string;
+        code: string;
+        message: string;
+      }>[];
+    }>;
+
+function formText(formData: FormData, name: string) {
+  const value = formData.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function formNumber(formData: FormData, name: string) {
+  const value = formText(formData, name);
+  return value === "" ? Number.NaN : Number(value.replace(",", "."));
+}
+
+function failure(
+  code: Extract<
+    SaveProviderProductEscStructuredSpecSourceActionResult,
+    { ok: false }
+  >["code"],
+  message: string,
+  issues: readonly Readonly<{ field: string; code: string; message?: string }>[] = [],
+): SaveProviderProductEscStructuredSpecSourceActionResult {
+  return Object.freeze({
+    ok: false,
+    code,
+    message,
+    issues: Object.freeze(
+      issues.map((issue) =>
+        Object.freeze({
+          field: issue.field,
+          code: issue.code,
+          message: issue.message ?? "Valeur invalide.",
+        }),
+      ),
+    ),
+  });
+}
+
+export async function saveProviderProductEscStructuredSpecSourceAction(
+  formData: FormData,
+): Promise<SaveProviderProductEscStructuredSpecSourceActionResult> {
+  const providerProductId = formText(formData, "providerProductId");
+  const parsed = EscSpecificationsSchema.safeParse({
+    esc_type: formText(formData, "esc_type"),
+    motor_output_count: formNumber(formData, "motor_output_count"),
+    continuous_current_amps: formNumber(
+      formData,
+      "continuous_current_amps",
+    ),
+    burst_current_amps: formNumber(formData, "burst_current_amps"),
+    min_battery_cells: formNumber(formData, "min_battery_cells"),
+    max_battery_cells: formNumber(formData, "max_battery_cells"),
+    mount_pattern_mm: formText(formData, "mount_pattern_mm"),
+    firmware: formText(formData, "firmware"),
+    power_connector_type: formText(formData, "power_connector_type"),
+    esc_weight_grams: formNumber(formData, "esc_weight_grams"),
+  });
+
+  if (!providerProductId || !parsed.success) {
+    return failure(
+      "invalid-input",
+      "La source structurée ESC est invalide.",
+      parsed.success
+        ? []
+        : parsed.error.issues.map((issue) => ({
+            field: issue.path.length > 0 ? issue.path.join(".") : "draft",
+            code: issue.code,
+            message: issue.message,
+          })),
+    );
+  }
+
+  try {
+    const runtime = getProviderProductReviewRuntime();
+    const result = await saveProviderProductStructuredSpecSource({
+      repository: runtime.structuredSpecSourceRepository,
+      input: {
+        providerProductId,
+        category: "esc",
+        draft: parsed.data,
+      },
+    });
+
+    revalidatePath(`/review/${providerProductId}`);
+    revalidatePath(`/review/${providerProductId}/publication`);
+
+    return Object.freeze({
+      ok: true,
+      extractionId: result.extractionId,
+      extractorVersion: result.extractorVersion,
+      changed: result.changed,
+    });
+  } catch (error) {
+    if (error instanceof ProviderProductStructuredSpecSourceError) {
+      if (error.code === "invalid-input") {
+        return failure("invalid-input", error.message, error.issues);
+      }
+
+      if (error.code === "provider-product-not-found") {
+        return failure("provider-product-not-found", error.message);
+      }
+    }
+
+    return failure(
+      "save-failed",
+      "Sauvegarde de la source structurée ESC impossible pour le moment.",
+    );
+  }
+}

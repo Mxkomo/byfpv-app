@@ -1,8 +1,7 @@
 import { z } from "zod";
 import {
-  BUILDER_COMPONENT_ROUTE_SLUGS,
-  type BuilderComponentRouteSlug,
-} from "../../features/builder/builder-component-routes";
+  SUPPORTED_PRODUCT_SPEC_CATEGORIES,
+} from "../product-spec-extraction/product-spec-types";
 import {
   DEFAULT_MARKET_COUNTRY_CODE,
   parseMarketCountryCode,
@@ -12,6 +11,7 @@ import { ProviderProductReviewError } from "./provider-product-review-errors";
 import {
   PROVIDER_PRODUCT_REVIEW_STATUSES,
   type ProviderProductReviewedCategoryChange,
+  type ProviderProductReviewCategory,
   type ProviderProductReviewProduct,
   type ProviderProductReviewQueueItem,
   type ProviderProductReviewRepository,
@@ -24,7 +24,7 @@ type ProviderProductReviewClock = {
 };
 
 const ReviewStatusSchema = z.enum(PROVIDER_PRODUCT_REVIEW_STATUSES);
-const ReviewedCategorySchema = z.enum(BUILDER_COMPONENT_ROUTE_SLUGS);
+const ReviewedCategorySchema = z.enum(SUPPORTED_PRODUCT_SPEC_CATEGORIES);
 const ReviewLimitSchema = z.number().int().min(1).max(100);
 const ProviderProductIdSchema = z.string().trim().min(1);
 const ReviewNoteSchema = z
@@ -145,7 +145,7 @@ export async function reviewProviderProduct({
   repository: ProviderProductReviewRepository;
   providerProductId: string;
   nextStatus: ReviewStatus;
-  reviewedCategory?: BuilderComponentRouteSlug | null;
+  reviewedCategory?: ProviderProductReviewCategory | null;
   note?: string | null;
   clock?: ProviderProductReviewClock;
 }): Promise<ProviderProductReviewResult> {

@@ -53,6 +53,14 @@ type ProductReviewRow = {
   spec_extractor_version: string | null;
   specs: unknown | null;
   extracted_at: Date | null;
+  structured_source_category: ProviderProductReviewQueueItem["reviewedCategory"];
+  structured_source_revision: number | null;
+  structured_source_updated_at: Date | null;
+  publication_status:
+    | NonNullable<ProviderProductReviewQueueItem["publication"]>["status"]
+    | null;
+  public_component_id: string | null;
+  public_bundle_id: string | null;
   created_at: Date;
   updated_at: Date;
 };
@@ -142,6 +150,27 @@ function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
             extractedAt: row.extracted_at,
           }
         : null,
+    structuredSpecSource:
+      row.structured_source_category &&
+      row.structured_source_revision &&
+      row.structured_source_updated_at
+        ? {
+            category: row.structured_source_category,
+            revision: row.structured_source_revision,
+            updatedAt: row.structured_source_updated_at,
+          }
+        : null,
+    publication: row.publication_status
+      ? {
+          status: row.publication_status,
+          targetType: row.public_component_id
+            ? "component"
+            : row.public_bundle_id
+              ? "bundle"
+              : null,
+          targetId: row.public_component_id ?? row.public_bundle_id,
+        }
+      : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -224,6 +253,12 @@ export function createPostgresProviderProductReviewRepository({
             extraction.extractor_version as spec_extractor_version,
             extraction.specs,
             extraction.extracted_at,
+            structured_source.category as structured_source_category,
+            structured_source.revision as structured_source_revision,
+            structured_source.updated_at as structured_source_updated_at,
+            publication.publication_status,
+            publication.public_component_id,
+            publication.public_bundle_id,
             product.created_at,
             product.updated_at
           from private.provider_products product
@@ -245,6 +280,15 @@ export function createPostgresProviderProductReviewRepository({
             order by spec.extracted_at desc, spec.id asc
             limit 1
           ) extraction on true
+          left join lateral (
+            select source.category, source.revision, source.updated_at
+            from private.provider_product_structured_spec_sources source
+            where source.provider_product_id = product.id
+            order by source.updated_at desc, source.id asc
+            limit 1
+          ) structured_source on true
+          left join private.provider_product_publications publication
+            on publication.provider_product_id = product.id
           ${statusFilter}
           order by
             case when ${input.status === null} and product.review_status = 'pending'
@@ -303,6 +347,12 @@ export function createPostgresProviderProductReviewRepository({
             extraction.extractor_version as spec_extractor_version,
             extraction.specs,
             extraction.extracted_at,
+            structured_source.category as structured_source_category,
+            structured_source.revision as structured_source_revision,
+            structured_source.updated_at as structured_source_updated_at,
+            publication.publication_status,
+            publication.public_component_id,
+            publication.public_bundle_id,
             product.created_at,
             product.updated_at
           from private.provider_products product
@@ -324,6 +374,15 @@ export function createPostgresProviderProductReviewRepository({
             order by spec.extracted_at desc, spec.id asc
             limit 1
           ) extraction on true
+          left join lateral (
+            select source.category, source.revision, source.updated_at
+            from private.provider_product_structured_spec_sources source
+            where source.provider_product_id = product.id
+            order by source.updated_at desc, source.id asc
+            limit 1
+          ) structured_source on true
+          left join private.provider_product_publications publication
+            on publication.provider_product_id = product.id
           where product.id = ${input.providerProductId}
           limit 1
         `) as ProductReviewRow[];

@@ -117,7 +117,8 @@ function SavedBuildCard({
   const result = getBuilderResult(resolution.sanitizedSelection, catalogs);
   const progress = getBuilderSelectionProgress(resolution.sanitizedSelection);
   const sharePath = createBuilderSharePath(resolution.sanitizedSelection);
-  const canUse = !resolution.isUnavailable;
+  const canUse =
+    !resolution.isUnavailable && resolution.withdrawnStack === null;
   const priceLabel =
     result.price.totalCents === null
       ? `Prix partiel : ${formatComponentPrice(result.price.knownSubtotalCents)}`
@@ -163,9 +164,11 @@ function SavedBuildCard({
         <div>
           <dt className="font-medium text-zinc-500">Statut</dt>
           <dd className="font-semibold text-zinc-950">
-            {resolution.isUnavailable
-              ? "indisponible"
-              : getResultStatusLabel(result)}
+            {resolution.withdrawnStack
+              ? "Stack retirée"
+              : resolution.isUnavailable
+                ? "indisponible"
+                : getResultStatusLabel(result)}
           </dd>
         </div>
         <div>
@@ -182,6 +185,16 @@ function SavedBuildCard({
       {resolution.isPartiallySanitized ? (
         <p className="mt-4 text-sm font-semibold leading-6 text-zinc-800">
           Certains composants ne sont plus disponibles ou compatibles.
+        </p>
+      ) : null}
+      {resolution.withdrawnStack ? (
+        <p
+          className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm font-semibold leading-6 text-amber-950"
+          role="status"
+        >
+          Stack retirée — {resolution.withdrawnStack.bundleModel}. Cette
+          configuration reste consultable, mais la stack ne peut plus être
+          chargée comme nouvelle sélection.
         </p>
       ) : null}
       <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -266,7 +279,7 @@ export function SavedBuilderConfigurationsPage({
 
   if (!isHydrated) {
     return (
-      <main className="min-h-screen px-6 py-10 sm:px-10">
+      <main className="byfpv-builder-page px-5 py-8 sm:px-8">
         <section className="mx-auto max-w-6xl">
           <h1 className="text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
             Configurations enregistrées
@@ -283,8 +296,8 @@ export function SavedBuilderConfigurationsPage({
   }
 
   return (
-    <main className="min-h-screen px-6 py-10 sm:px-10">
-      <section className="mx-auto flex max-w-6xl flex-col gap-8">
+    <main className="byfpv-builder-page px-5 py-8 sm:px-8">
+      <section className="byfpv-builder-container flex flex-col gap-8">
         <header className="max-w-3xl">
           <Link
             href="/builder"

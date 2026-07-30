@@ -373,7 +373,12 @@ export function resolveBuilderComponentDetail(
     return null;
   }
 
-  const components = getCatalogComponentForRoute(categorySlug, catalogs);
+  const components =
+    categorySlug === "esc"
+      ? catalogs.escs
+      : categorySlug === "flight-controller"
+        ? catalogs.flightControllers
+        : getCatalogComponentForRoute(categorySlug, catalogs);
   const exactComponent = components.find((item) => item.slug === componentSlug);
   const decodedComponentSlug = decodePathSegment(componentSlug);
   const component =
@@ -386,11 +391,57 @@ export function resolveBuilderComponentDetail(
     return null;
   }
 
-  const weightGrams = getBuilderComponentWeightGrams(categorySlug, component);
+  const bundleMembership =
+    categorySlug === "esc" || categorySlug === "flight-controller"
+      ? (component as CatalogEsc | CatalogFlightController).bundleMembership
+      : undefined;
+  const weightGrams =
+    bundleMembership?.totalWeightGrams ??
+    getBuilderComponentWeightGrams(categorySlug, component);
+  let specificationRows =
+    getBuilderComponentSpecificationRows(categorySlug, component);
+
+  if (bundleMembership) {
+    const flightController =
+      categorySlug === "flight-controller"
+        ? (component as CatalogFlightController)
+        : catalogs.flightControllers.find(
+            (candidate) => candidate.id === bundleMembership.counterpartId,
+          );
+    const esc =
+      categorySlug === "esc"
+        ? (component as CatalogEsc)
+        : catalogs.escs.find(
+            (candidate) => candidate.id === bundleMembership.counterpartId,
+          );
+
+    if (flightController && esc) {
+      specificationRows = [
+        {
+          key: "bundle-total-weight",
+          label: "Stack — Poids total",
+          value: formatBuilderWeight(bundleMembership.totalWeightGrams),
+        },
+        ...getBuilderComponentSpecificationRows(
+          "flight-controller",
+          flightController,
+        ).map((item) => ({
+          ...item,
+          key: `fc-${item.key}`,
+          label: `FC — ${item.label}`,
+        })),
+        ...getBuilderComponentSpecificationRows("esc", esc).map((item) => ({
+          ...item,
+          key: `esc-${item.key}`,
+          label: `ESC — ${item.label}`,
+        })),
+      ];
+    }
+  }
 
   return {
     categorySlug,
-    categoryLabel: route.title,
+    categoryLabel: bundleMembership ? "Stack FC + ESC" : route.title,
     selectionRoute: route.path,
     componentId: component.id,
     componentSlug: component.slug,
@@ -404,7 +455,7 @@ export function resolveBuilderComponentDetail(
       weightGrams === null || weightGrams === undefined
         ? null
         : formatBuilderWeight(weightGrams),
-    specificationRows: getBuilderComponentSpecificationRows(categorySlug, component),
+    specificationRows,
   };
 }
 

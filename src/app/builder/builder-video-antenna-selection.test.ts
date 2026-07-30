@@ -316,6 +316,7 @@ describe("builder video antenna integration", () => {
         propellerId: "propeller-1",
         motorId: "motor-1",
         batteryId: "battery-4s",
+    fcEscStackId: "",
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
@@ -342,6 +343,7 @@ describe("builder video antenna integration", () => {
         propellerId: "propeller-1",
         motorId: "motor-1",
         batteryId: "battery-4s",
+    fcEscStackId: "",
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
@@ -368,6 +370,7 @@ describe("builder video antenna integration", () => {
         propellerId: "propeller-1",
         motorId: "motor-1",
         batteryId: "battery-4s",
+    fcEscStackId: "",
         escId: "esc-1",
         flightControllerId: "fc-1",
         radioReceiverId: "rx-1",
@@ -388,6 +391,7 @@ describe("builder video antenna integration", () => {
 
   it("exige exactement une antenne vidéo compatible lorsqu'elle seule manque", () => {
     const selectedComponentsBeforeAntenna = {
+      fcEscStackId: "",
       selectedFrame: { id: "frame-1" },
       selectedPropeller: { id: "propeller-1" },
       selectedMotor: { id: "motor-1" },

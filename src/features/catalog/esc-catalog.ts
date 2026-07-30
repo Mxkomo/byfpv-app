@@ -3,6 +3,7 @@ import {
   EscSpecificationsSchema,
   type EscSpecifications,
 } from "./esc-specifications";
+import type { ComponentBundleMembership } from "./component-bundle";
 
 export type CatalogEsc = {
   id: string;
@@ -13,6 +14,7 @@ export type CatalogEsc = {
   imageUrl: string | null;
   priceCents: number | null;
   specifications: EscSpecifications;
+  bundleMembership?: ComponentBundleMembership;
 };
 
 export type ComponentEscRow = {

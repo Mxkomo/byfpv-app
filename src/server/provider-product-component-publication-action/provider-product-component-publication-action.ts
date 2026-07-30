@@ -13,11 +13,15 @@ import { MotorPublicationError } from "../motor-publication";
 import {
   parseProviderProductComponentPublicationForm,
   ProviderProductComponentPublicationFormError,
+  type ParsedProviderProductComponentPublicationForm,
 } from "../provider-product-component-publication-form";
 import { PropellerPublicationError } from "../propeller-publication";
 import {
   createProviderProductComponentPublicationRevalidationPaths,
 } from "./provider-product-component-publication-action-support";
+import {
+  hydrateProviderProductComponentPublicationFormFromStructuredSource,
+} from "./provider-product-component-publication-structured-source";
 import type {
   ExecuteProviderProductComponentPublicationActionInput,
   ExecuteProviderProductComponentPublicationActionResult,
@@ -95,12 +99,69 @@ function confirmationRequiredState(
   };
 }
 
+function previewRequiredState(
+  category: AvailableComponentPublicationCategory,
+): ProviderProductComponentPublicationActionState {
+  return {
+    kind: "error",
+    category,
+    code: "preview-required",
+    message: "Recalculez et validez la preview avant de publier.",
+    issues: [
+      {
+        field: "intent",
+        code: "preview-required",
+        message: "Preview de publication valide requise.",
+      },
+    ],
+  };
+}
+
+function matchesValidatedPreview({
+  previousState,
+  parsedForm,
+  structuredSourceRevision,
+}: {
+  previousState: ProviderProductComponentPublicationActionState | undefined;
+  parsedForm: ParsedProviderProductComponentPublicationForm;
+  structuredSourceRevision: number;
+}) {
+  return (
+    previousState?.kind === "validated-preview" &&
+    previousState.category === parsedForm.category &&
+    previousState.structuredSourceRevision === structuredSourceRevision &&
+    JSON.stringify(previousState.parsedForm.executionArguments) ===
+      JSON.stringify(parsedForm.executionArguments)
+  );
+}
+
+function publicationExecutionArguments<
+  TParsedForm extends ParsedProviderProductComponentPublicationForm,
+>(
+  parsedForm: TParsedForm,
+  structuredSourceRevision: number | undefined,
+): TParsedForm["executionArguments"] {
+  if (structuredSourceRevision === undefined) {
+    return parsedForm.executionArguments;
+  }
+
+  return {
+    ...parsedForm.executionArguments,
+    input: {
+      ...parsedForm.executionArguments.input,
+      structuredSourceRevision,
+    },
+  } as unknown as TParsedForm["executionArguments"];
+}
+
 export async function executeProviderProductComponentPublicationAction({
   category,
   providerProductId,
   formData,
   lifecycleService,
   evaluationService,
+  structuredSpecSourceRepository,
+  previousState,
 }: ExecuteProviderProductComponentPublicationActionInput): Promise<ExecuteProviderProductComponentPublicationActionResult> {
   let parsedCategory: AvailableComponentPublicationCategory | undefined;
 
@@ -108,17 +169,31 @@ export async function executeProviderProductComponentPublicationAction({
     const definition =
       requireAvailableComponentPublicationCategoryDefinition(category);
 
-    if (typeof providerProductId !== "string") {
+    if (
+      typeof providerProductId !== "string" ||
+      !providerProductId.trim()
+    ) {
       throw new ProviderProductComponentPublicationFormError(
         "invalid-provider-product-id",
         "Identifiant du produit fournisseur invalide.",
       );
     }
 
+    const normalizedProviderProductId = providerProductId.trim();
+    const structuredSourceHydration = structuredSpecSourceRepository
+      ? await hydrateProviderProductComponentPublicationFormFromStructuredSource({
+            category: definition.category,
+            providerProductId: normalizedProviderProductId,
+            formData,
+            repository: structuredSpecSourceRepository,
+          })
+      : null;
+    const publicationFormData =
+      structuredSourceHydration?.formData ?? formData;
     const parsedForm = parseProviderProductComponentPublicationForm({
       category: definition.category,
-      providerProductId,
-      formData,
+      providerProductId: normalizedProviderProductId,
+      formData: publicationFormData,
     });
     parsedCategory = parsedForm.category;
 
@@ -136,6 +211,9 @@ export async function executeProviderProductComponentPublicationAction({
               category: "battery",
               parsedForm,
               evaluation,
+              ...(structuredSourceHydration
+                ? { structuredSourceRevision: structuredSourceHydration.revision }
+                : {}),
             },
             revalidationPaths: [],
           };
@@ -151,6 +229,9 @@ export async function executeProviderProductComponentPublicationAction({
               category: "esc",
               parsedForm,
               evaluation,
+              ...(structuredSourceHydration
+                ? { structuredSourceRevision: structuredSourceHydration.revision }
+                : {}),
             },
             revalidationPaths: [],
           };
@@ -166,6 +247,9 @@ export async function executeProviderProductComponentPublicationAction({
               category: "flight-controller",
               parsedForm,
               evaluation,
+              ...(structuredSourceHydration
+                ? { structuredSourceRevision: structuredSourceHydration.revision }
+                : {}),
             },
             revalidationPaths: [],
           };
@@ -182,6 +266,9 @@ export async function executeProviderProductComponentPublicationAction({
               category: "frame",
               parsedForm,
               evaluation,
+              ...(structuredSourceHydration
+                ? { structuredSourceRevision: structuredSourceHydration.revision }
+                : {}),
             },
             revalidationPaths: [],
           };
@@ -198,6 +285,9 @@ export async function executeProviderProductComponentPublicationAction({
               category: "motor",
               parsedForm,
               evaluation,
+              ...(structuredSourceHydration
+                ? { structuredSourceRevision: structuredSourceHydration.revision }
+                : {}),
             },
             revalidationPaths: [],
           };
@@ -214,6 +304,9 @@ export async function executeProviderProductComponentPublicationAction({
               category: "propeller",
               parsedForm,
               evaluation,
+              ...(structuredSourceHydration
+                ? { structuredSourceRevision: structuredSourceHydration.revision }
+                : {}),
             },
             revalidationPaths: [],
           };
@@ -226,6 +319,20 @@ export async function executeProviderProductComponentPublicationAction({
     if (!parsedForm.confirmed) {
       return {
         state: confirmationRequiredState(parsedForm.category),
+        revalidationPaths: [],
+      };
+    }
+
+    if (
+      structuredSourceHydration &&
+      !matchesValidatedPreview({
+        previousState,
+        parsedForm,
+        structuredSourceRevision: structuredSourceHydration.revision,
+      })
+    ) {
+      return {
+        state: previewRequiredState(parsedForm.category),
         revalidationPaths: [],
       };
     }
@@ -253,7 +360,10 @@ export async function executeProviderProductComponentPublicationAction({
 
         const result = await lifecycleService.executePublication({
           category: "battery",
-          executionArguments: parsedForm.executionArguments,
+          executionArguments: publicationExecutionArguments(
+            parsedForm,
+            structuredSourceHydration?.revision,
+          ),
         });
 
         return {
@@ -287,7 +397,10 @@ export async function executeProviderProductComponentPublicationAction({
         }
         const result = await lifecycleService.executePublication({
           category: "esc",
-          executionArguments: parsedForm.executionArguments,
+          executionArguments: publicationExecutionArguments(
+            parsedForm,
+            structuredSourceHydration?.revision,
+          ),
         });
         return {
           state: { kind: "published", category: "esc", result },
@@ -320,7 +433,10 @@ export async function executeProviderProductComponentPublicationAction({
         }
         const result = await lifecycleService.executePublication({
           category: "flight-controller",
-          executionArguments: parsedForm.executionArguments,
+          executionArguments: publicationExecutionArguments(
+            parsedForm,
+            structuredSourceHydration?.revision,
+          ),
         });
         return {
           state: {
@@ -340,7 +456,10 @@ export async function executeProviderProductComponentPublicationAction({
       case "frame": {
         const result = await lifecycleService.executePublication({
           category: "frame",
-          executionArguments: parsedForm.executionArguments,
+          executionArguments: publicationExecutionArguments(
+            parsedForm,
+            structuredSourceHydration?.revision,
+          ),
         });
 
         return {
@@ -357,7 +476,10 @@ export async function executeProviderProductComponentPublicationAction({
       case "motor": {
         const result = await lifecycleService.executePublication({
           category: "motor",
-          executionArguments: parsedForm.executionArguments,
+          executionArguments: publicationExecutionArguments(
+            parsedForm,
+            structuredSourceHydration?.revision,
+          ),
         });
 
         return {
@@ -374,7 +496,10 @@ export async function executeProviderProductComponentPublicationAction({
       case "propeller": {
         const result = await lifecycleService.executePublication({
           category: "propeller",
-          executionArguments: parsedForm.executionArguments,
+          executionArguments: publicationExecutionArguments(
+            parsedForm,
+            structuredSourceHydration?.revision,
+          ),
         });
 
         return {

@@ -31,6 +31,9 @@ import type {
 import type {
   PropellerPublicationErrorCode,
 } from "../propeller-publication";
+import type {
+  ProviderProductStructuredSpecSourceRepository,
+} from "../provider-product-structured-spec-source";
 
 export type ProviderProductComponentPublicationActionIssue =
   ProviderProductComponentPublicationFormIssue;
@@ -45,6 +48,7 @@ export type ProviderProductComponentPublicationActionErrorCode =
   | MotorPublicationErrorCode
   | PropellerPublicationErrorCode
   | "confirmation-required"
+  | "preview-required"
   | "publication-failed";
 
 export type ProviderProductComponentPublicationIdleActionState = Readonly<{
@@ -58,6 +62,7 @@ export type ProviderProductComponentPublicationPreviewActionState = {
     parsedForm: ParsedProviderProductComponentPublicationFormFor<K>;
     evaluation:
       ProviderProductComponentPublicationEvaluationResultFor<K>;
+    structuredSourceRevision?: number;
   }>;
 }[AvailableComponentPublicationCategory];
 
@@ -93,6 +98,9 @@ export type ExecuteProviderProductComponentPublicationActionInput =
     lifecycleService: ProviderProductComponentLifecycleService;
     evaluationService:
       ProviderProductComponentPublicationEvaluationService;
+    structuredSpecSourceRepository?:
+      ProviderProductStructuredSpecSourceRepository;
+    previousState?: ProviderProductComponentPublicationActionState;
   }>;
 
 export type ExecuteProviderProductComponentPublicationActionResult =

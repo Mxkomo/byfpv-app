@@ -60,6 +60,7 @@ type TestSource = {
 
 type TestInput = {
   providerProductId: string;
+  structuredSourceRevision?: number;
   category?: BuilderComponentRouteSlug;
   note?: string | null;
 };
@@ -226,6 +227,37 @@ async function publish({
     clock: { now: () => now },
   });
 }
+
+describe("structured source revision concurrency", () => {
+  it("rejects a revision changed after preview while holding the publication lock", async () => {
+    const adapter = createAdapter("motor");
+    const repository = {
+      withTransaction: vi.fn(async (operation) =>
+        operation({
+          lockProviderProductForPublication: vi.fn(async () => true),
+          getStructuredSpecSourceEvent: vi.fn(async () => ({
+            id: "event-3",
+            revision: 3,
+          })),
+          attachStructuredSpecSourceEvent: vi.fn(async () => true),
+        }),
+      ),
+    } as never;
+
+    await expect(
+      publishProviderProductComponent({
+        repository,
+        adapter,
+        input: {
+          providerProductId: "provider-product-1",
+          structuredSourceRevision: 2,
+        },
+      }),
+    ).rejects.toMatchObject({
+      code: "stale-structured-source-revision",
+    });
+  });
+});
 
 async function expectPublicationError(promise: Promise<unknown>, code: string) {
   await expect(promise).rejects.toMatchObject({ code });
@@ -700,11 +732,16 @@ describe("component publication slug and compatibility", () => {
       { createPostgresPropellerPublicationTransactionRepository },
       { MotorPublicationError: TransactionMotorPublicationError },
       { PropellerPublicationError: TransactionPropellerPublicationError },
+      {
+        ComponentPublicationError:
+          TransactionComponentPublicationError,
+      },
     ] = await Promise.all([
       import("../motor-publication/postgres-motor-publication-repository"),
       import("../propeller-publication/postgres-propeller-publication-repository"),
       import("../motor-publication/motor-publication-errors"),
       import("../propeller-publication/propeller-publication-errors"),
+      import("./component-publication-errors"),
     ]);
     const transaction = Object.assign(vi.fn(), { begin: vi.fn() });
     const motorRepository = createPostgresMotorPublicationTransactionRepository({
@@ -757,6 +794,42 @@ describe("component publication slug and compatibility", () => {
         );
       }),
     ).rejects.toBeInstanceOf(TransactionPropellerPublicationError);
+
+    await expect(
+      motorRepository.withTransaction(async () => {
+        throw new TransactionComponentPublicationError(
+          "slug-conflict",
+          "Slug conflict.",
+        );
+      }),
+    ).rejects.toMatchObject({ code: "slug-conflict" });
+
+    await expect(
+      motorRepository.withTransaction(async () => {
+        throw new TransactionComponentPublicationError(
+          "slug-conflict",
+          "Slug conflict.",
+        );
+      }),
+    ).rejects.toBeInstanceOf(TransactionComponentPublicationError);
+
+    await expect(
+      propellerRepository.withTransaction(async () => {
+        throw new TransactionComponentPublicationError(
+          "slug-conflict",
+          "Slug conflict.",
+        );
+      }),
+    ).rejects.toMatchObject({ code: "slug-conflict" });
+
+    await expect(
+      propellerRepository.withTransaction(async () => {
+        throw new TransactionComponentPublicationError(
+          "slug-conflict",
+          "Slug conflict.",
+        );
+      }),
+    ).rejects.toBeInstanceOf(TransactionComponentPublicationError);
 
     await expect(
       motorRepository.withTransaction(async () => {

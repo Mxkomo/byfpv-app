@@ -20,29 +20,39 @@ export default async function RootLayout({
   return (
     <html lang="fr">
       <body>
-        <header className="border-b border-zinc-200 bg-white/80 px-6 py-4 sm:px-10">
-          <div className="mx-auto flex max-w-6xl flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <header className="byfpv-site-header px-4 py-3 sm:px-6 sm:py-5">
+          <div className="mx-auto flex min-h-10 max-w-[1440px] flex-wrap items-center gap-4 sm:gap-6">
             <nav
               aria-label="Navigation principale"
-              className="flex flex-wrap items-center gap-4"
+              className="flex min-w-0 flex-1 flex-wrap items-center gap-4 sm:gap-6"
             >
               <Link
                 href="/"
-                className="text-lg font-bold tracking-normal text-zinc-950"
+                className="text-[22px] font-bold tracking-normal text-[var(--byfpv-text)]"
               >
-                ByFPV
+                BYFPV
               </Link>
+              <span className="rounded-full bg-[var(--byfpv-surface-raised)] px-2 py-1 text-[11px] font-bold text-[var(--byfpv-accent)]">
+                BETA
+              </span>
+              <span className="hidden flex-1 sm:block" />
               <Link
                 href="/builder"
-                className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+                className="text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:underline"
               >
-                Configurateur
+                Builder
               </Link>
               <Link
                 href="/components"
-                className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+                className="text-sm font-medium text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline"
               >
                 Composants
+              </Link>
+              <Link
+                href="/builder/saved"
+                className="rounded-[10px] bg-[var(--byfpv-surface-raised)] px-3 py-2.5 text-sm font-semibold text-[var(--byfpv-text)]"
+              >
+                Configurations
               </Link>
             </nav>
             <MarketSelector activeCountryCode={activeMarket} />

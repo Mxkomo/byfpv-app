@@ -1,0 +1,96 @@
+import type { z } from "zod";
+import { BatterySpecificationsSchema } from "../../features/catalog/battery-specifications";
+import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
+import { FlightControllerSpecificationsSchema } from "../../features/catalog/flight-controller-specifications";
+import { FrameSpecificationsSchema } from "../../features/catalog/frame-specifications";
+import { MotorSpecificationsSchema } from "../../features/catalog/motor-specifications";
+import { PropellerSpecificationsSchema } from "../../features/catalog/propeller-specifications";
+import {
+  structuredSourceToExtractionSpecs,
+  type ProviderProductStructuredSpecExtraction,
+} from "./provider-product-structured-spec-source-adapters";
+import { FcEscStackStructuredSpecSourceDraftSchema } from "./provider-product-structured-spec-source-schema";
+import {
+  STRUCTURED_SPEC_SOURCE_VERSIONS,
+  type ProviderProductStructuredSpecSourceCategory,
+  type ProviderProductStructuredSpecSourceDraft,
+  type ProviderProductStructuredSpecSourceVersion,
+} from "./provider-product-structured-spec-source-types";
+
+export type ProviderProductStructuredSpecSourceDefinition<
+  TCategory extends ProviderProductStructuredSpecSourceCategory,
+> = Readonly<{
+  category: TCategory;
+  sourceVersion: ProviderProductStructuredSpecSourceVersion<TCategory>;
+  schema: z.ZodType<ProviderProductStructuredSpecSourceDraft<TCategory>>;
+  toExtractionSpecs: (
+    draft: ProviderProductStructuredSpecSourceDraft<TCategory>,
+  ) => ProviderProductStructuredSpecExtraction<TCategory>;
+}>;
+
+const definitions = {
+  "fc-esc-stack": {
+    category: "fc-esc-stack",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS["fc-esc-stack"],
+    schema: FcEscStackStructuredSpecSourceDraftSchema,
+    toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("fc-esc-stack", draft),
+  },
+  "flight-controller": {
+    category: "flight-controller",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS["flight-controller"],
+    schema: FlightControllerSpecificationsSchema,
+    toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("flight-controller", draft),
+  },
+  esc: {
+    category: "esc",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS.esc,
+    schema: EscSpecificationsSchema,
+    toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("esc", draft),
+  },
+  motor: {
+    category: "motor",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS.motor,
+    schema: MotorSpecificationsSchema,
+    toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("motor", draft),
+  },
+  frame: {
+    category: "frame",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS.frame,
+    schema: FrameSpecificationsSchema,
+    toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("frame", draft),
+  },
+  battery: {
+    category: "battery",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS.battery,
+    schema: BatterySpecificationsSchema,
+    toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("battery", draft),
+  },
+  propeller: {
+    category: "propeller",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS.propeller,
+    schema: PropellerSpecificationsSchema,
+    toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("propeller", draft),
+  },
+} satisfies {
+  [TCategory in ProviderProductStructuredSpecSourceCategory]:
+    ProviderProductStructuredSpecSourceDefinition<TCategory>;
+};
+
+export const PROVIDER_PRODUCT_STRUCTURED_SPEC_SOURCE_REGISTRY: {
+  readonly [TCategory in ProviderProductStructuredSpecSourceCategory]:
+    ProviderProductStructuredSpecSourceDefinition<TCategory>;
+} = Object.freeze(definitions);
+
+export function getProviderProductStructuredSpecSourceDefinition<
+  TCategory extends ProviderProductStructuredSpecSourceCategory,
+>(
+  category: TCategory,
+): ProviderProductStructuredSpecSourceDefinition<TCategory> {
+  return PROVIDER_PRODUCT_STRUCTURED_SPEC_SOURCE_REGISTRY[category];
+}
+
+export function isProviderProductStructuredSpecSourceCategory(
+  value: string,
+): value is ProviderProductStructuredSpecSourceCategory {
+  return Object.hasOwn(PROVIDER_PRODUCT_STRUCTURED_SPEC_SOURCE_REGISTRY, value);
+}

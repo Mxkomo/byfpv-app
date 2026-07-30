@@ -1,8 +1,9 @@
 import {
   BUILDER_COMPONENT_ROUTES,
-  isBuilderComponentRouteSlug,
-  type BuilderComponentRouteSlug,
 } from "../../features/builder/builder-component-routes";
+import {
+  SUPPORTED_PRODUCT_SPEC_CATEGORIES,
+} from "../../server/product-spec-extraction/product-spec-types";
 import {
   getSupportedMarketLabel,
   type MarketCountryCode,
@@ -10,6 +11,7 @@ import {
 import {
   PROVIDER_PRODUCT_REVIEW_STATUSES,
   type ProviderProductReviewProduct,
+  type ProviderProductReviewCategory,
   type ProviderProductReviewQueueItem,
   type ReviewStatus,
 } from "../../server/provider-product-review/provider-product-review-types";
@@ -33,7 +35,7 @@ export type ReviewSpecDisplayRow = {
 export type ReviewActionFields = {
   providerProductId: string;
   nextStatus: ReviewStatus;
-  reviewedCategory: BuilderComponentRouteSlug | null;
+  reviewedCategory: ProviderProductReviewCategory | null;
   note: string | null;
 };
 
@@ -58,9 +60,12 @@ const MARKET_OFFER_AVAILABILITY_LABELS = {
   unavailable: "Indisponible",
 } as const;
 
-const CATEGORY_LABELS = Object.fromEntries(
-  BUILDER_COMPONENT_ROUTES.map((route) => [route.slug, route.title]),
-) as Record<BuilderComponentRouteSlug, string>;
+const CATEGORY_LABELS: Record<ProviderProductReviewCategory, string> = {
+  ...Object.fromEntries(
+    BUILDER_COMPONENT_ROUTES.map((route) => [route.slug, route.title]),
+  ),
+  "fc-esc-stack": "Stack FC + ESC",
+} as Record<ProviderProductReviewCategory, string>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -97,17 +102,19 @@ export function getReviewFilterLabel(filter: ProviderProductReviewStatusFilter) 
 }
 
 export function getReviewCategoryLabel(
-  category: BuilderComponentRouteSlug | string | null,
+  category: ProviderProductReviewCategory | string | null,
 ) {
-  return category && isBuilderComponentRouteSlug(category)
-    ? CATEGORY_LABELS[category]
+  return category && SUPPORTED_PRODUCT_SPEC_CATEGORIES.includes(
+    category as ProviderProductReviewCategory,
+  )
+    ? CATEGORY_LABELS[category as ProviderProductReviewCategory]
     : "Non définie";
 }
 
 export function getReviewCategoryOptions() {
-  return BUILDER_COMPONENT_ROUTES.map((route) => ({
-    value: route.slug,
-    label: route.title,
+  return SUPPORTED_PRODUCT_SPEC_CATEGORIES.map((value) => ({
+    value,
+    label: CATEGORY_LABELS[value],
   }));
 }
 
@@ -286,6 +293,17 @@ export function createReviewQueueItemViewModel(
         : String(item.classification.score),
     hasSpecExtraction: item.specExtraction !== null,
     specExtractorVersion: item.specExtraction?.extractorVersion ?? null,
+    structuredSourceLabel: item.structuredSpecSource
+      ? `${getReviewCategoryLabel(item.structuredSpecSource.category)} · révision ${item.structuredSpecSource.revision}`
+      : "Aucune source structurée",
+    publicationLabel: item.publication
+      ? item.publication.status === "published"
+        ? "Publié"
+        : item.publication.status === "withdrawn"
+          ? "Retiré"
+          : "Non publié"
+      : "Non publié",
+    updatedAtLabel: formatReviewMarketObservedAt(item.updatedAt),
   };
 }
 
@@ -298,7 +316,9 @@ export function createReviewProductViewModel(
     categorySelectValue:
       product.reviewedCategory ??
       (product.classification.category &&
-      isBuilderComponentRouteSlug(product.classification.category)
+      SUPPORTED_PRODUCT_SPEC_CATEGORIES.includes(
+        product.classification.category as ProviderProductReviewCategory,
+      )
         ? product.classification.category
         : ""),
     classificationVersion: product.classification.version ?? "Non disponible",
@@ -347,14 +367,18 @@ export function parseReviewActionFields(input: {
       ? input.reviewedCategory.trim()
       : "";
 
-  let reviewedCategory: BuilderComponentRouteSlug | null = null;
+  let reviewedCategory: ProviderProductReviewCategory | null = null;
 
   if (reviewedCategoryValue.length > 0) {
-    if (!isBuilderComponentRouteSlug(reviewedCategoryValue)) {
+    if (
+      !SUPPORTED_PRODUCT_SPEC_CATEGORIES.includes(
+        reviewedCategoryValue as ProviderProductReviewCategory,
+      )
+    ) {
       return null;
     }
 
-    reviewedCategory = reviewedCategoryValue;
+    reviewedCategory = reviewedCategoryValue as ProviderProductReviewCategory;
   }
 
   const note = typeof input.note === "string" ? input.note.trim() : "";

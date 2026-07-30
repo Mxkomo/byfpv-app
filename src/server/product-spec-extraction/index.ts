@@ -22,6 +22,7 @@ export type {
   ExtractedSpecConfidence,
   ExtractedSpecValue,
   FlightControllerSpecs,
+  FcEscStackSpecs,
   FpvCameraFormFactor,
   FpvCameraSpecs,
   FrameSpecs,

@@ -7,6 +7,9 @@ import {
 } from "../../features/builder/builder-component-routes";
 import type { ProductIngestionDatabaseConfig } from "../product-ingestion/database-config";
 import {
+  PropellerExtractionSpecsSchema,
+} from "../product-spec-extraction/product-spec-schemas";
+import {
   PROVIDER_PRODUCT_REVIEW_STATUSES,
 } from "../provider-product-review/provider-product-review-types";
 import {
@@ -31,21 +34,6 @@ type ReadinessRow = {
 
 type ReadinessQueryExecutor = Sql | TransactionSql;
 
-const ExtractedSpecConfidenceSchema = z.enum(["high", "medium", "low"]);
-const ExtractedNumberSpecSchema = z
-  .object({
-    value: z.number(),
-    confidence: ExtractedSpecConfidenceSchema,
-    evidence: z.string(),
-  })
-  .strict();
-const PropellerSpecsSchema = z
-  .object({
-    diameterIn: ExtractedNumberSpecSchema.optional(),
-    pitchIn: ExtractedNumberSpecSchema.optional(),
-    bladeCount: ExtractedNumberSpecSchema.optional(),
-  })
-  .strict();
 const JsonObjectSchema = z.record(z.string(), z.unknown());
 const BuilderCategorySchema = z.enum(BUILDER_COMPONENT_ROUTE_SLUGS);
 const ReadinessRowSchema = z.object({
@@ -130,7 +118,8 @@ function toReadinessSource(row: ReadinessRow): ProviderPublicationReadinessSourc
     };
   }
 
-  const parsedSpecs = PropellerSpecsSchema.safeParse(extractionSpecs);
+  const parsedSpecs =
+    PropellerExtractionSpecsSchema.safeParse(extractionSpecs);
 
   if (!parsedSpecs.success) {
     throw new ProviderPublicationReadinessError(

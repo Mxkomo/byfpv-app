@@ -595,10 +595,8 @@ describe("provider publication draft eligibility and safety", () => {
     ).toBe(true);
   });
 
-  it("keeps unavailable component categories ineligible", () => {
+  it("keeps the remaining unavailable component categories ineligible", () => {
     const unavailableCategories = [
-      "esc",
-      "flight-controller",
       "radio-receiver",
       "video-transmitter",
       "gps-module",
@@ -616,6 +614,18 @@ describe("provider publication draft eligibility and safety", () => {
       ).toBe(false);
     }
   });
+
+  it.each(["esc", "flight-controller", "fc-esc-stack"] as const)(
+    "makes approved %s products eligible for publication preparation",
+    (reviewedCategory) => {
+      expect(
+        canPrepareProviderProductPublicationDraft({
+          product: product({ reviewedCategory }),
+          publicationEnabled: true,
+        }),
+      ).toBe(true);
+    },
+  );
 
   it("refuses action execution when the feature gate is disabled", async () => {
     const result = await previewPropellerPublicationDraft({

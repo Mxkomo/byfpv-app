@@ -19,6 +19,7 @@ import {
 import {
   canRenderGenericPublicationWithdrawal,
   canRenderFramePublicationWithdrawal,
+  resolveProviderProductPublicationAvailability,
   resolveProviderProductPublicationPageCategory,
   resolveProviderProductPublicationPageRoute,
 } from "./provider-product-component-publication-page-routing";
@@ -150,9 +151,50 @@ function createInitialMotorEvaluationService() {
 }
 
 describe("provider product component publication page routing", () => {
+  it.each([
+    ["frame", "generic-frame"],
+    ["propeller", "generic-propeller"],
+    ["motor", "generic-motor"],
+    ["battery", "generic-battery"],
+    ["esc", "generic-esc"],
+    ["flight-controller", "generic-flight-controller"],
+    ["fc-esc-stack", "fc-esc-stack"],
+  ] as const)("routes %s when its structured source matches", (category, route) => {
+    expect(
+      resolveProviderProductPublicationAvailability({
+        reviewStatus: "approved",
+        reviewedCategory: category,
+        structuredSource: { category, revision: 1 },
+      }),
+    ).toEqual({ kind: "ready", route });
+  });
+
+  it("reports a reviewed/source mismatch instead of an unsupported workflow", () => {
+    expect(
+      resolveProviderProductPublicationAvailability({
+        reviewStatus: "approved",
+        reviewedCategory: "flight-controller",
+        structuredSource: { category: "fc-esc-stack", revision: 1 },
+      }),
+    ).toEqual({
+      kind: "category-mismatch",
+      message:
+        "La catégorie validée ne correspond pas à la source technique. Corrigez la catégorie dans la fiche Review.",
+    });
+  });
+
+  it("reports a missing current structured source precisely", () => {
+    expect(
+      resolveProviderProductPublicationAvailability({
+        reviewStatus: "approved",
+        reviewedCategory: "esc",
+        structuredSource: null,
+      }),
+    ).toMatchObject({ kind: "source-missing" });
+  });
   it("keeps the existing publication link available to eligible frame reviews", () => {
     expect(reviewPageSource).toContain(
-      "canPrepareProviderProductPublicationDraft",
+      "resolveProviderProductPublicationAvailability",
     );
     expect(reviewPageSource).toContain(
       "href={`/review/${providerProductId}/publication`}",
@@ -272,9 +314,7 @@ describe("provider product component publication page routing", () => {
       }),
     ).toBe("published");
     expect(pageSource.indexOf("<ExistingPublicationState")).toBeLessThan(
-      pageSource.indexOf(
-        "const pageRoute = resolveProviderProductPublicationPageRoute",
-      ),
+      pageSource.indexOf("const publicationAvailability ="),
     );
   });
 
@@ -380,9 +420,7 @@ describe("provider product component publication page routing", () => {
       }),
     ).toBe(false);
     expect(pageSource.indexOf("<ExistingPublicationState")).toBeLessThan(
-      pageSource.indexOf(
-        "const pageRoute = resolveProviderProductPublicationPageRoute",
-      ),
+      pageSource.indexOf("const publicationAvailability ="),
     );
   });
 

@@ -14,6 +14,10 @@ import {
   type PublicComponentMarketOffersRepository,
   type PublicComponentMarketOffersResult,
 } from "../../../../../server/public-component-market-offers";
+import {
+  loadPublicComponentBundleMarketOffers,
+  type PublicComponentBundleMarketOffersRepository,
+} from "../../../../../server/public-component-bundle-market-offers";
 
 export type PublicComponentMarketOfferViewModel = {
   providerLabel: string;
@@ -171,6 +175,45 @@ export async function loadPublicComponentMarketOffersSectionViewModel({
 
     throw error;
   }
+}
+
+export async function loadPublicComponentBundleMarketOffersSectionViewModel({
+  repository,
+  publicBundleId,
+  market,
+}: {
+  repository: PublicComponentBundleMarketOffersRepository;
+  publicBundleId: string;
+  market: MarketCountryCode;
+}): Promise<PublicComponentMarketOffersViewModel> {
+  const result = await loadPublicComponentBundleMarketOffers({
+    repository,
+    publicBundleId,
+    market,
+  });
+  const offers = result.offers.map((offer) => {
+    const ctaLabel = getOfferCtaLabel({
+      availabilityStatus: offer.availabilityStatus,
+      href: offer.offerUrl,
+    });
+
+    return {
+      providerLabel: getProviderLabel(offer.provider),
+      availabilityStatus: offer.availabilityStatus,
+      availabilityLabel: getAvailabilityLabel(offer.availabilityStatus),
+      priceLabel: formatPublicComponentMarketOfferPrice(offer.price),
+      href: offer.offerUrl,
+      canOpenOffer: ctaLabel !== null,
+      ctaLabel,
+    };
+  });
+
+  return {
+    market: createMarketViewModel(result.market),
+    state: offers.length > 0 ? "loaded" : "empty",
+    offerCount: offers.length,
+    offers,
+  };
 }
 
 function PublicComponentMarketOfferCard({

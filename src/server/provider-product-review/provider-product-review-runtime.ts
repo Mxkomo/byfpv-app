@@ -1,7 +1,21 @@
 import "server-only";
 
 import postgres, { type Sql } from "postgres";
+import {
+  createPostgresProviderProductComponentLifecycleService,
+} from "../provider-product-component-lifecycle/postgres-provider-product-component-lifecycle";
+import type {
+  ProviderProductComponentLifecycleService,
+} from "../provider-product-component-lifecycle/provider-product-component-lifecycle-types";
+import {
+  createPostgresProviderProductFcEscStackLifecycleService,
+} from "../provider-product-fc-esc-stack-lifecycle/postgres-provider-product-fc-esc-stack-lifecycle";
+import type {
+  ProviderProductFcEscStackLifecycleService,
+} from "../provider-product-fc-esc-stack-lifecycle/provider-product-fc-esc-stack-lifecycle-types";
 import type { ProductIngestionDatabaseConfig } from "../product-ingestion/database-config";
+import { createPostgresProviderProductStructuredSpecSourceRepository } from "../provider-product-structured-spec-source";
+import type { ProviderProductStructuredSpecSourceRepository } from "../provider-product-structured-spec-source";
 import { createPostgresPropellerPublicationRepository } from "../propeller-publication/postgres-propeller-publication-repository";
 import type { PropellerPublicationRepository } from "../propeller-publication";
 import {
@@ -16,15 +30,18 @@ import { createPostgresProviderProductReviewRepository } from "./postgres-provid
 import { loadProviderProductReviewUiDatabaseConfig } from "./provider-product-review-ui-access";
 import type { ProviderProductReviewRepository } from "./provider-product-review-types";
 
-type ProviderProductReviewRuntime = {
+export type ProviderProductReviewRuntime = Readonly<{
   databaseUrl: string;
   sql: Sql;
   repository: ProviderProductReviewRepository;
   publicationReadinessRepository: ProviderPublicationReadinessRepository;
+  componentLifecycle: ProviderProductComponentLifecycleService;
+  fcEscStackLifecycle: ProviderProductFcEscStackLifecycleService;
   propellerPublicationRepository: PropellerPublicationRepository;
   propellerPublicationWithdrawalRepository: PropellerPublicationWithdrawalRepository;
   publicationReadModel: ProviderProductPublicationReadModel;
-};
+  structuredSpecSourceRepository: ProviderProductStructuredSpecSourceRepository;
+}>;
 
 declare global {
   var byfpvProviderProductReviewRuntime:
@@ -47,6 +64,16 @@ function createRuntime(config: ProductIngestionDatabaseConfig) {
         config,
         sql,
       }),
+    componentLifecycle:
+      createPostgresProviderProductComponentLifecycleService({
+        config,
+        sql,
+      }),
+    fcEscStackLifecycle:
+      createPostgresProviderProductFcEscStackLifecycleService({
+        config,
+        sql,
+      }),
     propellerPublicationRepository: createPostgresPropellerPublicationRepository({
       config,
       sql,
@@ -60,7 +87,9 @@ function createRuntime(config: ProductIngestionDatabaseConfig) {
       config,
       sql,
     }),
-  };
+    structuredSpecSourceRepository:
+      createPostgresProviderProductStructuredSpecSourceRepository({ config, sql }),
+  } satisfies ProviderProductReviewRuntime;
 }
 
 export function getProviderProductReviewRuntime(

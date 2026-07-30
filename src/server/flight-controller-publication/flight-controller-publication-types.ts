@@ -19,6 +19,7 @@ import type {
 
 export type PublishFlightControllerProviderProductInput = {
   providerProductId: string;
+  structuredSourceRevision?: number;
   overrides: FlightControllerPublicationDraftOverrides;
   acknowledgedQualityWarnings?: readonly FlightControllerPublicationQualityAcknowledgement[];
 };

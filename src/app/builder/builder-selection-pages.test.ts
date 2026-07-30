@@ -72,6 +72,8 @@ const catalogs: BuilderCatalogs = {
   batteries: [],
   escs: [],
   flightControllers: [],
+  fcEscStacks: [],
+  historicalFcEscStacks: [],
   radioReceivers: [],
   videoTransmitters: [],
   gpsModules: [],
@@ -86,6 +88,7 @@ function createCompleteSelection(): BuilderSelectionIds {
     propellerId: "propeller-1",
     motorId: "motor-1",
     batteryId: "battery-1",
+    fcEscStackId: "",
     escId: "esc-1",
     flightControllerId: "fc-1",
     radioReceiverId: "rx-1",
@@ -148,12 +151,13 @@ describe("builder selection pages", () => {
     expect(getBuilderComponentRoute("unknown")).toBeUndefined();
   });
 
-  it("crée une sélection vide avec exactement douze chaînes vides", () => {
+  it("crée une sélection vide avec exactement treize chaînes vides", () => {
     expect(createEmptyBuilderSelectionIds()).toEqual({
       frameId: "",
       propellerId: "",
       motorId: "",
       batteryId: "",
+      fcEscStackId: "",
       escId: "",
       flightControllerId: "",
       radioReceiverId: "",
@@ -177,8 +181,8 @@ describe("builder selection pages", () => {
   it("calcule une progression à zéro sur une sélection vide", () => {
     expect(getBuilderSelectionProgress(createEmptyBuilderSelectionIds())).toEqual({
       selectedCount: 0,
-      totalCount: 12,
-      label: "0 / 12 composants sélectionnés",
+      totalCount: 11,
+      label: "0 / 11 composants sélectionnés",
     });
   });
 
@@ -187,13 +191,13 @@ describe("builder selection pages", () => {
     selection.frameId = "frame-alpha";
 
     expect(getBuilderSelectionProgress(selection).label).toBe(
-      "1 / 12 composants sélectionnés",
+      "1 / 11 composants sélectionnés",
     );
   });
 
   it("calcule une progression à douze avec tous les IDs renseignés", () => {
     expect(getBuilderSelectionProgress(createCompleteSelection()).label).toBe(
-      "12 / 12 composants sélectionnés",
+      "11 / 11 composants sélectionnés",
     );
   });
 

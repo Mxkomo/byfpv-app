@@ -87,7 +87,15 @@ export type SelectedBuilderComponents = {
   buzzer: CatalogBuzzer | undefined;
   fpvCamera: CatalogFpvCamera | undefined;
   videoAntenna: CatalogVideoAntenna | undefined;
+  electronics: BuilderElectronicsContext | undefined;
 };
+
+export type BuilderElectronicsContext = Readonly<{
+  source: "native-stack" | "standalone";
+  sourceId: string;
+  escSpecifications: CatalogEsc["specifications"];
+  flightControllerSpecifications: CatalogFlightController["specifications"];
+}>;
 
 export type SelectionPageOption = {
   component: BuilderCatalogComponent;
@@ -275,29 +283,31 @@ function getFallbackPrimaryDetails(
       ];
     }
     case "esc": {
-      const esc = component as CatalogEsc;
+      const specifications = component.specifications;
+      if (!("esc_type" in specifications)) return [];
 
       return [
-        { label: "Type", value: esc.specifications.esc_type },
-        { label: "Courant", value: `${esc.specifications.continuous_current_amps} A` },
+        { label: "Type", value: specifications.esc_type },
+        { label: "Courant", value: `${specifications.continuous_current_amps} A` },
         {
           label: "Plage batterie",
           value: formatCellRange(
-            esc.specifications.min_battery_cells,
-            esc.specifications.max_battery_cells,
+            specifications.min_battery_cells,
+            specifications.max_battery_cells,
           ),
         },
       ];
     }
     case "flight-controller": {
-      const flightController = component as CatalogFlightController;
+      const specifications = component.specifications;
+      if (!("controller_type" in specifications)) return [];
 
       return [
-        { label: "MCU", value: flightController.specifications.mcu },
-        { label: "UART", value: String(flightController.specifications.uart_count) },
+        { label: "MCU", value: specifications.mcu },
+        { label: "UART", value: String(specifications.uart_count) },
         {
           label: "Montage",
-          value: `${flightController.specifications.mount_pattern_mm} mm`,
+          value: `${specifications.mount_pattern_mm} mm`,
         },
       ];
     }
@@ -584,7 +594,7 @@ function getFlightControllerOptions({
   selectedFlightControllerId,
 }: {
   selectedBattery: CatalogBattery | undefined;
-  selectedEsc: CatalogEsc | undefined;
+  selectedEsc: Pick<CatalogEsc, "specifications"> | undefined;
   flightControllers: CatalogFlightController[];
   selectedFlightControllerId: string;
 }) {
@@ -632,7 +642,7 @@ function getFlightControllerOptions({
 }
 
 function getRadioReceiverOptions(
-  selectedFlightController: CatalogFlightController | undefined,
+  selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined,
   radioReceivers: CatalogRadioReceiver[],
   selectedRadioReceiverId: string,
 ) {
@@ -681,7 +691,7 @@ function getVideoTransmitterOptions({
   selectedVideoTransmitterId,
 }: {
   selectedBattery: CatalogBattery | undefined;
-  selectedFlightController: CatalogFlightController | undefined;
+  selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   videoTransmitters: CatalogVideoTransmitter[];
   selectedVideoTransmitterId: string;
@@ -740,7 +750,7 @@ function getGpsOptions({
   gpsModules,
   selectedGpsModuleId,
 }: {
-  selectedFlightController: CatalogFlightController | undefined;
+  selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
   gpsModules: CatalogGpsModule[];
@@ -894,6 +904,9 @@ export function getSelectedBuilderComponents(
   selection: BuilderSelectionIds,
   catalogs: BuilderCatalogs,
 ): SelectedBuilderComponents {
+  const nativeStack = catalogs.fcEscStacks.find(
+    (stack) => stack.id === selection.fcEscStackId,
+  );
   const frame = catalogs.frames.find((item) => item.id === selection.frameId);
   const propeller = getPropellerSelectionOptions({
     selectedFrame: frame,
@@ -913,31 +926,48 @@ export function getSelectedBuilderComponents(
     batteries: catalogs.batteries,
     selectedBatteryId: selection.batteryId,
   }).selectedBattery;
-  const esc = getEscStepState({
+  const standaloneEsc = getEscStepState({
     selectedBattery: battery,
     escs: catalogs.escs,
     selectedEscId: selection.escId,
   }).selectedEsc;
-  const flightController = getFlightControllerStepState({
+  const electronics: BuilderElectronicsContext | undefined = nativeStack
+    ? {
+        source: "native-stack",
+        sourceId: nativeStack.id,
+        escSpecifications: nativeStack.escSpecifications,
+        flightControllerSpecifications: nativeStack.flightControllerSpecifications,
+      }
+    : standaloneEsc
+      ? undefined
+      : undefined;
+  const esc = standaloneEsc;
+  const standaloneFlightController = getFlightControllerStepState({
     selectedBattery: battery,
-    selectedEsc: esc,
+    selectedEsc: electronics
+      ? { specifications: electronics.escSpecifications }
+      : standaloneEsc,
     flightControllers: catalogs.flightControllers,
     selectedFlightControllerId: selection.flightControllerId,
   }).selectedFlightController;
+  const flightController = standaloneFlightController;
+  const flightControllerForDependencies = electronics
+    ? { specifications: electronics.flightControllerSpecifications }
+    : standaloneFlightController;
   const radioReceiver = getRadioReceiverStepState({
-    selectedFlightController: flightController,
+    selectedFlightController: flightControllerForDependencies,
     radioReceivers: catalogs.radioReceivers,
     selectedRadioReceiverId: selection.radioReceiverId,
   }).selectedRadioReceiver;
   const videoTransmitter = getVideoTransmitterStepState({
     selectedBattery: battery,
-    selectedFlightController: flightController,
+    selectedFlightController: flightControllerForDependencies,
     selectedRadioReceiver: radioReceiver,
     videoTransmitters: catalogs.videoTransmitters,
     selectedVideoTransmitterId: selection.videoTransmitterId,
   }).selectedVideoTransmitter;
   const gpsModule = getGpsModuleStepState({
-    selectedFlightController: flightController,
+    selectedFlightController: flightControllerForDependencies,
     selectedRadioReceiver: radioReceiver,
     selectedVideoTransmitter: videoTransmitter,
     gpsModules: catalogs.gpsModules,
@@ -972,6 +1002,7 @@ export function getSelectedBuilderComponents(
     buzzer,
     fpvCamera,
     videoAntenna,
+    electronics,
   };
 }
 
@@ -993,21 +1024,21 @@ export function getMissingPrerequisiteMessage(
       return selected.battery ? null : "Sélectionne d’abord une batterie.";
     case "flight-controller":
       if (!selected.battery) return "Sélectionne d’abord une batterie.";
-      return selected.esc ? null : "Sélectionne d’abord un ESC.";
+      return selected.esc || selected.electronics ? null : "Sélectionne d’abord un ESC.";
     case "radio-receiver":
-      return selected.flightController
+      return selected.flightController || selected.electronics
         ? null
         : "Sélectionne d’abord un contrôleur de vol.";
     case "video-transmitter":
       if (!selected.battery) return "Sélectionne d’abord une batterie.";
-      if (!selected.flightController) {
+      if (!selected.flightController && !selected.electronics) {
         return "Sélectionne d’abord un contrôleur de vol.";
       }
       return selected.radioReceiver
         ? null
         : "Sélectionne d’abord un récepteur radio.";
     case "gps-module":
-      if (!selected.flightController) {
+      if (!selected.flightController && !selected.electronics) {
         return "Sélectionne d’abord un contrôleur de vol.";
       }
       if (!selected.radioReceiver) {
@@ -1040,9 +1071,14 @@ export function getCatalogComponentForRoute(
     case "battery":
       return catalogs.batteries;
     case "esc":
-      return catalogs.escs;
+      return catalogs.escs.filter(
+        (esc) => esc.bundleMembership?.catalogStatus !== "withdrawn",
+      );
     case "flight-controller":
-      return catalogs.flightControllers;
+      return catalogs.flightControllers.filter(
+        (flightController) =>
+          flightController.bundleMembership?.catalogStatus !== "withdrawn",
+      );
     case "radio-receiver":
       return catalogs.radioReceivers;
     case "video-transmitter":
@@ -1106,6 +1142,12 @@ export function getSelectionPageState({
   }
 
   const selected = getSelectedBuilderComponents(selection, catalogs);
+  const selectedEscForRules = selected.electronics
+    ? { specifications: selected.electronics.escSpecifications }
+    : selected.esc;
+  const selectedFlightControllerForRules = selected.electronics
+    ? { specifications: selected.electronics.flightControllerSpecifications }
+    : selected.flightController;
   const missingPrerequisiteMessage = getMissingPrerequisiteMessage(slug, selected);
   const disabledState = {
     route,
@@ -1119,6 +1161,20 @@ export function getSelectionPageState({
         ? "Aucune frame ne correspond à cette recherche"
         : GENERIC_EMPTY_SEARCH_MESSAGE,
   };
+
+  if (
+    selection.fcEscStackId &&
+    (slug === "esc" || slug === "flight-controller")
+  ) {
+    const message =
+      "Une stack FC + ESC est sélectionnée. Retirez-la pour choisir ces composants séparément.";
+    return {
+      ...disabledState,
+      isDisabled: true,
+      message,
+      options: getDisabledPrerequisiteOptions({ slug, catalogs, message }),
+    };
+  }
 
   if (missingPrerequisiteMessage) {
     return {
@@ -1184,27 +1240,27 @@ export function getSelectionPageState({
       case "flight-controller":
         return getFlightControllerOptions({
           selectedBattery: selected.battery,
-          selectedEsc: selected.esc,
+          selectedEsc: selectedEscForRules,
           flightControllers: catalogs.flightControllers,
           selectedFlightControllerId: selection.flightControllerId,
         });
       case "radio-receiver":
         return getRadioReceiverOptions(
-          selected.flightController,
+          selectedFlightControllerForRules,
           catalogs.radioReceivers,
           selection.radioReceiverId,
         );
       case "video-transmitter":
         return getVideoTransmitterOptions({
           selectedBattery: selected.battery,
-          selectedFlightController: selected.flightController,
+          selectedFlightController: selectedFlightControllerForRules,
           selectedRadioReceiver: selected.radioReceiver,
           videoTransmitters: catalogs.videoTransmitters,
           selectedVideoTransmitterId: selection.videoTransmitterId,
         });
       case "gps-module":
         return getGpsOptions({
-          selectedFlightController: selected.flightController,
+          selectedFlightController: selectedFlightControllerForRules,
           selectedRadioReceiver: selected.radioReceiver,
           selectedVideoTransmitter: selected.videoTransmitter,
           gpsModules: catalogs.gpsModules,

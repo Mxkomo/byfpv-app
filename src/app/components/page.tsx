@@ -36,6 +36,14 @@ import {
   getVideoAntennas,
   type CatalogVideoAntenna,
 } from "@/features/catalog/get-video-antennas";
+import {
+  getFcEscStacks,
+} from "@/features/catalog/get-fc-esc-stacks";
+import { getActiveMarketCountryCode } from "@/lib/market/market-server";
+import {
+  FcEscStackCatalogCard,
+  getActiveFcEscStacks,
+} from "./fc-esc-stack-catalog-card";
 
 function formatList(values: string[] | number[], unit?: string) {
   return values.map((value) => `${value}${unit ? ` ${unit}` : ""}`).join(", ");
@@ -1271,6 +1279,7 @@ function VideoAntennaCard({
 }
 
 export default async function ComponentsPage() {
+  const activeMarket = await getActiveMarketCountryCode();
   const [
     frames,
     motors,
@@ -1284,6 +1293,7 @@ export default async function ComponentsPage() {
     buzzers,
     fpvCameras,
     videoAntennas,
+    fcEscStacks,
   ] = await Promise.all([
     getFrames(),
     getMotors(),
@@ -1297,7 +1307,9 @@ export default async function ComponentsPage() {
     getBuzzers(),
     getFpvCameras(),
     getVideoAntennas(),
+    getFcEscStacks({ market: activeMarket }),
   ]);
+  const activeFcEscStacks = getActiveFcEscStacks(fcEscStacks);
   const componentCount =
     frames.length +
     motors.length +
@@ -1311,6 +1323,7 @@ export default async function ComponentsPage() {
     buzzers.length +
     fpvCameras.length +
     videoAntennas.length;
+  const catalogEntryCount = componentCount + activeFcEscStacks.length;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -1334,7 +1347,7 @@ export default async function ComponentsPage() {
           </p>
           <p className="mt-4 text-sm font-semibold text-zinc-600">
             {formatCount(
-              componentCount,
+              catalogEntryCount,
               "composant de démonstration",
               "composants de démonstration",
             )}
@@ -1355,6 +1368,22 @@ export default async function ComponentsPage() {
         >
           {frames.map((frame) => (
             <FrameCard key={frame.id} frame={frame} />
+          ))}
+        </CatalogSection>
+
+        <CatalogSection
+          title="Stacks FC + ESC"
+          description="Les stacks regroupent un contrôleur de vol et un ESC compatibles, avec un prix et un poids comptés une seule fois."
+          countLabel={formatCount(activeFcEscStacks.length, "stack", "stacks")}
+          emptyTitle="Aucune stack FC + ESC disponible"
+          emptyDescription="Aucune stack active n’est encore publiée dans le catalogue."
+          isEmpty={activeFcEscStacks.length === 0}
+        >
+          {activeFcEscStacks.map((stack) => (
+            <FcEscStackCatalogCard
+              key={"id" in stack ? stack.id : stack.flightController.id}
+              stack={stack}
+            />
           ))}
         </CatalogSection>
 
