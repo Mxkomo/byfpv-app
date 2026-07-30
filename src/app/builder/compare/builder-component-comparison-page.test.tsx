@@ -1,0 +1,108 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { CatalogFcEscStack } from "../../../features/catalog/get-fc-esc-stacks";
+import { resolveBuilderComponentComparison } from "../builder-component-comparison";
+import { createBuilderCatalogsFixture } from "../builder-test-fixtures";
+import { ComparisonTable } from "./builder-component-comparison-page";
+
+function stackFixture(
+  overrides: Partial<CatalogFcEscStack> = {},
+): CatalogFcEscStack {
+  return {
+    id: "44444444-4444-4444-8444-444444444444",
+    brand: "ByFPV Test Lab",
+    model: "Core F7 55A Stack",
+    slug: "byfpv-test-lab-core-f7-55a-stack",
+    description: null,
+    imageUrl: null,
+    mountPatternMm: "30.5x30.5",
+    fcEscConnection: "board-to-board",
+    stackHeightMm: 14,
+    totalWeightGrams: 25,
+    priceCents: 9_490,
+    market: "FR",
+    catalogStatus: "active",
+    flightControllerSpecifications: {
+      controller_type: "Standalone FC",
+      mcu: "F7",
+      gyro: "ICM42688P",
+      uart_count: 5,
+      motor_output_count: 4,
+      min_battery_cells: 3,
+      max_battery_cells: 6,
+      mount_pattern_mm: "30.5x30.5",
+      firmware: "Betaflight",
+      has_osd: true,
+      blackbox_storage_mb: 16,
+      has_barometer: false,
+      fc_weight_grams: 8,
+    },
+    escSpecifications: {
+      esc_type: "4-in-1",
+      motor_output_count: 4,
+      continuous_current_amps: 55,
+      burst_current_amps: 65,
+      min_battery_cells: 3,
+      max_battery_cells: 6,
+      mount_pattern_mm: "30.5x30.5",
+      firmware: "AM32",
+      power_connector_type: "XT60",
+      esc_weight_grams: 17,
+    },
+    ...overrides,
+  };
+}
+
+describe("tableau natif du comparateur FC + ESC Stack", () => {
+  it("rend les sections bundle, FC et ESC avec les formats français", () => {
+    const core = stackFixture();
+    const mini = stackFixture({
+      id: "55555555-5555-4555-8555-555555555555",
+      model: "Mini F7 45A Stack",
+      slug: "byfpv-test-lab-mini-f7-45a-stack",
+      mountPatternMm: "20x20",
+      stackHeightMm: null,
+      totalWeightGrams: 22,
+      priceCents: null,
+      flightControllerSpecifications: {
+        ...core.flightControllerSpecifications,
+        mount_pattern_mm: "20x20",
+        has_osd: false,
+      },
+      escSpecifications: {
+        ...core.escSpecifications,
+        continuous_current_amps: 45,
+        burst_current_amps: 55,
+        mount_pattern_mm: "20x20",
+        esc_weight_grams: 14,
+      },
+    });
+    const catalogs = createBuilderCatalogsFixture({
+      fcEscStacks: [core, mini],
+    });
+    const resolution = resolveBuilderComponentComparison(
+      {
+        category: "fc-esc-stack",
+        componentSlugs: [core.slug, mini.slug],
+      },
+      catalogs,
+    );
+    const html = renderToStaticMarkup(
+      <ComparisonTable details={resolution.details} />,
+    );
+
+    expect(html).toContain("Connexion FC ↔ ESC");
+    expect(html).toContain("FC — MCU");
+    expect(html).toContain("FC — OSD");
+    expect(html).toContain("ESC — Courant continu");
+    expect(html).toContain("ESC — Connecteur d’alimentation");
+    expect(html).toContain("94,90");
+    expect(html).toContain("55 A");
+    expect(html).toContain("45 A");
+    expect(html).toContain("Oui");
+    expect(html).toContain("Non");
+    expect(html).toContain("Non renseigné");
+    expect(html).toContain("overflow-x-auto");
+    expect(html).toContain("var(--byfpv-surface)");
+  });
+});

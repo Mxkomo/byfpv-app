@@ -1,8 +1,9 @@
 import {
-  getBuilderComponentRoute,
-  isBuilderComponentRouteSlug,
-  type BuilderComponentRouteSlug,
+  getBuilderProductRoute,
+  isBuilderProductRouteSlug,
+  type BuilderProductRouteSlug,
 } from "../../features/builder/builder-component-routes";
+import { formatBuilderWeight } from "../../features/builder/builder-result";
 import {
   createBuilderComponentDetailPath,
   resolveBuilderComponentDetail,
@@ -15,9 +16,14 @@ import {
 } from "./builder-catalog-browser";
 import type { SelectionPageState } from "./builder-selection-adapters";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import {
+  createFcEscStackComparisonRows,
+  mapFcEscStackComparisonItem,
+  type FcEscStackComparisonItem,
+} from "./compare/fc-esc-stack-comparison";
 
 export type BuilderComponentComparisonQuery = {
-  category: BuilderComponentRouteSlug | null;
+  category: BuilderProductRouteSlug | null;
   componentSlugs: string[];
 };
 
@@ -27,12 +33,27 @@ export type ParsedBuilderComponentComparisonQuery = {
 };
 
 export type BuilderComponentComparisonResolution = {
-  category: BuilderComponentRouteSlug | null;
+  category: BuilderProductRouteSlug | null;
   categoryLabel: string | null;
-  details: BuilderComponentDetail[];
+  details: BuilderComparisonDetail[];
   ignoredComponentSlugs: string[];
   isInvalid: boolean;
 };
+
+export type FcEscStackComparisonDetail = FcEscStackComparisonItem & {
+  categorySlug: "fc-esc-stack";
+  categoryLabel: "Stack FC + ESC";
+  selectionRoute: "/builder/select/fc-esc-stack";
+  componentId: string;
+  componentSlug: string;
+  weightGrams: number;
+  formattedWeight: string;
+  specificationRows: BuilderComponentDetail["specificationRows"];
+};
+
+export type BuilderComparisonDetail =
+  | BuilderComponentDetail
+  | FcEscStackComparisonDetail;
 
 export type BuilderComponentComparisonRow = {
   key: string;
@@ -40,6 +61,17 @@ export type BuilderComponentComparisonRow = {
   values: Array<string | null>;
   isDifferent: boolean;
 };
+
+export function createBuilderComparisonDetailPath(
+  detail: BuilderComparisonDetail,
+) {
+  return detail.categorySlug === "fc-esc-stack"
+    ? `/builder/components/fc-esc-stack/${encodeURIComponent(detail.slug)}`
+    : createBuilderComponentDetailPath(
+        detail.categorySlug,
+        detail.componentSlug,
+      );
+}
 
 function normalizeBuilderComponentComparisonSlugs(values: string[]) {
   const componentSlugs: string[] = [];
@@ -88,7 +120,7 @@ export function parseBuilderComponentComparisonQuery(
   const hasComponentWithoutCategory =
     categoryValues.length === 0 && componentValues.length > 0;
   const categoryValue =
-    categoryValues.length === 1 && isBuilderComponentRouteSlug(categoryValues[0])
+    categoryValues.length === 1 && isBuilderProductRouteSlug(categoryValues[0])
       ? categoryValues[0]
       : null;
 
@@ -125,7 +157,7 @@ export function parseBuilderComponentComparisonQuery(
 export function createBuilderComponentComparisonPath(
   query: BuilderComponentComparisonQuery,
 ) {
-  if (!query.category || !isBuilderComponentRouteSlug(query.category)) {
+  if (!query.category || !isBuilderProductRouteSlug(query.category)) {
     return "/builder/compare";
   }
 
@@ -189,7 +221,7 @@ export function resolveBuilderComponentComparison(
   query: BuilderComponentComparisonQuery,
   catalogs: BuilderCatalogs,
 ): BuilderComponentComparisonResolution {
-  if (!query.category || !isBuilderComponentRouteSlug(query.category)) {
+  if (!query.category || !isBuilderProductRouteSlug(query.category)) {
     return {
       category: null,
       categoryLabel: null,
@@ -199,8 +231,8 @@ export function resolveBuilderComponentComparison(
     };
   }
 
-  const route = getBuilderComponentRoute(query.category);
-  const details: BuilderComponentDetail[] = [];
+  const route = getBuilderProductRoute(query.category);
+  const details: BuilderComparisonDetail[] = [];
   const ignoredComponentSlugs: string[] = [];
   const normalizedSlugs = normalizeBuilderComponentComparisonSlugs(
     query.componentSlugs,
@@ -209,11 +241,10 @@ export function resolveBuilderComponentComparison(
   let isInvalid = normalizedSlugs.isInvalid;
 
   for (const componentSlug of normalizedSlugs.componentSlugs) {
-    const detail = resolveBuilderComponentDetail(
-      query.category,
-      componentSlug,
-      catalogs,
-    );
+    const detail =
+      query.category === "fc-esc-stack"
+        ? resolveFcEscStackComparisonDetail(componentSlug, catalogs)
+        : resolveBuilderComponentDetail(query.category, componentSlug, catalogs);
 
     if (!detail) {
       ignoredComponentSlugs.push(componentSlug);
@@ -241,7 +272,7 @@ export function resolveBuilderComponentComparison(
 }
 
 export function createBuilderComponentComparisonRows(
-  details: BuilderComponentDetail[],
+  details: BuilderComparisonDetail[],
 ): BuilderComponentComparisonRow[] {
   const keys: string[] = [];
   const labels = new Map<string, string>();
@@ -268,4 +299,47 @@ export function createBuilderComponentComparisonRows(
       isDifferent: areBuilderComponentComparisonValuesDifferent(values),
     };
   });
+}
+
+function resolveFcEscStackComparisonDetail(
+  componentSlug: string,
+  catalogs: BuilderCatalogs,
+): FcEscStackComparisonDetail | null {
+  const decodedSlug = (() => {
+    try {
+      return decodeURIComponent(componentSlug);
+    } catch {
+      return null;
+    }
+  })();
+  const stack =
+    catalogs.fcEscStacks.find((candidate) => candidate.slug === componentSlug) ??
+    (decodedSlug && decodedSlug !== componentSlug
+      ? catalogs.fcEscStacks.find((candidate) => candidate.slug === decodedSlug)
+      : undefined);
+
+  if (!stack) {
+    return null;
+  }
+
+  const item = mapFcEscStackComparisonItem(stack);
+  const specificationRows = createFcEscStackComparisonRows([item]).map(
+    (row) => ({
+      key: row.key,
+      label: row.label,
+      value: row.values[0] ?? "Non renseigné",
+    }),
+  );
+
+  return {
+    ...item,
+    categorySlug: "fc-esc-stack",
+    categoryLabel: "Stack FC + ESC",
+    selectionRoute: "/builder/select/fc-esc-stack",
+    componentId: item.id,
+    componentSlug: item.slug,
+    weightGrams: item.totalWeightGrams,
+    formattedWeight: formatBuilderWeight(item.totalWeightGrams),
+    specificationRows,
+  };
 }

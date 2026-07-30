@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  BUILDER_PRODUCT_ROUTE_SLUGS,
+  PUBLIC_COMPONENT_ROUTE_SLUGS,
+  isBuilderProductRouteSlug,
+} from "../../features/builder/builder-component-routes";
+import type { CatalogFcEscStack } from "../../features/catalog/get-fc-esc-stacks";
+import {
   applyBuilderSelectionChange,
   getSelectionPageState,
 } from "./builder-selection-adapters";
 import {
   areBuilderComponentComparisonValuesDifferent,
+  createBuilderComparisonDetailPath,
   createBuilderComponentComparisonPath,
   createBuilderComponentComparisonRows,
   parseBuilderComponentComparisonQuery,
@@ -327,43 +334,70 @@ const videoAntenna = {
   },
 };
 
-const comparisonBundleId = "44444444-4444-4444-8444-444444444444";
-const stackEsc = {
-  ...esc,
-  id: `bundle:${comparisonBundleId}:esc`,
-  slug: "byfpv-comparison-stack",
+const coreStack: CatalogFcEscStack = {
+  id: "44444444-4444-4444-8444-444444444444",
+  brand: "ByFPV Test Lab",
+  model: "Core F7 55A Stack",
+  slug: "byfpv-test-lab-core-f7-55a-stack",
+  description: "Stack native de comparaison.",
+  imageUrl: null,
+  mountPatternMm: "30.5x30.5",
+  fcEscConnection: "board-to-board",
+  stackHeightMm: 14,
+  totalWeightGrams: 25,
   priceCents: 9_490,
-  bundleMembership: {
-    bundleId: comparisonBundleId,
-    bundleSlug: "byfpv-comparison-stack",
-    bundleBrand: "ByFPV Test Lab",
-    bundleModel: "Comparison Stack",
-    role: "esc" as const,
-    counterpartId: `bundle:${comparisonBundleId}:flight-controller`,
-    totalWeightGrams: 25,
-    priceCents: 9_490,
-    market: "FR",
-    currency: "EUR",
-    catalogStatus: "active" as const,
+  market: "FR",
+  catalogStatus: "active",
+  flightControllerSpecifications: {
+    ...flightController.specifications,
+    mcu: "F7",
+    mount_pattern_mm: "30.5x30.5",
+  },
+  escSpecifications: {
+    ...esc.specifications,
+    continuous_current_amps: 55,
+    burst_current_amps: 65,
+    mount_pattern_mm: "30.5x30.5",
+    esc_weight_grams: 17,
   },
 };
-const stackFlightController = {
-  ...flightController,
-  id: `bundle:${comparisonBundleId}:flight-controller`,
-  slug: "byfpv-comparison-stack",
-  priceCents: 9_490,
-  bundleMembership: {
-    bundleId: comparisonBundleId,
-    bundleSlug: "byfpv-comparison-stack",
-    bundleBrand: "ByFPV Test Lab",
-    bundleModel: "Comparison Stack",
-    role: "flight-controller" as const,
-    counterpartId: `bundle:${comparisonBundleId}:esc`,
-    totalWeightGrams: 25,
-    priceCents: 9_490,
-    market: "FR",
-    currency: "EUR",
-    catalogStatus: "active" as const,
+
+const miniStack: CatalogFcEscStack = {
+  ...coreStack,
+  id: "55555555-5555-4555-8555-555555555555",
+  model: "Mini F7 45A Stack",
+  slug: "byfpv-test-lab-mini-f7-45a-stack",
+  mountPatternMm: "20x20",
+  stackHeightMm: 12,
+  totalWeightGrams: 22,
+  priceCents: 7_990,
+  flightControllerSpecifications: {
+    ...coreStack.flightControllerSpecifications,
+    mount_pattern_mm: "20x20",
+  },
+  escSpecifications: {
+    ...coreStack.escSpecifications,
+    continuous_current_amps: 45,
+    burst_current_amps: 55,
+    mount_pattern_mm: "20x20",
+    esc_weight_grams: 14,
+  },
+};
+
+const invalidCellRangeStack: CatalogFcEscStack = {
+  ...coreStack,
+  id: "66666666-6666-4666-8666-666666666666",
+  model: "Invalid Cell Range Stack",
+  slug: "byfpv-test-lab-invalid-cell-range-stack",
+  flightControllerSpecifications: {
+    ...coreStack.flightControllerSpecifications,
+    min_battery_cells: 3,
+    max_battery_cells: 4,
+  },
+  escSpecifications: {
+    ...coreStack.escSpecifications,
+    min_battery_cells: 5,
+    max_battery_cells: 6,
   },
 };
 
@@ -372,9 +406,9 @@ const catalogs = {
   propellers: [propeller, oversizedPropeller],
   motors: [motor, motorAlt],
   batteries: [battery],
-  escs: [esc, stackEsc],
-  flightControllers: [flightController, stackFlightController],
-  fcEscStacks: [],
+  escs: [esc],
+  flightControllers: [flightController],
+  fcEscStacks: [coreStack, miniStack, invalidCellRangeStack],
   historicalFcEscStacks: [],
   radioReceivers: [radioReceiver],
   videoTransmitters: [videoTransmitter],
@@ -426,6 +460,12 @@ function getComparisonState(
 }
 
 describe("builder component comparison query parameters", () => {
+  it("reconnaît la stack dans le registre Builder sans l’ajouter aux composants unitaires", () => {
+    expect(BUILDER_PRODUCT_ROUTE_SLUGS).toContain("fc-esc-stack");
+    expect(isBuilderProductRouteSlug("fc-esc-stack")).toBe(true);
+    expect(PUBLIC_COMPONENT_ROUTE_SLUGS).not.toContain("fc-esc-stack");
+  });
+
   it("parse les valeurs par défaut", () => {
     expect(parseBuilderComponentComparisonQuery(new URLSearchParams())).toEqual({
       query: { category: null, componentSlugs: [] },
@@ -442,6 +482,52 @@ describe("builder component comparison query parameters", () => {
       query: { category: "motor", componentSlugs: ["motor-good", "motor-alt"] },
       isInvalid: false,
     });
+  });
+
+  it("parse et sérialise une comparaison native de stacks", () => {
+    const parsed = parseBuilderComponentComparisonQuery(
+      new URLSearchParams(
+        "category=fc-esc-stack&component=byfpv-test-lab-core-f7-55a-stack&component=byfpv-test-lab-mini-f7-45a-stack",
+      ),
+    );
+
+    expect(parsed).toEqual({
+      query: {
+        category: "fc-esc-stack",
+        componentSlugs: [coreStack.slug, miniStack.slug],
+      },
+      isInvalid: false,
+    });
+    expect(createBuilderComponentComparisonPath(parsed.query)).toBe(
+      "/builder/compare?category=fc-esc-stack&component=byfpv-test-lab-core-f7-55a-stack&component=byfpv-test-lab-mini-f7-45a-stack",
+    );
+  });
+
+  it("préserve l’ordre après sérialisation, rechargement et partage du lien", () => {
+    const path = createBuilderComponentComparisonPath({
+      category: "fc-esc-stack",
+      componentSlugs: [miniStack.slug, coreStack.slug],
+    });
+    const parsed = parseBuilderComponentComparisonQuery(
+      new URL(path, "https://byfpv.invalid").searchParams,
+    );
+
+    expect(parsed.query.componentSlugs).toEqual([
+      miniStack.slug,
+      coreStack.slug,
+    ]);
+    expect(createBuilderComponentComparisonPath(parsed.query)).toBe(path);
+  });
+
+  it("retire une stack sans changer la catégorie de comparaison", () => {
+    expect(
+      createBuilderComponentComparisonPath({
+        category: "fc-esc-stack",
+        componentSlugs: [miniStack.slug],
+      }),
+    ).toBe(
+      "/builder/compare?category=fc-esc-stack&component=byfpv-test-lab-mini-f7-45a-stack",
+    );
   });
 
   it("détecte une catégorie dupliquée", () => {
@@ -681,21 +767,123 @@ describe("builder component comparison resolution and rows", () => {
 });
 
 describe("builder component comparison compatibility and selection", () => {
-  it("compares a stack as one commercial bundle at 9 490 cents", () => {
+  it("compare une stack comme un bundle commercial natif unique", () => {
     const resolution = resolveBuilderComponentComparison(
       {
-        category: "esc",
-        componentSlugs: [stackEsc.slug, stackEsc.slug],
+        category: "fc-esc-stack",
+        componentSlugs: [coreStack.slug, coreStack.slug],
       },
       catalogs,
     );
 
     expect(resolution.details).toHaveLength(1);
     expect(resolution.details[0]).toMatchObject({
+      categorySlug: "fc-esc-stack",
       categoryLabel: "Stack FC + ESC",
       priceCents: 9_490,
       weightGrams: 25,
+      componentId: coreStack.id,
     });
+    expect(resolution.isInvalid).toBe(true);
+    expect(createBuilderComparisonDetailPath(resolution.details[0]!)).toBe(
+      "/builder/components/fc-esc-stack/byfpv-test-lab-core-f7-55a-stack",
+    );
+  });
+
+  it("conserve l’ordre, refuse les doublons et assainit une stack inconnue", () => {
+    const resolution = resolveBuilderComponentComparison(
+      {
+        category: "fc-esc-stack",
+        componentSlugs: [
+          miniStack.slug,
+          coreStack.slug,
+          miniStack.slug,
+          "stack-inconnue",
+        ],
+      },
+      catalogs,
+    );
+
+    expect(
+      resolution.details.map((detail) => detail.componentSlug),
+    ).toEqual([miniStack.slug, coreStack.slug]);
+    expect(resolution.ignoredComponentSlugs).toEqual(["stack-inconnue"]);
+    expect(resolution.isInvalid).toBe(true);
+  });
+
+  it("résout les trois scénarios locaux de comparaison avec leurs différences réelles", () => {
+    const resolution = resolveBuilderComponentComparison(
+      {
+        category: "fc-esc-stack",
+        componentSlugs: [
+          coreStack.slug,
+          miniStack.slug,
+          invalidCellRangeStack.slug,
+        ],
+      },
+      catalogs,
+    );
+    const rows = createBuilderComponentComparisonRows(resolution.details);
+
+    expect(resolution.details.map((detail) => detail.model)).toEqual([
+      "Core F7 55A Stack",
+      "Mini F7 45A Stack",
+      "Invalid Cell Range Stack",
+    ]);
+    expect(rows.find((row) => row.label === "Montage")?.values).toEqual([
+      "30.5x30.5",
+      "20x20",
+      "30.5x30.5",
+    ]);
+    expect(
+      rows.find((row) => row.label === "ESC — Courant continu")?.values,
+    ).toEqual(["55 A", "45 A", "55 A"]);
+    expect(rows.find((row) => row.label === "Poids total")?.values).toEqual([
+      "25 g",
+      "22 g",
+      "25 g",
+    ]);
+    expect(
+      rows.find((row) => row.label === "Plage de cellules")?.values,
+    ).toEqual(["3S–6S", "3S–6S", "Plages FC/ESC incompatibles"]);
+  });
+
+  it("ne mélange pas un ESC autonome dans une comparaison de stacks", () => {
+    const resolution = resolveBuilderComponentComparison(
+      {
+        category: "fc-esc-stack",
+        componentSlugs: [coreStack.slug, esc.slug],
+      },
+      catalogs,
+    );
+
+    expect(resolution.details.map((detail) => detail.componentId)).toEqual([
+      coreStack.id,
+    ]);
+    expect(resolution.ignoredComponentSlugs).toEqual([esc.slug]);
+  });
+
+  it("signale et retire de façon contrôlée une stack retirée présente dans une URL historique", () => {
+    const withdrawnStack = {
+      ...miniStack,
+      catalogStatus: "withdrawn" as const,
+    };
+    const resolution = resolveBuilderComponentComparison(
+      {
+        category: "fc-esc-stack",
+        componentSlugs: [withdrawnStack.slug],
+      },
+      {
+        ...catalogs,
+        fcEscStacks: catalogs.fcEscStacks.filter(
+          (stack) => stack.id !== withdrawnStack.id,
+        ),
+        historicalFcEscStacks: [withdrawnStack],
+      },
+    );
+
+    expect(resolution.details).toEqual([]);
+    expect(resolution.ignoredComponentSlugs).toEqual([withdrawnStack.slug]);
     expect(resolution.isInvalid).toBe(true);
   });
 

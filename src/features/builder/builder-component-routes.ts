@@ -130,6 +130,19 @@ export type BuilderProductRouteSlug =
 export type BuilderComponentRouteSlug =
   (typeof BUILDER_COMPONENT_ROUTE_SLUGS)[number];
 
+export type BuilderProductRouteConfig = {
+  slug: BuilderProductRouteSlug;
+  title: string;
+  path: `/builder/select/${BuilderProductRouteSlug}`;
+};
+
+export const BUILDER_PRODUCT_ROUTES: BuilderProductRouteConfig[] =
+  BUILDER_SELECTION_SLOTS.map(({ slug, title, path }) => ({
+    slug,
+    title,
+    path,
+  }));
+
 export type BuilderComponentRouteConfig = {
   slug: BuilderComponentRouteSlug;
   title: string;
@@ -174,4 +187,14 @@ export function isBuilderComponentRouteSlug(
 
 export function getBuilderComponentRoute(slug: string) {
   return BUILDER_COMPONENT_ROUTES.find((route) => route.slug === slug);
+}
+
+export function isBuilderProductRouteSlug(
+  slug: string,
+): slug is BuilderProductRouteSlug {
+  return BUILDER_PRODUCT_ROUTE_SLUGS.includes(slug as BuilderProductRouteSlug);
+}
+
+export function getBuilderProductRoute(slug: string) {
+  return BUILDER_PRODUCT_ROUTES.find((route) => route.slug === slug);
 }
