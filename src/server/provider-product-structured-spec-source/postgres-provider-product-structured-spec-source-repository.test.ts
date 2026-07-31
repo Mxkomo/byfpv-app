@@ -34,6 +34,7 @@ type SourceRow = {
   source_version: string;
   revision: number;
   current_extraction_id: string;
+  source_snapshot_id: string | null;
   specs: unknown;
   created_by: string | null;
   created_at: Date;
@@ -49,10 +50,12 @@ function createStatefulSql() {
     source: SourceRow | null;
     extractionIds: string[];
     eventExtractionIds: string[];
+    eventSnapshotIds: Array<string | null>;
   } = {
     source: null,
     extractionIds: [],
     eventExtractionIds: [],
+    eventSnapshotIds: [],
   };
 
   const transaction = vi.fn(
@@ -60,10 +63,22 @@ function createStatefulSql() {
       const query = normalized(strings);
 
       if (
-        query.includes("select id from private.provider_products") &&
+        query.includes(
+          "select id, provider, external_product_id from private.provider_products",
+        ) &&
         query.includes("for update")
       ) {
-        return [{ id: "provider-product-1" }];
+        return [{
+          id: "provider-product-1",
+          provider: "aliexpress",
+          external_product_id: "external-1",
+        }];
+      }
+
+      if (query.includes("from private.provider_product_snapshots")) {
+        return values[0] === "snapshot-unknown"
+          ? []
+          : [{ id: values[0] as string }];
       }
 
       if (
@@ -79,7 +94,8 @@ function createStatefulSql() {
         return [{
           unchanged:
             JSON.stringify(values[0]) === JSON.stringify(values[1]) &&
-            values[2] === values[3],
+            values[2] === values[3] &&
+            values[4] === values[5],
         }];
       }
 
@@ -111,7 +127,7 @@ function createStatefulSql() {
           "insert into private.provider_product_structured_spec_sources",
         )
       ) {
-        const now = values[6] as Date;
+        const now = values[7] as Date;
         state.source = {
           id: state.source?.id ?? "source-1",
           provider_product_id: values[0] as string,
@@ -119,8 +135,9 @@ function createStatefulSql() {
           source_version: values[2] as string,
           revision: (state.source?.revision ?? 0) + 1,
           current_extraction_id: values[3] as string,
-          specs: values[4],
-          created_by: values[5] as string | null,
+          source_snapshot_id: values[4] as string | null,
+          specs: values[5],
+          created_by: values[6] as string | null,
           created_at:
             state.source?.created_at ?? new Date("2026-07-26T10:00:00Z"),
           updated_at: now,
@@ -134,6 +151,7 @@ function createStatefulSql() {
         )
       ) {
         state.eventExtractionIds.push(values[2] as string);
+        state.eventSnapshotIds.push(values[3] as string | null);
         return [];
       }
 
@@ -174,6 +192,7 @@ describe("Postgres structured spec source revision lifecycle", () => {
       createdBy: "reviewer",
       extractedAt: new Date("2026-07-26T10:00:00Z"),
       extractorVersion: "spec-rules-v3",
+      sourceSnapshotId: null,
     };
 
     const first = await repository.saveSourceAndExtraction({
@@ -212,6 +231,66 @@ describe("Postgres structured spec source revision lifecycle", () => {
       "extraction-2",
     ]);
   });
+
+  it("crée une nouvelle révision lorsque l’observation fournisseur change", async () => {
+    const { sql, state } = createStatefulSql();
+    const repository =
+      createPostgresProviderProductStructuredSpecSourceRepository({
+        config: { databaseUrl: "postgresql://localhost/byfpv-test" },
+        sql,
+      });
+    const baseInput = {
+      providerProductId: "provider-product-1",
+      category: "propeller" as const,
+      sourceVersion: "propeller-draft-v1" as const,
+      draft,
+      extractionSpecs: {},
+      createdBy: "aliexpress-import",
+      extractedAt: new Date("2026-07-31T10:00:00Z"),
+      extractorVersion: "spec-rules-v3",
+    };
+
+    const first = await repository.saveSourceAndExtraction({
+      ...baseInput,
+      sourceSnapshotId: "snapshot-1",
+    });
+    const second = await repository.saveSourceAndExtraction({
+      ...baseInput,
+      sourceSnapshotId: "snapshot-2",
+      extractedAt: new Date("2026-07-31T11:00:00Z"),
+    });
+
+    expect(first.source.revision).toBe(1);
+    expect(second.source).toMatchObject({
+      revision: 2,
+      sourceSnapshotId: "snapshot-2",
+    });
+    expect(state.eventSnapshotIds).toEqual(["snapshot-1", "snapshot-2"]);
+    expect(state.extractionIds).toEqual(["extraction-1", "extraction-2"]);
+  });
+
+  it("refuse une observation appartenant à un autre produit", async () => {
+    const { sql } = createStatefulSql();
+    const repository =
+      createPostgresProviderProductStructuredSpecSourceRepository({
+        config: { databaseUrl: "postgresql://localhost/byfpv-test" },
+        sql,
+      });
+
+    await expect(
+      repository.saveSourceAndExtraction({
+        providerProductId: "provider-product-1",
+        category: "propeller",
+        sourceVersion: "propeller-draft-v1",
+        draft,
+        extractionSpecs: {},
+        createdBy: "aliexpress-import",
+        extractedAt: new Date("2026-07-31T10:00:00Z"),
+        extractorVersion: "spec-rules-v3",
+        sourceSnapshotId: "snapshot-unknown",
+      }),
+    ).rejects.toMatchObject({ code: "invalid-input" });
+  });
 });
 
 describe("structured source extraction history migration", () => {
@@ -229,6 +308,28 @@ describe("structured source extraction history migration", () => {
     );
     expect(migration).toContain(
       "where extraction_origin = 'automatic'",
+    );
+  });
+});
+
+describe("structured source snapshot traceability migration", () => {
+  const migration = readFileSync(
+    "supabase/migrations/20260731095423_add_structured_source_snapshot_traceability.sql",
+    "utf8",
+  ).replace(/\s+/g, " ");
+
+  it("relie les sources courantes et les événements immuables aux snapshots", () => {
+    expect(migration).toContain(
+      "alter table private.provider_product_structured_spec_sources add column source_snapshot_id uuid null",
+    );
+    expect(migration).toContain(
+      "alter table private.provider_product_structured_spec_source_events add column source_snapshot_id uuid null",
+    );
+    expect(migration).toContain(
+      "references private.provider_product_snapshots(id) on delete restrict",
+    );
+    expect(migration).toContain(
+      "provider_product_structured_spec_source_events_snapshot_idx",
     );
   });
 });

@@ -388,5 +388,12 @@ describe("provider publication readiness safety and projection", () => {
     expect(sourceText).not.toContain("price_amount");
     expect(sourceText).not.toContain("price_currency");
     expect(sourceText).not.toContain("provider_product_market_offers");
+    expect(sourceText).toContain(
+      "extraction.id = source.current_extraction_id",
+    );
+    expect(sourceText).toContain(
+      "extraction.extraction_origin = 'structured-source'",
+    );
+    expect(sourceText).not.toContain("order by spec.extracted_at desc");
   });
 });

@@ -4,6 +4,7 @@ import type {
   AliExpressAffiliateLink,
   AliExpressProductRecord,
 } from "../aliexpress/aliexpress-schemas";
+import { AliExpressError } from "../aliexpress/aliexpress-errors";
 import {
   createAliExpressProductIngestionSource,
   deduplicateIngestionRecordsByExternalProductId,
@@ -312,6 +313,129 @@ describe("AliExpress ingestion source", () => {
     const result = await source.fetch({ keywords: "fpv", limit: 1 });
 
     expect(result.missingAffiliateLinkCount).toBe(1);
+  });
+
+  it("conserve les produits lors d’une indisponibilité affiliée récupérable", async () => {
+    const source = createAliExpressProductIngestionSource({
+      client: {
+        async searchProductRecords() {
+          return [createAliProductRecord("1")];
+        },
+        async generateAffiliateLinks() {
+          throw new AliExpressError({
+            category: "timeout",
+            operation: "affiliate-link",
+            message: "Service affilié temporairement indisponible.",
+          });
+        },
+      },
+    });
+    const result = await source.fetch({ keywords: "fpv motor", limit: 1 });
+
+    expect(result.records).toHaveLength(1);
+    expect(result.records[0]?.normalized.affiliateUrl).toBeNull();
+    expect(result.missingAffiliateLinkCount).toBe(1);
+  });
+
+  it.each([
+    ["configuration", undefined],
+    ["remote-api", undefined],
+    ["invalid-response", undefined],
+    ["http", 401],
+  ] as const)(
+    "propage une erreur affiliée non récupérable %s",
+    async (category, httpStatus) => {
+      const error = new AliExpressError({
+        category,
+        operation: "affiliate-link",
+        httpStatus,
+        remoteCode: category === "remote-api" ? "SIGNATURE_INVALID" : undefined,
+        message: "Échec affilié sûr.",
+      });
+      const source = createAliExpressProductIngestionSource({
+        client: {
+          async searchProductRecords() {
+            return [createAliProductRecord("1")];
+          },
+          async generateAffiliateLinks() {
+            throw error;
+          },
+        },
+      });
+
+      await expect(
+        source.fetch({ keywords: "fpv motor", limit: 1 }),
+      ).rejects.toBe(error);
+    },
+  );
+
+  it.each(["INVALID_APP_KEY", "SIGNATURE_INVALID"])(
+    "fait échouer l’ingestion pour l’erreur d’authentification %s",
+    async (remoteCode) => {
+      const error = new AliExpressError({
+        category: "remote-api",
+        operation: "affiliate-link",
+        remoteCode,
+        message: "Erreur API AliExpress distante.",
+      });
+      const source = createAliExpressProductIngestionSource({
+        client: {
+          async searchProductRecords() {
+            return [createAliProductRecord("1")];
+          },
+          async generateAffiliateLinks() {
+            throw error;
+          },
+        },
+      });
+
+      await expect(
+        source.fetch({ keywords: "fpv motor", limit: 1 }),
+      ).rejects.toMatchObject({ category: "remote-api", remoteCode });
+    },
+  );
+
+  it.each([429, 500, 503])(
+    "conserve le produit pour une erreur HTTP affiliée récupérable %s",
+    async (httpStatus) => {
+      const source = createAliExpressProductIngestionSource({
+        client: {
+          async searchProductRecords() {
+            return [createAliProductRecord("1")];
+          },
+          async generateAffiliateLinks() {
+            throw new AliExpressError({
+              category: "http",
+              operation: "affiliate-link",
+              httpStatus,
+              message: "Service affilié temporairement indisponible.",
+            });
+          },
+        },
+      });
+
+      const result = await source.fetch({ keywords: "fpv motor", limit: 1 });
+
+      expect(result.records[0]?.normalized.affiliateUrl).toBeNull();
+    },
+  );
+
+  it("ne masque pas une erreur inattendue ni son type", async () => {
+    const unexpected = new TypeError("Contrat affilié invalide.");
+    const source = createAliExpressProductIngestionSource({
+      client: {
+        async searchProductRecords() {
+          return [createAliProductRecord("1")];
+        },
+        async generateAffiliateLinks() {
+          throw unexpected;
+        },
+      },
+    });
+
+    await expect(
+      source.fetch({ keywords: "fpv motor", limit: 1 }),
+    ).rejects.toBe(unexpected);
   });
 
   it("déduplique par externalProductId", async () => {

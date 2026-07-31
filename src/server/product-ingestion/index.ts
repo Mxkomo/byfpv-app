@@ -21,15 +21,18 @@ export {
 export {
   deduplicateProviderIngestionRecords,
   runProductIngestion,
+  runProductIngestionWithResult,
 } from "./product-ingestion";
 export { createPostgresProductIngestionRepository } from "./postgres-product-ingestion-repository";
 export type {
   NormalizedProviderProduct,
   ProductIngestionInput,
+  ProductIngestionExecutionResult,
   ProductIngestionRepository,
   ProductIngestionRun,
   ProductIngestionSource,
   ProductIngestionSummary,
+  PersistedProviderProductReference,
   ProviderIngestionRecord,
   ProviderName,
   ProviderProductReviewStatus,

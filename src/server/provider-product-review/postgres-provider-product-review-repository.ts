@@ -269,24 +269,21 @@ export function createPostgresProviderProductReviewRepository({
             and market_offer.country_code = ${input.marketCountryCode}
           left join lateral (
             select
-              spec.id,
-              spec.category,
-              spec.extractor_version,
-              spec.specs,
-              spec.extracted_at
-            from private.provider_product_spec_extractions spec
-            where spec.provider_product_id = product.id
-              and spec.extractor_version = ${input.specExtractorVersion}
-            order by spec.extracted_at desc, spec.id asc
-            limit 1
-          ) extraction on true
-          left join lateral (
-            select source.category, source.revision, source.updated_at
+              source.category,
+              source.revision,
+              source.current_extraction_id,
+              source.updated_at
             from private.provider_product_structured_spec_sources source
             where source.provider_product_id = product.id
             order by source.updated_at desc, source.id asc
             limit 1
           ) structured_source on true
+          left join private.provider_product_spec_extractions extraction
+            on extraction.id = structured_source.current_extraction_id
+            and extraction.provider_product_id = product.id
+            and extraction.category = structured_source.category
+            and extraction.extraction_origin = 'structured-source'
+            and extraction.extractor_version = ${input.specExtractorVersion}
           left join private.provider_product_publications publication
             on publication.provider_product_id = product.id
           ${statusFilter}
@@ -363,24 +360,21 @@ export function createPostgresProviderProductReviewRepository({
             and market_offer.country_code = ${input.marketCountryCode}
           left join lateral (
             select
-              spec.id,
-              spec.category,
-              spec.extractor_version,
-              spec.specs,
-              spec.extracted_at
-            from private.provider_product_spec_extractions spec
-            where spec.provider_product_id = product.id
-              and spec.extractor_version = ${input.specExtractorVersion}
-            order by spec.extracted_at desc, spec.id asc
-            limit 1
-          ) extraction on true
-          left join lateral (
-            select source.category, source.revision, source.updated_at
+              source.category,
+              source.revision,
+              source.current_extraction_id,
+              source.updated_at
             from private.provider_product_structured_spec_sources source
             where source.provider_product_id = product.id
             order by source.updated_at desc, source.id asc
             limit 1
           ) structured_source on true
+          left join private.provider_product_spec_extractions extraction
+            on extraction.id = structured_source.current_extraction_id
+            and extraction.provider_product_id = product.id
+            and extraction.category = structured_source.category
+            and extraction.extraction_origin = 'structured-source'
+            and extraction.extractor_version = ${input.specExtractorVersion}
           left join private.provider_product_publications publication
             on publication.provider_product_id = product.id
           where product.id = ${input.providerProductId}
@@ -453,11 +447,16 @@ export function createPostgresProviderProductReviewRepository({
           }
 
           const specRows = (await transaction`
-            select id, extractor_version
-            from private.provider_product_spec_extractions
-            where provider_product_id = ${product.id}
-              and extractor_version = ${input.specExtractorVersion}
-            order by extracted_at desc, id asc
+            select extraction.id, extraction.extractor_version
+            from private.provider_product_structured_spec_sources source
+            join private.provider_product_spec_extractions extraction
+              on extraction.id = source.current_extraction_id
+              and extraction.provider_product_id = source.provider_product_id
+              and extraction.category = source.category
+              and extraction.extraction_origin = 'structured-source'
+            where source.provider_product_id = ${product.id}
+              and source.category = ${nextReviewedCategory}
+              and extraction.extractor_version = ${input.specExtractorVersion}
             limit 1
           `) as SpecContextRow[];
           const spec = specRows[0] ?? null;

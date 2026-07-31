@@ -50,6 +50,17 @@ export type ProductIngestionSummary = {
   missingAffiliateLinkCount: number;
 };
 
+export type PersistedProviderProductReference = {
+  providerProductId: string;
+  externalProductId: string;
+  sourceSnapshotId: string;
+};
+
+export type ProductIngestionExecutionResult = {
+  summary: ProductIngestionSummary;
+  persistedProducts: PersistedProviderProductReference[];
+};
+
 export type ProductIngestionRun = {
   id: string;
   provider: ProviderName;
@@ -70,7 +81,10 @@ export type ProductIngestionRepository = {
     runId: string;
     records: ProviderIngestionRecord[];
     seenAt: Date;
-  }): Promise<{ storedCount: number }>;
+  }): Promise<{
+    storedCount: number;
+    persistedProducts: PersistedProviderProductReference[];
+  }>;
   completeRun(input: {
     runId: string;
     status: Exclude<ProviderIngestionRunStatus, "running" | "failed">;

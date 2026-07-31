@@ -3,13 +3,15 @@ import { BatterySpecificationsSchema } from "../../features/catalog/battery-spec
 import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
 import { FlightControllerSpecificationsSchema } from "../../features/catalog/flight-controller-specifications";
 import { FrameSpecificationsSchema } from "../../features/catalog/frame-specifications";
-import { MotorSpecificationsSchema } from "../../features/catalog/motor-specifications";
 import { PropellerSpecificationsSchema } from "../../features/catalog/propeller-specifications";
 import {
   structuredSourceToExtractionSpecs,
   type ProviderProductStructuredSpecExtraction,
 } from "./provider-product-structured-spec-source-adapters";
-import { FcEscStackStructuredSpecSourceDraftSchema } from "./provider-product-structured-spec-source-schema";
+import {
+  FcEscStackStructuredSpecSourceDraftSchema,
+  MotorStructuredSpecSourceDraftSchema,
+} from "./provider-product-structured-spec-source-schema";
 import {
   STRUCTURED_SPEC_SOURCE_VERSIONS,
   type ProviderProductStructuredSpecSourceCategory,
@@ -50,7 +52,7 @@ const definitions = {
   motor: {
     category: "motor",
     sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS.motor,
-    schema: MotorSpecificationsSchema,
+    schema: MotorStructuredSpecSourceDraftSchema,
     toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("motor", draft),
   },
   frame: {

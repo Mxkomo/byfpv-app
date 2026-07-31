@@ -3,8 +3,8 @@ import type { BatterySpecifications } from "../../features/catalog/battery-speci
 import type { EscSpecifications } from "../../features/catalog/esc-specifications";
 import type { FlightControllerSpecifications } from "../../features/catalog/flight-controller-specifications";
 import type { FrameSpecifications } from "../../features/catalog/frame-specifications";
-import type { MotorSpecifications } from "../../features/catalog/motor-specifications";
 import type { PropellerSpecifications } from "../../features/catalog/propeller-specifications";
+import type { MotorStructuredSpecSourceDraft } from "./provider-product-structured-spec-source-schema";
 
 export const STRUCTURED_SPEC_SOURCE_VERSIONS = Object.freeze({
   "fc-esc-stack": "fc-esc-stack-draft-v1",
@@ -50,7 +50,7 @@ export type ProviderProductStructuredSpecSourceDraftMap = Readonly<{
   "fc-esc-stack": FcEscStackStructuredSpecSourceDraft;
   "flight-controller": FlightControllerSpecifications;
   esc: EscSpecifications;
-  motor: MotorSpecifications;
+  motor: MotorStructuredSpecSourceDraft;
   frame: FrameSpecifications;
   battery: BatterySpecifications;
   propeller: PropellerSpecifications;
@@ -69,6 +69,7 @@ export type ProviderProductStructuredSpecSource<
   sourceVersion: ProviderProductStructuredSpecSourceVersion<TCategory>;
   revision: number;
   currentExtractionId: string | null;
+  sourceSnapshotId: string | null;
   specs: ProviderProductStructuredSpecSourceDraft<TCategory>;
   createdBy: string | null;
   createdAt: Date;
@@ -112,6 +113,7 @@ export type SaveProviderProductStructuredSpecSourceRepositoryInput<
   createdBy: string | null;
   extractedAt: Date;
   extractorVersion: string;
+  sourceSnapshotId: string | null;
 }>;
 
 export type ProviderProductStructuredSpecSourceRepository = Readonly<{

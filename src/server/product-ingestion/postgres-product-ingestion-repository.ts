@@ -7,6 +7,7 @@ import {
   toSafeRepositoryError,
 } from "./product-ingestion-errors";
 import type {
+  PersistedProviderProductReference,
   ProductIngestionRepository,
   ProductIngestionRun,
 } from "./product-ingestion-types";
@@ -90,7 +91,9 @@ export function createPostgresProductIngestionRepository({
 
     async persistRecords({ runId, records, seenAt }) {
       try {
-        await sql.begin(async (transaction) => {
+        const persistedProducts = await sql.begin(async (transaction) => {
+          const references: PersistedProviderProductReference[] = [];
+
           for (const record of records) {
             const snapshotRows = (await transaction`
               insert into private.provider_product_snapshots (
@@ -116,7 +119,7 @@ export function createPostgresProductIngestionRepository({
               "Création du snapshot fournisseur impossible.",
             );
 
-            await transaction`
+            const productRows = (await transaction`
               insert into private.provider_products (
                 provider,
                 external_product_id,
@@ -161,11 +164,24 @@ export function createPostgresProductIngestionRepository({
                 last_ingestion_run_id = excluded.last_ingestion_run_id,
                 last_snapshot_id = excluded.last_snapshot_id,
                 updated_at = excluded.updated_at
-            `;
+              returning id
+            `) as Array<{ id: string }>;
+            const providerProductId = getRequiredReturnedId(
+              productRows,
+              "Persistance du produit fournisseur impossible.",
+            );
+
+            references.push({
+              providerProductId,
+              externalProductId: record.normalized.externalProductId,
+              sourceSnapshotId: snapshotId,
+            });
           }
+
+          return references;
         });
 
-        return { storedCount: records.length };
+        return { storedCount: records.length, persistedProducts };
       } catch (error) {
         throw toSafeRepositoryError(
           error,

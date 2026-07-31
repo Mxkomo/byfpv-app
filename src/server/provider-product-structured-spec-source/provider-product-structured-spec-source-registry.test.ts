@@ -51,6 +51,10 @@ describe("provider product structured spec source registry", () => {
       }).success,
     ).toBe(true);
 
-    expect(motor.schema.safeParse({ kv: 1950 }).success).toBe(false);
+    expect(motor.schema.safeParse({ kv: 1950 }).success).toBe(true);
+    expect(motor.schema.safeParse({}).success).toBe(false);
+    expect(
+      motor.schema.safeParse({ kv: 1950, invented_field: "forbidden" }).success,
+    ).toBe(false);
   });
 });

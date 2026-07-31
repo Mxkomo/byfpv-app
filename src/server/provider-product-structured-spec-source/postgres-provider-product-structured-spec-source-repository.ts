@@ -24,6 +24,7 @@ type SourceRow = {
   source_version: string;
   revision: number;
   current_extraction_id: string | null;
+  source_snapshot_id: string | null;
   specs: unknown;
   created_by: string | null;
   created_at: Date;
@@ -72,6 +73,7 @@ function rowToSource<
     sourceVersion: definition.sourceVersion,
     revision: row.revision,
     currentExtractionId: row.current_extraction_id,
+    sourceSnapshotId: row.source_snapshot_id,
     specs: parsed.data,
     createdBy: row.created_by,
     createdAt: row.created_at,
@@ -98,6 +100,7 @@ async function getSource<
       source_version,
       revision,
       current_extraction_id,
+      source_snapshot_id,
       specs,
       created_by,
       created_at,
@@ -122,17 +125,35 @@ async function saveSourceAndExtraction<
 }) {
   return sql.begin(async (transaction) => {
     const productRows = (await transaction`
-      select id
+      select id, provider, external_product_id
       from private.provider_products
       where id = ${input.providerProductId}
       for update
-    `) as Array<{ id: string }>;
+    `) as Array<{ id: string; provider: string; external_product_id: string }>;
 
     if (!productRows[0]) {
       throw new ProviderProductStructuredSpecSourceError(
         "provider-product-not-found",
         "Le produit fournisseur est introuvable.",
       );
+    }
+
+    if (input.sourceSnapshotId) {
+      const snapshotRows = (await transaction`
+        select id
+        from private.provider_product_snapshots
+        where id = ${input.sourceSnapshotId}
+          and provider = ${productRows[0].provider}
+          and external_product_id = ${productRows[0].external_product_id}
+        limit 1
+      `) as Array<{ id: string }>;
+
+      if (!snapshotRows[0]) {
+        throw new ProviderProductStructuredSpecSourceError(
+          "invalid-input",
+          "L’observation fournisseur ne correspond pas au produit.",
+        );
+      }
     }
 
     const specs = transaction.json(input.draft as unknown as JSONValue);
@@ -148,6 +169,7 @@ async function saveSourceAndExtraction<
         source_version,
         revision,
         current_extraction_id,
+        source_snapshot_id,
         specs,
         created_by,
         created_at,
@@ -165,6 +187,7 @@ async function saveSourceAndExtraction<
         select
           ${existingSpecs}::jsonb = ${specs}::jsonb
           and ${existingRow.source_version} = ${input.sourceVersion}
+          and ${existingRow.source_snapshot_id} is not distinct from ${input.sourceSnapshotId}
           as unchanged
       `) as Array<{ unchanged: boolean }>;
 
@@ -216,6 +239,7 @@ async function saveSourceAndExtraction<
         source_version,
         revision,
         current_extraction_id,
+        source_snapshot_id,
         specs,
         created_by,
         updated_at
@@ -225,6 +249,7 @@ async function saveSourceAndExtraction<
         ${input.sourceVersion},
         1,
         ${extractionId},
+        ${input.sourceSnapshotId},
         ${specs},
         ${input.createdBy},
         ${input.extractedAt}
@@ -233,6 +258,7 @@ async function saveSourceAndExtraction<
         source_version = excluded.source_version,
         revision = private.provider_product_structured_spec_sources.revision + 1,
         current_extraction_id = excluded.current_extraction_id,
+        source_snapshot_id = excluded.source_snapshot_id,
         specs = excluded.specs,
         created_by = excluded.created_by,
         updated_at = excluded.updated_at
@@ -243,6 +269,7 @@ async function saveSourceAndExtraction<
         source_version,
         revision,
         current_extraction_id,
+        source_snapshot_id,
         specs,
         created_by,
         created_at,
@@ -262,6 +289,7 @@ async function saveSourceAndExtraction<
         provider_product_id,
         structured_spec_source_id,
         extraction_id,
+        source_snapshot_id,
         category,
         source_version,
         revision,
@@ -272,6 +300,7 @@ async function saveSourceAndExtraction<
         ${input.providerProductId},
         ${sourceRow.id},
         ${extractionId},
+        ${input.sourceSnapshotId},
         ${input.category},
         ${input.sourceVersion},
         ${sourceRow.revision},

@@ -1,5 +1,6 @@
 import type {
   NormalizedProviderProduct,
+  PersistedProviderProductReference,
   ProductIngestionRepository,
   ProductIngestionRun,
   ProviderIngestionRecord,
@@ -75,6 +76,8 @@ export function createInMemoryProductIngestionRepository({
     },
 
     async persistRecords({ runId, records, seenAt }) {
+      const persistedProducts: PersistedProviderProductReference[] = [];
+
       for (const record of records) {
         const snapshotId = createId("snapshot");
 
@@ -104,9 +107,16 @@ export function createInMemoryProductIngestionRepository({
             lastSnapshotId: snapshotId,
             updatedAt: seenAt,
           });
+          persistedProducts.push({
+            providerProductId: current.id,
+            externalProductId: record.normalized.externalProductId,
+            sourceSnapshotId: snapshotId,
+          });
         } else {
+          const providerProductId = createId("product");
+
           products.set(key, {
-            id: createId("product"),
+            id: providerProductId,
             ...record.normalized,
             reviewStatus: "pending",
             firstSeenAt: seenAt,
@@ -116,10 +126,15 @@ export function createInMemoryProductIngestionRepository({
             createdAt: seenAt,
             updatedAt: seenAt,
           });
+          persistedProducts.push({
+            providerProductId,
+            externalProductId: record.normalized.externalProductId,
+            sourceSnapshotId: snapshotId,
+          });
         }
       }
 
-      return { storedCount: records.length };
+      return { storedCount: records.length, persistedProducts };
     },
 
     async completeRun(input) {

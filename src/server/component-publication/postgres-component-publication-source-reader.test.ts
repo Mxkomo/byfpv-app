@@ -226,6 +226,18 @@ describe("direct PostgreSQL component publication source reader", () => {
     expect(fake.queries[0]).toContain(
       "from private.provider_products product",
     );
+    expect(fake.queries[0]).toContain(
+      "source.category = product.reviewed_category",
+    );
+    expect(fake.queries[0]).toContain(
+      "extraction.id = source.current_extraction_id",
+    );
+    expect(fake.queries[0]).toContain(
+      "extraction.extraction_origin = 'structured-source'",
+    );
+    expect(fake.queries[0]).not.toContain(
+      "order by spec.extracted_at desc",
+    );
   });
 
   it("passes the exact providerProductId to the source query", async () => {

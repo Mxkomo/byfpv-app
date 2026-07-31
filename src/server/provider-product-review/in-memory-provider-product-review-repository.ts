@@ -89,6 +89,13 @@ function toQueueItem(
     imageUrls: cloneImageUrls(product.imageUrls),
     classification: cloneClassification(product.classification),
     specExtraction: cloneSpecExtraction(specExtraction),
+    structuredSpecSource: product.structuredSpecSource
+      ? {
+          ...product.structuredSpecSource,
+          updatedAt: new Date(product.structuredSpecSource.updatedAt),
+        }
+      : null,
+    publication: product.publication ? { ...product.publication } : null,
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
   };

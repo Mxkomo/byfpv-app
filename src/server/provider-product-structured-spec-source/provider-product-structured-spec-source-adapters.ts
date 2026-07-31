@@ -19,6 +19,10 @@ function confirmed<T>(value: T): ExtractedSpecValue<T> {
   return { value, confidence: "high", evidence: EVIDENCE };
 }
 
+function confirmedWhenDefined<T>(value: T | undefined) {
+  return value === undefined ? undefined : confirmed(value);
+}
+
 export type ProviderProductStructuredSpecExtractionMap = Readonly<{
   "fc-esc-stack": FcEscStackSpecs;
   "flight-controller": FlightControllerSpecs;
@@ -85,15 +89,15 @@ export function structuredSourceToExtractionSpecs<
     case "motor": {
       const specs = draft as ProviderProductStructuredSpecSourceDraft<"motor">;
       return {
-        statorDiameterMm: confirmed(specs.stator_width_mm),
-        statorHeightMm: confirmed(specs.stator_height_mm),
-        kv: confirmed(specs.kv),
-        mountPatternMm: confirmed(specs.mount_pattern_mm),
-        propellerMountType: confirmed(specs.propeller_mount_type),
-        shaftDiameterMm: confirmed(specs.shaft_diameter_mm),
-        motorWeightGrams: confirmed(specs.motor_weight_grams),
-        inputCellMin: confirmed(specs.min_battery_cells),
-        inputCellMax: confirmed(specs.max_battery_cells),
+        statorDiameterMm: confirmedWhenDefined(specs.stator_width_mm),
+        statorHeightMm: confirmedWhenDefined(specs.stator_height_mm),
+        kv: confirmedWhenDefined(specs.kv),
+        mountPatternMm: confirmedWhenDefined(specs.mount_pattern_mm),
+        propellerMountType: confirmedWhenDefined(specs.propeller_mount_type),
+        shaftDiameterMm: confirmedWhenDefined(specs.shaft_diameter_mm),
+        motorWeightGrams: confirmedWhenDefined(specs.motor_weight_grams),
+        inputCellMin: confirmedWhenDefined(specs.min_battery_cells),
+        inputCellMax: confirmedWhenDefined(specs.max_battery_cells),
       } as ProviderProductStructuredSpecExtraction<TCategory>;
     }
     case "esc": {

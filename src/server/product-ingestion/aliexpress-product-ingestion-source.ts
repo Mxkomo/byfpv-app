@@ -1,4 +1,5 @@
 import type { SearchAliExpressProductsInput } from "../aliexpress/aliexpress-client";
+import { AliExpressError } from "../aliexpress/aliexpress-errors";
 import type {
   AliExpressAffiliateLink,
   AliExpressProductRecord,
@@ -29,6 +30,23 @@ type AliExpressIngestionClient = {
 type ProductIngestionClock = {
   now(): Date;
 };
+
+export function isRecoverableAliExpressAffiliateLinkError(
+  error: unknown,
+): error is AliExpressError {
+  if (!(error instanceof AliExpressError)) {
+    return false;
+  }
+
+  if (error.category === "network" || error.category === "timeout") {
+    return true;
+  }
+
+  return (
+    error.category === "http" &&
+    (error.httpStatus === 429 || (error.httpStatus ?? 0) >= 500)
+  );
+}
 
 function validateIngestionInput(input: ProductIngestionInput) {
   const keywords = input.keywords.trim();
@@ -133,13 +151,23 @@ export function createAliExpressProductIngestionSource({
       const affiliateLinksBySourceUrl = new Map<string, string>();
 
       if (sourceUrls.length > 0) {
-        const affiliateLinks = await client.generateAffiliateLinks({
-          sourceUrls,
-          shipToCountry: parsed.shipToCountry,
-        });
+        try {
+          const affiliateLinks = await client.generateAffiliateLinks({
+            sourceUrls,
+            shipToCountry: parsed.shipToCountry,
+          });
 
-        for (const link of affiliateLinks) {
-          affiliateLinksBySourceUrl.set(link.sourceUrl, link.affiliateUrl);
+          for (const link of affiliateLinks) {
+            affiliateLinksBySourceUrl.set(link.sourceUrl, link.affiliateUrl);
+          }
+        } catch (error) {
+          if (!isRecoverableAliExpressAffiliateLinkError(error)) {
+            throw error;
+          }
+
+          // Une indisponibilité temporaire de l’endpoint affilié ne doit pas
+          // faire perdre les produits ni leur prix. L’absence est comptée
+          // ci-dessous pour la Review.
         }
       }
 

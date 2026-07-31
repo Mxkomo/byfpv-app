@@ -3,6 +3,7 @@ import { ProductIngestionError, toSafeIngestionError } from "./product-ingestion
 import { deduplicateIngestionRecordsByExternalProductId } from "./aliexpress-product-ingestion-source";
 import type {
   ProductIngestionInput,
+  ProductIngestionExecutionResult,
   ProductIngestionRepository,
   ProductIngestionSource,
   ProductIngestionSummary,
@@ -51,6 +52,27 @@ export async function runProductIngestion({
   input: ProductIngestionInput;
   clock?: ProductIngestionClock;
 }): Promise<ProductIngestionSummary> {
+  const result = await runProductIngestionWithResult({
+    source,
+    repository,
+    input,
+    clock,
+  });
+
+  return result.summary;
+}
+
+export async function runProductIngestionWithResult({
+  source,
+  repository,
+  input,
+  clock = { now: () => new Date() },
+}: {
+  source: ProductIngestionSource;
+  repository: ProductIngestionRepository;
+  input: ProductIngestionInput;
+  clock?: ProductIngestionClock;
+}): Promise<ProductIngestionExecutionResult> {
   const parsed = validateInput(input);
   const startedAt = clock.now();
   const run = await repository.createRun({
@@ -61,6 +83,7 @@ export async function runProductIngestion({
   });
   let fetchedCount = 0;
   let storedCount = 0;
+  let persistedProducts: ProductIngestionExecutionResult["persistedProducts"] = [];
 
   try {
     const sourceResult = await source.fetch(parsed);
@@ -74,6 +97,7 @@ export async function runProductIngestion({
     });
 
     storedCount = persistResult.storedCount;
+    persistedProducts = persistResult.persistedProducts;
 
     await repository.completeRun({
       runId: run.id,
@@ -85,13 +109,16 @@ export async function runProductIngestion({
     });
 
     return {
-      runId: run.id,
-      provider: "aliexpress",
-      sourceQuery: parsed.keywords,
-      fetchedCount,
-      uniqueProductCount: records.length,
-      storedCount,
-      missingAffiliateLinkCount: sourceResult.missingAffiliateLinkCount,
+      summary: {
+        runId: run.id,
+        provider: "aliexpress",
+        sourceQuery: parsed.keywords,
+        fetchedCount,
+        uniqueProductCount: records.length,
+        storedCount,
+        missingAffiliateLinkCount: sourceResult.missingAffiliateLinkCount,
+      },
+      persistedProducts,
     };
   } catch (error) {
     const safeError = toSafeIngestionError(error);

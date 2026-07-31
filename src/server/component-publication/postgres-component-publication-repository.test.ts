@@ -459,7 +459,7 @@ describe("generic PostgreSQL component publication source and mappers", () => {
     expect(source.extraction?.specifications).toBe(rawSpecifications);
   });
 
-  it("uses deterministic extraction ordering for the locked product", async () => {
+  it("uses the canonical current structured-source extraction", async () => {
     const fake = createFakeTransaction([{ rows: [validSourceRow()] }]);
     const repository = createBoundTestRepository(fake);
 
@@ -471,8 +471,12 @@ describe("generic PostgreSQL component publication source and mappers", () => {
     );
 
     expect(fake.queries[0]).toContain(
-      "order by spec.extracted_at desc, spec.id asc",
+      "extraction.id = source.current_extraction_id",
     );
+    expect(fake.queries[0]).toContain(
+      "extraction.extraction_origin = 'structured-source'",
+    );
+    expect(fake.queries[0]).not.toContain("order by spec.extracted_at desc");
     expect(fake.parameters[0]).toContain("provider-product-1");
     expect(fake.parameters[0]).toContain("extractor-v1");
   });

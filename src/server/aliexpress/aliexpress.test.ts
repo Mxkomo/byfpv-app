@@ -471,6 +471,23 @@ describe("AliExpress transport and errors", () => {
     expect(() => parseAliExpressProductSummaries({ code: "0" }, "operation"))
       .toThrow(AliExpressError);
   });
+
+  it("refuse explicitement un produit sans identifiant externe", () => {
+    expect(() =>
+      parseAliExpressProductSummaries(
+        {
+          code: "0",
+          resp_result: {
+            resp_code: "200",
+            result: {
+              products: [{ product_title: "FPV motor without id" }],
+            },
+          },
+        },
+        ALIEXPRESS_OPERATIONS.searchProducts,
+      ),
+    ).toThrow("Produit AliExpress sans identifiant");
+  });
 });
 
 describe("AliExpress client", () => {

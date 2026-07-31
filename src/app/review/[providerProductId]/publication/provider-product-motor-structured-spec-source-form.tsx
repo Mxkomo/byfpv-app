@@ -119,7 +119,7 @@ export function ProviderProductMotorStructuredSpecSourceForm({
 }: Readonly<{
   action: SaveAction;
   providerProductId: string;
-  initialDraft: MotorSpecifications | null;
+  initialDraft: Partial<MotorSpecifications> | null;
 }>) {
   const [state, formAction] = useActionState(
     async (

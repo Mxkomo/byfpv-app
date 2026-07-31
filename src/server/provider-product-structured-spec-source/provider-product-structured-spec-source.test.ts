@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   saveFcEscStackStructuredSpecSource,
+  saveProviderProductMotorStructuredSpecSourceFromExtraction,
   saveProviderProductStructuredSpecSource,
 } from "./provider-product-structured-spec-source";
 import type { ProviderProductStructuredSpecSourceRepository } from "./provider-product-structured-spec-source-types";
@@ -139,6 +140,56 @@ describe("structured spec source", () => {
           providerProductId: "product-1",
           draft: { ...draft, totalWeightGrams: null },
         },
+      }),
+    ).rejects.toMatchObject({ code: "invalid-input" });
+
+    expect(repository.saveSourceAndExtraction).not.toHaveBeenCalled();
+  });
+
+  it("crée une source Motor partielle sans inventer les champs absents", async () => {
+    const repository = createRepositoryMock();
+    repository.saveSourceAndExtraction.mockResolvedValue({
+      source: {},
+      extractionId: "motor-extraction-1",
+      extractorVersion: "spec-rules-v3",
+      changed: true,
+    });
+    const kv = {
+      value: 1950,
+      confidence: "high" as const,
+      evidence: "1950KV dans le titre fournisseur",
+    };
+
+    await saveProviderProductMotorStructuredSpecSourceFromExtraction({
+      repository,
+      providerProductId: "product-2",
+      sourceSnapshotId: "snapshot-2",
+      specs: { kv },
+      clock: { now: () => new Date("2026-07-31T10:00:00Z") },
+    });
+
+    expect(repository.saveSourceAndExtraction).toHaveBeenCalledWith({
+      providerProductId: "product-2",
+      category: "motor",
+      sourceVersion: "motor-draft-v1",
+      draft: { kv: 1950 },
+      extractionSpecs: { kv },
+      createdBy: "aliexpress-import",
+      extractedAt: new Date("2026-07-31T10:00:00Z"),
+      extractorVersion: "spec-rules-v3",
+      sourceSnapshotId: "snapshot-2",
+    });
+  });
+
+  it("refuse une extraction Motor vide", async () => {
+    const repository = createRepositoryMock();
+
+    await expect(
+      saveProviderProductMotorStructuredSpecSourceFromExtraction({
+        repository,
+        providerProductId: "product-2",
+        sourceSnapshotId: "snapshot-2",
+        specs: {},
       }),
     ).rejects.toMatchObject({ code: "invalid-input" });
 

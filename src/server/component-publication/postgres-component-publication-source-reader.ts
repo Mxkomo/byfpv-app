@@ -47,17 +47,15 @@ export function createPostgresComponentPublicationSourceReader({
           extraction.category as extraction_category,
           extraction.specs as extraction_specs
         from private.provider_products product
-        left join lateral (
-          select
-            spec.extractor_version,
-            spec.category,
-            spec.specs
-          from private.provider_product_spec_extractions spec
-          where spec.provider_product_id = product.id
-            and spec.extractor_version = ${input.extractorVersion}
-          order by spec.extracted_at desc, spec.id asc
-          limit 1
-        ) extraction on true
+        left join private.provider_product_structured_spec_sources source
+          on source.provider_product_id = product.id
+          and source.category = product.reviewed_category
+        left join private.provider_product_spec_extractions extraction
+          on extraction.id = source.current_extraction_id
+          and extraction.provider_product_id = product.id
+          and extraction.category = source.category
+          and extraction.extraction_origin = 'structured-source'
+          and extraction.extractor_version = ${input.extractorVersion}
         where product.id = ${input.providerProductId}
         limit 1
       `;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
 import { FlightControllerSpecificationsSchema } from "../../features/catalog/flight-controller-specifications";
+import { MotorSpecificationsSchema } from "../../features/catalog/motor-specifications";
 import {
   FC_ESC_STACK_STRUCTURED_SPEC_CATEGORY,
   FC_ESC_STACK_STRUCTURED_SPEC_SOURCE_VERSION,
@@ -39,3 +40,26 @@ export const FcEscStackStructuredSpecSourceDraftSchema = z
     }).strict(),
   })
   .strict();
+
+export const MotorStructuredSpecSourceDraftSchema = z
+  .object(MotorSpecificationsSchema.shape)
+  .partial()
+  .strict()
+  .refine((specifications) => Object.keys(specifications).length > 0, {
+    message: "La source structurée Motor doit contenir au moins une valeur.",
+  })
+  .refine(
+    (specifications) =>
+      specifications.min_battery_cells === undefined ||
+      specifications.max_battery_cells === undefined ||
+      specifications.max_battery_cells >= specifications.min_battery_cells,
+    {
+      message:
+        "max_battery_cells doit être supérieur ou égal à min_battery_cells.",
+      path: ["max_battery_cells"],
+    },
+  );
+
+export type MotorStructuredSpecSourceDraft = z.infer<
+  typeof MotorStructuredSpecSourceDraftSchema
+>;
