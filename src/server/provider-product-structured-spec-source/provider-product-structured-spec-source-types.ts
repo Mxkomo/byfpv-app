@@ -114,6 +114,8 @@ export type SaveProviderProductStructuredSpecSourceRepositoryInput<
   extractedAt: Date;
   extractorVersion: string;
   sourceSnapshotId: string | null;
+  /** Create an audit revision even when the technical payload is unchanged. */
+  forceRevision?: boolean;
 }>;
 
 export type ProviderProductStructuredSpecSourceRepository = Readonly<{

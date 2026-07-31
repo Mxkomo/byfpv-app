@@ -317,6 +317,7 @@ async function persistPreparedItem({
           status: item.variantResolution.status,
           candidates: item.variantResolution.candidates,
           resolvedVariantId: null,
+          resolvedCandidate: null,
           sourceSnapshotId: reference.sourceSnapshotId,
           analyzerVersion: MOTOR_VARIANT_ANALYZER_VERSION,
           observedAt,

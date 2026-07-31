@@ -102,6 +102,7 @@ function toQueueItem(
             status: "unavailable" as const,
             candidates: [],
             resolvedVariantId: null,
+            resolvedCandidate: null,
           }
         : null),
     publication: product.publication ? { ...product.publication } : null,

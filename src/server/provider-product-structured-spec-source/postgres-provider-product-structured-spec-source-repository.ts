@@ -1,6 +1,10 @@
 import "server-only";
 
-import postgres, { type JSONValue, type Sql } from "postgres";
+import postgres, {
+  type JSONValue,
+  type Sql,
+  type TransactionSql,
+} from "postgres";
 import type { ProductIngestionDatabaseConfig } from "../product-ingestion/database-config";
 import {
   ProviderProductStructuredSpecSourceError,
@@ -114,16 +118,15 @@ async function getSource<
   return rows[0] ? rowToSource(rows[0], category) : null;
 }
 
-async function saveSourceAndExtraction<
+export async function saveProviderProductStructuredSpecSourceInTransaction<
   TCategory extends ProviderProductStructuredSpecSourceCategory,
 >({
-  sql,
+  transaction,
   input,
 }: {
-  sql: Sql;
+  transaction: TransactionSql;
   input: SaveProviderProductStructuredSpecSourceRepositoryInput<TCategory>;
 }) {
-  return sql.begin(async (transaction) => {
     const productRows = (await transaction`
       select id, provider, external_product_id
       from private.provider_products
@@ -181,7 +184,7 @@ async function saveSourceAndExtraction<
     `) as SourceRow[];
     const existingRow = existingRows[0];
 
-    if (existingRow?.current_extraction_id) {
+    if (existingRow?.current_extraction_id && !input.forceRevision) {
       const existingSpecs = transaction.json(existingRow.specs as JSONValue);
       const unchangedRows = (await transaction`
         select
@@ -310,13 +313,29 @@ async function saveSourceAndExtraction<
       )
     `;
 
-    return Object.freeze({
+  return Object.freeze({
       source: rowToSource(sourceRow, input.category),
       extractionId,
       extractorVersion: input.extractorVersion,
       changed: true,
     });
-  });
+}
+
+async function saveSourceAndExtraction<
+  TCategory extends ProviderProductStructuredSpecSourceCategory,
+>({
+  sql,
+  input,
+}: {
+  sql: Sql;
+  input: SaveProviderProductStructuredSpecSourceRepositoryInput<TCategory>;
+}) {
+  return sql.begin((transaction) =>
+    saveProviderProductStructuredSpecSourceInTransaction({
+      transaction,
+      input,
+    }),
+  );
 }
 
 export function createPostgresProviderProductStructuredSpecSourceRepository({

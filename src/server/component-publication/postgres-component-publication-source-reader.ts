@@ -48,7 +48,8 @@ export function createPostgresComponentPublicationSourceReader({
           extraction.specs as extraction_specs,
           variant_resolution.status as variant_resolution_status,
           variant_resolution.detected_candidates as variant_detected_candidates,
-          variant_resolution.resolved_variant_id
+          variant_resolution.resolved_variant_id,
+          variant_resolution.resolved_candidate
         from private.provider_products product
         left join private.provider_product_structured_spec_sources source
           on source.provider_product_id = product.id

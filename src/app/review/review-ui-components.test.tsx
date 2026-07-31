@@ -41,10 +41,25 @@ describe("interface visuelle Review", () => {
         <ProviderProductVariantResolutionSummary
           visible
           statusLabel="Ambiguë"
-          candidateLabels={[
-            "2750KV — 4S — 2207",
-            "1750KV — 6S — 2207",
+          candidates={[
+            {
+              key: "candidate-2750",
+              label: "2750KV — 4S — 2207",
+              kvLabel: "2750KV",
+              detailLabel: "4S · 2207",
+              isSelected: false,
+            },
+            {
+              key: "candidate-1750",
+              label: "1750KV — 6S — 2207",
+              kvLabel: "1750KV",
+              detailLabel: "6S · 2207",
+              isSelected: false,
+            },
           ]}
+          providerProductId="product-1"
+          candidateSelectionEnabled
+          resolveAction={() => undefined}
         />
         <ProviderProductHistoricalExtractionWarning visible />
       </>,
@@ -52,12 +67,53 @@ describe("interface visuelle Review", () => {
 
     expect(html).toContain("Variantes fournisseur");
     expect(html).toContain("Plusieurs variantes techniques détectées");
-    expect(html).toContain("2750KV — 4S — 2207");
-    expect(html).toContain("1750KV — 6S — 2207");
+    expect(html).toContain("2750KV");
+    expect(html).toContain("4S · 2207");
+    expect(html).toContain("1750KV");
+    expect(html).toContain("6S · 2207");
+    expect(html.match(/Choisir cette variante/g)).toHaveLength(2);
+    expect(html).toContain('name="candidateKey"');
+    expect(html).not.toContain('name="kv"');
     expect(html).toContain(
       "Extraction historique — variante fournisseur non résolue.",
     );
     expect(html.match(/role="alert"/g)).toHaveLength(2);
+  });
+
+  it("rend l'état résolu, le candidat choisi et l'annulation", () => {
+    const html = renderToStaticMarkup(
+      <ProviderProductVariantResolutionSummary
+        visible
+        statusLabel="Résolue"
+        candidates={[
+          {
+            key: "candidate-2750",
+            label: "2750KV — 4S — 2207",
+            kvLabel: "2750KV",
+            detailLabel: "4S · 2207",
+            isSelected: false,
+          },
+          {
+            key: "candidate-1750",
+            label: "1750KV — 6S — 2207",
+            kvLabel: "1750KV",
+            detailLabel: "6S · 2207",
+            isSelected: true,
+          },
+        ]}
+        providerProductId="product-1"
+        candidateSelectionEnabled
+        resolveAction={() => undefined}
+        cancelAction={() => undefined}
+      />,
+    );
+
+    expect(html).toContain("Résolue");
+    expect(html).toContain("Variante sélectionnée");
+    expect(html).toContain("1750KV");
+    expect(html).toContain("6S · 2207");
+    expect(html).toContain("Annuler la résolution");
+    expect(html).not.toContain("Plusieurs variantes techniques détectées");
   });
 
   it("conserve des panneaux et empty states lisibles sans surface blanche", () => {

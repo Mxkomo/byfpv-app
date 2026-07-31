@@ -80,6 +80,7 @@ function isCurrentResolution(
     current &&
       current.status === analysis.status &&
       current.resolvedVariantId === null &&
+      current.resolvedCandidate === null &&
       current.sourceSnapshotId === sourceSnapshotId &&
       current.analyzerVersion === MOTOR_VARIANT_ANALYZER_VERSION &&
       sameCandidateLists(current.candidates, analysis.candidates),
@@ -140,6 +141,7 @@ export async function reprocessProviderProductVariants({
     status: analysis.status,
     candidates: analysis.candidates,
     resolvedVariantId: null,
+    resolvedCandidate: null,
     sourceSnapshotId: source.sourceSnapshotId,
     analyzerVersion: MOTOR_VARIANT_ANALYZER_VERSION,
     observedAt: clock.now(),

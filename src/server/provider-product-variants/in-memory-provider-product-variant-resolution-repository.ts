@@ -13,8 +13,10 @@ export function createInMemoryProviderProductVariantResolutionRepository() {
         status: input.status,
         candidates: structuredClone(input.candidates),
         resolvedVariantId: input.resolvedVariantId,
+        resolvedCandidate: structuredClone(input.resolvedCandidate),
         sourceSnapshotId: input.sourceSnapshotId,
         analyzerVersion: input.analyzerVersion,
+        resolutionOrigin: input.resolutionOrigin ?? "analyzer",
         updatedAt: new Date(input.observedAt),
       } satisfies ProviderProductVariantResolution;
       resolutions.set(input.providerProductId, resolution);

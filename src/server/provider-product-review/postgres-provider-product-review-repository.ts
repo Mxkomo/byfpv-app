@@ -19,6 +19,7 @@ import type {
   ProviderProductReviewResult,
   ReviewStatus,
 } from "./provider-product-review-types";
+import { isMotorVariantCandidate } from "../provider-product-variants/provider-product-variant-types";
 
 type ProductReviewRow = {
   id: string;
@@ -61,6 +62,7 @@ type ProductReviewRow = {
     | null;
   variant_detected_candidates: unknown | null;
   resolved_variant_id: string | null;
+  resolved_candidate: unknown | null;
   publication_status:
     | NonNullable<ProviderProductReviewQueueItem["publication"]>["status"]
     | null;
@@ -100,22 +102,7 @@ type SpecContextRow = {
 
 function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
   const storedCandidates = Array.isArray(row.variant_detected_candidates)
-    ? row.variant_detected_candidates.filter(
-        (candidate): candidate is {
-          kv: number | null;
-          batteryCells: number | null;
-          motorSize: string | null;
-        } =>
-          candidate !== null &&
-          typeof candidate === "object" &&
-          "kv" in candidate &&
-          (candidate.kv === null || typeof candidate.kv === "number") &&
-          "batteryCells" in candidate &&
-          (candidate.batteryCells === null ||
-            typeof candidate.batteryCells === "number") &&
-          "motorSize" in candidate &&
-          (candidate.motorSize === null || typeof candidate.motorSize === "string"),
-      )
+    ? row.variant_detected_candidates.filter(isMotorVariantCandidate)
     : [];
 
   return {
@@ -192,6 +179,9 @@ function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
             candidates:
               row.variant_resolution_status === null ? [] : storedCandidates,
             resolvedVariantId: row.resolved_variant_id,
+            resolvedCandidate: isMotorVariantCandidate(row.resolved_candidate)
+              ? row.resolved_candidate
+              : null,
           }
         : null,
     publication: row.publication_status
@@ -293,6 +283,7 @@ export function createPostgresProviderProductReviewRepository({
             variant_resolution.status as variant_resolution_status,
             variant_resolution.detected_candidates as variant_detected_candidates,
             variant_resolution.resolved_variant_id,
+            variant_resolution.resolved_candidate,
             publication.publication_status,
             publication.public_component_id,
             publication.public_bundle_id,
@@ -389,6 +380,7 @@ export function createPostgresProviderProductReviewRepository({
             variant_resolution.status as variant_resolution_status,
             variant_resolution.detected_candidates as variant_detected_candidates,
             variant_resolution.resolved_variant_id,
+            variant_resolution.resolved_candidate,
             publication.publication_status,
             publication.public_component_id,
             publication.public_bundle_id,

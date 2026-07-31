@@ -28,9 +28,41 @@ const runtimeMocks = vi.hoisted(() => ({
   propellerWithdrawalRepository: vi.fn(),
   publicationReadModel: vi.fn(),
   structuredSpecSourceRepository: vi.fn(),
+  variantReviewResolutionRepository: vi.fn(),
+  resolveVariant: vi.fn(),
+  redirect: vi.fn((path: string) => {
+    throw new Error(`redirect:${path}`);
+  }),
+  revalidatePath: vi.fn(),
+  runtimeGetter: vi.fn(),
 }));
 
 vi.mock("postgres", () => ({ default: runtimeMocks.postgres }));
+vi.mock("next/navigation", () => ({
+  redirect: runtimeMocks.redirect,
+  notFound: vi.fn(),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: runtimeMocks.revalidatePath }));
+vi.mock("@/server/provider-product-review/provider-product-review-errors", () => ({
+  ProviderProductReviewError: class ProviderProductReviewError extends Error {},
+}));
+vi.mock("@/server/provider-product-review/provider-product-review-ui-access", () => ({
+  ProviderProductReviewUiAccessError:
+    class ProviderProductReviewUiAccessError extends Error {},
+}));
+vi.mock("@/server/provider-product-review/provider-product-review", () => ({
+  reviewProviderProduct: vi.fn(),
+}));
+vi.mock("@/server/provider-product-review/provider-product-review-runtime", () => ({
+  getProviderProductReviewRuntime: (...args: unknown[]) =>
+    runtimeMocks.runtimeGetter(...args),
+}));
+vi.mock("@/server/provider-product-variants", () => ({
+  resolveProviderProductMotorVariant: runtimeMocks.resolveVariant,
+  cancelProviderProductMotorVariantResolution: vi.fn(),
+  ProviderProductVariantReviewResolutionError:
+    class ProviderProductVariantReviewResolutionError extends Error {},
+}));
 
 vi.mock("./provider-product-review-ui-access", () => ({
   loadProviderProductReviewUiDatabaseConfig: runtimeMocks.loadConfig,
@@ -91,6 +123,15 @@ vi.mock("../provider-product-structured-spec-source", () => ({
     runtimeMocks.structuredSpecSourceRepository,
 }));
 
+vi.mock("../provider-product-variants", () => ({
+  createPostgresProviderProductVariantReviewResolutionRepository:
+    runtimeMocks.variantReviewResolutionRepository,
+  resolveProviderProductMotorVariant: runtimeMocks.resolveVariant,
+  cancelProviderProductMotorVariantResolution: vi.fn(),
+  ProviderProductVariantReviewResolutionError:
+    class ProviderProductVariantReviewResolutionError extends Error {},
+}));
+
 import {
   getProviderProductReviewRuntime,
   type ProviderProductReviewRuntime,
@@ -118,6 +159,10 @@ const propellerPublicationWithdrawalRepository = Object.freeze({
 const publicationReadModel = Object.freeze({ name: "publication-read-model" });
 const structuredSpecSourceRepository = Object.freeze({
   name: "structured-spec-source-repository",
+});
+const variantReviewResolutionRepository = Object.freeze({
+  name: "variant-review-resolution-repository",
+  withTransaction: vi.fn(),
 });
 
 const componentLifecycle: ProviderProductComponentLifecycleService =
@@ -150,6 +195,12 @@ function configureRuntimeFactories() {
   runtimeMocks.structuredSpecSourceRepository.mockReturnValue(
     structuredSpecSourceRepository,
   );
+  runtimeMocks.variantReviewResolutionRepository.mockReturnValue(
+    variantReviewResolutionRepository,
+  );
+  runtimeMocks.runtimeGetter.mockImplementation(
+    getProviderProductReviewRuntime,
+  );
 }
 
 beforeEach(() => {
@@ -181,6 +232,7 @@ describe("provider product review runtime contract", () => {
       | "propellerPublicationWithdrawalRepository"
       | "publicationReadModel"
       | "structuredSpecSourceRepository"
+      | "variantReviewResolutionRepository"
     >();
   });
 
@@ -207,7 +259,9 @@ describe("provider product review runtime contract", () => {
       propellerPublicationWithdrawalRepository,
       publicationReadModel,
       structuredSpecSourceRepository,
+      variantReviewResolutionRepository,
     });
+    expect(runtime.variantReviewResolutionRepository).toBeDefined();
   });
 });
 
@@ -244,6 +298,7 @@ describe("provider product review PostgreSQL runtime wiring", () => {
       runtimeMocks.propellerWithdrawalRepository,
       runtimeMocks.publicationReadModel,
       runtimeMocks.structuredSpecSourceRepository,
+      runtimeMocks.variantReviewResolutionRepository,
     ]) {
       expect(factory).toHaveBeenCalledOnce();
       expect(factory).toHaveBeenCalledWith({ config, sql });
@@ -269,6 +324,55 @@ describe("provider product review PostgreSQL runtime wiring", () => {
     expect(runtimeMocks.postgres).toHaveBeenCalledOnce();
     expect(runtimeMocks.componentLifecycle).toHaveBeenCalledOnce();
     expect(runtimeMocks.fcEscStackLifecycle).toHaveBeenCalledOnce();
+  });
+
+  it("reconstruit un ancien cache global qui ne possède pas le repository variants", () => {
+    const legacyRuntime = {
+      databaseUrl: config.databaseUrl,
+      sql,
+      repository,
+    };
+    Reflect.set(
+      globalThis,
+      "byfpvProviderProductReviewRuntime",
+      legacyRuntime,
+    );
+
+    const runtime = getProviderProductReviewRuntime({});
+
+    expect(runtime).not.toBe(legacyRuntime);
+    expect(runtime.variantReviewResolutionRepository).toBe(
+      variantReviewResolutionRepository,
+    );
+    expect(runtimeMocks.variantReviewResolutionRepository).toHaveBeenCalledOnce();
+  });
+
+  it("refuse explicitement un runtime dont la factory variants retourne undefined", () => {
+    runtimeMocks.variantReviewResolutionRepository.mockReturnValueOnce(undefined);
+
+    expect(() => getProviderProductReviewRuntime({})).toThrow(
+      "Runtime Review invalide : le repository de résolution des variantes est absent.",
+    );
+  });
+
+  it("fournit à l'action Review le même repository construit par le runtime réel", async () => {
+    runtimeMocks.resolveVariant.mockResolvedValue({ changed: false });
+    const { resolveProviderProductVariantAction } = await import(
+      "../../app/review/actions"
+    );
+    const formData = new FormData();
+    formData.set("providerProductId", "product-1");
+    formData.set("candidateKey", "motor-candidate-v1:1750:6:2207");
+
+    await expect(resolveProviderProductVariantAction(formData)).rejects.toThrow(
+      "redirect:/review/product-1?review=variant-unchanged",
+    );
+
+    expect(runtimeMocks.resolveVariant).toHaveBeenCalledWith({
+      repository: variantReviewResolutionRepository,
+      providerProductId: "product-1",
+      candidateKey: "motor-candidate-v1:1750:6:2207",
+    });
   });
 
   it("rebuilds all capabilities together when the database URL changes", () => {

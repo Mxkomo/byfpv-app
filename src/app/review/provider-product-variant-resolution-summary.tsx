@@ -1,11 +1,25 @@
 export function ProviderProductVariantResolutionSummary({
   visible,
   statusLabel,
-  candidateLabels,
+  candidates,
+  providerProductId,
+  candidateSelectionEnabled,
+  resolveAction,
+  cancelAction,
 }: Readonly<{
   visible: boolean;
   statusLabel: string;
-  candidateLabels: readonly string[];
+  candidates: readonly Readonly<{
+    key: string;
+    label: string;
+    kvLabel: string;
+    detailLabel: string;
+    isSelected: boolean;
+  }>[];
+  providerProductId?: string;
+  candidateSelectionEnabled?: boolean;
+  resolveAction?: (formData: FormData) => void | Promise<void>;
+  cancelAction?: (formData: FormData) => void | Promise<void>;
 }>) {
   if (!visible) {
     return null;
@@ -45,17 +59,69 @@ export function ProviderProductVariantResolutionSummary({
           Plusieurs variantes techniques détectées
         </p>
       ) : null}
-      {candidateLabels.length > 0 ? (
+      {statusLabel === "Résolue" ? (
+        <p className="mt-4 text-sm font-semibold text-[var(--byfpv-success)]">
+          Variante sélectionnée
+        </p>
+      ) : null}
+      {candidates.length > 0 ? (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {candidateLabels.map((candidate) => (
+          {candidates.map((candidate) => (
             <li
-              key={candidate}
-              className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-bg)] px-4 py-3 text-sm font-semibold text-[var(--byfpv-text)]"
+              key={candidate.key}
+              className={`rounded-xl border bg-[var(--byfpv-bg)] p-4 ${
+                candidate.isSelected
+                  ? "border-[var(--byfpv-success)]"
+                  : "border-[var(--byfpv-border)]"
+              }`}
             >
-              {candidate}
+              <p className="text-lg font-bold text-[var(--byfpv-text)]">
+                {candidate.kvLabel}
+              </p>
+              <p className="mt-1 text-sm font-semibold text-[var(--byfpv-muted)]">
+                {candidate.detailLabel || "Détails non renseignés"}
+              </p>
+              {candidateSelectionEnabled && resolveAction && providerProductId ? (
+                <form action={resolveAction} className="mt-4">
+                  <input
+                    type="hidden"
+                    name="providerProductId"
+                    value={providerProductId}
+                  />
+                  <input
+                    type="hidden"
+                    name="candidateKey"
+                    value={candidate.key}
+                  />
+                  <button
+                    type="submit"
+                    disabled={candidate.isSelected}
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-bold text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:border-[var(--byfpv-success)] disabled:text-[var(--byfpv-success)]"
+                  >
+                    {candidate.isSelected
+                      ? "Variante sélectionnée"
+                      : "Choisir cette variante"}
+                  </button>
+                </form>
+              ) : null}
             </li>
           ))}
         </ul>
+      ) : null}
+      {statusLabel === "Résolue" && cancelAction && providerProductId ? (
+        <form action={cancelAction} className="mt-4">
+          <input
+            type="hidden"
+            name="providerProductId"
+            value={providerProductId}
+          />
+          <button
+            type="submit"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--byfpv-danger)] px-4 py-2 text-sm font-bold text-[var(--byfpv-danger)] hover:bg-[var(--byfpv-surface-raised)]"
+          >
+            Annuler la résolution
+          </button>
+        </form>
       ) : null}
     </section>
   );

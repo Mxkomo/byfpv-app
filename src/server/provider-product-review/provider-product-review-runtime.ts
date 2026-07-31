@@ -16,6 +16,10 @@ import type {
 import type { ProductIngestionDatabaseConfig } from "../product-ingestion/database-config";
 import { createPostgresProviderProductStructuredSpecSourceRepository } from "../provider-product-structured-spec-source";
 import type { ProviderProductStructuredSpecSourceRepository } from "../provider-product-structured-spec-source";
+import {
+  createPostgresProviderProductVariantReviewResolutionRepository,
+  type ProviderProductVariantReviewResolutionRepository,
+} from "../provider-product-variants";
 import { createPostgresPropellerPublicationRepository } from "../propeller-publication/postgres-propeller-publication-repository";
 import type { PropellerPublicationRepository } from "../propeller-publication";
 import {
@@ -41,16 +45,45 @@ export type ProviderProductReviewRuntime = Readonly<{
   propellerPublicationWithdrawalRepository: PropellerPublicationWithdrawalRepository;
   publicationReadModel: ProviderProductPublicationReadModel;
   structuredSpecSourceRepository: ProviderProductStructuredSpecSourceRepository;
+  variantReviewResolutionRepository: ProviderProductVariantReviewResolutionRepository;
+}>;
+
+const PROVIDER_PRODUCT_REVIEW_RUNTIME_CACHE_VERSION = 2 as const;
+
+type ProviderProductReviewRuntimeCache = Readonly<{
+  version: typeof PROVIDER_PRODUCT_REVIEW_RUNTIME_CACHE_VERSION;
+  runtime: ProviderProductReviewRuntime;
 }>;
 
 declare global {
   var byfpvProviderProductReviewRuntime:
-    | ProviderProductReviewRuntime
+    | ProviderProductReviewRuntimeCache
     | undefined;
 }
 
-function createRuntime(config: ProductIngestionDatabaseConfig) {
+function assertVariantReviewResolutionRepository(
+  repository: ProviderProductVariantReviewResolutionRepository,
+): asserts repository is ProviderProductVariantReviewResolutionRepository {
+  if (!repository || typeof repository.withTransaction !== "function") {
+    throw new Error(
+      "Runtime Review invalide : le repository de résolution des variantes est absent.",
+    );
+  }
+}
+
+export function createProviderProductReviewRuntime(
+  config: ProductIngestionDatabaseConfig,
+) {
   const sql = postgres(config.databaseUrl, { max: 1 });
+  const variantReviewResolutionRepository =
+    createPostgresProviderProductVariantReviewResolutionRepository({
+      config,
+      sql,
+    });
+
+  assertVariantReviewResolutionRepository(
+    variantReviewResolutionRepository,
+  );
 
   return {
     databaseUrl: config.databaseUrl,
@@ -89,6 +122,7 @@ function createRuntime(config: ProductIngestionDatabaseConfig) {
     }),
     structuredSpecSourceRepository:
       createPostgresProviderProductStructuredSpecSourceRepository({ config, sql }),
+    variantReviewResolutionRepository,
   } satisfies ProviderProductReviewRuntime;
 }
 
@@ -96,15 +130,24 @@ export function getProviderProductReviewRuntime(
   environment: Record<string, string | undefined> = process.env,
 ) {
   const config = loadProviderProductReviewUiDatabaseConfig(environment);
-  const current = globalThis.byfpvProviderProductReviewRuntime;
+  const cache = globalThis.byfpvProviderProductReviewRuntime;
 
-  if (current?.databaseUrl === config.databaseUrl) {
-    return current;
+  if (
+    cache?.version === PROVIDER_PRODUCT_REVIEW_RUNTIME_CACHE_VERSION &&
+    cache.runtime.databaseUrl === config.databaseUrl
+  ) {
+    assertVariantReviewResolutionRepository(
+      cache.runtime.variantReviewResolutionRepository,
+    );
+    return cache.runtime;
   }
 
-  const runtime = createRuntime(config);
+  const runtime = createProviderProductReviewRuntime(config);
 
-  globalThis.byfpvProviderProductReviewRuntime = runtime;
+  globalThis.byfpvProviderProductReviewRuntime = {
+    version: PROVIDER_PRODUCT_REVIEW_RUNTIME_CACHE_VERSION,
+    runtime,
+  };
 
   return runtime;
 }

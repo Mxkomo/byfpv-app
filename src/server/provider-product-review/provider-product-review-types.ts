@@ -68,6 +68,7 @@ export type ProviderProductReviewQueueItem = {
     status: ProviderProductVariantResolutionStatus;
     candidates: readonly MotorVariantCandidate[];
     resolvedVariantId: string | null;
+    resolvedCandidate: MotorVariantCandidate | null;
   } | null;
   publication?: {
     status: "unpublished" | "published" | "withdrawn";

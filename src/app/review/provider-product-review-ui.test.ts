@@ -194,6 +194,7 @@ describe("provider product review UI queue view models", () => {
             { kv: 1750, batteryCells: 6, motorSize: "2207" },
           ],
           resolvedVariantId: null,
+          resolvedCandidate: null,
         },
       }),
     );
@@ -203,7 +204,44 @@ describe("provider product review UI queue view models", () => {
       "2750KV — 4S — 2207",
       "1750KV — 6S — 2207",
     ]);
+    expect(viewModel.variantCandidateSelectionEnabled).toBe(true);
     expect(viewModel.isMotorExtractionHistoricalOnly).toBe(true);
+  });
+
+  it("affiche le candidat résolu sans confondre cette voie avec un vrai SKU", () => {
+    const selected = { kv: 1750, batteryCells: 6, motorSize: "2207" };
+    const detectedCandidates = [
+      { kv: 2750, batteryCells: 4, motorSize: "2207" },
+      selected,
+    ];
+    const candidateViewModel = createReviewProductViewModel(
+      createProduct({
+        variantResolution: {
+          status: "resolved",
+          candidates: detectedCandidates,
+          resolvedVariantId: null,
+          resolvedCandidate: selected,
+        },
+      }),
+    );
+    const skuViewModel = createReviewProductViewModel(
+      createProduct({
+        variantResolution: {
+          status: "resolved",
+          candidates: detectedCandidates,
+          resolvedVariantId: "provider-variant-1",
+          resolvedCandidate: null,
+        },
+      }),
+    );
+
+    expect(candidateViewModel.variantResolutionLabel).toBe("Résolue");
+    expect(candidateViewModel.resolvedVariantCandidateLabel).toBe(
+      "1750KV — 6S — 2207",
+    );
+    expect(candidateViewModel.variantCandidates[1]?.isSelected).toBe(true);
+    expect(candidateViewModel.variantCandidateSelectionEnabled).toBe(true);
+    expect(skuViewModel.variantCandidateSelectionEnabled).toBe(false);
   });
 
   it("n'expose aucun raw payload dans le view model", () => {

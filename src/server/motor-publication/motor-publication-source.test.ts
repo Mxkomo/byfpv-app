@@ -490,6 +490,7 @@ describe("motor publication transaction non-regression", () => {
         { kv: 1750, batteryCells: 6, motorSize: "2207" },
       ],
       resolvedVariantId: null,
+      resolvedCandidate: null,
     };
     expect(source.extraction).toMatchObject({
       category: "motor",
@@ -514,6 +515,7 @@ describe("motor publication transaction non-regression", () => {
         { kv: 1750, batteryCells: 6, motorSize: "2207" },
       ],
       resolvedVariantId: "variant-1750kv",
+      resolvedCandidate: null,
     };
     const repository = createInMemoryMotorPublicationRepository({
       sources: [source],
@@ -522,6 +524,50 @@ describe("motor publication transaction non-regression", () => {
     await expect(
       publishMotorProviderProduct({ repository, input: publicationInput() }),
     ).resolves.toMatchObject({ category: "motor", publicationStatus: "published" });
+  });
+
+  it("autorise le blocker variants avec un candidat détecté résolu et une Review approuvée", async () => {
+    const source = motorSource();
+    source.providerProduct.title =
+      "IFlight XING2 2207 2750KV 4S / 1750KV 6S motor";
+    source.providerProduct.variantResolution = {
+      status: "resolved",
+      candidates: [
+        { kv: 2750, batteryCells: 4, motorSize: "2207" },
+        { kv: 1750, batteryCells: 6, motorSize: "2207" },
+      ],
+      resolvedVariantId: null,
+      resolvedCandidate: { kv: 1750, batteryCells: 6, motorSize: "2207" },
+    };
+    const repository = createInMemoryMotorPublicationRepository({
+      sources: [source],
+    }).repository;
+
+    await expect(
+      publishMotorProviderProduct({ repository, input: publicationInput() }),
+    ).resolves.toMatchObject({ category: "motor", publicationStatus: "published" });
+  });
+
+  it("n'autorise pas la publication après résolution tant que la Review reste pending", async () => {
+    const source = motorSource();
+    source.providerProduct.reviewStatus = "pending";
+    source.providerProduct.reviewedCategory = null;
+    source.providerProduct.variantResolution = {
+      status: "resolved",
+      candidates: [
+        { kv: 2750, batteryCells: 4, motorSize: "2207" },
+        { kv: 1750, batteryCells: 6, motorSize: "2207" },
+      ],
+      resolvedVariantId: null,
+      resolvedCandidate: { kv: 1750, batteryCells: 6, motorSize: "2207" },
+    };
+    const repository = createInMemoryMotorPublicationRepository({
+      sources: [source],
+    }).repository;
+
+    await expect(
+      publishMotorProviderProduct({ repository, input: publicationInput() }),
+    ).rejects.toMatchObject({ code: "review-not-approved" });
   });
 
   it("keeps the publication wrapper inside repository.withTransaction", async () => {

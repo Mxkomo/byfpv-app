@@ -20,7 +20,10 @@ import type {
   PostgresComponentPublicationErrorAdapter,
   PostgresComponentPublicationMessages,
 } from "./postgres-component-publication-types";
-import { PROVIDER_PRODUCT_VARIANT_RESOLUTION_STATUSES } from "../provider-product-variants/provider-product-variant-types";
+import {
+  isMotorVariantCandidate,
+  PROVIDER_PRODUCT_VARIANT_RESOLUTION_STATUSES,
+} from "../provider-product-variants/provider-product-variant-types";
 
 const COMPONENTS_SLUG_UNIQUE_CONSTRAINT = "components_slug_key";
 
@@ -48,6 +51,7 @@ const ProviderSourceRowSchema = z
       .optional(),
     variant_detected_candidates: z.unknown().nullable().optional(),
     resolved_variant_id: z.string().nullable().optional(),
+    resolved_candidate: z.unknown().nullable().optional(),
   })
   .strict();
 const SlugConflictRowSchema = z
@@ -141,25 +145,14 @@ export function toComponentPublicationProviderSourceFromPostgresRow({
           variantResolution: {
             status: data.variant_resolution_status,
             candidates: Array.isArray(data.variant_detected_candidates)
-              ? data.variant_detected_candidates.filter(
-                  (candidate): candidate is {
-                    kv: number | null;
-                    batteryCells: number | null;
-                    motorSize: string | null;
-                  } =>
-                    candidate !== null &&
-                    typeof candidate === "object" &&
-                    "kv" in candidate &&
-                    (candidate.kv === null || typeof candidate.kv === "number") &&
-                    "batteryCells" in candidate &&
-                    (candidate.batteryCells === null ||
-                      typeof candidate.batteryCells === "number") &&
-                    "motorSize" in candidate &&
-                    (candidate.motorSize === null ||
-                      typeof candidate.motorSize === "string"),
-                )
+              ? data.variant_detected_candidates.filter(isMotorVariantCandidate)
               : [],
             resolvedVariantId: data.resolved_variant_id ?? null,
+            resolvedCandidate: isMotorVariantCandidate(
+              data.resolved_candidate,
+            )
+              ? data.resolved_candidate
+              : null,
           },
         }
       : {}),

@@ -7,6 +7,16 @@ import { ProviderProductReviewError } from "@/server/provider-product-review/pro
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
 import { parseReviewActionFields } from "./provider-product-review-ui";
+import {
+  cancelProviderProductMotorVariantResolution,
+  ProviderProductVariantReviewResolutionError,
+  resolveProviderProductMotorVariant,
+} from "@/server/provider-product-variants";
+
+function formText(formData: FormData, name: string) {
+  const value = formData.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
 
 export async function changeProviderProductReviewStatusAction(formData: FormData) {
   let repository;
@@ -61,4 +71,89 @@ export async function changeProviderProductReviewStatusAction(formData: FormData
   revalidatePath("/review");
   revalidatePath(`/review/${fields.providerProductId}`);
   redirect(`/review/${fields.providerProductId}?review=${feedback}`);
+}
+
+export async function resolveProviderProductVariantAction(formData: FormData) {
+  const providerProductId = formText(formData, "providerProductId");
+  const candidateKey = formText(formData, "candidateKey");
+
+  if (!providerProductId || !candidateKey) {
+    redirect(`/review/${providerProductId || "unknown"}?review=variant-error`);
+  }
+
+  let repository;
+
+  try {
+    repository = getProviderProductReviewRuntime()
+      .variantReviewResolutionRepository;
+  } catch (error) {
+    if (error instanceof ProviderProductReviewUiAccessError) {
+      notFound();
+    }
+
+    throw error;
+  }
+
+  let feedback: "variant-resolved" | "variant-unchanged";
+
+  try {
+    const result = await resolveProviderProductMotorVariant({
+      repository,
+      providerProductId,
+      candidateKey,
+    });
+    feedback = result.changed ? "variant-resolved" : "variant-unchanged";
+  } catch (error) {
+    if (error instanceof ProviderProductVariantReviewResolutionError) {
+      redirect(`/review/${providerProductId}?review=variant-error`);
+    }
+
+    throw error;
+  }
+
+  revalidatePath("/review");
+  revalidatePath(`/review/${providerProductId}`);
+  revalidatePath(`/review/${providerProductId}/publication`);
+  redirect(`/review/${providerProductId}?review=${feedback}`);
+}
+
+export async function cancelProviderProductVariantResolutionAction(
+  formData: FormData,
+) {
+  const providerProductId = formText(formData, "providerProductId");
+
+  if (!providerProductId) {
+    redirect("/review?review=variant-error");
+  }
+
+  let repository;
+
+  try {
+    repository = getProviderProductReviewRuntime()
+      .variantReviewResolutionRepository;
+  } catch (error) {
+    if (error instanceof ProviderProductReviewUiAccessError) {
+      notFound();
+    }
+
+    throw error;
+  }
+
+  try {
+    await cancelProviderProductMotorVariantResolution({
+      repository,
+      providerProductId,
+    });
+  } catch (error) {
+    if (error instanceof ProviderProductVariantReviewResolutionError) {
+      redirect(`/review/${providerProductId}?review=variant-error`);
+    }
+
+    throw error;
+  }
+
+  revalidatePath("/review");
+  revalidatePath(`/review/${providerProductId}`);
+  revalidatePath(`/review/${providerProductId}/publication`);
+  redirect(`/review/${providerProductId}?review=variant-cancelled`);
 }

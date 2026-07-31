@@ -57,6 +57,7 @@ export type MotorPublicationProviderProductSource = {
     status: ProviderProductVariantResolutionStatus;
     candidates: readonly MotorVariantCandidate[];
     resolvedVariantId: string | null;
+    resolvedCandidate: MotorVariantCandidate | null;
   } | null;
 };
 

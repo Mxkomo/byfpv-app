@@ -8,7 +8,11 @@ import { ProviderProductReviewError } from "@/server/provider-product-review/pro
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
 import type { ReviewStatus } from "@/server/provider-product-review/provider-product-review-types";
-import { changeProviderProductReviewStatusAction } from "../actions";
+import {
+  cancelProviderProductVariantResolutionAction,
+  changeProviderProductReviewStatusAction,
+  resolveProviderProductVariantAction,
+} from "../actions";
 import {
   createReviewProductViewModel,
   getReviewCategoryOptions,
@@ -232,7 +236,13 @@ export default async function ProviderProductReviewDetailPage({
                   <ProviderProductVariantResolutionSummary
                     visible={viewModel.hasMotorVariantResolution}
                     statusLabel={viewModel.variantResolutionLabel}
-                    candidateLabels={viewModel.variantCandidateLabels}
+                    candidates={viewModel.variantCandidates}
+                    providerProductId={providerProductId}
+                    candidateSelectionEnabled={
+                      viewModel.variantCandidateSelectionEnabled
+                    }
+                    resolveAction={resolveProviderProductVariantAction}
+                    cancelAction={cancelProviderProductVariantResolutionAction}
                   />
                 </div>
               </div>

@@ -38,6 +38,7 @@ export type ComponentPublicationProviderSource = {
       status: ProviderProductVariantResolutionStatus;
       candidates: readonly MotorVariantCandidate[];
       resolvedVariantId: string | null;
+      resolvedCandidate: MotorVariantCandidate | null;
     } | null;
   };
   extraction: {
@@ -61,6 +62,7 @@ export type ComponentPublicationProviderSourceRow = {
   variant_resolution_status?: unknown;
   variant_detected_candidates?: unknown;
   resolved_variant_id?: unknown;
+  resolved_candidate?: unknown;
 };
 
 export type ComponentPublicationCategoryRow = {

@@ -16,6 +16,7 @@ import {
   type ReviewStatus,
 } from "../../server/provider-product-review/provider-product-review-types";
 import { formatProviderProductReviewPrice } from "../../server/provider-product-review/provider-product-review-price";
+import { createMotorVariantCandidateKey } from "../../server/provider-product-variants/provider-product-variant-review-resolution";
 
 export type ProviderProductReviewStatusFilter = ReviewStatus | "all";
 
@@ -23,6 +24,10 @@ export type ProviderProductReviewFeedback =
   | "updated"
   | "unchanged"
   | "category-required"
+  | "variant-resolved"
+  | "variant-unchanged"
+  | "variant-cancelled"
+  | "variant-error"
   | "error";
 
 export type ReviewSpecDisplayRow = {
@@ -185,6 +190,14 @@ export function getReviewFeedbackMessage(
       return "Aucun changement nécessaire.";
     case "category-required":
       return "Sélectionnez une catégorie avant d'approuver le produit.";
+    case "variant-resolved":
+      return "Variante technique résolue et nouvelle source structurée enregistrée.";
+    case "variant-unchanged":
+      return "Cette variante technique est déjà sélectionnée.";
+    case "variant-cancelled":
+      return "Résolution annulée. Le produit est de nouveau ambigu.";
+    case "variant-error":
+      return "La résolution de la variante technique a échoué.";
     case "error":
       return "La mise à jour du statut a échoué.";
     default:
@@ -275,14 +288,38 @@ export function createReviewQueueItemViewModel(
         unavailable: "Non disponible",
       }[item.variantResolution.status]
     : "Non disponible";
-  const variantCandidateLabels =
-    item.variantResolution?.candidates.map((candidate) => {
+  const formatVariantCandidate = (candidate: {
+    kv: number | null;
+    batteryCells: number | null;
+    motorSize: string | null;
+  }) => {
       const kv = candidate.kv === null ? "KV non renseigné" : `${candidate.kv}KV`;
       const cells =
         candidate.batteryCells === null ? null : `${candidate.batteryCells}S`;
       const size = candidate.motorSize;
       return [kv, cells, size].filter(Boolean).join(" — ");
-    }) ?? [];
+    };
+  const variantCandidates =
+    item.variantResolution?.candidates.map((candidate) => ({
+      key: createMotorVariantCandidateKey(candidate),
+      label: formatVariantCandidate(candidate),
+      kvLabel: candidate.kv === null ? "KV non renseigné" : `${candidate.kv}KV`,
+      detailLabel: [
+        candidate.batteryCells === null ? null : `${candidate.batteryCells}S`,
+        candidate.motorSize,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      isSelected:
+        item.variantResolution?.resolvedCandidate?.kv === candidate.kv &&
+        item.variantResolution.resolvedCandidate.batteryCells ===
+          candidate.batteryCells &&
+        item.variantResolution.resolvedCandidate.motorSize ===
+          candidate.motorSize,
+    })) ?? [];
+  const variantCandidateLabels = variantCandidates.map(
+    (candidate) => candidate.label,
+  );
 
   return {
     id: item.id,
@@ -310,6 +347,14 @@ export function createReviewQueueItemViewModel(
         : String(item.classification.score),
     variantResolutionLabel,
     variantCandidateLabels,
+    variantCandidates,
+    variantCandidateSelectionEnabled:
+      item.variantResolution?.status === "ambiguous" ||
+      (item.variantResolution?.status === "resolved" &&
+        item.variantResolution.resolvedCandidate !== null),
+    resolvedVariantCandidateLabel: item.variantResolution?.resolvedCandidate
+      ? formatVariantCandidate(item.variantResolution.resolvedCandidate)
+      : null,
     isMotorExtractionHistoricalOnly:
       item.specExtraction !== null &&
       (item.variantResolution?.status === "ambiguous" ||

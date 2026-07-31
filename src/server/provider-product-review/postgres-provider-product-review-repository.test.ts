@@ -128,6 +128,7 @@ describe("PostgreSQL provider product Review canonical source", () => {
         { kv: 1750, batteryCells: 6, motorSize: "2207" },
       ],
       resolved_variant_id: null,
+      resolved_candidate: null,
       publication_status: null,
       public_component_id: null,
       public_bundle_id: null,
@@ -158,6 +159,7 @@ describe("PostgreSQL provider product Review canonical source", () => {
       status: "ambiguous",
       candidates: productRow.variant_detected_candidates,
       resolvedVariantId: null,
+      resolvedCandidate: null,
     });
     const viewModel = createReviewProductViewModel(product!, "FR");
     const markup = renderToStaticMarkup(
@@ -167,7 +169,7 @@ describe("PostgreSQL provider product Review canonical source", () => {
         createElement(ProviderProductVariantResolutionSummary, {
           visible: viewModel.hasMotorVariantResolution,
           statusLabel: viewModel.variantResolutionLabel,
-          candidateLabels: viewModel.variantCandidateLabels,
+          candidates: viewModel.variantCandidates,
         }),
         createElement(ProviderProductHistoricalExtractionWarning, {
           visible: viewModel.isMotorExtractionHistoricalOnly,
@@ -178,8 +180,10 @@ describe("PostgreSQL provider product Review canonical source", () => {
     expect(viewModel.isMotorExtractionHistoricalOnly).toBe(true);
     expect(markup).toContain("Variantes fournisseur");
     expect(markup).toContain("Ambiguë");
-    expect(markup).toContain("2750KV — 4S — 2207");
-    expect(markup).toContain("1750KV — 6S — 2207");
+    expect(markup).toContain("2750KV");
+    expect(markup).toContain("4S · 2207");
+    expect(markup).toContain("1750KV");
+    expect(markup).toContain("6S · 2207");
     expect(markup).toContain(
       "Extraction historique — variante fournisseur non résolue.",
     );

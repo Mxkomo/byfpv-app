@@ -9,30 +9,43 @@ import {
   type ProviderProductVariantResolutionRepository,
 } from "./provider-product-variant-types";
 
-const CandidateSchema = z.object({
+export const ProviderProductMotorVariantCandidateSchema = z.object({
   kv: z.number().int().positive().nullable(),
   batteryCells: z.number().int().positive().nullable(),
   motorSize: z.string().nullable(),
 });
 
-type ResolutionRow = {
+export type ProviderProductVariantResolutionRow = {
   provider_product_id: string;
   status: ProviderProductVariantResolution["status"];
   detected_candidates: unknown;
   resolved_variant_id: string | null;
+  resolved_candidate: unknown | null;
   source_snapshot_id: string | null;
   analyzer_version: string;
+  resolution_origin: ProviderProductVariantResolution["resolutionOrigin"];
   updated_at: Date;
 };
 
-function toResolution(row: ResolutionRow): ProviderProductVariantResolution {
+export function toProviderProductVariantResolution(
+  row: ProviderProductVariantResolutionRow,
+): ProviderProductVariantResolution {
   return {
     providerProductId: row.provider_product_id,
     status: z.enum(PROVIDER_PRODUCT_VARIANT_RESOLUTION_STATUSES).parse(row.status),
-    candidates: z.array(CandidateSchema).parse(row.detected_candidates),
+    candidates: z
+      .array(ProviderProductMotorVariantCandidateSchema)
+      .parse(row.detected_candidates),
     resolvedVariantId: row.resolved_variant_id,
+    resolvedCandidate:
+      row.resolved_candidate === null
+        ? null
+        : ProviderProductMotorVariantCandidateSchema.parse(
+            row.resolved_candidate,
+          ),
     sourceSnapshotId: row.source_snapshot_id,
     analyzerVersion: row.analyzer_version,
+    resolutionOrigin: row.resolution_origin,
     updatedAt: row.updated_at,
   };
 }
@@ -54,8 +67,10 @@ export function createPostgresProviderProductVariantResolutionRepository({
             status,
             detected_candidates,
             resolved_variant_id,
+            resolved_candidate,
             source_snapshot_id,
             analyzer_version,
+            resolution_origin,
             created_at,
             updated_at
           )
@@ -64,8 +79,12 @@ export function createPostgresProviderProductVariantResolutionRepository({
             ${input.status},
             ${candidates},
             ${input.resolvedVariantId},
+            ${input.resolvedCandidate === null
+              ? null
+              : transaction.json(input.resolvedCandidate as JSONValue)},
             snapshot.id,
             ${input.analyzerVersion},
+            ${input.resolutionOrigin ?? "analyzer"},
             ${input.observedAt},
             ${input.observedAt}
           from private.provider_products product
@@ -78,18 +97,22 @@ export function createPostgresProviderProductVariantResolutionRepository({
             status = excluded.status,
             detected_candidates = excluded.detected_candidates,
             resolved_variant_id = excluded.resolved_variant_id,
+            resolved_candidate = excluded.resolved_candidate,
             source_snapshot_id = excluded.source_snapshot_id,
             analyzer_version = excluded.analyzer_version,
+            resolution_origin = excluded.resolution_origin,
             updated_at = excluded.updated_at
           returning
             provider_product_id,
             status,
             detected_candidates,
             resolved_variant_id,
+            resolved_candidate,
             source_snapshot_id,
             analyzer_version,
+            resolution_origin,
             updated_at
-        `) as ResolutionRow[];
+        `) as ProviderProductVariantResolutionRow[];
 
         if (currentRows[0]) {
           await transaction`
@@ -98,19 +121,25 @@ export function createPostgresProviderProductVariantResolutionRepository({
               status,
               detected_candidates,
               resolved_variant_id,
+              resolved_candidate,
               source_snapshot_id,
               analyzer_version,
+              resolution_origin,
               created_at
             ) values (
               ${input.providerProductId},
               ${input.status},
               ${candidates},
               ${input.resolvedVariantId},
+              ${input.resolvedCandidate === null
+                ? null
+                : transaction.json(input.resolvedCandidate as JSONValue)},
               ${input.sourceSnapshotId},
               ${input.analyzerVersion},
+              ${input.resolutionOrigin ?? "analyzer"},
               ${input.observedAt}
             )
-            on conflict (provider_product_id, source_snapshot_id) do nothing
+            on conflict do nothing
           `;
         }
 
@@ -120,7 +149,7 @@ export function createPostgresProviderProductVariantResolutionRepository({
       if (!row) {
         throw new Error("Persistance de la résolution de variante impossible.");
       }
-      return toResolution(row);
+      return toProviderProductVariantResolution(row);
     },
 
     async getResolution(providerProductId) {
@@ -130,14 +159,16 @@ export function createPostgresProviderProductVariantResolutionRepository({
           status,
           detected_candidates,
           resolved_variant_id,
+          resolved_candidate,
           source_snapshot_id,
           analyzer_version,
+          resolution_origin,
           updated_at
         from private.provider_product_variant_resolutions
         where provider_product_id = ${providerProductId}
         limit 1
-      `) as ResolutionRow[];
-      return rows[0] ? toResolution(rows[0]) : null;
+      `) as ProviderProductVariantResolutionRow[];
+      return rows[0] ? toProviderProductVariantResolution(rows[0]) : null;
     },
   };
 }

@@ -268,6 +268,7 @@ describe("provider product review product read", () => {
       status: "unavailable",
       candidates: [],
       resolvedVariantId: null,
+      resolvedCandidate: null,
     });
   });
 
@@ -280,6 +281,7 @@ describe("provider product review product read", () => {
         { kv: 1750, batteryCells: 6, motorSize: "2207" },
       ],
       resolvedVariantId: null,
+      resolvedCandidate: null,
     };
     const product = await getProviderProductReviewProduct({
       repository: createStore([fixture]).repository,

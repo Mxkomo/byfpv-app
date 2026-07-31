@@ -269,6 +269,46 @@ describe("Postgres structured spec source revision lifecycle", () => {
     expect(state.extractionIds).toEqual(["extraction-1", "extraction-2"]);
   });
 
+  it("force une révision d'audit pour une décision Review même si les specs sont identiques", async () => {
+    const { sql, state } = createStatefulSql();
+    const repository =
+      createPostgresProviderProductStructuredSpecSourceRepository({
+        config: { databaseUrl: "postgresql://localhost/byfpv-test" },
+        sql,
+      });
+    const baseInput = {
+      providerProductId: "provider-product-1",
+      category: "propeller" as const,
+      sourceVersion: "propeller-draft-v1" as const,
+      draft,
+      extractionSpecs: {},
+      createdBy: "review-manual-resolution",
+      extractorVersion: "spec-rules-v3",
+      sourceSnapshotId: "snapshot-1",
+    };
+
+    await repository.saveSourceAndExtraction({
+      ...baseInput,
+      extractedAt: new Date("2026-07-31T10:00:00Z"),
+    });
+    const forced = await repository.saveSourceAndExtraction({
+      ...baseInput,
+      extractedAt: new Date("2026-07-31T10:05:00Z"),
+      forceRevision: true,
+    });
+
+    expect(forced).toMatchObject({
+      changed: true,
+      extractionId: "extraction-2",
+      source: { revision: 2 },
+    });
+    expect(state.extractionIds).toEqual(["extraction-1", "extraction-2"]);
+    expect(state.eventExtractionIds).toEqual([
+      "extraction-1",
+      "extraction-2",
+    ]);
+  });
+
   it("refuse une observation appartenant à un autre produit", async () => {
     const { sql } = createStatefulSql();
     const repository =
