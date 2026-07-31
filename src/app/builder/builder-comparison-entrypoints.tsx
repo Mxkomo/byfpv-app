@@ -1,0 +1,264 @@
+"use client";
+
+import Link from "next/link";
+import {
+  getBuilderProductRoute,
+  isBuilderComponentRouteSlug,
+} from "../../features/builder/builder-component-routes";
+import {
+  getCatalogComponentForRoute,
+} from "./builder-selection-adapters";
+import {
+  useBuilderComparisonSelection,
+} from "./builder-comparison-selection-provider";
+import type {
+  BuilderComparisonProduct,
+  BuilderComparisonSelectionV1,
+} from "./builder-comparison-selection";
+import type { BuilderCatalogs } from "./load-builder-catalogs";
+
+export function BuilderComparisonToggleButton({
+  isReady,
+  isSelected,
+  onToggle,
+  compact = false,
+}: {
+  isReady: boolean;
+  isSelected: boolean;
+  onToggle: () => void;
+  compact?: boolean;
+}) {
+  const label = isSelected
+    ? "Retirer de la comparaison"
+    : compact
+      ? "Comparer"
+      : "Ajouter à la comparaison";
+
+  return (
+    <button
+      type="button"
+      aria-pressed={isSelected}
+      disabled={!isReady}
+      onClick={onToggle}
+      className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-wait disabled:opacity-60"
+    >
+      {isReady ? label : "Chargement de la comparaison…"}
+    </button>
+  );
+}
+
+export function BuilderComparisonToggle({
+  product,
+  compact = false,
+}: {
+  product: BuilderComparisonProduct;
+  compact?: boolean;
+}) {
+  const { isReady, isSelected, toggleProduct } =
+    useBuilderComparisonSelection();
+  const selected = isSelected(product);
+
+  return (
+    <BuilderComparisonToggleButton
+      isReady={isReady}
+      isSelected={selected}
+      compact={compact}
+      onToggle={() => toggleProduct(product)}
+    />
+  );
+}
+
+function getComparisonProducts(
+  selection: BuilderComparisonSelectionV1,
+  catalogs: BuilderCatalogs,
+): BuilderComparisonProduct[] {
+  if (!selection.category) {
+    return [];
+  }
+  const category = selection.category;
+
+  const products: Array<{ slug: string; brand: string; model: string }> =
+    category === "fc-esc-stack"
+      ? catalogs.fcEscStacks
+      : isBuilderComponentRouteSlug(category)
+        ? getCatalogComponentForRoute(category, catalogs)
+        : [];
+
+  return selection.componentSlugs.map((slug) => {
+    const product = products.find((candidate) => candidate.slug === slug);
+
+    return product
+      ? {
+          category,
+          slug: product.slug,
+          brand: product.brand,
+          model: product.model,
+        }
+      : {
+          category,
+          slug,
+          brand: "Produit indisponible",
+          model: slug,
+        };
+  });
+}
+
+export function BuilderComparisonTrayContent({
+  isReady,
+  selection,
+  products,
+  comparisonPath,
+  lastMessage,
+  onRemove,
+  onClear,
+}: {
+  isReady: boolean;
+  selection: BuilderComparisonSelectionV1;
+  products: BuilderComparisonProduct[];
+  comparisonPath: string;
+  lastMessage: string;
+  onRemove: (product: BuilderComparisonProduct) => void;
+  onClear: () => void;
+}) {
+  if (!isReady) {
+    return (
+      <aside className="mx-auto mt-6 w-full max-w-7xl px-5 pb-6 sm:px-8">
+        <div className="rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4">
+          <p role="status" className="text-sm text-[var(--byfpv-muted)]">
+            Chargement de la comparaison…
+          </p>
+        </div>
+      </aside>
+    );
+  }
+
+  if (selection.componentSlugs.length === 0) {
+    return lastMessage ? (
+      <aside className="mx-auto mt-6 w-full max-w-7xl px-5 pb-6 sm:px-8">
+        <p
+          aria-live="polite"
+          className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 text-sm text-[var(--byfpv-muted)]"
+        >
+          {lastMessage}
+        </p>
+      </aside>
+    ) : (
+      <p aria-live="polite" className="sr-only">
+        Aucune sélection de comparaison.
+      </p>
+    );
+  }
+
+  const categoryLabel =
+    getBuilderProductRoute(selection.category ?? "")?.title ??
+    "Catégorie inconnue";
+  const canCompare = selection.componentSlugs.length >= 2;
+
+  return (
+    <aside
+      aria-label="Sélection de comparaison"
+      className="mx-auto mt-6 w-full max-w-7xl px-5 pb-6 sm:px-8"
+    >
+      <div className="rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 shadow-lg sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <div className="flex flex-wrap items-baseline gap-3">
+              <h2 className="text-lg font-bold text-[var(--byfpv-text)]">
+                Comparaison
+              </h2>
+              <span className="rounded-full bg-[var(--byfpv-surface-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--byfpv-accent)]">
+                {selection.componentSlugs.length} / 4
+              </span>
+            </div>
+            <p className="mt-1 text-sm text-[var(--byfpv-muted)]">
+              {categoryLabel}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={onClear}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--byfpv-border)] px-4 text-sm font-semibold text-[var(--byfpv-text)] hover:border-[var(--byfpv-danger)]"
+            >
+              Vider
+            </button>
+            {canCompare ? (
+              <Link
+                href={comparisonPath}
+                className="byfpv-accent-button inline-flex min-h-11 items-center justify-center px-4 text-sm"
+              >
+                Comparer
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="byfpv-accent-button inline-flex min-h-11 cursor-not-allowed items-center justify-center px-4 text-sm opacity-50"
+              >
+                Comparer
+              </button>
+            )}
+          </div>
+        </div>
+
+        <ul className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-4">
+          {products.map((product) => (
+            <li
+              key={`${product.category}:${product.slug}`}
+              className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-[var(--byfpv-surface-raised)] p-3"
+            >
+              <span className="min-w-0 text-sm">
+                <span className="block truncate font-semibold text-[var(--byfpv-text)]">
+                  {product.brand}
+                </span>
+                <span className="block truncate text-[var(--byfpv-muted)]">
+                  {product.model}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => onRemove(product)}
+                aria-label={`Retirer ${product.brand} ${product.model} de la comparaison`}
+                className="min-h-11 shrink-0 rounded-lg border border-[var(--byfpv-border)] px-3 text-xs font-semibold text-[var(--byfpv-muted)] hover:border-[var(--byfpv-danger)] hover:text-[var(--byfpv-danger)]"
+              >
+                Retirer
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <p aria-live="polite" className="mt-3 text-sm text-[var(--byfpv-muted)]">
+          {lastMessage}
+        </p>
+      </div>
+    </aside>
+  );
+}
+
+export function BuilderComparisonTray({
+  catalogs,
+}: {
+  catalogs: BuilderCatalogs;
+}) {
+  const {
+    selection,
+    isReady,
+    comparisonPath,
+    lastMessage,
+    removeProduct,
+    clearSelection,
+  } = useBuilderComparisonSelection();
+
+  return (
+    <BuilderComparisonTrayContent
+      isReady={isReady}
+      selection={selection}
+      products={getComparisonProducts(selection, catalogs)}
+      comparisonPath={comparisonPath}
+      lastMessage={lastMessage}
+      onRemove={removeProduct}
+      onClear={clearSelection}
+    />
+  );
+}

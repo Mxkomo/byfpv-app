@@ -9,6 +9,7 @@ import { useSanitizedBuilderSelection } from "../../use-sanitized-builder-select
 import { evaluateFcEscStackCompatibility } from "../../fc-esc-stack-compatibility";
 import { formatComponentPrice } from "../../../../features/builder/format-component-price";
 import { FcEscStackSelectionEmptyState } from "./stack-selection-empty-state";
+import { BuilderComparisonToggle } from "../../builder-comparison-entrypoints";
 
 export function FcEscStackSelectionPage({ catalogs }: { catalogs: BuilderCatalogs }) {
   const router = useRouter();
@@ -127,6 +128,15 @@ export function FcEscStackSelectionPage({ catalogs }: { catalogs: BuilderCatalog
                     >
                       Sélectionner
                     </button>
+                    <BuilderComparisonToggle
+                      compact
+                      product={{
+                        category: "fc-esc-stack",
+                        slug: stack.slug,
+                        brand: stack.brand,
+                        model: stack.model,
+                      }}
+                    />
                   </div>
                 </article>
               );

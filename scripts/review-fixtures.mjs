@@ -732,12 +732,14 @@ export async function seedReviewFixtures() {
       await transaction`
         insert into private.provider_product_market_offers (
           id, provider_product_id, country_code, availability_status,
-          price_amount, price_currency, product_url, content_hash,
+          price_amount, price_currency, product_url, affiliate_url, content_hash,
           current_observed_at, first_seen_at, last_seen_at, created_at,
           updated_at
         ) values (
           ${offerId}, ${productId}, 'FR', 'available', ${product.price}, 'EUR',
-          ${`https://byfpv-test.invalid/${product.key}`}, ${offerHash}, ${now},
+          ${`https://byfpv-test.invalid/${product.key}`},
+          ${`https://byfpv-test.invalid/affiliate/${product.key}`},
+          ${offerHash}, ${now},
           ${now}, ${now}, ${now}, ${now}
         )
         on conflict (provider_product_id, country_code) do update
@@ -746,6 +748,7 @@ export async function seedReviewFixtures() {
           price_amount = excluded.price_amount,
           price_currency = excluded.price_currency,
           product_url = excluded.product_url,
+          affiliate_url = excluded.affiliate_url,
           content_hash = excluded.content_hash,
           current_observed_at = excluded.current_observed_at,
           last_seen_at = excluded.last_seen_at,
@@ -784,6 +787,17 @@ export async function seedReviewFixtures() {
           where publication.provider_product_id = ${productId}
             and publication.public_bundle_id = item.bundle_id
             and item.role = 'esc'
+        `;
+        await transaction`
+          update public.component_bundle_market_offers offer
+          set
+            affiliate_url =
+              ${`https://byfpv-test.invalid/affiliate/${product.key}`},
+            updated_at = ${now}
+          from private.provider_product_publications publication
+          where publication.provider_product_id = ${productId}
+            and publication.public_bundle_id = offer.public_bundle_id
+            and offer.country_code = 'FR'
         `;
       } else {
         await transaction`
@@ -873,13 +887,14 @@ export async function seedReviewFixtures() {
       await transaction`
         insert into private.provider_product_market_offers (
           id, provider_product_id, country_code, availability_status,
-          price_amount, price_currency, product_url, content_hash,
+          price_amount, price_currency, product_url, affiliate_url, content_hash,
           current_observed_at, first_seen_at, last_seen_at, created_at,
           updated_at
         ) values (
           ${offerId}, ${product.providerProductId}, 'FR', 'available',
           ${product.price}, 'EUR',
           ${`https://byfpv-test.invalid/builder/${product.key}`},
+          ${`https://byfpv-test.invalid/affiliate/builder/${product.key}`},
           ${offerHash}, ${now}, ${now}, ${now}, ${now}, ${now}
         )
         on conflict (provider_product_id, country_code) do update
@@ -888,6 +903,7 @@ export async function seedReviewFixtures() {
           price_amount = excluded.price_amount,
           price_currency = excluded.price_currency,
           product_url = excluded.product_url,
+          affiliate_url = excluded.affiliate_url,
           content_hash = excluded.content_hash,
           current_observed_at = excluded.current_observed_at,
           last_seen_at = excluded.last_seen_at,
@@ -1011,13 +1027,14 @@ export async function seedReviewFixtures() {
         await transaction`
           insert into private.provider_product_market_offers (
             id, provider_product_id, country_code, availability_status,
-            price_amount, price_currency, product_url, content_hash,
+            price_amount, price_currency, product_url, affiliate_url, content_hash,
             current_observed_at, first_seen_at, last_seen_at, created_at,
             updated_at
           ) values (
             ${offerId}, ${productId}, 'FR', 'available',
             ${scenario.publicPrice}, 'EUR',
             ${`https://byfpv-review-fixtures.invalid/${scenario.key}`},
+            ${`https://byfpv-review-fixtures.invalid/affiliate/${scenario.key}`},
             ${contentHash}, ${now}, ${now}, ${now}, ${now}, ${now}
           )
           on conflict (provider_product_id, country_code) do update
@@ -1026,6 +1043,7 @@ export async function seedReviewFixtures() {
             price_amount = excluded.price_amount,
             price_currency = excluded.price_currency,
             product_url = excluded.product_url,
+            affiliate_url = excluded.affiliate_url,
             content_hash = excluded.content_hash,
             current_observed_at = excluded.current_observed_at,
             last_seen_at = excluded.last_seen_at,
@@ -1150,7 +1168,8 @@ export async function seedReviewFixtures() {
             ${publicBundleId}, 'fixture', ${externalProductId}, 'FR',
             'available', ${scenario.publicBundlePrice}, 'EUR',
             ${`https://byfpv-review-fixtures.invalid/${scenario.key}`},
-            null, ${now}, ${now}, ${now}, ${now}
+            ${`https://byfpv-review-fixtures.invalid/affiliate/${scenario.key}`},
+            ${now}, ${now}, ${now}, ${now}
           )
           on conflict (public_bundle_id, country_code) do update
           set
@@ -1158,6 +1177,7 @@ export async function seedReviewFixtures() {
             price_amount = excluded.price_amount,
             price_currency = excluded.price_currency,
             product_url = excluded.product_url,
+            affiliate_url = excluded.affiliate_url,
             current_observed_at = excluded.current_observed_at,
             updated_at = excluded.updated_at
         `;
@@ -1614,10 +1634,12 @@ export async function verifyPublishedReviewFixtures() {
       bundle_offer.availability_status as bundle_offer_availability_status,
       bundle_offer.price_amount as bundle_offer_price_amount,
       bundle_offer.price_currency as bundle_offer_price_currency,
+      bundle_offer.affiliate_url as bundle_offer_affiliate_url,
       provider_offer.country_code as provider_offer_country_code,
       provider_offer.availability_status as provider_offer_availability_status,
       provider_offer.price_amount as provider_offer_price_amount,
-      provider_offer.price_currency as provider_offer_price_currency
+      provider_offer.price_currency as provider_offer_price_currency,
+      provider_offer.affiliate_url as provider_offer_affiliate_url
     from private.provider_products product
     join private.provider_product_publications publication
       on publication.provider_product_id = product.id
@@ -1652,10 +1674,12 @@ export async function verifyPublishedReviewFixtures() {
       bundle_offer.availability_status,
       bundle_offer.price_amount,
       bundle_offer.price_currency,
+      bundle_offer.affiliate_url,
       provider_offer.country_code,
       provider_offer.availability_status,
       provider_offer.price_amount,
-      provider_offer.price_currency
+      provider_offer.price_currency,
+      provider_offer.affiliate_url
     order by product.id
   `;
 
@@ -1672,6 +1696,9 @@ export async function verifyPublishedReviewFixtures() {
       row.provider_offer_availability_status !== "available" ||
       row.provider_offer_price_amount !== expected.price ||
       row.provider_offer_price_currency !== "EUR" ||
+      !row.provider_offer_affiliate_url?.startsWith(
+        "https://byfpv-test.invalid/affiliate/",
+      ) ||
       (row.reviewed_category === "fc-esc-stack"
         ? row.bundle_slug !== expected.slug ||
           row.bundle_model !== expected.model ||
@@ -1683,7 +1710,10 @@ export async function verifyPublishedReviewFixtures() {
           row.bundle_offer_country_code !== "FR" ||
           row.bundle_offer_availability_status !== "available" ||
           row.bundle_offer_price_amount !== "94.90" ||
-          row.bundle_offer_price_currency !== "EUR"
+          row.bundle_offer_price_currency !== "EUR" ||
+          !row.bundle_offer_affiliate_url?.startsWith(
+            "https://byfpv-test.invalid/affiliate/",
+          )
         : row.component_slug !== expected.slug ||
           row.component_model !== expected.model ||
           row.component_catalog_status !== "active" ||
@@ -1762,7 +1792,8 @@ export async function verifyPublishedReviewFixtures() {
       offer.country_code,
       offer.availability_status,
       offer.price_amount,
-      offer.price_currency
+      offer.price_currency,
+      offer.affiliate_url
     from private.provider_products product
     join private.provider_product_publications publication
       on publication.provider_product_id = product.id
@@ -1804,7 +1835,10 @@ export async function verifyPublishedReviewFixtures() {
         row.country_code !== "FR" ||
         row.availability_status !== "available" ||
         row.price_amount !== expected.price ||
-        row.price_currency !== "EUR"
+        row.price_currency !== "EUR" ||
+        !row.affiliate_url?.startsWith(
+          "https://byfpv-test.invalid/affiliate/builder/",
+        )
       );
     })
   ) {
@@ -1822,6 +1856,7 @@ export async function verifyPublishedReviewFixtures() {
       bundle.mount_pattern_mm,
       bundle.total_weight_grams,
       bundle_offer.price_amount as stack_price,
+      bundle_offer.affiliate_url as stack_affiliate_url,
       jsonb_object_agg(item.role, item.specifications) as stack_items
     from public.components frame
     cross join public.components propeller
@@ -1849,7 +1884,8 @@ export async function verifyPublishedReviewFixtures() {
       battery.specifications,
       bundle.mount_pattern_mm,
       bundle.total_weight_grams,
-      bundle_offer.price_amount
+      bundle_offer.price_amount,
+      bundle_offer.affiliate_url
   `;
   const golden = goldenPath[0];
   if (
@@ -1864,6 +1900,9 @@ export async function verifyPublishedReviewFixtures() {
     golden.mount_pattern_mm !== "30.5x30.5" ||
     Number(golden.total_weight_grams) !== 25 ||
     golden.stack_price !== "94.90" ||
+    !golden.stack_affiliate_url?.startsWith(
+      "https://byfpv-test.invalid/affiliate/",
+    ) ||
     golden.stack_items["flight-controller"]?.mount_pattern_mm !==
       "30.5x30.5" ||
     golden.stack_items.esc?.mount_pattern_mm !== "30.5x30.5"

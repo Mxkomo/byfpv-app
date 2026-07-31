@@ -19,7 +19,7 @@ import {
   applyBuilderSelectionChange,
   getSelectionPageState,
 } from "../builder-selection-adapters";
-import { createBuilderComponentComparisonPath } from "../builder-component-comparison";
+import { BuilderComparisonToggle } from "../builder-comparison-entrypoints";
 import { useBuilderSelection } from "../builder-selection-provider";
 import {
   createBuilderCatalogEntries,
@@ -192,15 +192,15 @@ function CatalogCard({
           >
             Voir la fiche
           </Link>
-          <Link
-            href={createBuilderComponentComparisonPath({
+          <BuilderComparisonToggle
+            compact
+            product={{
               category: entry.categorySlug,
-              componentSlugs: [entry.componentSlug],
-            })}
-            className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
-          >
-            Comparer
-          </Link>
+              slug: entry.componentSlug,
+              brand: entry.brand,
+              model: entry.model,
+            }}
+          />
         </div>
       </div>
     </article>

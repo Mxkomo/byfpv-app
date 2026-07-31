@@ -3,23 +3,22 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isBuilderComponentRouteSlug } from "@/features/builder/builder-component-routes";
+import {
+  createBuilderPublicMarketOfferTargetKey,
+  type BuilderPublicMarketOffer,
+} from "@/features/builder/builder-public-market-offer";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
-import { PublicComponentMarketOffersError } from "@/server/public-component-market-offers";
-import { getPublicComponentMarketOffersRuntime } from "@/server/public-component-market-offers/public-component-market-offers-runtime";
+import { loadBestBuilderPublicMarketOffers } from "@/server/builder-public-market-offers";
+import { getBuilderPublicMarketOffersRuntime } from "@/server/builder-public-market-offers/builder-public-market-offers-runtime";
 import {
   resolveBuilderComponentDetail,
   type BuilderComponentDetail,
 } from "../../../builder-component-detail";
-import { createBuilderComponentComparisonPath } from "../../../builder-component-comparison";
+import { BuilderComparisonToggle } from "../../../builder-comparison-entrypoints";
+import { BuilderPublicMarketOfferCard } from "../../../builder-public-market-offer-card";
 import { loadBuilderCatalogs } from "../../../load-builder-catalogs";
 import { ComponentCompatibilityPanel } from "./component-compatibility-panel";
-import {
-  createUnavailablePublicComponentMarketOffersViewModel,
-  isUnavailablePublicComponentMarketOffersError,
-  loadPublicComponentMarketOffersSectionViewModel,
-  PublicComponentMarketOffersSection,
-} from "./public-component-market-offers-section";
 
 function truncateDescription(description: string) {
   const text = description.replaceAll(/<[^>]*>/g, "").trim();
@@ -104,31 +103,17 @@ export default async function BuilderComponentDetailPage({
   }
 
   const activeMarket = await getActiveMarketCountryCode();
-  let marketOffersViewModel =
-    createUnavailablePublicComponentMarketOffersViewModel(activeMarket);
-
-  try {
-    marketOffersViewModel = (await loadPublicComponentMarketOffersSectionViewModel({
-          enabled: true,
-          repository: getPublicComponentMarketOffersRuntime().repository,
-          publicComponentId: detail.componentId,
-          market: activeMarket,
-        })) ?? marketOffersViewModel;
-  } catch (error) {
-    if (
-      error instanceof PublicComponentMarketOffersError &&
-      error.code === "public-component-not-found"
-    ) {
-      notFound();
-    }
-
-    if (
-      !isUnavailablePublicComponentMarketOffersError(error) &&
-      !(error instanceof PublicComponentMarketOffersError)
-    ) {
-      throw error;
-    }
-  }
+  const offers = await loadBestBuilderPublicMarketOffers({
+    repository: getBuilderPublicMarketOffersRuntime().repository,
+    market: activeMarket,
+  }).catch((): Record<string, BuilderPublicMarketOffer> => ({}));
+  const marketOffer =
+    offers[
+      createBuilderPublicMarketOfferTargetKey(
+        "component",
+        detail.componentId,
+      )
+    ] ?? null;
 
   return (
     <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -140,15 +125,14 @@ export default async function BuilderComponentDetailPage({
           >
             Retour à la sélection
           </Link>
-          <Link
-            href={createBuilderComponentComparisonPath({
+          <BuilderComparisonToggle
+            product={{
               category: detail.categorySlug,
-              componentSlugs: [detail.componentSlug],
-            })}
-            className="ml-4 text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
-          >
-            Comparer ce composant
-          </Link>
+              slug: detail.componentSlug,
+              brand: detail.brand,
+              model: detail.model,
+            }}
+          />
           <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
             {detail.categoryLabel}
           </p>
@@ -235,7 +219,17 @@ export default async function BuilderComponentDetailPage({
           </dl>
         </section>
 
-        <PublicComponentMarketOffersSection viewModel={marketOffersViewModel} />
+        <section className="rounded-md border border-zinc-200 bg-white p-5">
+          <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+            Meilleure offre publique
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-zinc-600">
+            Marché {activeMarket}. Le lien sortant est vérifié côté serveur.
+          </p>
+          <div className="mt-5">
+            <BuilderPublicMarketOfferCard offer={marketOffer} />
+          </div>
+        </section>
 
         <ComponentCompatibilityPanel detail={detail} catalogs={catalogs} />
       </section>

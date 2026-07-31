@@ -23,7 +23,6 @@ import {
 const observedAt = new Date("2026-07-16T08:00:00.000Z");
 const sectionSource = "src/app/builder/components/[category]/[slug]/public-component-market-offers-section.tsx";
 const pageSource = "src/app/builder/components/[category]/[slug]/page.tsx";
-const runtimeSource = "src/server/public-component-market-offers/public-component-market-offers-runtime.ts";
 const gateAccessSource = "src/server/public-component-market-offers/public-component-market-offers-ui-access.ts";
 
 function result(overrides: Partial<PublicComponentMarketOffersResult> = {}): PublicComponentMarketOffersResult {
@@ -447,9 +446,9 @@ describe("public component market offer permanent presentation", () => {
     const source = readFileSync(pageSource, "utf8");
 
     expect(source).toContain(
-      "<PublicComponentMarketOffersSection viewModel={marketOffersViewModel} />",
+      "<BuilderPublicMarketOfferCard offer={marketOffer} />",
     );
-    expect(source).not.toContain("marketOffersViewModel ? (");
+    expect(source).toContain("Meilleure offre publique");
   });
 
   it("uses the active market for public offers", () => {
@@ -501,11 +500,11 @@ describe("public component market offer permanent presentation", () => {
     ).toContain("Lien affilié indisponible pour ce marché");
   });
 
-  it("shares one offer section across component categories", () => {
+  it("shares one secure offer card across component categories", () => {
     const source = readFileSync(pageSource, "utf8");
 
     expect(
-      source.match(/<PublicComponentMarketOffersSection/g),
+      source.match(/<BuilderPublicMarketOfferCard/g),
     ).toHaveLength(1);
     expect(source).not.toMatch(
       /FrameMarketOffer|MotorMarketOffer|PropellerMarketOffer/,
@@ -528,16 +527,12 @@ describe("public component market offers architecture and safety", () => {
     );
   });
 
-  it("injects the PostgreSQL repository with the shared Sql runtime", () => {
-    const runtime = readFileSync(runtimeSource, "utf8");
+  it("injects the public Builder offer repository and keeps notFound for the product", () => {
     const page = readFileSync(pageSource, "utf8");
 
-    expect(runtime).toContain("createPostgresPublicComponentMarketOffersRepository");
-    expect(runtime).toContain("sql,");
-    expect(page).toContain('error.code === "public-component-not-found"');
-    expect(page).toContain(
-      "isUnavailablePublicComponentMarketOffersError(error)",
-    );
+    expect(page).toContain("getBuilderPublicMarketOffersRuntime");
+    expect(page).toContain("loadBestBuilderPublicMarketOffers");
+    expect(page).toContain("createBuilderPublicMarketOfferTargetKey");
     expect(page).toContain("notFound()");
   });
 

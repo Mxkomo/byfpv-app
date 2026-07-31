@@ -4,12 +4,18 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import {
+  createBuilderPublicMarketOfferPath,
+  createBuilderPublicMarketOfferTargetKey,
+  type BuilderPublicMarketOffer,
+} from "../../../features/builder/builder-public-market-offer";
+import {
   formatBuilderWeight,
   getBuilderResult,
   type BuilderResultComponentLine,
 } from "../../../features/builder/builder-result";
 import { formatComponentPrice } from "../../../features/builder/format-component-price";
 import { createBuilderComponentDetailPath } from "../builder-component-detail";
+import { getCatalogComponentForRoute } from "../builder-selection-adapters";
 import { useBuilderSelection } from "../builder-selection-provider";
 import {
   canShareBuilderSelection,
@@ -27,8 +33,49 @@ function formatNullablePrice(priceCents: number | null) {
   return priceCents === null ? "Prix inconnu" : formatComponentPrice(priceCents);
 }
 
-function ResultLineCard({ line }: { line: BuilderResultComponentLine }) {
-  const detailPath = createBuilderComponentDetailPath(line.slug, line.componentSlug);
+function resolveResultLineOffer({
+  line,
+  catalogs,
+  marketOffers,
+}: {
+  line: BuilderResultComponentLine;
+  catalogs: BuilderCatalogs;
+  marketOffers: Record<string, BuilderPublicMarketOffer>;
+}) {
+  if (line.slug === "fc-esc-stack") {
+    const stack = catalogs.fcEscStacks.find(
+      (candidate) => candidate.slug === line.componentSlug,
+    );
+    return stack
+      ? (marketOffers[
+          createBuilderPublicMarketOfferTargetKey("bundle", stack.id)
+        ] ?? null)
+      : null;
+  }
+
+  const component = getCatalogComponentForRoute(line.slug, catalogs).find(
+    (candidate) => candidate.slug === line.componentSlug,
+  );
+  return component
+    ? (marketOffers[
+        createBuilderPublicMarketOfferTargetKey("component", component.id)
+      ] ?? null)
+    : null;
+}
+
+export function ResultLineCard({
+  line,
+  offer,
+}: {
+  line: BuilderResultComponentLine;
+  offer: BuilderPublicMarketOffer | null;
+}) {
+  const detailPath =
+    line.slug === "fc-esc-stack"
+      ? `/builder/components/fc-esc-stack/${encodeURIComponent(line.componentSlug)}`
+      : createBuilderComponentDetailPath(line.slug, line.componentSlug);
+  const offerPath = createBuilderPublicMarketOfferPath(offer);
+  const publicUnitPrice = offer?.priceCents ?? line.unitPriceCents;
 
   return (
     <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
@@ -48,7 +95,7 @@ function ResultLineCard({ line }: { line: BuilderResultComponentLine }) {
         <div>
           <dt className="font-medium text-zinc-500">Prix unitaire</dt>
           <dd className="mt-1 font-semibold text-zinc-950">
-            {formatNullablePrice(line.unitPriceCents)}
+            {formatNullablePrice(publicUnitPrice)}
           </dd>
         </div>
         <div>
@@ -78,11 +125,31 @@ function ResultLineCard({ line }: { line: BuilderResultComponentLine }) {
           Voir la fiche
         </Link>
       ) : null}
+      {offerPath ? (
+        <Link
+          href={offerPath}
+          target="_blank"
+          rel="sponsored noopener noreferrer"
+          className="ml-0 mt-3 inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--byfpv-accent)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-bg)] outline-none transition-opacity hover:opacity-90 focus:ring-2 focus:ring-[var(--byfpv-accent)] sm:ml-3"
+        >
+          Voir l’offre
+        </Link>
+      ) : (
+        <p className="mt-3 text-sm font-medium text-zinc-500">
+          Aucune offre disponible pour ce marché.
+        </p>
+      )}
     </article>
   );
 }
 
-export function BuilderResultPage({ catalogs }: { catalogs: BuilderCatalogs }) {
+export function BuilderResultPage({
+  catalogs,
+  marketOffers = {},
+}: {
+  catalogs: BuilderCatalogs;
+  marketOffers?: Record<string, BuilderPublicMarketOffer>;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
@@ -127,6 +194,18 @@ export function BuilderResultPage({ catalogs }: { catalogs: BuilderCatalogs }) {
   });
   const selection = sharedResolution.displayedSelection;
   const result = getBuilderResult(selection, catalogs);
+  const resultLineOffers = result.lines.map((line) =>
+    resolveResultLineOffer({ line, catalogs, marketOffers }),
+  );
+  const availableOfferCount = resultLineOffers.filter((offer) =>
+    Boolean(createBuilderPublicMarketOfferPath(offer)),
+  ).length;
+  const offerCoverageLabel =
+    availableOfferCount === result.lines.length && result.lines.length > 0
+      ? "Toutes les offres sont disponibles."
+      : availableOfferCount === 0
+        ? "Aucune offre n’est disponible."
+        : "Certaines offres sont indisponibles.";
   const sharePath = createBuilderSharePath(selection);
   const canShare = canShareBuilderSelection(selection) && sharePath !== null;
   const statusLabel =
@@ -426,9 +505,16 @@ export function BuilderResultPage({ catalogs }: { catalogs: BuilderCatalogs }) {
               <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
                 Détail des composants
               </h2>
+              <p className="mt-2 text-sm font-semibold text-zinc-700">
+                {offerCoverageLabel}
+              </p>
               <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {result.lines.map((line) => (
-                  <ResultLineCard key={line.slug} line={line} />
+                {result.lines.map((line, index) => (
+                  <ResultLineCard
+                    key={line.slug}
+                    line={line}
+                    offer={resultLineOffers[index] ?? null}
+                  />
                 ))}
               </div>
             </section>

@@ -1,0 +1,239 @@
+import { z } from "zod";
+import {
+  getMarketCurrencyCode,
+  type MarketCurrencyCode,
+} from "../../lib/market/market-currency";
+import {
+  isMarketCountryCode,
+  type MarketCountryCode,
+} from "../../lib/market/market-context";
+import type {
+  BuilderPublicMarketOffer,
+  BuilderPublicMarketOfferAvailability,
+  BuilderPublicMarketOfferTarget,
+} from "../../features/builder/builder-public-market-offer";
+import {
+  indexBestBuilderPublicMarketOffers,
+} from "../../features/builder/builder-public-market-offer";
+
+const PublicOfferRowSchema = z
+  .object({
+    offer_id: z.string().uuid(),
+    target_type: z.enum(["component", "bundle"]),
+    target_id: z.string().uuid(),
+    provider: z.string().trim().min(1),
+    country_code: z.string(),
+    availability_status: z.enum(["available", "unavailable", "unknown"]),
+    price_amount: z.string().nullable(),
+    price_currency: z.string().nullable(),
+    affiliate_url: z.string().nullable(),
+    updated_at: z.date(),
+    target_is_active: z.boolean(),
+  })
+  .strict();
+
+export type BuilderPublicMarketOfferRow = z.input<typeof PublicOfferRowSchema>;
+
+export type BuilderPublicMarketOfferRedirectSource = Readonly<{
+  offerId: string;
+  targetType: BuilderPublicMarketOfferTarget;
+  targetId: string;
+  market: MarketCountryCode;
+  currency: MarketCurrencyCode | null;
+  availability: BuilderPublicMarketOfferAvailability;
+  affiliateUrl: string | null;
+  targetIsActive: boolean;
+}>;
+
+export type BuilderPublicMarketOffersRepository = Readonly<{
+  loadForMarket(
+    market: MarketCountryCode,
+  ): Promise<readonly BuilderPublicMarketOfferRow[]>;
+  loadRedirectSource(
+    offerId: string,
+  ): Promise<readonly BuilderPublicMarketOfferRow[]>;
+}>;
+
+export class BuilderPublicMarketOffersError extends Error {
+  constructor(
+    readonly code: "invalid-data" | "repository-error",
+    message: string,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+    this.name = "BuilderPublicMarketOffersError";
+  }
+}
+
+function parsePriceCents(amount: string | null, currency: string | null) {
+  if (amount === null && currency === null) return null;
+  if (
+    amount === null ||
+    currency === null ||
+    !/^(0|[1-9]\d*)(?:\.(\d{1,2}))?$/.test(amount)
+  ) {
+    throw new BuilderPublicMarketOffersError(
+      "invalid-data",
+      "Prix public incohérent.",
+    );
+  }
+
+  const [integer, fraction = ""] = amount.split(".");
+  const cents =
+    BigInt(integer) * BigInt(100) + BigInt(fraction.padEnd(2, "0"));
+  if (cents > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new BuilderPublicMarketOffersError(
+      "invalid-data",
+      "Prix public hors limites.",
+    );
+  }
+  return Number(cents);
+}
+
+function mapAvailability(
+  status: "available" | "unavailable" | "unknown",
+): BuilderPublicMarketOfferAvailability {
+  switch (status) {
+    case "available":
+      return "in-stock";
+    case "unavailable":
+      return "out-of-stock";
+    case "unknown":
+      return "unknown";
+  }
+}
+
+function hasSafeHttpUrl(value: string | null) {
+  if (value === null) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function parseRow(row: BuilderPublicMarketOfferRow) {
+  const parsed = PublicOfferRowSchema.safeParse(row);
+  if (!parsed.success || !isMarketCountryCode(parsed.data.country_code)) {
+    throw new BuilderPublicMarketOffersError(
+      "invalid-data",
+      "Offre publique invalide.",
+    );
+  }
+  const market = parsed.data.country_code;
+  const expectedCurrency = getMarketCurrencyCode(market);
+  if (
+    parsed.data.price_currency !== null &&
+    parsed.data.price_currency !== expectedCurrency
+  ) {
+    throw new BuilderPublicMarketOffersError(
+      "invalid-data",
+      "Devise publique incohérente avec le marché.",
+    );
+  }
+  return {
+    ...parsed.data,
+    market,
+    currency:
+      parsed.data.price_currency === null ? null : expectedCurrency,
+    priceCents: parsePriceCents(
+      parsed.data.price_amount,
+      parsed.data.price_currency,
+    ),
+    availability: mapAvailability(parsed.data.availability_status),
+    affiliateUrlAvailable: hasSafeHttpUrl(parsed.data.affiliate_url),
+  };
+}
+
+export function mapBuilderPublicMarketOfferRow(
+  row: BuilderPublicMarketOfferRow,
+): BuilderPublicMarketOffer {
+  const parsed = parseRow(row);
+  const currency = getMarketCurrencyCode(parsed.market);
+
+  return {
+    id: parsed.offer_id,
+    targetType: parsed.target_type,
+    targetId: parsed.target_id,
+    provider: parsed.provider,
+    market: parsed.market,
+    currency,
+    priceCents: parsed.priceCents,
+    originalPriceCents: null,
+    shippingPriceCents: null,
+    totalPriceCents: null,
+    sellerName: null,
+    availability: parsed.availability,
+    affiliateUrlAvailable: parsed.affiliateUrlAvailable,
+    isActive: parsed.target_is_active,
+    updatedAt: parsed.updated_at.toISOString(),
+  };
+}
+
+export async function loadBuilderPublicMarketOffers({
+  repository,
+  market,
+}: {
+  repository: BuilderPublicMarketOffersRepository;
+  market: MarketCountryCode;
+}) {
+  const rows = await repository.loadForMarket(market);
+  return rows.map(mapBuilderPublicMarketOfferRow);
+}
+
+export async function loadBestBuilderPublicMarketOffers({
+  repository,
+  market,
+}: {
+  repository: BuilderPublicMarketOffersRepository;
+  market: MarketCountryCode;
+}) {
+  const offers = await loadBuilderPublicMarketOffers({ repository, market });
+  return indexBestBuilderPublicMarketOffers({
+    offers,
+    market,
+    currency: getMarketCurrencyCode(market),
+  });
+}
+
+export async function loadBuilderPublicMarketOfferRedirectSource({
+  repository,
+  offerId,
+}: {
+  repository: BuilderPublicMarketOffersRepository;
+  offerId: string;
+}): Promise<BuilderPublicMarketOfferRedirectSource | null> {
+  if (!z.string().uuid().safeParse(offerId).success) return null;
+  const rows = await repository.loadRedirectSource(offerId);
+  if (rows.length === 0) return null;
+  if (rows.length !== 1) {
+    throw new BuilderPublicMarketOffersError(
+      "invalid-data",
+      "Identifiant d’offre public ambigu.",
+    );
+  }
+  const parsed = parseRow(rows[0]!);
+  return {
+    offerId: parsed.offer_id,
+    targetType: parsed.target_type,
+    targetId: parsed.target_id,
+    market: parsed.market,
+    currency: parsed.currency,
+    availability: parsed.availability,
+    affiliateUrl: parsed.affiliate_url,
+    targetIsActive: parsed.target_is_active,
+  };
+}
+
+export function getSafeBuilderPublicMarketOfferRedirectUrl(value: string | null) {
+  if (value === null) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:"
+      ? url
+      : null;
+  } catch {
+    return null;
+  }
+}

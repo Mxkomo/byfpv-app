@@ -10,6 +10,11 @@ import {
   type FormEvent,
 } from "react";
 import {
+  createBuilderPublicMarketOfferPath,
+  createBuilderPublicMarketOfferTargetKey,
+  type BuilderPublicMarketOffer,
+} from "../../../features/builder/builder-public-market-offer";
+import {
   BUILDER_PRODUCT_ROUTES,
   type BuilderProductRouteSlug,
 } from "../../../features/builder/builder-component-routes";
@@ -41,6 +46,8 @@ import type { BuilderCatalogs } from "../load-builder-catalogs";
 import { useSanitizedBuilderSelection } from "../use-sanitized-builder-selection";
 import { evaluateFcEscStackCompatibility } from "../fc-esc-stack-compatibility";
 import { selectFcEscStack } from "../builder-fc-esc-stack-selection";
+import { useBuilderComparisonSelection } from "../builder-comparison-selection-provider";
+import { BUILDER_COMPARISON_SELECTION_VERSION } from "../builder-comparison-selection";
 import {
   createFcEscStackComparisonRows,
   getAvailableFcEscStackComparisonCandidates,
@@ -51,7 +58,7 @@ type ComparisonCatalogProduct = Pick<
   "id" | "slug" | "brand" | "model" | "priceCents"
 >;
 
-type ComparisonEntryState = Pick<
+export type ComparisonEntryState = Pick<
   BuilderCatalogEntryState,
   | "isSelected"
   | "canSelect"
@@ -295,17 +302,21 @@ function ComparisonSelector({
   );
 }
 
-function ComparedComponentCard({
+export function ComparedComponentCard({
   detail,
   state,
   onSelect,
   onRemove,
+  offer,
 }: {
   detail: BuilderComparisonDetail;
   state: ComparisonEntryState;
   onSelect: (detail: BuilderComparisonDetail) => void;
   onRemove: (detail: BuilderComparisonDetail) => void;
+  offer: BuilderPublicMarketOffer | null;
 }) {
+  const offerPath = createBuilderPublicMarketOfferPath(offer);
+
   return (
     <article className="min-w-0 overflow-hidden rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] shadow-sm">
       <ComponentImage detail={detail} />
@@ -383,6 +394,20 @@ function ComparedComponentCard({
             Voir la fiche
           </Link>
         </div>
+        {offerPath ? (
+          <Link
+            href={offerPath}
+            target="_blank"
+            rel="sponsored noopener noreferrer"
+            className="byfpv-accent-button inline-flex min-h-11 items-center justify-center px-4 py-2 text-sm"
+          >
+            Voir l’offre
+          </Link>
+        ) : (
+          <p className="text-sm font-semibold text-[var(--byfpv-muted)]">
+            Aucune offre
+          </p>
+        )}
       </div>
     </article>
   );
@@ -582,12 +607,18 @@ function getStateByComponentId({
 
 export function BuilderComponentComparisonPage({
   catalogs,
+  marketOffers = {},
 }: {
   catalogs: BuilderCatalogs;
+  marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
+  const {
+    isReady: isComparisonSelectionReady,
+    replaceSelection: replacePersistedComparisonSelection,
+  } = useBuilderComparisonSelection();
   const { selection, isReady } = useSanitizedBuilderSelection(catalogs);
   const selectionRef = useRef(selection);
   const [selectionMessage, setSelectionMessage] = useState("");
@@ -618,6 +649,33 @@ export function BuilderComponentComparisonPage({
   useEffect(() => {
     selectionRef.current = selection;
   }, [selection]);
+
+  useEffect(() => {
+    if (
+      parsedQuery.isInvalid ||
+      resolution.isInvalid ||
+      !isComparisonSelectionReady ||
+      !resolution.category ||
+      resolution.details.length === 0
+    ) {
+      return;
+    }
+
+    replacePersistedComparisonSelection({
+      version: BUILDER_COMPARISON_SELECTION_VERSION,
+      category: resolution.category,
+      componentSlugs: resolution.details.map(
+        (detail) => detail.componentSlug,
+      ),
+    });
+  }, [
+    parsedQuery.isInvalid,
+    isComparisonSelectionReady,
+    replacePersistedComparisonSelection,
+    resolution.category,
+    resolution.details,
+    resolution.isInvalid,
+  ]);
 
   const handleSelect = (detail: BuilderComparisonDetail) => {
     const currentSelection = selectionRef.current;
@@ -763,6 +821,16 @@ export function BuilderComponentComparisonPage({
                   state={state}
                   onSelect={handleSelect}
                   onRemove={handleRemove}
+                  offer={
+                    marketOffers[
+                      createBuilderPublicMarketOfferTargetKey(
+                        detail.categorySlug === "fc-esc-stack"
+                          ? "bundle"
+                          : "component",
+                        detail.componentId,
+                      )
+                    ] ?? null
+                  }
                 />
               ) : null;
             })}

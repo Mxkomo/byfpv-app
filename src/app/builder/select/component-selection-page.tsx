@@ -15,6 +15,7 @@ import {
 import type { BuilderCatalogs } from "../load-builder-catalogs";
 import { useSanitizedBuilderSelection } from "../use-sanitized-builder-selection";
 import { useBuilderSelection } from "../builder-selection-provider";
+import { BuilderComparisonToggle } from "../builder-comparison-entrypoints";
 
 function ComponentImage({ option }: { option: SelectionPageOption }) {
   const component = option.component;
@@ -159,6 +160,15 @@ function ComponentCard({
               Voir la fiche
             </Link>
           ) : null}
+          <BuilderComparisonToggle
+            compact
+            product={{
+              category: componentType,
+              slug: component.slug,
+              brand: component.brand,
+              model: component.model,
+            }}
+          />
         </div>
       </div>
     </article>

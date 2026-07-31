@@ -32,6 +32,13 @@ vi.mock("../../use-sanitized-builder-selection", () => ({
     isReady: clientState.isReady,
   }),
 }));
+vi.mock("../../builder-comparison-selection-provider", () => ({
+  useBuilderComparisonSelection: () => ({
+    isReady: true,
+    isSelected: () => false,
+    toggleProduct: vi.fn(),
+  }),
+}));
 
 const stack: CatalogFcEscStack = {
   id: "10000000-0000-4000-8000-000000000001",
