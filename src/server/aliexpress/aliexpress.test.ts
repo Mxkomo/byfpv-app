@@ -16,6 +16,7 @@ import {
 } from "./aliexpress-signature";
 import {
   parseAliExpressAffiliateLinks,
+  parseAliExpressProductRecords,
   parseAliExpressProductSummaries,
 } from "./aliexpress-schemas";
 import { createAliExpressHttpTransport } from "./aliexpress-transport";
@@ -34,6 +35,36 @@ const config: AliExpressConfig = {
 const clock = {
   now: () => 1_700_000_000_000,
 };
+
+describe("AliExpress SKU response contract", () => {
+  it("conserve un sku_id brut sans le présenter comme une variante résolue", () => {
+    const records = parseAliExpressProductRecords(
+      {
+        resp_result: {
+          resp_code: 200,
+          result: {
+            products: {
+              product: [
+                {
+                  product_id: "1005005611180263",
+                  product_title: "Motor 2207 2750KV / 1750KV",
+                  sku_id: "300000000",
+                  target_sale_price: "17.90",
+                  target_sale_price_currency: "EUR",
+                },
+              ],
+            },
+          },
+        },
+      },
+      ALIEXPRESS_OPERATIONS.searchProducts,
+    );
+
+    expect(records[0]?.rawProduct).toMatchObject({ sku_id: "300000000" });
+    expect(records[0]?.normalized).not.toHaveProperty("variant");
+    expect(records[0]?.normalized).not.toHaveProperty("skuId");
+  });
+});
 
 function createTransport(response: unknown): AliExpressTransport {
   return {

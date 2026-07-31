@@ -18,6 +18,10 @@ import type {
   MotorPublicationQualityAcknowledgement,
   MotorPublicationQualityWarningCode,
 } from "../motor-publication-quality/motor-publication-quality-types";
+import type {
+  MotorVariantCandidate,
+  ProviderProductVariantResolutionStatus,
+} from "../provider-product-variants/provider-product-variant-types";
 
 export type PublishMotorProviderProductInput = {
   providerProductId: string;
@@ -48,6 +52,11 @@ export type MotorPublicationProviderProductSource = {
   classification: {
     category: FpvProductCategory;
     confidence: ProductClassificationConfidence;
+  } | null;
+  variantResolution?: {
+    status: ProviderProductVariantResolutionStatus;
+    candidates: readonly MotorVariantCandidate[];
+    resolvedVariantId: string | null;
   } | null;
 };
 

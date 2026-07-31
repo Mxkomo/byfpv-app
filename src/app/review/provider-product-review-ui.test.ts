@@ -184,6 +184,28 @@ describe("provider product review UI queue view models", () => {
     ).toBe(false);
   });
 
+  it("affiche l'ambiguïté et les variantes Motor détectées", () => {
+    const viewModel = createReviewProductViewModel(
+      createProduct({
+        variantResolution: {
+          status: "ambiguous",
+          candidates: [
+            { kv: 2750, batteryCells: 4, motorSize: "2207" },
+            { kv: 1750, batteryCells: 6, motorSize: "2207" },
+          ],
+          resolvedVariantId: null,
+        },
+      }),
+    );
+
+    expect(viewModel.variantResolutionLabel).toBe("Ambiguë");
+    expect(viewModel.variantCandidateLabels).toEqual([
+      "2750KV — 4S — 2207",
+      "1750KV — 6S — 2207",
+    ]);
+    expect(viewModel.isMotorExtractionHistoricalOnly).toBe(true);
+  });
+
   it("n'expose aucun raw payload dans le view model", () => {
     expect(JSON.stringify(createReviewProductViewModel(createProduct()))).not.toContain(
       "rawPayload",

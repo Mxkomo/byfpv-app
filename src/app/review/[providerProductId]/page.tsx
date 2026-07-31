@@ -16,6 +16,10 @@ import {
   getReviewStatusLabel,
 } from "../provider-product-review-ui";
 import {
+  ProviderProductHistoricalExtractionWarning,
+  ProviderProductVariantResolutionSummary,
+} from "../provider-product-variant-resolution-summary";
+import {
   resolveProviderProductPublicationAvailability,
 } from "./publication/provider-product-component-publication-page-routing";
 
@@ -247,6 +251,11 @@ export default async function ProviderProductReviewDetailPage({
                 </dd>
               </div>
             </dl>
+            <ProviderProductVariantResolutionSummary
+              visible={viewModel.hasMotorVariantResolution}
+              statusLabel={viewModel.variantResolutionLabel}
+              candidateLabels={viewModel.variantCandidateLabels}
+            />
           </article>
 
           <aside className="min-w-0 rounded-md border border-zinc-200 bg-zinc-50 p-5">
@@ -445,6 +454,9 @@ export default async function ProviderProductReviewDetailPage({
             </h2>
             {viewModel.specExtraction ? (
               <div className="mt-5 flex flex-col gap-4">
+                <ProviderProductHistoricalExtractionWarning
+                  visible={viewModel.isMotorExtractionHistoricalOnly}
+                />
                 <dl className="grid gap-4 text-sm sm:grid-cols-2">
                   <div className="min-w-0">
                     <dt className="font-medium text-zinc-500">Catégorie</dt>

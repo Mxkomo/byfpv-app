@@ -45,7 +45,10 @@ export function createPostgresComponentPublicationSourceReader({
           product.classification_confidence,
           extraction.extractor_version as extraction_extractor_version,
           extraction.category as extraction_category,
-          extraction.specs as extraction_specs
+          extraction.specs as extraction_specs,
+          variant_resolution.status as variant_resolution_status,
+          variant_resolution.detected_candidates as variant_detected_candidates,
+          variant_resolution.resolved_variant_id
         from private.provider_products product
         left join private.provider_product_structured_spec_sources source
           on source.provider_product_id = product.id
@@ -56,6 +59,8 @@ export function createPostgresComponentPublicationSourceReader({
           and extraction.category = source.category
           and extraction.extraction_origin = 'structured-source'
           and extraction.extractor_version = ${input.extractorVersion}
+        left join private.provider_product_variant_resolutions variant_resolution
+          on variant_resolution.provider_product_id = product.id
         where product.id = ${input.providerProductId}
         limit 1
       `;

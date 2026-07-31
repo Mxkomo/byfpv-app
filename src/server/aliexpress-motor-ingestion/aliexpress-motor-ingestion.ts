@@ -36,6 +36,13 @@ import type {
   ProviderMarketOfferRepository,
   ProviderMarketOfferPrice,
 } from "../provider-market-offers/provider-market-offer-types";
+import {
+  analyzeMotorProviderVariants,
+  isMotorVariantResolutionPublishable,
+  MOTOR_VARIANT_ANALYZER_VERSION,
+  type MotorVariantAnalysis,
+} from "../provider-product-variants/motor-variant-resolution";
+import type { ProviderProductVariantResolutionRepository } from "../provider-product-variants/provider-product-variant-types";
 
 const MAX_ALIEXPRESS_MOTOR_IMPORT_LIMIT = 50;
 
@@ -53,6 +60,7 @@ export type AliExpressMotorImportItem = {
   affiliateUrlAvailable: boolean;
   classification: ProductClassificationResult;
   extraction: ProductSpecExtractionResult | null;
+  variantResolution: MotorVariantAnalysis | null;
   providerProductId: string | null;
   sourceSnapshotId: string | null;
   status: "validated" | "persisted" | "partial";
@@ -89,6 +97,7 @@ type PreparedItem = {
   price: ProviderMarketOfferPrice;
   classification: ProductClassificationResult;
   extraction: ProductSpecExtractionResult | null;
+  variantResolution: MotorVariantAnalysis | null;
 };
 
 export type AliExpressMotorImportRepositories = {
@@ -96,6 +105,7 @@ export type AliExpressMotorImportRepositories = {
   classification: ProductClassificationRepository;
   structuredSpecSource: ProviderProductStructuredSpecSourceRepository;
   marketOffer: ProviderMarketOfferRepository;
+  variantResolution: ProviderProductVariantResolutionRepository;
 };
 
 export class AliExpressMotorImportError extends Error {
@@ -187,12 +197,20 @@ function prepareRecord(
           rawPayload: record.snapshot.rawPayload,
         })
       : null;
+  const variantResolution =
+    classification.category === "motor"
+      ? analyzeMotorProviderVariants({
+          category: classification.category,
+          title: record.normalized.title,
+        })
+      : null;
 
   return {
     record,
     price,
     classification,
     extraction,
+    variantResolution,
   };
 }
 
@@ -210,6 +228,7 @@ function createItem(item: PreparedItem): AliExpressMotorImportItem {
     affiliateUrlAvailable: item.record.normalized.affiliateUrl !== null,
     classification: item.classification,
     extraction: item.extraction,
+    variantResolution: item.variantResolution,
     providerProductId: null,
     sourceSnapshotId: null,
     status: "validated",
@@ -285,7 +304,32 @@ async function persistPreparedItem({
     },
   ];
 
-  if (item.extraction?.category === "motor") {
+  if (item.variantResolution) {
+    stages.push({
+      label: "résolution de variante",
+      async run() {
+        if (!item.variantResolution) {
+          return;
+        }
+
+        await repositories.variantResolution.saveResolution({
+          providerProductId: reference.providerProductId,
+          status: item.variantResolution.status,
+          candidates: item.variantResolution.candidates,
+          resolvedVariantId: null,
+          sourceSnapshotId: reference.sourceSnapshotId,
+          analyzerVersion: MOTOR_VARIANT_ANALYZER_VERSION,
+          observedAt,
+        });
+      },
+    });
+  }
+
+  if (
+    item.extraction?.category === "motor" &&
+    item.variantResolution &&
+    isMotorVariantResolutionPublishable(item.variantResolution.status)
+  ) {
     stages.push({
       label: "source structurée Motor",
       async run() {
@@ -449,6 +493,8 @@ export function createSafeAliExpressMotorImportSummary(
       extractedSpecCount: item.extraction
         ? countExtractedSpecs(item.extraction)
         : 0,
+      variantResolutionStatus: item.variantResolution?.status ?? "not-required",
+      detectedMotorVariants: item.variantResolution?.candidates ?? [],
       affiliateUrlAvailable: item.affiliateUrlAvailable,
       status: item.status,
       issues: item.issues,

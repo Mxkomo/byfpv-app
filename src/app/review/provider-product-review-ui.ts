@@ -267,6 +267,22 @@ export function createReviewQueueItemViewModel(
     marketOffer: item.marketOffer,
     activeMarket,
   });
+  const variantResolutionLabel = item.variantResolution
+    ? {
+        "not-required": "Unique",
+        resolved: "Résolue",
+        ambiguous: "Ambiguë",
+        unavailable: "Non disponible",
+      }[item.variantResolution.status]
+    : "Non disponible";
+  const variantCandidateLabels =
+    item.variantResolution?.candidates.map((candidate) => {
+      const kv = candidate.kv === null ? "KV non renseigné" : `${candidate.kv}KV`;
+      const cells =
+        candidate.batteryCells === null ? null : `${candidate.batteryCells}S`;
+      const size = candidate.motorSize;
+      return [kv, cells, size].filter(Boolean).join(" — ");
+    }) ?? [];
 
   return {
     id: item.id,
@@ -286,11 +302,18 @@ export function createReviewQueueItemViewModel(
     primaryImageUrl: item.imageUrls[0] ?? null,
     classificationCategory: item.classification.category ?? "Non classifié",
     classificationCategoryValue: item.classification.category,
+    hasMotorVariantResolution: item.classification.category === "motor",
     classificationConfidence: item.classification.confidence ?? "Non disponible",
     classificationScore:
       item.classification.score === null
         ? "Non disponible"
         : String(item.classification.score),
+    variantResolutionLabel,
+    variantCandidateLabels,
+    isMotorExtractionHistoricalOnly:
+      item.specExtraction !== null &&
+      (item.variantResolution?.status === "ambiguous" ||
+        item.variantResolution?.status === "unavailable"),
     hasSpecExtraction: item.specExtraction !== null,
     specExtractorVersion: item.specExtraction?.extractorVersion ?? null,
     structuredSourceLabel: item.structuredSpecSource

@@ -95,6 +95,15 @@ function toQueueItem(
           updatedAt: new Date(product.structuredSpecSource.updatedAt),
         }
       : null,
+    variantResolution:
+      product.variantResolution ??
+      (product.classification.category === "motor"
+        ? {
+            status: "unavailable" as const,
+            candidates: [],
+            resolvedVariantId: null,
+          }
+        : null),
     publication: product.publication ? { ...product.publication } : null,
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,

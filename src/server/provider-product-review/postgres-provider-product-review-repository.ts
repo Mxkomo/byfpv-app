@@ -56,6 +56,11 @@ type ProductReviewRow = {
   structured_source_category: ProviderProductReviewQueueItem["reviewedCategory"];
   structured_source_revision: number | null;
   structured_source_updated_at: Date | null;
+  variant_resolution_status:
+    | NonNullable<ProviderProductReviewQueueItem["variantResolution"]>["status"]
+    | null;
+  variant_detected_candidates: unknown | null;
+  resolved_variant_id: string | null;
   publication_status:
     | NonNullable<ProviderProductReviewQueueItem["publication"]>["status"]
     | null;
@@ -94,6 +99,25 @@ type SpecContextRow = {
 } | undefined;
 
 function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
+  const storedCandidates = Array.isArray(row.variant_detected_candidates)
+    ? row.variant_detected_candidates.filter(
+        (candidate): candidate is {
+          kv: number | null;
+          batteryCells: number | null;
+          motorSize: string | null;
+        } =>
+          candidate !== null &&
+          typeof candidate === "object" &&
+          "kv" in candidate &&
+          (candidate.kv === null || typeof candidate.kv === "number") &&
+          "batteryCells" in candidate &&
+          (candidate.batteryCells === null ||
+            typeof candidate.batteryCells === "number") &&
+          "motorSize" in candidate &&
+          (candidate.motorSize === null || typeof candidate.motorSize === "string"),
+      )
+    : [];
+
   return {
     id: row.id,
     provider: row.provider,
@@ -158,6 +182,16 @@ function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
             category: row.structured_source_category,
             revision: row.structured_source_revision,
             updatedAt: row.structured_source_updated_at,
+          }
+        : null,
+    variantResolution:
+      row.classification_category === "motor"
+        ? {
+            status:
+              row.variant_resolution_status ?? "unavailable",
+            candidates:
+              row.variant_resolution_status === null ? [] : storedCandidates,
+            resolvedVariantId: row.resolved_variant_id,
           }
         : null,
     publication: row.publication_status
@@ -256,6 +290,9 @@ export function createPostgresProviderProductReviewRepository({
             structured_source.category as structured_source_category,
             structured_source.revision as structured_source_revision,
             structured_source.updated_at as structured_source_updated_at,
+            variant_resolution.status as variant_resolution_status,
+            variant_resolution.detected_candidates as variant_detected_candidates,
+            variant_resolution.resolved_variant_id,
             publication.publication_status,
             publication.public_component_id,
             publication.public_bundle_id,
@@ -286,6 +323,8 @@ export function createPostgresProviderProductReviewRepository({
             and extraction.extractor_version = ${input.specExtractorVersion}
           left join private.provider_product_publications publication
             on publication.provider_product_id = product.id
+          left join private.provider_product_variant_resolutions variant_resolution
+            on variant_resolution.provider_product_id = product.id
           ${statusFilter}
           order by
             case when ${input.status === null} and product.review_status = 'pending'
@@ -347,6 +386,9 @@ export function createPostgresProviderProductReviewRepository({
             structured_source.category as structured_source_category,
             structured_source.revision as structured_source_revision,
             structured_source.updated_at as structured_source_updated_at,
+            variant_resolution.status as variant_resolution_status,
+            variant_resolution.detected_candidates as variant_detected_candidates,
+            variant_resolution.resolved_variant_id,
             publication.publication_status,
             publication.public_component_id,
             publication.public_bundle_id,
@@ -377,6 +419,8 @@ export function createPostgresProviderProductReviewRepository({
             and extraction.extractor_version = ${input.specExtractorVersion}
           left join private.provider_product_publications publication
             on publication.provider_product_id = product.id
+          left join private.provider_product_variant_resolutions variant_resolution
+            on variant_resolution.provider_product_id = product.id
           where product.id = ${input.providerProductId}
           limit 1
         `) as ProductReviewRow[];

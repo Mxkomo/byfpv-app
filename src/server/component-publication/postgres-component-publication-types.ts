@@ -18,6 +18,10 @@ import type {
   ComponentPublicationTransaction,
 } from "./component-publication-types";
 import type { JSONValue, TransactionSql } from "postgres";
+import type {
+  MotorVariantCandidate,
+  ProviderProductVariantResolutionStatus,
+} from "../provider-product-variants/provider-product-variant-types";
 
 export type ComponentPublicationProviderSource = {
   providerProduct: {
@@ -29,6 +33,11 @@ export type ComponentPublicationProviderSource = {
     classification: {
       category: FpvProductCategory;
       confidence: ProductClassificationConfidence;
+    } | null;
+    variantResolution?: {
+      status: ProviderProductVariantResolutionStatus;
+      candidates: readonly MotorVariantCandidate[];
+      resolvedVariantId: string | null;
     } | null;
   };
   extraction: {
@@ -49,6 +58,9 @@ export type ComponentPublicationProviderSourceRow = {
   extraction_extractor_version: unknown;
   extraction_category: unknown;
   extraction_specs: unknown;
+  variant_resolution_status?: unknown;
+  variant_detected_candidates?: unknown;
+  resolved_variant_id?: unknown;
 };
 
 export type ComponentPublicationCategoryRow = {

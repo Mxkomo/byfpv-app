@@ -9,6 +9,7 @@ export type MotorPublicationErrorCode =
   | "provider-product-not-found"
   | "review-not-approved"
   | "unsupported-category"
+  | "ambiguous-provider-product"
   | "draft-not-ready"
   | "quality-blocked"
   | "quality-warning-unacknowledged"

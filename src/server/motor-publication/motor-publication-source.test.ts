@@ -463,6 +463,67 @@ describe("PostgreSQL motor publication source read model", () => {
 });
 
 describe("motor publication transaction non-regression", () => {
+  it("refuse explicitement une annonce Motor techniquement ambiguë", async () => {
+    const source = motorSource();
+    source.providerProduct.title =
+      "IFlight XING2 2207 2750KV 4S / 1750KV 6S motor";
+    const repository = createInMemoryMotorPublicationRepository({
+      sources: [source],
+    }).repository;
+
+    await expect(
+      publishMotorProviderProduct({ repository, input: publicationInput() }),
+    ).rejects.toMatchObject({
+      code: "ambiguous-provider-product",
+      message:
+        "Produit fournisseur ambigu : sélectionnez une variante technique avant publication.",
+    });
+  });
+
+  it("bloque une extraction historique complète grâce à la résolution ambiguë persistée", async () => {
+    const source = motorSource();
+    source.providerProduct.title = "IFlight XING2 2207 2750KV motor";
+    source.providerProduct.variantResolution = {
+      status: "ambiguous",
+      candidates: [
+        { kv: 2750, batteryCells: 4, motorSize: "2207" },
+        { kv: 1750, batteryCells: 6, motorSize: "2207" },
+      ],
+      resolvedVariantId: null,
+    };
+    expect(source.extraction).toMatchObject({
+      category: "motor",
+      specifications: { kv: { value: 1950 } },
+    });
+    const repository = createInMemoryMotorPublicationRepository({
+      sources: [source],
+    }).repository;
+
+    await expect(
+      publishMotorProviderProduct({ repository, input: publicationInput() }),
+    ).rejects.toMatchObject({ code: "ambiguous-provider-product" });
+  });
+
+  it("autorise une annonce ambiguë lorsque la variante est résolue", async () => {
+    const source = motorSource();
+    source.providerProduct.title =
+      "IFlight XING2 2207 2750KV 4S / 1750KV 6S motor";
+    source.providerProduct.variantResolution = {
+      status: "resolved",
+      candidates: [
+        { kv: 1750, batteryCells: 6, motorSize: "2207" },
+      ],
+      resolvedVariantId: "variant-1750kv",
+    };
+    const repository = createInMemoryMotorPublicationRepository({
+      sources: [source],
+    }).repository;
+
+    await expect(
+      publishMotorProviderProduct({ repository, input: publicationInput() }),
+    ).resolves.toMatchObject({ category: "motor", publicationStatus: "published" });
+  });
+
   it("keeps the publication wrapper inside repository.withTransaction", async () => {
     const base = createInMemoryMotorPublicationRepository({
       sources: [motorSource()],

@@ -20,6 +20,7 @@ import { ProductIngestionError } from "../src/server/product-ingestion/product-i
 import { createPostgresProductIngestionRepository } from "../src/server/product-ingestion/postgres-product-ingestion-repository";
 import { createPostgresProviderProductStructuredSpecSourceRepository } from "../src/server/provider-product-structured-spec-source/postgres-provider-product-structured-spec-source-repository";
 import { createPostgresProviderMarketOfferRepository } from "../src/server/provider-market-offers/postgres-provider-market-offer-repository";
+import { createPostgresProviderProductVariantResolutionRepository } from "../src/server/provider-product-variants/postgres-provider-product-variant-resolution-repository";
 
 function loadLocalEnvironment() {
   for (const path of [".env.local", ".env"]) {
@@ -118,6 +119,11 @@ async function main() {
           config: databaseConfig,
           sql,
         }),
+        variantResolution:
+          createPostgresProviderProductVariantResolutionRepository({
+            config: databaseConfig,
+            sql,
+          }),
       },
       input: options,
     });

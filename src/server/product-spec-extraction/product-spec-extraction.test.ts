@@ -129,6 +129,21 @@ describe("product spec extraction motor", () => {
     expect(extract("motor", "1750KV brushless motor").specs.kv?.value).toBe(1750);
   });
 
+  it("ne choisit pas arbitrairement un KV parmi plusieurs variantes", () => {
+    const result = extract(
+      "motor",
+      "XING2 2207, 2750KV 4S / 1750KV 6S brushless motor",
+    );
+
+    expect(result.specs.kv).toBeUndefined();
+  });
+
+  it("conserve un KV répété lorsqu'il représente une seule valeur", () => {
+    expect(
+      extract("motor", "2207 1950KV motor, option 1950KV").specs.kv?.value,
+    ).toBe(1950);
+  });
+
   it("extrait 2207 et 1750KV ensemble", () => {
     const result = extractProductSpecs(productSpecExtractionFixtures.motor2207);
 

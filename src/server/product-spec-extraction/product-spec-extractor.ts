@@ -521,10 +521,16 @@ function extractBuzzerVoltage(text: string) {
 
 function extractMotorSpecs(text: string): MotorSpecs {
   const specs: MotorSpecs = {};
-  const kvMatch = /\b(\d{3,5})\s*kv\b/.exec(text);
+  const kvMatches = Array.from(text.matchAll(/\b(\d{3,5})\s*kv\b/g));
+  const kvValues = new Map(
+    kvMatches.flatMap((match) =>
+      match[1] ? [[Number(match[1]), match[0]] as const] : [],
+    ),
+  );
 
-  if (kvMatch?.[1]) {
-    specs.kv = extracted(Number(kvMatch[1]), kvMatch[0]);
+  if (kvValues.size === 1) {
+    const [value, evidence] = Array.from(kvValues.entries())[0];
+    specs.kv = extracted(value, evidence);
   }
 
   const candidates = Array.from(text.matchAll(/\b([a-z]{1,5})?(\d{4})\b/g))

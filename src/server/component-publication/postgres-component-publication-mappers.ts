@@ -20,6 +20,7 @@ import type {
   PostgresComponentPublicationErrorAdapter,
   PostgresComponentPublicationMessages,
 } from "./postgres-component-publication-types";
+import { PROVIDER_PRODUCT_VARIANT_RESOLUTION_STATUSES } from "../provider-product-variants/provider-product-variant-types";
 
 const COMPONENTS_SLUG_UNIQUE_CONSTRAINT = "components_slug_key";
 
@@ -41,6 +42,12 @@ const ProviderSourceRowSchema = z
     extraction_extractor_version: z.string().trim().min(1).nullable(),
     extraction_category: BuilderCategorySchema.nullable(),
     extraction_specs: z.unknown().nullable(),
+    variant_resolution_status: z
+      .enum(PROVIDER_PRODUCT_VARIANT_RESOLUTION_STATUSES)
+      .nullable()
+      .optional(),
+    variant_detected_candidates: z.unknown().nullable().optional(),
+    resolved_variant_id: z.string().nullable().optional(),
   })
   .strict();
 const SlugConflictRowSchema = z
@@ -129,6 +136,33 @@ export function toComponentPublicationProviderSourceFromPostgresRow({
             confidence: data.classification_confidence,
           }
         : null,
+    ...(data.variant_resolution_status
+      ? {
+          variantResolution: {
+            status: data.variant_resolution_status,
+            candidates: Array.isArray(data.variant_detected_candidates)
+              ? data.variant_detected_candidates.filter(
+                  (candidate): candidate is {
+                    kv: number | null;
+                    batteryCells: number | null;
+                    motorSize: string | null;
+                  } =>
+                    candidate !== null &&
+                    typeof candidate === "object" &&
+                    "kv" in candidate &&
+                    (candidate.kv === null || typeof candidate.kv === "number") &&
+                    "batteryCells" in candidate &&
+                    (candidate.batteryCells === null ||
+                      typeof candidate.batteryCells === "number") &&
+                    "motorSize" in candidate &&
+                    (candidate.motorSize === null ||
+                      typeof candidate.motorSize === "string"),
+                )
+              : [],
+            resolvedVariantId: data.resolved_variant_id ?? null,
+          },
+        }
+      : {}),
   };
 
   if (!hasExtraction) {

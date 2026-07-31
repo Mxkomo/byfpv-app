@@ -8,6 +8,10 @@ import type {
   ProviderMarketOfferAvailabilityStatus,
 } from "../provider-market-offers/provider-market-offer-types";
 import type { ProviderProductReviewPrice } from "./provider-product-review-price";
+import type {
+  MotorVariantCandidate,
+  ProviderProductVariantResolutionStatus,
+} from "../provider-product-variants/provider-product-variant-types";
 
 export const PROVIDER_PRODUCT_REVIEW_STATUSES = [
   "pending",
@@ -59,6 +63,11 @@ export type ProviderProductReviewQueueItem = {
     category: ProviderProductReviewCategory;
     revision: number;
     updatedAt: Date;
+  } | null;
+  variantResolution?: {
+    status: ProviderProductVariantResolutionStatus;
+    candidates: readonly MotorVariantCandidate[];
+    resolvedVariantId: string | null;
   } | null;
   publication?: {
     status: "unpublished" | "published" | "withdrawn";

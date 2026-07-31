@@ -30,6 +30,10 @@ import type {
   PublishMotorProviderProductInput,
   PublishMotorProviderProductResult,
 } from "./motor-publication-types";
+import {
+  analyzeMotorProviderVariants,
+  isMotorVariantResolutionPublishable,
+} from "../provider-product-variants/motor-variant-resolution";
 
 type MotorPublicationClock = {
   now(): Date;
@@ -143,6 +147,27 @@ const motorPublicationAdapter = {
     });
   },
   preparePublication({ source, input }) {
+    const persistedVariantResolution =
+      source.providerProduct.variantResolution ?? null;
+    const inferredVariantResolution = analyzeMotorProviderVariants({
+      category: "motor",
+      title: source.providerProduct.title,
+    });
+
+    if (
+      (persistedVariantResolution &&
+        !isMotorVariantResolutionPublishable(
+          persistedVariantResolution.status,
+        )) ||
+      (!persistedVariantResolution &&
+        inferredVariantResolution.status === "ambiguous")
+    ) {
+      throw new MotorPublicationError(
+        "ambiguous-provider-product",
+        "Produit fournisseur ambigu : sélectionnez une variante technique avant publication.",
+      );
+    }
+
     if (source.providerProduct.reviewStatus !== "approved") {
       throw new MotorPublicationError(
         "review-not-approved",

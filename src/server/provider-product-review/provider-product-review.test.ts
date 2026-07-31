@@ -255,6 +255,40 @@ describe("provider product review product read", () => {
     expect(product.history).toHaveLength(1);
   });
 
+  it("affiche une résolution indisponible avant retraitement local", async () => {
+    const fixture = createProduct("real-motor");
+    fixture.title =
+      "IFlight-Moteur FPV Unibell XING2 2207, 2750KV 4S / 1750KV 6S, avec arbre en alliage de titane de 5mm";
+    const product = await getProviderProductReviewProduct({
+      repository: createStore([fixture]).repository,
+      providerProductId: fixture.id,
+    });
+
+    expect(product.variantResolution).toEqual({
+      status: "unavailable",
+      candidates: [],
+      resolvedVariantId: null,
+    });
+  });
+
+  it("charge la résolution ambiguë persistée après retraitement", async () => {
+    const fixture = createProduct("real-motor");
+    fixture.variantResolution = {
+      status: "ambiguous",
+      candidates: [
+        { kv: 2750, batteryCells: 4, motorSize: "2207" },
+        { kv: 1750, batteryCells: 6, motorSize: "2207" },
+      ],
+      resolvedVariantId: null,
+    };
+    const product = await getProviderProductReviewProduct({
+      repository: createStore([fixture]).repository,
+      providerProductId: fixture.id,
+    });
+
+    expect(product.variantResolution).toEqual(fixture.variantResolution);
+  });
+
   it("retourne not-found pour un produit absent", async () => {
     await expectReviewError(
       getProviderProductReviewProduct({

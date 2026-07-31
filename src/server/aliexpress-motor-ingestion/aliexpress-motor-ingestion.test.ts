@@ -16,6 +16,7 @@ import type {
   SaveProviderProductStructuredSpecSourceRepositoryInput,
 } from "../provider-product-structured-spec-source/provider-product-structured-spec-source-types";
 import { createInMemoryProviderMarketOfferRepository } from "../provider-market-offers/in-memory-provider-market-offer-repository";
+import { createInMemoryProviderProductVariantResolutionRepository } from "../provider-product-variants/in-memory-provider-product-variant-resolution-repository";
 import { createInMemoryProviderProductReviewRepository } from "../provider-product-review/in-memory-provider-product-review-repository";
 import { getProviderProductReviewProduct } from "../provider-product-review/provider-product-review";
 import { parseAliExpressMotorImportCliArgs } from "./aliexpress-motor-import-cli";
@@ -83,6 +84,7 @@ function createSource(records: ProviderIngestionRecord[]): ProductIngestionSourc
 function createPipelineRepositories() {
   const productStore = createInMemoryProductIngestionRepository();
   const offerStore = createInMemoryProviderMarketOfferRepository();
+  const variantStore = createInMemoryProviderProductVariantResolutionRepository();
   const classifications: Array<
     Parameters<ProductClassificationRepository["saveClassification"]>[0]
   > = [];
@@ -147,9 +149,11 @@ function createPipelineRepositories() {
       classification,
       structuredSpecSource,
       marketOffer: offerStore.repository,
+      variantResolution: variantStore.repository,
     },
     productStore,
     offerStore,
+    variantStore,
     classifications,
     structuredSources,
     structuredSourceEvents,
@@ -316,6 +320,53 @@ describe("AliExpress Motor import pipeline", () => {
       confidence: "low",
     });
     expect(pipeline.structuredSources).toEqual([]);
+    expect(pipeline.variantStore.resolutions.size).toBe(0);
+  });
+
+  it("conserve le produit réel ambigu sans créer de source Motor canonique", async () => {
+    const pipeline = createPipelineRepositories();
+    const title =
+      "IFlight-Moteur FPV Unibell XING2 2207, 2750KV 4S / 1750KV 6S, avec arbre en alliage de titane de 5mm";
+    const summary = await runAliExpressMotorImport({
+      source: createSource([
+        createRecord("1005005611180263", { title }),
+      ]),
+      repositories: pipeline.repositories,
+      input: {
+        query: "fpv motor 2207",
+        limit: 1,
+        market: "FR",
+        dryRun: false,
+      },
+      clock: { now: () => firstDate },
+    });
+    const productId = summary.items[0]?.providerProductId ?? "";
+
+    expect(summary.items[0]).toMatchObject({
+      classification: { category: "motor" },
+      variantResolution: {
+        status: "ambiguous",
+        detectedKvValues: [2750, 1750],
+      },
+      status: "persisted",
+    });
+    expect(summary.items[0]?.extraction).toMatchObject({
+      category: "motor",
+      specs: {
+        statorDiameterMm: { value: 22 },
+        statorHeightMm: { value: 7 },
+      },
+    });
+    expect(
+      (summary.items[0]?.extraction?.category === "motor" &&
+        summary.items[0].extraction.specs.kv) ||
+        undefined,
+    ).toBeUndefined();
+    expect(pipeline.structuredSources).toEqual([]);
+    expect(pipeline.variantStore.resolutions.get(productId)).toMatchObject({
+      status: "ambiguous",
+      sourceSnapshotId: summary.items[0]?.sourceSnapshotId,
+    });
   });
 
   it("ingère deux fois sans dupliquer le provider product et conserve l’historique", async () => {
@@ -354,6 +405,14 @@ describe("AliExpress Motor import pipeline", () => {
     expect(pipeline.offerStore.observations).toHaveLength(2);
     expect(pipeline.classifications).toHaveLength(2);
     expect(pipeline.classifications[0]?.result.category).toBe("motor");
+    expect(pipeline.variantStore.resolutions.size).toBe(1);
+    expect(pipeline.variantStore.resolutionEvents).toHaveLength(2);
+    expect(pipeline.variantStore.resolutions.get(
+      pipeline.productStore.products[0]?.id ?? "",
+    )).toMatchObject({
+      status: "not-required",
+      sourceSnapshotId: second.items[0]?.sourceSnapshotId,
+    });
     expect(pipeline.structuredSources).toHaveLength(2);
     expect(pipeline.structuredSources[0]).toMatchObject({
       category: "motor",
