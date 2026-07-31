@@ -15,6 +15,13 @@ import {
   REVIEW_QUEUE_LIMIT,
   type ProviderProductReviewStatusFilter,
 } from "./provider-product-review-ui";
+import {
+  ReviewBadge,
+  ReviewEmptyState,
+  ReviewPanel,
+  ReviewProductMedia,
+  ReviewStatusBadge,
+} from "./review-ui-components";
 
 export const dynamic = "force-dynamic";
 
@@ -41,23 +48,6 @@ function getRuntimeOrNotFound() {
   }
 }
 
-function StatusBadge({ status, label }: { status: string; label: string }) {
-  const styles =
-    status === "approved"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-      : status === "rejected"
-        ? "border-red-200 bg-red-50 text-red-900"
-        : "border-amber-200 bg-amber-50 text-amber-900";
-
-  return (
-    <span
-      className={`inline-flex w-fit rounded-md border px-2.5 py-1 text-xs font-semibold ${styles}`}
-    >
-      {label}
-    </span>
-  );
-}
-
 export default async function ProviderProductReviewPage({
   searchParams,
 }: {
@@ -79,34 +69,35 @@ export default async function ProviderProductReviewPage({
   );
 
   return (
-    <main className="min-h-screen px-6 py-10 sm:px-10">
-      <section className="mx-auto flex max-w-6xl flex-col gap-8">
-        <header className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
-          <div className="max-w-3xl">
-            <p className="text-sm font-semibold uppercase text-zinc-500">
+    <main className="px-4 py-8 sm:px-8 lg:py-10">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-7">
+        <header className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
+          <div className="max-w-4xl">
+            <p className="text-sm font-bold uppercase tracking-[0.1em] text-[var(--byfpv-accent)]">
               Revue fournisseur
             </p>
-            <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+            <h1 className="mt-3 text-3xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-4xl">
               Produits à revoir
             </h1>
-            <p className="mt-4 text-base leading-7 text-zinc-700">
-              Interface locale interne. Les produits approuvés restent privés et
-              ne sont pas publiés dans le catalogue.
+            <p className="mt-3 max-w-3xl text-base leading-7 text-[var(--byfpv-muted)]">
+              Examinez la classification, les sources structurées et les offres
+              avant toute décision. Une approbation ne publie pas automatiquement
+              le produit.
             </p>
           </div>
-          <aside className="rounded-md border border-zinc-200 bg-zinc-50 p-4">
+          <ReviewPanel as="aside" className="p-4 sm:p-5">
             <MarketSelector
               activeCountryCode={activeMarket}
               label="Marché examiné"
               returnTo="/review"
-              description="Le marché sélectionné prépare le contexte des futures offres localisées. Les prix actuels ne sont pas encore spécifiques au pays."
+              description="Les offres et les prix affichés correspondent au marché sélectionné."
             />
-          </aside>
+          </ReviewPanel>
         </header>
 
         {feedbackMessage ? (
           <p
-            className="rounded-md border border-zinc-200 bg-zinc-50 p-4 text-sm font-semibold text-zinc-800"
+            className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4 text-sm font-semibold text-[var(--byfpv-text)]"
             role="status"
           >
             {feedbackMessage}
@@ -115,7 +106,7 @@ export default async function ProviderProductReviewPage({
 
         <nav
           aria-label="Filtres de statut"
-          className="flex flex-col gap-2 sm:flex-row sm:flex-wrap"
+          className="flex max-w-full gap-2 overflow-x-auto rounded-xl bg-[var(--byfpv-surface)] p-1.5"
         >
           {FILTERS.map((candidate) => {
             const href =
@@ -127,10 +118,10 @@ export default async function ProviderProductReviewPage({
                 key={candidate}
                 href={href}
                 aria-current={isActive ? "page" : undefined}
-                className={`inline-flex min-h-10 items-center justify-center rounded-md border px-4 py-2 text-sm font-semibold outline-none focus:ring-2 focus:ring-zinc-300 ${
+                className={`inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border px-4 py-2 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-[var(--byfpv-accent)] ${
                   isActive
-                    ? "border-zinc-950 bg-zinc-950 text-white"
-                    : "border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100"
+                    ? "border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-text)]"
+                    : "border-transparent text-[var(--byfpv-muted)] hover:text-[var(--byfpv-text)]"
                 }`}
               >
                 {getReviewFilterLabel(candidate)}
@@ -139,171 +130,114 @@ export default async function ProviderProductReviewPage({
           })}
         </nav>
 
-        <section aria-labelledby="review-queue-title" className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
+        <section aria-labelledby="review-queue-title" className="min-w-0">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <h2
               id="review-queue-title"
-              className="text-2xl font-bold tracking-normal text-zinc-950"
+              className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]"
             >
               File de revue
             </h2>
-            <p className="text-sm font-semibold text-zinc-600">
+            <p className="text-sm font-semibold text-[var(--byfpv-muted)]">
               {items.length} produit{items.length > 1 ? "s" : ""} affiché
-              {items.length > 1 ? "s" : ""} sur une limite de {REVIEW_QUEUE_LIMIT}.
+              {items.length > 1 ? "s" : ""} · limite {REVIEW_QUEUE_LIMIT}
             </p>
           </div>
 
           {items.length === 0 ? (
-            <p className="rounded-md border border-zinc-200 bg-white p-5 text-sm font-semibold text-zinc-700">
-              Aucun produit ne correspond à ce filtre.
-            </p>
+            <div className="mt-5">
+              <ReviewEmptyState>
+                Aucun produit ne correspond à ce filtre.
+              </ReviewEmptyState>
+            </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="mt-5 grid gap-4 lg:grid-cols-2">
               {items.map((item) => (
-                <article
-                  key={item.id}
-                  className="min-w-0 rounded-md border border-zinc-200 bg-white p-5 shadow-sm"
-                >
-                  <div className="flex flex-col gap-4 sm:flex-row">
-                    <div className="h-28 w-full shrink-0 overflow-hidden rounded-md border border-zinc-200 bg-zinc-50 sm:w-32">
-                      {item.primaryImageUrl ? (
-                        <div
-                          role="img"
-                          aria-label={`Image du produit ${item.title}`}
-                          className="h-full w-full bg-cover bg-center"
-                          style={{
-                            backgroundImage: `url(${item.primaryImageUrl})`,
-                          }}
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center px-3 text-center text-xs font-semibold text-zinc-500">
-                          Aucune image
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-3">
-                    <StatusBadge
-                      status={item.reviewStatus}
-                      label={item.reviewStatusLabel}
+                <ReviewPanel key={item.id} as="article" className="group">
+                  <div className="grid min-w-0 gap-5 sm:grid-cols-[160px_minmax(0,1fr)]">
+                    <ReviewProductMedia
+                      imageUrl={item.primaryImageUrl}
+                      title={item.title}
+                      className="min-h-44 sm:min-h-52"
                     />
-                    <h3 className="break-words text-xl font-bold tracking-normal text-zinc-950">
-                      {item.title}
-                    </h3>
-                    <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                      <div className="min-w-0">
-                        <dt className="font-medium text-zinc-500">
-                          ID fournisseur
-                        </dt>
-                        <dd className="mt-1 break-words font-semibold text-zinc-950">
-                          {item.externalProductId}
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="font-medium text-zinc-500">
-                          Classification
-                        </dt>
-                        <dd className="mt-1 break-words font-semibold text-zinc-950">
+                    <div className="flex min-w-0 flex-col">
+                      <div className="flex flex-wrap gap-2">
+                        <ReviewStatusBadge status={item.reviewStatus} />
+                        <ReviewBadge tone="accent">
                           {item.classificationCategory}
-                        </dd>
+                        </ReviewBadge>
+                        <ReviewBadge tone="neutral">{item.provider}</ReviewBadge>
                       </div>
-                      <div className="min-w-0">
-                        <dt className="font-medium text-zinc-500">
-                          Catégorie validée
-                        </dt>
-                        <dd className="mt-1 break-words font-semibold text-zinc-950">
-                          {item.reviewedCategoryLabel}
-                        </dd>
+                      <h3 className="mt-4 line-clamp-3 break-words text-xl font-bold leading-snug text-[var(--byfpv-text)]">
+                        {item.title}
+                      </h3>
+                      <p className="mt-2 break-all text-xs text-[var(--byfpv-muted)]">
+                        {item.externalProductId}
+                      </p>
+
+                      <dl className="mt-5 grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
+                        <div>
+                          <dt className="text-xs font-semibold uppercase text-[var(--byfpv-muted)]">
+                            Offre {item.marketOffer.marketLabel}
+                          </dt>
+                          <dd className="mt-1 text-lg font-bold text-[var(--byfpv-text)]">
+                            {item.marketOffer.present
+                              ? item.marketOffer.priceLabel
+                              : "Aucune offre"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs font-semibold uppercase text-[var(--byfpv-muted)]">
+                            Confiance
+                          </dt>
+                          <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
+                            {item.classificationConfidence} · {item.classificationScore}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs font-semibold uppercase text-[var(--byfpv-muted)]">
+                            Source structurée
+                          </dt>
+                          <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
+                            {item.structuredSourceLabel}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs font-semibold uppercase text-[var(--byfpv-muted)]">
+                            Modifié
+                          </dt>
+                          <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
+                            {item.updatedAtLabel}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                        <Link
+                          href={`/review/${item.id}`}
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--byfpv-accent)] px-4 py-2.5 text-sm font-bold text-[var(--byfpv-bg)] hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+                        >
+                          Ouvrir la fiche
+                        </Link>
+                        {item.supplierUrl ? (
+                          <a
+                            href={item.supplierUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2.5 text-sm font-bold text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+                          >
+                            Voir chez le fournisseur
+                          </a>
+                        ) : null}
                       </div>
-                      <div className="min-w-0">
-                        <dt className="font-medium text-zinc-500">
-                          Offre marché
-                        </dt>
-                        <dd className="mt-1 break-words font-semibold text-zinc-950">
-                          {item.marketOffer.marketLabel}
-                          <br />
-                          {item.marketOffer.present
-                            ? item.marketOffer.priceLabel
-                            : "Aucune offre observée"}
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="font-medium text-zinc-500">
-                          Prix fournisseur global historique
-                        </dt>
-                        <dd className="mt-1 break-words font-semibold text-zinc-950">
-                          {item.historicalPriceLabel}
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="font-medium text-zinc-500">Confiance</dt>
-                        <dd className="mt-1 break-words font-semibold text-zinc-950">
-                          {item.classificationConfidence}
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="font-medium text-zinc-500">Score</dt>
-                        <dd className="mt-1 break-words font-semibold text-zinc-950">
-                          {item.classificationScore}
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="font-medium text-zinc-500">
-                          Source structurée
-                        </dt>
-                        <dd className="mt-1 break-words font-semibold text-zinc-950">
-                          {item.structuredSourceLabel}
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="font-medium text-zinc-500">
-                          Publication
-                        </dt>
-                        <dd className="mt-1 break-words font-semibold text-zinc-950">
-                          {item.publicationLabel}
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="font-medium text-zinc-500">
-                          Dernière modification
-                        </dt>
-                        <dd className="mt-1 break-words font-semibold text-zinc-950">
-                          {item.updatedAtLabel}
-                        </dd>
-                      </div>
-                    </dl>
-                    <p className="text-sm font-semibold text-zinc-700">
-                      Disponibilité marché :{" "}
-                      {item.marketOffer.availabilityLabel}
-                    </p>
-                    <p className="text-sm font-semibold text-zinc-700">
-                      {item.hasSpecExtraction
-                        ? `Specs ${item.specExtractorVersion} disponibles`
-                        : "Aucune extraction spec-rules-v2 disponible"}
-                    </p>
-                    <Link
-                      href={`/review/${item.id}`}
-                      className="inline-flex min-h-10 w-fit items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
-                    >
-                      Voir le détail du produit
-                    </Link>
-                    {item.supplierUrl ? (
-                      <a
-                        href={item.supplierUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-fit text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
-                      >
-                        Voir chez le fournisseur
-                      </a>
-                    ) : null}
                     </div>
                   </div>
-                </article>
+                </ReviewPanel>
               ))}
             </div>
           )}
         </section>
-      </section>
+      </div>
     </main>
   );
 }

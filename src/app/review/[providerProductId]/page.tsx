@@ -13,15 +13,21 @@ import {
   createReviewProductViewModel,
   getReviewCategoryOptions,
   getReviewFeedbackMessage,
-  getReviewStatusLabel,
 } from "../provider-product-review-ui";
 import {
   ProviderProductHistoricalExtractionWarning,
   ProviderProductVariantResolutionSummary,
 } from "../provider-product-variant-resolution-summary";
 import {
-  resolveProviderProductPublicationAvailability,
-} from "./publication/provider-product-component-publication-page-routing";
+  ReviewBadge,
+  ReviewEmptyState,
+  ReviewMetric,
+  ReviewPanel,
+  ReviewProductMedia,
+  ReviewSectionHeading,
+  ReviewStatusBadge,
+} from "../review-ui-components";
+import { resolveProviderProductPublicationAvailability } from "./publication/provider-product-component-publication-page-routing";
 
 export const dynamic = "force-dynamic";
 
@@ -48,23 +54,6 @@ function formatDate(value: Date) {
   }).format(value);
 }
 
-function StatusBadge({ status }: { status: ReviewStatus }) {
-  const styles =
-    status === "approved"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-      : status === "rejected"
-        ? "border-red-200 bg-red-50 text-red-900"
-        : "border-amber-200 bg-amber-50 text-amber-900";
-
-  return (
-    <span
-      className={`inline-flex w-fit rounded-md border px-2.5 py-1 text-xs font-semibold ${styles}`}
-    >
-      {getReviewStatusLabel(status)}
-    </span>
-  );
-}
-
 function ReviewActionButton({
   status,
   currentStatus,
@@ -76,6 +65,12 @@ function ReviewActionButton({
 }) {
   const isCurrent = status === currentStatus;
   const disabled = isCurrent && status !== "approved";
+  const styles =
+    status === "approved"
+      ? "border-[var(--byfpv-success)] bg-[var(--byfpv-success)] text-[var(--byfpv-bg)] hover:brightness-110"
+      : status === "rejected"
+        ? "border-[var(--byfpv-danger)] bg-transparent text-[var(--byfpv-danger)] hover:bg-[color:var(--byfpv-danger)]/10"
+        : "border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-text)] hover:border-[var(--byfpv-muted)]";
 
   return (
     <button
@@ -83,7 +78,7 @@ function ReviewActionButton({
       name="nextStatus"
       value={status}
       disabled={disabled}
-      className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500"
+      className={`inline-flex min-h-11 w-full items-center justify-center rounded-xl border px-4 py-2.5 text-sm font-bold outline-none transition-colors focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:border-[var(--byfpv-border)] disabled:bg-[var(--byfpv-surface-raised)] disabled:text-[var(--byfpv-muted)] disabled:opacity-70 ${styles}`}
     >
       {disabled ? `${children} (statut actuel)` : children}
     </button>
@@ -139,459 +134,412 @@ export default async function ProviderProductReviewDetailPage({
         : publicationAvailability.kind === "ready"
           ? null
           : publicationAvailability.message;
+  const currentPrice = viewModel.marketOffer.present
+    ? viewModel.marketOffer.priceLabel
+    : viewModel.priceLabel;
+  const supplierLinkLabel =
+    viewModel.provider === "aliexpress"
+      ? "Voir sur AliExpress"
+      : "Voir chez le fournisseur";
 
   return (
-    <main className="min-h-screen px-6 py-10 sm:px-10">
-      <section className="mx-auto flex max-w-6xl flex-col gap-8">
-        <header className="max-w-3xl">
+    <main className="px-4 py-8 sm:px-8 lg:py-10">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-7">
+        <header>
           <Link
             href="/review"
-            className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+            className="inline-flex min-h-10 items-center text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
           >
-            Retour à la file de revue
+            ← Retour à la file de revue
           </Link>
-          <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
-            Produit fournisseur
-          </p>
-          <h1 className="mt-2 break-words text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
-            {viewModel.title}
-          </h1>
-          <div className="mt-4">
-            <StatusBadge status={product.reviewStatus} />
+          <div className="mt-5 flex flex-wrap gap-2">
+            <ReviewBadge tone="neutral">Produit fournisseur</ReviewBadge>
+            <ReviewStatusBadge status={product.reviewStatus} />
+            <ReviewBadge tone="accent">
+              {viewModel.classificationCategory}
+            </ReviewBadge>
+            <ReviewBadge tone="neutral">{viewModel.provider}</ReviewBadge>
+            {viewModel.variantResolutionLabel === "Ambiguë" ? (
+              <ReviewBadge tone="warning">Ambiguë</ReviewBadge>
+            ) : null}
           </div>
-          {canPreparePublication ? (
-            <Link
-              href={`/review/${providerProductId}/publication`}
-              className="mt-4 inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 bg-zinc-950 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-white hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
-            >
-              Préparer la publication
-            </Link>
-          ) : publicationStatusMessage ? (
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <p
-                role="status"
-                className="text-sm font-semibold text-zinc-700"
-              >
-                {publicationStatusMessage}
+          <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0 max-w-5xl">
+              <h1 className="break-words text-3xl font-bold leading-tight tracking-normal text-[var(--byfpv-text)] sm:text-4xl">
+                {viewModel.title}
+              </h1>
+              <p className="mt-3 text-sm text-[var(--byfpv-muted)] sm:text-base">
+                {viewModel.provider} · {viewModel.externalProductId}
               </p>
-              {product.publication ? (
-                <Link
-                  href={`/review/${providerProductId}/publication`}
-                  className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
-                >
-                  Voir la publication
-                </Link>
-              ) : null}
             </div>
-          ) : null}
+            <div className="shrink-0 lg:text-right">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--byfpv-muted)]">
+                Prix actuel
+              </p>
+              <p className="mt-1 text-3xl font-bold text-[var(--byfpv-text)]">
+                {currentPrice}
+              </p>
+            </div>
+          </div>
         </header>
 
         {feedbackMessage ? (
           <p
-            className="rounded-md border border-zinc-200 bg-zinc-50 p-4 text-sm font-semibold text-zinc-800"
+            className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4 text-sm font-semibold text-[var(--byfpv-text)]"
             role="status"
           >
             {feedbackMessage}
           </p>
         ) : null}
 
-        <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
-          <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
-            <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
-              Identité
-            </h2>
-            <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Provider</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.provider}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">External product id</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.externalProductId}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Statut courant</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.reviewStatusLabel}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Catégorie validée</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.reviewedCategoryLabel}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">
-                  Prix fournisseur global historique
-                </dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.historicalPriceLabel}
-                </dd>
-              </div>
-              <div className="min-w-0 sm:col-span-2">
-                <dt className="font-medium text-zinc-500">Lien fournisseur</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.supplierUrl ? (
-                    <a
-                      href={viewModel.supplierUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-zinc-800 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
-                    >
-                      Voir le produit chez le fournisseur
-                    </a>
-                  ) : (
-                    "Non disponible"
-                  )}
-                </dd>
-              </div>
-            </dl>
-            <ProviderProductVariantResolutionSummary
-              visible={viewModel.hasMotorVariantResolution}
-              statusLabel={viewModel.variantResolutionLabel}
-              candidateLabels={viewModel.variantCandidateLabels}
-            />
-          </article>
-
-          <aside className="min-w-0 rounded-md border border-zinc-200 bg-zinc-50 p-5">
-            <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
-              Action de revue
-            </h2>
-            <form
-              action={changeProviderProductReviewStatusAction}
-              className="mt-5 flex flex-col gap-4"
-            >
-              <input
-                type="hidden"
-                name="providerProductId"
-                value={product.id}
+        <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(300px,3fr)] lg:items-start">
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+            <ReviewPanel className="order-1">
+              <ReviewSectionHeading
+                title="Résumé produit"
+                description="Identité fournisseur, média et état technique courant."
               />
-              <label
-                htmlFor="reviewed-category"
-                className="text-sm font-semibold text-zinc-700"
-              >
-                Catégorie validée
-              </label>
-              <select
-                id="reviewed-category"
-                name="reviewedCategory"
-                defaultValue={viewModel.categorySelectValue}
-                className="min-h-10 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300"
-              >
-                <option value="">Sélectionner une catégorie</option>
-                {categoryOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <label
-                htmlFor="review-note"
-                className="text-sm font-semibold text-zinc-700"
-              >
-                Note optionnelle
-              </label>
-              <textarea
-                id="review-note"
-                name="note"
-                rows={4}
-                maxLength={2000}
-                className="min-h-28 w-full rounded-md border border-zinc-300 px-3 py-2 text-sm text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300"
-              />
-              <div className="flex flex-col gap-2">
-                <ReviewActionButton
-                  status="approved"
-                  currentStatus={product.reviewStatus}
-                >
-                  Approuver
-                </ReviewActionButton>
-                <ReviewActionButton
-                  status="rejected"
-                  currentStatus={product.reviewStatus}
-                >
-                  Rejeter
-                </ReviewActionButton>
-                <ReviewActionButton
-                  status="pending"
-                  currentStatus={product.reviewStatus}
-                >
-                  Remettre en attente
-                </ReviewActionButton>
-              </div>
-            </form>
-          </aside>
-        </section>
-
-        <section className="rounded-md border border-zinc-200 bg-white p-5">
-          <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
-            Offre du marché
-          </h2>
-          {viewModel.marketOffer.present ? (
-            <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Marché</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.marketOffer.marketLabel}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Prix observé</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.marketOffer.priceLabel}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Disponibilité</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.marketOffer.availabilityLabel}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">
-                  Dernière observation
-                </dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.marketOffer.observedAtLabel}
-                </dd>
-              </div>
-              <div className="min-w-0 sm:col-span-2">
-                <dt className="font-medium text-zinc-500">Lien marché</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.marketOffer.purchaseUrl ? (
-                    <a
-                      href={viewModel.marketOffer.purchaseUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-zinc-800 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
-                    >
-                      Ouvrir le lien observé pour ce marché
-                    </a>
-                  ) : (
-                    "Aucun lien observé pour ce marché"
-                  )}
-                </dd>
-              </div>
-            </dl>
-          ) : (
-            <p className="mt-5 rounded-md border border-zinc-200 bg-zinc-50 p-4 text-sm font-semibold text-zinc-700">
-              {viewModel.marketOffer.absentLabel}
-            </p>
-          )}
-        </section>
-
-        <section className="rounded-md border border-zinc-200 bg-white p-5">
-          <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
-            Photos du produit
-          </h2>
-          {viewModel.imageUrls.length > 0 ? (
-            <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <div
-                role="img"
-                aria-label={`Image principale du produit ${viewModel.title}`}
-                className="min-h-72 rounded-md border border-zinc-200 bg-zinc-50 bg-contain bg-center bg-no-repeat"
-                style={{ backgroundImage: `url(${viewModel.imageUrls[0]})` }}
-              />
-              <div className="grid grid-cols-2 gap-3">
-                {viewModel.imageUrls.slice(1).map((imageUrl, index) => (
-                  <div
-                    key={imageUrl}
-                    role="img"
-                    aria-label={`Image ${index + 2} du produit ${viewModel.title}`}
-                    className="min-h-32 rounded-md border border-zinc-200 bg-zinc-50 bg-cover bg-center"
-                    style={{ backgroundImage: `url(${imageUrl})` }}
-                  />
-                ))}
-              </div>
-            </div>
-          ) : (
-            <p className="mt-5 rounded-md border border-zinc-200 bg-zinc-50 p-4 text-sm font-semibold text-zinc-700">
-              Aucune image disponible.
-            </p>
-          )}
-        </section>
-
-        <section className="grid gap-5 lg:grid-cols-2">
-          <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
-            <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
-              Classification
-            </h2>
-            <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Catégorie</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.classificationCategory}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Confiance</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.classificationConfidence}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Score</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.classificationScore}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Version</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {viewModel.classificationVersion}
-                </dd>
-              </div>
-            </dl>
-          </article>
-
-          <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
-            <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
-              Specs extraites
-            </h2>
-            {viewModel.specExtraction ? (
-              <div className="mt-5 flex flex-col gap-4">
-                <ProviderProductHistoricalExtractionWarning
-                  visible={viewModel.isMotorExtractionHistoricalOnly}
+              <div className="mt-5 grid min-w-0 gap-5 md:grid-cols-[minmax(240px,0.8fr)_minmax(0,1.2fr)]">
+                <ReviewProductMedia
+                  imageUrl={viewModel.primaryImageUrl}
+                  title={viewModel.title}
                 />
-                <dl className="grid gap-4 text-sm sm:grid-cols-2">
-                  <div className="min-w-0">
-                    <dt className="font-medium text-zinc-500">Catégorie</dt>
-                    <dd className="mt-1 break-words font-semibold text-zinc-950">
-                      {viewModel.specExtraction.category}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="font-medium text-zinc-500">Version</dt>
-                    <dd className="mt-1 break-words font-semibold text-zinc-950">
-                      {viewModel.specExtraction.extractorVersion}
-                    </dd>
-                  </div>
-                  <div className="min-w-0 sm:col-span-2">
-                    <dt className="font-medium text-zinc-500">Extraite le</dt>
-                    <dd className="mt-1 break-words font-semibold text-zinc-950">
-                      {formatDate(viewModel.specExtraction.extractedAt)}
-                    </dd>
-                  </div>
-                </dl>
-                {viewModel.specExtraction.rows.length > 0 ? (
-                  <dl className="grid gap-4 text-sm">
-                    {viewModel.specExtraction.rows.map((row) => (
-                      <div
-                        key={row.key}
-                        className="rounded-md border border-zinc-100 bg-zinc-50 p-3"
-                      >
-                        <dt className="font-medium text-zinc-500">{row.key}</dt>
-                        <dd className="mt-1 break-words font-semibold text-zinc-950">
-                          {row.value}
-                        </dd>
-                        {row.confidence || row.evidence ? (
-                          <dd className="mt-1 text-xs font-semibold text-zinc-600">
-                            {row.confidence
-                              ? `Confiance : ${row.confidence}`
-                              : null}
-                            {row.confidence && row.evidence ? " · " : null}
-                            {row.evidence ? `Evidence : ${row.evidence}` : null}
-                          </dd>
-                        ) : null}
-                      </div>
-                    ))}
+                <div className="min-w-0">
+                  <dl className="grid gap-3 sm:grid-cols-2">
+                    <ReviewMetric label="Provider" value={viewModel.provider} />
+                    <ReviewMetric
+                      label="External product id"
+                      value={viewModel.externalProductId}
+                    />
+                    <ReviewMetric
+                      label="Classification"
+                      value={viewModel.classificationCategory}
+                    />
+                    <ReviewMetric
+                      label="Catégorie validée"
+                      value={viewModel.reviewedCategoryLabel}
+                    />
+                    <ReviewMetric
+                      label="Marché"
+                      value={viewModel.marketOffer.marketLabel}
+                    />
+                    <ReviewMetric
+                      label="Prix"
+                      value={currentPrice}
+                      emphasized
+                    />
                   </dl>
-                ) : (
-                  <p className="text-sm font-semibold text-zinc-700">
-                    Aucune valeur de specs exploitable.
-                  </p>
-                )}
+                  <ProviderProductVariantResolutionSummary
+                    visible={viewModel.hasMotorVariantResolution}
+                    statusLabel={viewModel.variantResolutionLabel}
+                    candidateLabels={viewModel.variantCandidateLabels}
+                  />
+                </div>
               </div>
-            ) : (
-              <p className="mt-5 text-sm font-semibold text-zinc-700">
-                Aucune extraction spec-rules-v2 disponible.
-              </p>
-            )}
-          </article>
-        </section>
-
-        <section className="rounded-md border border-zinc-200 bg-white p-5">
-          <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
-            Historique de revue
-          </h2>
-          {viewModel.history.length === 0 ? (
-            <p className="mt-5 text-sm font-semibold text-zinc-700">
-              Aucune décision de revue enregistrée.
-            </p>
-          ) : (
-            <ol className="mt-5 flex flex-col gap-4">
-              {viewModel.history.map((event) => (
-                <li
-                  key={event.id}
-                  className="rounded-md border border-zinc-100 bg-zinc-50 p-4"
+              {viewModel.imageUrls.length > 1 ? (
+                <div
+                  aria-label="Photos supplémentaires"
+                  className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
                 >
-                  <p className="text-sm font-bold text-zinc-950">
-                    {event.transition}
-                  </p>
-                  <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="min-w-0">
-                      <dt className="font-medium text-zinc-500">Note</dt>
-                      <dd className="mt-1 break-words font-semibold text-zinc-950">
-                        {event.note ?? "Non disponible"}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="font-medium text-zinc-500">
-                        Classification
-                      </dt>
-                      <dd className="mt-1 break-words font-semibold text-zinc-950">
-                        {event.classificationCategory}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="font-medium text-zinc-500">
-                        Catégorie validée précédente
-                      </dt>
-                      <dd className="mt-1 break-words font-semibold text-zinc-950">
-                        {event.previousReviewedCategory}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="font-medium text-zinc-500">
-                        Catégorie validée suivante
-                      </dt>
-                      <dd className="mt-1 break-words font-semibold text-zinc-950">
-                        {event.nextReviewedCategory}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="font-medium text-zinc-500">
-                        Version classification
-                      </dt>
-                      <dd className="mt-1 break-words font-semibold text-zinc-950">
-                        {event.classificationVersion}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="font-medium text-zinc-500">
-                        Version specs
-                      </dt>
-                      <dd className="mt-1 break-words font-semibold text-zinc-950">
-                        {event.specExtractorVersion}
-                      </dd>
-                    </div>
-                    <div className="min-w-0 sm:col-span-2">
-                      <dt className="font-medium text-zinc-500">Date</dt>
-                      <dd className="mt-1 break-words font-semibold text-zinc-950">
-                        {formatDate(event.createdAt)}
-                      </dd>
-                    </div>
+                  {viewModel.imageUrls.slice(1).map((imageUrl, index) => (
+                    <div
+                      key={imageUrl}
+                      role="img"
+                      aria-label={`Image ${index + 2} du produit ${viewModel.title}`}
+                      className="min-h-32 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] bg-contain bg-center bg-no-repeat"
+                      style={{ backgroundImage: `url(${imageUrl})` }}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </ReviewPanel>
+
+            <div className="order-3 grid min-w-0 gap-6 lg:grid-cols-2">
+              <ReviewPanel>
+                <ReviewSectionHeading title="Classification" />
+                <dl className="mt-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-2">
+                  <ReviewMetric
+                    label="Catégorie"
+                    value={viewModel.classificationCategory}
+                  />
+                  <ReviewMetric
+                    label="Confiance"
+                    value={viewModel.classificationConfidence}
+                  />
+                  <ReviewMetric
+                    label="Score"
+                    value={viewModel.classificationScore}
+                  />
+                  <ReviewMetric
+                    label="Version"
+                    value={viewModel.classificationVersion}
+                  />
+                </dl>
+              </ReviewPanel>
+
+              <ReviewPanel>
+                <ReviewSectionHeading title="Offre du marché" />
+                {viewModel.marketOffer.present ? (
+                  <div className="mt-5">
+                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--byfpv-muted)]">
+                      {viewModel.marketOffer.marketLabel}
+                    </p>
+                    <p className="mt-2 text-3xl font-bold text-[var(--byfpv-text)]">
+                      {viewModel.marketOffer.priceLabel}
+                    </p>
+                    <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
+                      <ReviewMetric
+                        label="Disponibilité"
+                        value={viewModel.marketOffer.availabilityLabel}
+                      />
+                      <ReviewMetric
+                        label="Dernière observation"
+                        value={viewModel.marketOffer.observedAtLabel}
+                      />
+                    </dl>
+                    {viewModel.marketOffer.purchaseUrl ? (
+                      <a
+                        href={viewModel.marketOffer.purchaseUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2.5 text-sm font-bold text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+                      >
+                        {supplierLinkLabel}
+                      </a>
+                    ) : (
+                      <p className="mt-4 text-sm text-[var(--byfpv-muted)]">
+                        Aucun lien observé pour ce marché
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-5">
+                    <ReviewEmptyState>
+                      {viewModel.marketOffer.absentLabel}
+                    </ReviewEmptyState>
+                  </div>
+                )}
+              </ReviewPanel>
+            </div>
+
+            <ReviewPanel className="order-3">
+              <ReviewSectionHeading
+                title="Specs extraites"
+                description="Valeurs issues de la source structurée actuellement affichée par Review."
+              />
+              {viewModel.specExtraction ? (
+                <div className="mt-5 flex flex-col gap-5">
+                  <ProviderProductHistoricalExtractionWarning
+                    visible={viewModel.isMotorExtractionHistoricalOnly}
+                  />
+                  <dl className="grid gap-3 sm:grid-cols-3">
+                    <ReviewMetric
+                      label="Catégorie"
+                      value={viewModel.specExtraction.category}
+                    />
+                    <ReviewMetric
+                      label="Version"
+                      value={viewModel.specExtraction.extractorVersion}
+                    />
+                    <ReviewMetric
+                      label="Extraite le"
+                      value={formatDate(viewModel.specExtraction.extractedAt)}
+                    />
                   </dl>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-      </section>
+                  {viewModel.specExtraction.rows.length > 0 ? (
+                    <dl className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+                      {viewModel.specExtraction.rows.map((row) => (
+                        <div
+                          key={row.key}
+                          className={`min-w-0 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4 ${
+                            viewModel.isMotorExtractionHistoricalOnly
+                              ? "opacity-75"
+                              : ""
+                          }`}
+                        >
+                          <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--byfpv-muted)]">
+                            {row.key}
+                          </dt>
+                          <dd className="mt-2 break-words text-lg font-bold text-[var(--byfpv-text)]">
+                            {row.value}
+                          </dd>
+                          <dd className="mt-3 space-y-1 text-xs leading-5 text-[var(--byfpv-muted)]">
+                            <span className="block">
+                              Confiance : {row.confidence ?? "Non renseignée"}
+                            </span>
+                            <span className="block break-words">
+                              Évidence : {row.evidence ?? "Non renseignée"}
+                            </span>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : (
+                    <ReviewEmptyState>
+                      Aucune valeur de specs exploitable.
+                    </ReviewEmptyState>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-5">
+                  <ReviewEmptyState>
+                    Aucune extraction spec-rules-v2 disponible.
+                  </ReviewEmptyState>
+                </div>
+              )}
+            </ReviewPanel>
+
+            <ReviewPanel className="order-3">
+              <ReviewSectionHeading title="Historique de revue" />
+              {viewModel.history.length === 0 ? (
+                <div className="mt-5">
+                  <ReviewEmptyState>
+                    Aucune décision de revue enregistrée.
+                  </ReviewEmptyState>
+                </div>
+              ) : (
+                <ol className="relative mt-6 ml-2 flex flex-col gap-5 border-l border-[var(--byfpv-border)] pl-6">
+                  {viewModel.history.map((event) => (
+                    <li
+                      key={event.id}
+                      className="relative rounded-xl bg-[var(--byfpv-surface-raised)] p-4"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-5 -left-[1.86rem] size-3 rounded-full border-2 border-[var(--byfpv-surface)] bg-[var(--byfpv-accent)]"
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold text-[var(--byfpv-text)]">
+                          {event.transition}
+                        </h3>
+                        <time className="text-xs font-semibold text-[var(--byfpv-muted)]">
+                          {formatDate(event.createdAt)}
+                        </time>
+                      </div>
+                      <p className="mt-3 text-sm text-[var(--byfpv-text)]">
+                        {event.note ?? "Aucune note"}
+                      </p>
+                      <dl className="mt-4 grid gap-2 text-xs sm:grid-cols-2">
+                        <ReviewMetric
+                          label="Classification"
+                          value={event.classificationCategory}
+                        />
+                        <ReviewMetric
+                          label="Catégorie validée"
+                          value={`${event.previousReviewedCategory} → ${event.nextReviewedCategory}`}
+                        />
+                        <ReviewMetric
+                          label="Version classification"
+                          value={event.classificationVersion}
+                        />
+                        <ReviewMetric
+                          label="Version specs"
+                          value={event.specExtractorVersion}
+                        />
+                      </dl>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </ReviewPanel>
+          </div>
+
+          <aside className="order-2 min-w-0 lg:order-none lg:sticky lg:top-6">
+            <ReviewPanel as="section" className="border-[var(--byfpv-accent)]">
+              <ReviewSectionHeading
+                title="Action de revue"
+                description="Validez la catégorie et enregistrez une décision explicite."
+              />
+              <form
+                action={changeProviderProductReviewStatusAction}
+                className="mt-5 flex flex-col gap-3"
+              >
+                <input
+                  type="hidden"
+                  name="providerProductId"
+                  value={product.id}
+                />
+                <label
+                  htmlFor="reviewed-category"
+                  className="text-sm font-semibold text-[var(--byfpv-text)]"
+                >
+                  Catégorie validée
+                </label>
+                <select
+                  id="reviewed-category"
+                  name="reviewedCategory"
+                  defaultValue={viewModel.categorySelectValue}
+                  className="min-h-11 w-full rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-3 py-2 text-sm text-[var(--byfpv-text)] outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+                >
+                  <option value="">Sélectionner une catégorie</option>
+                  {categoryOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <label
+                  htmlFor="review-note"
+                  className="mt-2 text-sm font-semibold text-[var(--byfpv-text)]"
+                >
+                  Note optionnelle
+                </label>
+                <textarea
+                  id="review-note"
+                  name="note"
+                  rows={4}
+                  maxLength={2000}
+                  className="min-h-28 w-full resize-y rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-3 py-2 text-sm text-[var(--byfpv-text)] outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+                />
+                <div className="mt-2 flex flex-col gap-2.5">
+                  <ReviewActionButton
+                    status="approved"
+                    currentStatus={product.reviewStatus}
+                  >
+                    Approuver
+                  </ReviewActionButton>
+                  <ReviewActionButton
+                    status="rejected"
+                    currentStatus={product.reviewStatus}
+                  >
+                    Rejeter
+                  </ReviewActionButton>
+                  <ReviewActionButton
+                    status="pending"
+                    currentStatus={product.reviewStatus}
+                  >
+                    Remettre en attente
+                  </ReviewActionButton>
+                </div>
+              </form>
+
+              <div className="my-5 h-px bg-[var(--byfpv-border)]" />
+              {canPreparePublication ? (
+                <Link
+                  href={`/review/${providerProductId}/publication`}
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--byfpv-accent)] px-4 py-2.5 text-sm font-bold text-[var(--byfpv-bg)] hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+                >
+                  Préparer la publication
+                </Link>
+              ) : publicationStatusMessage ? (
+                <div className="space-y-3">
+                  <p role="status" className="text-sm font-semibold text-[var(--byfpv-muted)]">
+                    {publicationStatusMessage}
+                  </p>
+                  {product.publication ? (
+                    <Link
+                      href={`/review/${providerProductId}/publication`}
+                      className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2.5 text-sm font-bold text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+                    >
+                      Voir la publication
+                    </Link>
+                  ) : null}
+                </div>
+              ) : null}
+            </ReviewPanel>
+          </aside>
+        </div>
+      </div>
     </main>
   );
 }

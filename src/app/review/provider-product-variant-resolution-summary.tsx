@@ -11,20 +11,53 @@ export function ProviderProductVariantResolutionSummary({
     return null;
   }
 
+  const isAmbiguous = statusLabel === "Ambiguë";
+
   return (
-    <div className="mt-5 border-t border-zinc-100 pt-4">
-      <h3 className="text-sm font-semibold text-zinc-950">
-        Variantes fournisseur
-      </h3>
-      <p className="mt-1 text-sm font-medium text-zinc-700">{statusLabel}</p>
+    <section
+      aria-labelledby="provider-variants-title"
+      className={`mt-5 rounded-2xl border p-5 ${
+        isAmbiguous
+          ? "border-amber-400/50 bg-amber-400/10"
+          : "border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)]"
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3
+          id="provider-variants-title"
+          className="text-base font-bold text-[var(--byfpv-text)]"
+        >
+          Variantes fournisseur
+        </h3>
+        <span
+          className={`rounded-full border px-3 py-1 text-xs font-bold ${
+            isAmbiguous
+              ? "border-amber-400/50 bg-amber-400/10 text-amber-300"
+              : "border-[var(--byfpv-border)] text-[var(--byfpv-muted)]"
+          }`}
+        >
+          {statusLabel}
+        </span>
+      </div>
+      {isAmbiguous ? (
+        <p role="alert" className="mt-4 text-sm font-semibold text-amber-200">
+          <span aria-hidden="true">⚠ </span>
+          Plusieurs variantes techniques détectées
+        </p>
+      ) : null}
       {candidateLabels.length > 0 ? (
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-zinc-700">
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {candidateLabels.map((candidate) => (
-            <li key={candidate}>{candidate}</li>
+            <li
+              key={candidate}
+              className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-bg)] px-4 py-3 text-sm font-semibold text-[var(--byfpv-text)]"
+            >
+              {candidate}
+            </li>
           ))}
         </ul>
       ) : null}
-    </div>
+    </section>
   );
 }
 
@@ -36,12 +69,17 @@ export function ProviderProductHistoricalExtractionWarning({
   }
 
   return (
-    <p
+    <div
       role="alert"
-      className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950"
+      className="rounded-2xl border border-amber-400/50 bg-amber-400/10 p-4 text-sm leading-6 text-amber-100"
     >
-      Extraction historique — variante fournisseur non résolue. Ces valeurs ne
-      constituent pas une configuration technique publiable.
-    </p>
+      <p className="font-bold text-amber-200">
+        <span aria-hidden="true">⚠ </span>
+        Extraction historique — variante fournisseur non résolue.
+      </p>
+      <p className="mt-1">
+        Ces valeurs ne constituent pas une configuration technique publiable.
+      </p>
+    </div>
   );
 }
