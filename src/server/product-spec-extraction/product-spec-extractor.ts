@@ -541,11 +541,11 @@ function extractMotorSpecs(text: string): MotorSpecs {
       const diameter = Number(number.slice(0, 2));
       const height = Number(number.slice(2));
       const following = text.slice(index, index + 48);
-      const preceding = text.slice(Math.max(0, index - 24), index);
+      const preceding = text.slice(Math.max(0, index - 40), index);
       const looksLikeYear = Number(number) >= 1900 && Number(number) <= 2099;
       const contextual =
-        /\b(?:motor|brushless|kv)\b/.test(following) ||
-        /\b(?:motor|brushless)\b/.test(preceding);
+        /\b(?:motor|moteur|brushless|kv)\b/.test(following) ||
+        /\b(?:motor|moteur|brushless)\b/.test(preceding);
 
       return {
         full,
@@ -574,6 +574,46 @@ function extractMotorSpecs(text: string): MotorSpecs {
 
     specs.statorDiameterMm = extracted(candidate.diameter, candidate.full);
     specs.statorHeightMm = extracted(candidate.height, candidate.full);
+  }
+
+  const shaftDiameterMatches = [
+    ...Array.from(
+      text.matchAll(
+        /\b(?:shaft|arbre|axe)\b[^.;]{0,48}?\b(\d+(?:\.\d+)?)\s*mm\b/g,
+      ),
+    ),
+    ...Array.from(
+      text.matchAll(
+        /\b(\d+(?:\.\d+)?)\s*mm\b[^.;]{0,24}?\b(?:shaft|arbre|axe)\b/g,
+      ),
+    ),
+  ];
+  const validShaftDiameters = shaftDiameterMatches.flatMap((match) => {
+    const value = parseNumber(match[1] ?? "");
+
+    return Number.isFinite(value) && value > 0 && value <= 20
+      ? [{ value, evidence: match[0] }]
+      : [];
+  });
+  const uniqueShaftDiameters = new Map(
+    validShaftDiameters.map((candidate) => [candidate.value, candidate]),
+  );
+
+  if (uniqueShaftDiameters.size === 1) {
+    const candidate = Array.from(uniqueShaftDiameters.values())[0];
+    const allDiameterMentions = Array.from(
+      text.matchAll(/\b(\d+(?:\.\d+)?)\s*mm\b/g),
+    ).filter((match) => parseNumber(match[1] ?? "") === candidate.value);
+
+    // A same-size value used elsewhere (for example a mount or a spacer)
+    // makes the attribution unsafe. Exact duplicated provider titles remain
+    // acceptable because every occurrence is still explicitly shaft-related.
+    if (allDiameterMentions.length === validShaftDiameters.length) {
+      specs.shaftDiameterMm = extracted(
+        candidate.value,
+        candidate.evidence,
+      );
+    }
   }
 
   return specs;

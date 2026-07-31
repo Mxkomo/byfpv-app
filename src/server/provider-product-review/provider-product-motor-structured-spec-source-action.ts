@@ -1,11 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { MotorSpecificationsSchema } from "../../features/catalog/motor-specifications";
 import {
   ProviderProductStructuredSpecSourceError,
-  saveProviderProductStructuredSpecSource,
 } from "../provider-product-structured-spec-source";
+import { MotorStructuredSpecSourceDraftSchema } from "../provider-product-structured-spec-source/provider-product-structured-spec-source-schema";
+import {
+  ProviderProductVariantReviewResolutionError,
+  saveProviderProductMotorManualStructuredSpecSource,
+} from "../provider-product-variants/provider-product-variant-review-resolution";
 import { getProviderProductReviewRuntime } from "./provider-product-review-runtime";
 
 export type SaveProviderProductMotorStructuredSpecSourceActionResult =
@@ -36,7 +39,26 @@ function formText(formData: FormData, name: string) {
 
 function formNumber(formData: FormData, name: string) {
   const value = formText(formData, name);
-  return value === "" ? Number.NaN : Number(value.replace(",", "."));
+  return value === "" ? undefined : Number(value.replace(",", "."));
+}
+
+function compactDraft(formData: FormData) {
+  const values = {
+    stator_width_mm: formNumber(formData, "stator_width_mm"),
+    stator_height_mm: formNumber(formData, "stator_height_mm"),
+    kv: formNumber(formData, "kv"),
+    mount_pattern_mm: formText(formData, "mount_pattern_mm") || undefined,
+    propeller_mount_type:
+      formText(formData, "propeller_mount_type") || undefined,
+    shaft_diameter_mm: formNumber(formData, "shaft_diameter_mm"),
+    motor_weight_grams: formNumber(formData, "motor_weight_grams"),
+    min_battery_cells: formNumber(formData, "min_battery_cells"),
+    max_battery_cells: formNumber(formData, "max_battery_cells"),
+  };
+
+  return Object.fromEntries(
+    Object.entries(values).filter(([, value]) => value !== undefined),
+  );
 }
 
 function failure(
@@ -71,17 +93,9 @@ export async function saveProviderProductMotorStructuredSpecSourceAction(
   formData: FormData,
 ): Promise<SaveProviderProductMotorStructuredSpecSourceActionResult> {
   const providerProductId = formText(formData, "providerProductId");
-  const parsed = MotorSpecificationsSchema.safeParse({
-    stator_width_mm: formNumber(formData, "stator_width_mm"),
-    stator_height_mm: formNumber(formData, "stator_height_mm"),
-    kv: formNumber(formData, "kv"),
-    mount_pattern_mm: formText(formData, "mount_pattern_mm"),
-    propeller_mount_type: formText(formData, "propeller_mount_type"),
-    shaft_diameter_mm: formNumber(formData, "shaft_diameter_mm"),
-    motor_weight_grams: formNumber(formData, "motor_weight_grams"),
-    min_battery_cells: formNumber(formData, "min_battery_cells"),
-    max_battery_cells: formNumber(formData, "max_battery_cells"),
-  });
+  const parsed = MotorStructuredSpecSourceDraftSchema.safeParse(
+    compactDraft(formData),
+  );
 
   if (!providerProductId || !parsed.success) {
     return failure(
@@ -99,13 +113,10 @@ export async function saveProviderProductMotorStructuredSpecSourceAction(
 
   try {
     const runtime = getProviderProductReviewRuntime();
-    const result = await saveProviderProductStructuredSpecSource({
-      repository: runtime.structuredSpecSourceRepository,
-      input: {
-        providerProductId,
-        category: "motor",
-        draft: parsed.data,
-      },
+    const result = await saveProviderProductMotorManualStructuredSpecSource({
+      repository: runtime.variantReviewResolutionRepository,
+      providerProductId,
+      draft: parsed.data,
     });
 
     revalidatePath(`/review/${providerProductId}`);
@@ -118,6 +129,20 @@ export async function saveProviderProductMotorStructuredSpecSourceAction(
       changed: result.changed,
     });
   } catch (error) {
+    if (error instanceof ProviderProductVariantReviewResolutionError) {
+      if (
+        error.code === "invalid-input" ||
+        error.code === "structured-source-conflict" ||
+        error.code === "unsupported-category"
+      ) {
+        return failure("invalid-input", error.message);
+      }
+
+      if (error.code === "provider-product-not-found") {
+        return failure("provider-product-not-found", error.message);
+      }
+    }
+
     if (error instanceof ProviderProductStructuredSpecSourceError) {
       if (error.code === "invalid-input") {
         return failure("invalid-input", error.message, error.issues);

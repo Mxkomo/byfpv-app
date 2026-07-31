@@ -1,6 +1,9 @@
 import { FPV_PRODUCT_SPEC_EXTRACTOR_VERSION } from "../product-spec-extraction/product-spec-extractor";
 import { structuredSourceToExtractionSpecs } from "../provider-product-structured-spec-source/provider-product-structured-spec-source-adapters";
-import { MotorStructuredSpecSourceDraftSchema } from "../provider-product-structured-spec-source/provider-product-structured-spec-source-schema";
+import {
+  MotorStructuredSpecSourceDraftSchema,
+  type MotorStructuredSpecSourceDraft,
+} from "../provider-product-structured-spec-source/provider-product-structured-spec-source-schema";
 import type {
   SaveProviderProductStructuredSpecSourceRepositoryInput,
   SaveProviderProductStructuredSpecSourceResult,
@@ -19,6 +22,7 @@ export type ProviderProductVariantReviewResolutionErrorCode =
   | "resolution-unavailable"
   | "candidate-not-found"
   | "invalid-candidate"
+  | "structured-source-conflict"
   | "repository-error";
 
 export class ProviderProductVariantReviewResolutionError extends Error {
@@ -39,6 +43,7 @@ export type ProviderProductVariantReviewResolutionContext = Readonly<{
   currentMotorStructuredSource: Readonly<{
     revision: number;
     extractionId: string;
+    sourceSnapshotId: string | null;
   }> | null;
 }>;
 
@@ -145,6 +150,144 @@ export function motorVariantCandidateToStructuredSourceDraft(
   }
 
   return parsed.data;
+}
+
+export type MotorResolvedCandidateStructuredSourceConflict = Readonly<{
+  field:
+    | "kv"
+    | "min_battery_cells"
+    | "max_battery_cells"
+    | "stator_width_mm"
+    | "stator_height_mm";
+  expected: number;
+  actual: number;
+  message: string;
+}>;
+
+const MOTOR_RESOLVED_CANDIDATE_FIELD_LABELS = {
+  kv: "Le KV",
+  min_battery_cells: "La batterie minimale",
+  max_battery_cells: "La batterie maximale",
+  stator_width_mm: "La largeur du stator",
+  stator_height_mm: "La hauteur du stator",
+} as const;
+
+export function findMotorResolvedCandidateStructuredSourceConflicts({
+  candidate,
+  specifications,
+}: Readonly<{
+  candidate: MotorVariantCandidate;
+  specifications: MotorStructuredSpecSourceDraft;
+}>): readonly MotorResolvedCandidateStructuredSourceConflict[] {
+  const constraints = motorVariantCandidateToStructuredSourceDraft(candidate);
+
+  return (
+    [
+      "kv",
+      "min_battery_cells",
+      "max_battery_cells",
+      "stator_width_mm",
+      "stator_height_mm",
+    ] as const
+  ).flatMap((field) => {
+    const expected = constraints[field];
+    const actual = specifications[field];
+
+    if (
+      expected === undefined ||
+      actual === undefined ||
+      actual === expected
+    ) {
+      return [];
+    }
+
+    return [
+      {
+        field,
+        expected,
+        actual,
+        message: `${MOTOR_RESOLVED_CANDIDATE_FIELD_LABELS[field]} de la source structurée ne correspond pas à la variante résolue.`,
+      },
+    ];
+  });
+}
+
+export async function saveProviderProductMotorManualStructuredSpecSource({
+  repository,
+  providerProductId,
+  draft,
+  clock = { now: () => new Date() },
+}: Readonly<{
+  repository: ProviderProductVariantReviewResolutionRepository;
+  providerProductId: string;
+  draft: MotorStructuredSpecSourceDraft;
+  clock?: Readonly<{ now(): Date }>;
+}>) {
+  const normalizedProviderProductId = providerProductId.trim();
+  const parsed = MotorStructuredSpecSourceDraftSchema.safeParse(draft);
+
+  if (!normalizedProviderProductId || !parsed.success) {
+    throw new ProviderProductVariantReviewResolutionError(
+      "invalid-input",
+      "La source structurée du moteur est invalide.",
+    );
+  }
+
+  return repository.withTransaction(async (transaction) => {
+    const context = await transaction.getContextForUpdate(
+      normalizedProviderProductId,
+    );
+
+    if (!context) {
+      throw new ProviderProductVariantReviewResolutionError(
+        "provider-product-not-found",
+        "Le produit fournisseur est introuvable.",
+      );
+    }
+
+    if (context.classificationCategory !== "motor") {
+      throw new ProviderProductVariantReviewResolutionError(
+        "unsupported-category",
+        "Seuls les produits classifiés Motor peuvent être édités ici.",
+      );
+    }
+
+    const resolvedCandidate =
+      context.resolution?.status === "resolved"
+        ? context.resolution.resolvedCandidate
+        : null;
+    const conflicts = resolvedCandidate
+      ? findMotorResolvedCandidateStructuredSourceConflicts({
+          candidate: resolvedCandidate,
+          specifications: parsed.data,
+        })
+      : [];
+
+    if (conflicts.length > 0) {
+      throw new ProviderProductVariantReviewResolutionError(
+        "structured-source-conflict",
+        "Les spécifications saisies contredisent la variante fournisseur résolue.",
+      );
+    }
+
+    const sourceSnapshotId =
+      context.currentMotorStructuredSource?.sourceSnapshotId ??
+      context.resolution?.sourceSnapshotId ??
+      null;
+    const now = clock.now();
+
+    return transaction.saveMotorStructuredSource({
+      providerProductId: normalizedProviderProductId,
+      category: "motor",
+      sourceVersion: "motor-draft-v1",
+      draft: parsed.data,
+      extractionSpecs: structuredSourceToExtractionSpecs("motor", parsed.data),
+      createdBy: "review-manual-spec-edit",
+      extractedAt: now,
+      extractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
+      sourceSnapshotId,
+    });
+  });
 }
 
 function requireMotorResolutionContext(

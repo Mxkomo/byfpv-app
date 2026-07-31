@@ -16,8 +16,8 @@ import type { ProviderProductReviewStatus } from "../product-ingestion/product-i
 import { ProviderPublicationDraftError } from "./provider-publication-draft-errors";
 import type { DraftField, HumanDraftField } from "./provider-publication-draft-types";
 
-const MOTOR_REQUIRED_IDENTITY_FIELDS = ["brand", "model", "slug"] as const;
-const MOTOR_SPECIFICATION_FIELDS = [
+export const MOTOR_REQUIRED_IDENTITY_FIELDS = ["brand", "model", "slug"] as const;
+export const MOTOR_SPECIFICATION_FIELDS = [
   "stator_width_mm",
   "stator_height_mm",
   "kv",
@@ -29,7 +29,7 @@ const MOTOR_SPECIFICATION_FIELDS = [
   "max_battery_cells",
 ] as const;
 
-type MotorSpecificationField = (typeof MOTOR_SPECIFICATION_FIELDS)[number];
+export type MotorSpecificationField = (typeof MOTOR_SPECIFICATION_FIELDS)[number];
 
 export type MotorPublicationSpecificationOverrides = Partial<MotorSpecifications>;
 

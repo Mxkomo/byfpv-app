@@ -181,6 +181,49 @@ describe("structured spec source", () => {
     });
   });
 
+  it("ne remplace jamais une source issue d’une décision Review manuelle", async () => {
+    const repository = createRepositoryMock();
+    const currentSource = {
+      id: "source-motor-1",
+      providerProductId: "product-2",
+      category: "motor" as const,
+      sourceVersion: "motor-draft-v1" as const,
+      revision: 3,
+      currentExtractionId: "manual-extraction-3",
+      sourceSnapshotId: "snapshot-2",
+      specs: {
+        kv: 1750,
+        stator_width_mm: 22,
+        stator_height_mm: 7,
+        min_battery_cells: 6,
+        max_battery_cells: 6,
+      },
+      createdBy: "review-manual-resolution",
+      createdAt: new Date("2026-07-31T10:00:00Z"),
+      updatedAt: new Date("2026-07-31T10:00:00Z"),
+    };
+    repository.getSource.mockResolvedValue(currentSource);
+
+    const result =
+      await saveProviderProductMotorStructuredSpecSourceFromExtraction({
+        repository,
+        providerProductId: "product-2",
+        sourceSnapshotId: "snapshot-3",
+        specs: {
+          kv: { value: 2750, confidence: "high", evidence: "2750KV" },
+          inputCellMin: { value: 4, confidence: "high", evidence: "4S" },
+          inputCellMax: { value: 4, confidence: "high", evidence: "4S" },
+        },
+      });
+
+    expect(result).toMatchObject({
+      changed: false,
+      extractionId: "manual-extraction-3",
+      source: { revision: 3, specs: { kv: 1750 } },
+    });
+    expect(repository.saveSourceAndExtraction).not.toHaveBeenCalled();
+  });
+
   it("refuse une extraction Motor vide", async () => {
     const repository = createRepositoryMock();
 

@@ -83,6 +83,7 @@ export type SaveProviderProductStructuredSpecSourceInput<
   category: TCategory;
   draft: unknown;
   createdBy?: string | null;
+  sourceSnapshotId?: string | null;
 }>;
 
 export type SaveFcEscStackStructuredSpecSourceInput = Omit<

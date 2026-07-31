@@ -6,7 +6,11 @@ import { isProviderProductPublicationUiEnabled } from "@/server/provider-product
 import { getProviderProductReviewProduct } from "@/server/provider-product-review/provider-product-review";
 import { ProviderProductReviewError } from "@/server/provider-product-review/provider-product-review-errors";
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
+import { saveProviderProductMotorStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-motor-structured-spec-source-action";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
+import { evaluateMotorStructuredSourcePublicationReadiness } from "@/server/provider-publication-readiness/motor-structured-source-readiness";
+import { extractProductSpecs } from "@/server/product-spec-extraction/product-spec-extractor";
+import { motorStructuredSpecSourceDraftFromExtraction } from "@/server/provider-product-structured-spec-source/provider-product-structured-spec-source";
 import type { ReviewStatus } from "@/server/provider-product-review/provider-product-review-types";
 import {
   cancelProviderProductVariantResolutionAction,
@@ -22,6 +26,7 @@ import {
   ProviderProductHistoricalExtractionWarning,
   ProviderProductVariantResolutionSummary,
 } from "../provider-product-variant-resolution-summary";
+import { ProviderProductMotorPublicationReadiness } from "../provider-product-motor-publication-readiness";
 import {
   ReviewBadge,
   ReviewEmptyState,
@@ -32,6 +37,7 @@ import {
   ReviewStatusBadge,
 } from "../review-ui-components";
 import { resolveProviderProductPublicationAvailability } from "./publication/provider-product-component-publication-page-routing";
+import { ProviderProductMotorStructuredSpecSourceForm } from "./publication/provider-product-motor-structured-spec-source-form";
 
 export const dynamic = "force-dynamic";
 
@@ -118,6 +124,29 @@ export default async function ProviderProductReviewDetailPage({
     throw error;
   });
   const viewModel = createReviewProductViewModel(product, activeMarket);
+  const motorStructuredSource =
+    product.classification.category === "motor"
+      ? await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "motor",
+        )
+      : null;
+  const motorPublicationReadiness = motorStructuredSource
+    ? evaluateMotorStructuredSourcePublicationReadiness({
+        specifications: motorStructuredSource.specs,
+        automaticSuggestions: motorStructuredSpecSourceDraftFromExtraction(
+          extractProductSpecs({
+            category: "motor",
+            title: product.title,
+          }).specs,
+        ),
+        variantResolutionStatus: product.variantResolution?.status ?? null,
+        resolvedCandidate:
+          product.variantResolution?.resolvedCandidate ?? null,
+        reviewStatus: product.reviewStatus,
+        reviewedCategory: product.reviewedCategory,
+      })
+    : null;
   const categoryOptions = getReviewCategoryOptions();
   const publicationEnabled =
     isProviderProductPublicationUiEnabled(process.env);
@@ -128,7 +157,11 @@ export default async function ProviderProductReviewDetailPage({
       structuredSource: product.structuredSpecSource,
     });
   const canPreparePublication =
-    publicationEnabled && publicationAvailability.kind === "ready";
+    publicationEnabled &&
+    publicationAvailability.kind === "ready" &&
+    (product.classification.category !== "motor" ||
+      motorPublicationReadiness?.status ===
+        "ready-for-publication-preparation");
   const publicationStatusMessage = !publicationEnabled
     ? "Publication fournisseur désactivée."
     : product.publication?.status === "published"
@@ -136,7 +169,9 @@ export default async function ProviderProductReviewDetailPage({
       : product.publication?.status === "withdrawn"
         ? "Publication retirée"
         : publicationAvailability.kind === "ready"
-          ? null
+          ? motorPublicationReadiness?.status === "blocked"
+            ? "La préparation technique Motor est incomplète."
+            : null
           : publicationAvailability.message;
   const currentPrice = viewModel.marketOffer.present
     ? viewModel.marketOffer.priceLabel
@@ -331,6 +366,39 @@ export default async function ProviderProductReviewDetailPage({
                 )}
               </ReviewPanel>
             </div>
+
+            <ReviewPanel className="order-3">
+              <ReviewSectionHeading
+                title="Préparation technique"
+                description="La complétude technique, la résolution de variante et l’approbation Review restent trois contrôles distincts."
+              />
+              {motorPublicationReadiness && motorStructuredSource ? (
+                <div className="mt-5 flex flex-col gap-5">
+                  <ProviderProductMotorPublicationReadiness
+                    readiness={motorPublicationReadiness}
+                    revision={motorStructuredSource.revision}
+                  />
+
+                  <ProviderProductMotorStructuredSpecSourceForm
+                    action={saveProviderProductMotorStructuredSpecSourceAction}
+                    providerProductId={providerProductId}
+                    initialDraft={motorStructuredSource.specs}
+                  />
+                </div>
+              ) : product.classification.category === "motor" ? (
+                <div className="mt-5">
+                  <ReviewEmptyState>
+                    Aucune source structurée Motor n’est disponible.
+                  </ReviewEmptyState>
+                </div>
+              ) : (
+                <div className="mt-5">
+                  <ReviewEmptyState>
+                    La préparation Motor ne s’applique pas à cette catégorie.
+                  </ReviewEmptyState>
+                </div>
+              )}
+            </ReviewPanel>
 
             <ReviewPanel className="order-3">
               <ReviewSectionHeading

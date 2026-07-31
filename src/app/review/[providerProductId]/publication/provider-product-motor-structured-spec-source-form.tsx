@@ -103,7 +103,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="min-h-10 rounded-md border border-zinc-950 bg-zinc-950 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-white hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-300 disabled:bg-zinc-200 disabled:text-zinc-600"
+      className="min-h-11 rounded-xl border border-[var(--byfpv-accent)] bg-[var(--byfpv-accent)] px-4 py-2 text-sm font-bold text-[var(--byfpv-bg)] outline-none hover:brightness-110 focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:border-[var(--byfpv-border)] disabled:bg-[var(--byfpv-surface-raised)] disabled:text-[var(--byfpv-muted)]"
     >
       {pending
         ? "Sauvegarde en cours"
@@ -132,17 +132,17 @@ export function ProviderProductMotorStructuredSpecSourceForm({
   return (
     <form
       action={formAction}
-      className="rounded-md border border-zinc-200 bg-white p-5"
+      className="rounded-2xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-5"
     >
       <input type="hidden" name="providerProductId" value={providerProductId} />
       <div className="max-w-3xl">
-        <p className="text-sm font-semibold uppercase text-zinc-500">
+        <p className="text-sm font-semibold uppercase text-[var(--byfpv-muted)]">
           Source privée versionnée
         </p>
-        <h2 className="mt-2 text-2xl font-bold tracking-normal text-zinc-950">
+        <h2 className="mt-2 text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
           Données techniques de référence — moteur
         </h2>
-        <p className="mt-2 text-sm leading-6 text-zinc-700">
+        <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
           Ces valeurs constituent la source technique unique utilisée par le
           catalogue et le configurateur. La publication les reprend sans
           seconde copie éditable.
@@ -150,19 +150,19 @@ export function ProviderProductMotorStructuredSpecSourceForm({
       </div>
 
       {state.ok ? (
-        <div className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
+        <div className="mt-4 rounded-xl border border-[var(--byfpv-success)] bg-[var(--byfpv-surface-raised)] p-3 text-sm font-semibold text-[var(--byfpv-success)]" role="status">
           {state.changed
             ? "Source du moteur sauvegardée."
             : "Aucune modification détectée."}
         </div>
       ) : state.message ? (
-        <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-950">
+        <div className="mt-4 rounded-xl border border-[var(--byfpv-danger)] bg-[var(--byfpv-surface-raised)] p-3 text-sm font-semibold text-[var(--byfpv-danger)]" role="alert">
           {state.message}
         </div>
       ) : null}
 
       {!state.ok && state.issues.length > 0 ? (
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-red-900">
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[var(--byfpv-danger)]">
           {state.issues.map((issue) => (
             <li key={`${issue.field}-${issue.code}`}>
               {issue.field} : {issue.message}
@@ -176,7 +176,7 @@ export function ProviderProductMotorStructuredSpecSourceForm({
           <div key={field.name}>
             <label
               htmlFor={`motor-structured-source-${field.name}`}
-              className="text-sm font-semibold text-zinc-800"
+              className="text-sm font-semibold text-[var(--byfpv-text)]"
             >
               {field.label}
             </label>
@@ -187,8 +187,7 @@ export function ProviderProductMotorStructuredSpecSourceForm({
               min={field.min}
               step={field.step}
               defaultValue={initialDraft?.[field.name] ?? ""}
-              required
-              className="mt-2 min-h-10 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300"
+              className="mt-2 min-h-11 w-full rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-3 py-2 text-sm text-[var(--byfpv-text)] outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
             />
           </div>
         ))}

@@ -1,6 +1,7 @@
 import {
   analyzeMotorProviderVariants,
   MOTOR_VARIANT_ANALYZER_VERSION,
+  shouldPreserveManualMotorVariantResolution,
   type MotorVariantAnalysis,
 } from "./motor-variant-resolution";
 import type {
@@ -124,6 +125,17 @@ export async function reprocessProviderProductVariants({
   const current = await resolutionRepository.getResolution(
     source.providerProductId,
   );
+
+  if (current && shouldPreserveManualMotorVariantResolution(current)) {
+    return {
+      providerProductId: source.providerProductId,
+      externalProductId: source.externalProductId,
+      sourceSnapshotId: source.sourceSnapshotId,
+      status: current.status,
+      candidates: current.candidates,
+      changed: false,
+    };
+  }
 
   if (isCurrentResolution(current, analysis, source.sourceSnapshotId)) {
     return {

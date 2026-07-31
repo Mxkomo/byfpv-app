@@ -40,6 +40,7 @@ import {
   analyzeMotorProviderVariants,
   isMotorVariantResolutionPublishable,
   MOTOR_VARIANT_ANALYZER_VERSION,
+  shouldPreserveManualMotorVariantResolution,
   type MotorVariantAnalysis,
 } from "../provider-product-variants/motor-variant-resolution";
 import type { ProviderProductVariantResolutionRepository } from "../provider-product-variants/provider-product-variant-types";
@@ -309,6 +310,15 @@ async function persistPreparedItem({
       label: "résolution de variante",
       async run() {
         if (!item.variantResolution) {
+          return;
+        }
+
+        const currentResolution =
+          await repositories.variantResolution.getResolution(
+            reference.providerProductId,
+          );
+
+        if (shouldPreserveManualMotorVariantResolution(currentResolution)) {
           return;
         }
 

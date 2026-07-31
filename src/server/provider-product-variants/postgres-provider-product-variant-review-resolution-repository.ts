@@ -57,12 +57,16 @@ function createTransaction(
         for update
       `) as ProviderProductVariantResolutionRow[];
       const sourceRows = (await transaction`
-        select revision, current_extraction_id
+        select revision, current_extraction_id, source_snapshot_id
         from private.provider_product_structured_spec_sources
         where provider_product_id = ${providerProductId}
           and category = 'motor'
         limit 1
-      `) as Array<{ revision: number; current_extraction_id: string | null }>;
+      `) as Array<{
+        revision: number;
+        current_extraction_id: string | null;
+        source_snapshot_id: string | null;
+      }>;
       const source = sourceRows[0];
 
       return {
@@ -77,6 +81,7 @@ function createTransaction(
             ? {
                 revision: source.revision,
                 extractionId: source.current_extraction_id,
+                sourceSnapshotId: source.source_snapshot_id,
               }
             : null,
       } satisfies ProviderProductVariantReviewResolutionContext;

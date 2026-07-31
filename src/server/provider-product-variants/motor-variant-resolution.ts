@@ -1,6 +1,7 @@
 import type { FpvProductCategory } from "../product-classification/fpv-product-classifier";
 import type {
   MotorVariantCandidate,
+  ProviderProductVariantResolution,
   ProviderProductVariantResolutionStatus,
 } from "./provider-product-variant-types";
 
@@ -12,6 +13,15 @@ export type MotorVariantAnalysis = Readonly<{
   detectedKvValues: readonly number[];
   detectedMotorSizes: readonly string[];
 }>;
+
+export function shouldPreserveManualMotorVariantResolution(
+  current: ProviderProductVariantResolution | null,
+) {
+  return (
+    current?.status === "resolved" &&
+    current.resolutionOrigin === "review-manual-resolution"
+  );
+}
 
 function uniqueInOrder<T>(values: readonly T[]) {
   return [...new Set(values)];

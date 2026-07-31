@@ -11,6 +11,7 @@ import {
   createMotorVariantCandidateKey,
   ProviderProductVariantReviewResolutionError,
   resolveProviderProductMotorVariant,
+  saveProviderProductMotorManualStructuredSpecSource,
   type ProviderProductVariantReviewResolutionContext,
   type ProviderProductVariantReviewResolutionRepository,
   type SaveProviderProductVariantReviewDecisionInput,
@@ -59,6 +60,7 @@ function createRepository({
       currentMotorStructuredSource: {
         revision: 2,
         extractionId: "historical-extraction-2750",
+        sourceSnapshotId: "snapshot-2" as string | null,
       },
     } satisfies ProviderProductVariantReviewResolutionContext,
     sourceRevision: 2,
@@ -93,6 +95,7 @@ function createRepository({
           draft.context.currentMotorStructuredSource = {
             revision: draft.sourceRevision,
             extractionId,
+            sourceSnapshotId: input.sourceSnapshotId,
           };
           return {
             source: {
@@ -316,5 +319,102 @@ describe("résolution Review d'un candidat Motor", () => {
     expect(store.state.sourceRevision).toBe(2);
     expect(store.state.extractions).toHaveLength(1);
     expect(store.state.resolutionEvents[0]?.previousStatus).toBe("resolved");
+  });
+});
+
+describe("édition manuelle d’une source Motor résolue", () => {
+  const resolvedStore = () =>
+    createRepository({
+      initialResolution: resolution({
+        status: "resolved",
+        resolvedCandidate: candidates[1],
+        resolutionOrigin: "review-manual-resolution",
+      }),
+    });
+  const compatibleDraft = {
+    kv: 1750,
+    min_battery_cells: 6,
+    max_battery_cells: 6,
+    stator_width_mm: 22,
+    stator_height_mm: 7,
+    mount_pattern_mm: "16x16",
+    propeller_mount_type: "standard-shaft",
+    shaft_diameter_mm: 5,
+    motor_weight_grams: 31,
+  } as const;
+
+  it.each([
+    ["KV", { ...compatibleDraft, kv: 2750 }],
+    [
+      "batterie",
+      {
+        ...compatibleDraft,
+        min_battery_cells: 4,
+        max_battery_cells: 4,
+      },
+    ],
+    ["stator", { ...compatibleDraft, stator_width_mm: 23 }],
+  ])("refuse une contradiction %s sans créer de révision", async (_label, draft) => {
+    const store = resolvedStore();
+
+    await expect(
+      saveProviderProductMotorManualStructuredSpecSource({
+        repository: store.repository,
+        providerProductId: "product-1",
+        draft,
+      }),
+    ).rejects.toMatchObject({
+      code: "structured-source-conflict",
+      message:
+        "Les spécifications saisies contredisent la variante fournisseur résolue.",
+    });
+    expect(store.state.sourceRevision).toBe(2);
+    expect(store.state.sourceEvents).toHaveLength(1);
+    expect(store.state.context.resolution?.resolvedCandidate).toEqual(
+      candidates[1],
+    );
+  });
+
+  it("accepte les champs non contraints et versionne la source uniquement", async () => {
+    const store = resolvedStore();
+
+    const result = await saveProviderProductMotorManualStructuredSpecSource({
+      repository: store.repository,
+      providerProductId: "product-1",
+      draft: compatibleDraft,
+      clock: { now: () => firstDecisionAt },
+    });
+
+    expect(result).toMatchObject({ changed: true, source: { revision: 3 } });
+    expect(store.state.sourceInputs[0]).toMatchObject({
+      createdBy: "review-manual-spec-edit",
+      sourceSnapshotId: "snapshot-2",
+      draft: compatibleDraft,
+    });
+    expect(store.state.context.reviewStatus).toBe("pending");
+    expect(store.state.context.resolution).toMatchObject({
+      status: "resolved",
+      resolvedCandidate: candidates[1],
+    });
+    expect(store.state.resolutionEvents).toHaveLength(0);
+  });
+
+  it("ne fabrique aucune contrainte pour une résolution par véritable SKU", async () => {
+    const store = createRepository({
+      initialResolution: resolution({
+        status: "resolved",
+        resolvedVariantId: "provider-variant-1",
+        resolvedCandidate: null,
+        resolutionOrigin: "review-manual-resolution",
+      }),
+    });
+
+    await expect(
+      saveProviderProductMotorManualStructuredSpecSource({
+        repository: store.repository,
+        providerProductId: "product-1",
+        draft: { ...compatibleDraft, kv: 2750 },
+      }),
+    ).resolves.toMatchObject({ changed: true });
   });
 });

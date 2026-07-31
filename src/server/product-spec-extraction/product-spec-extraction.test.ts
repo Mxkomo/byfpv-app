@@ -138,6 +138,22 @@ describe("product spec extraction motor", () => {
     expect(result.specs.kv).toBeUndefined();
   });
 
+  it("extrait seulement les données non ambiguës du titre Motor réel", () => {
+    const result = extract(
+      "motor",
+      "IFlight-Moteur FPV Unibell XING2 2207, 2750KV 4S / 1750KV 6S, avec arbre en alliage de titane de 5mm",
+    );
+
+    expect(result.specs).toMatchObject({
+      statorDiameterMm: { value: 22 },
+      statorHeightMm: { value: 7 },
+      shaftDiameterMm: { value: 5 },
+    });
+    expect(result.specs.kv).toBeUndefined();
+    expect(result.specs.inputCellMin).toBeUndefined();
+    expect(result.specs.inputCellMax).toBeUndefined();
+  });
+
   it("conserve un KV répété lorsqu'il représente une seule valeur", () => {
     expect(
       extract("motor", "2207 1950KV motor, option 1950KV").specs.kv?.value,
@@ -152,6 +168,45 @@ describe("product spec extraction motor", () => {
       statorDiameterMm: { value: 22 },
       statorHeightMm: { value: 7 },
     });
+  });
+
+  it("extrait un diamètre d’arbre contextualisé et mesuré", () => {
+    const result = extract(
+      "motor",
+      "2207 motor avec arbre en alliage de titane de 5mm",
+    );
+
+    expect(result.specs.shaftDiameterMm).toMatchObject({
+      value: 5,
+      confidence: "high",
+    });
+  });
+
+  it("ignore un diamètre ambigu également utilisé hors contexte arbre", () => {
+    expect(
+      extract(
+        "motor",
+        "motor avec arbre de 5mm et entretoise de 5mm",
+      ).specs.shaftDiameterMm,
+    ).toBeUndefined();
+  });
+
+  it("ignore une mesure sans contexte arbre", () => {
+    expect(
+      extract("motor", "2207 motor spacer 5mm").specs.shaftDiameterMm,
+    ).toBeUndefined();
+  });
+
+  it("ignore un diamètre d’arbre sans unité ou hors domaine", () => {
+    expect(
+      extract("motor", "2207 motor shaft diameter 5").specs.shaftDiameterMm,
+    ).toBeUndefined();
+    expect(
+      extract("motor", "2207 motor shaft diameter 0mm").specs.shaftDiameterMm,
+    ).toBeUndefined();
+    expect(
+      extract("motor", "2207 motor shaft diameter 50mm").specs.shaftDiameterMm,
+    ).toBeUndefined();
   });
 
   it("extrait AT3520 et 900KV", () => {

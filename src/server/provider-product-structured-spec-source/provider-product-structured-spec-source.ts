@@ -54,11 +54,11 @@ export async function saveProviderProductStructuredSpecSource<
     createdBy: input.createdBy?.trim() || null,
     extractedAt: clock.now(),
     extractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
-    sourceSnapshotId: null,
+    sourceSnapshotId: input.sourceSnapshotId?.trim() || null,
   });
 }
 
-function motorDraftFromExtraction(specs: MotorSpecs) {
+export function motorStructuredSpecSourceDraftFromExtraction(specs: MotorSpecs) {
   return {
     ...(specs.statorDiameterMm
       ? { stator_width_mm: specs.statorDiameterMm.value }
@@ -104,7 +104,9 @@ export async function saveProviderProductMotorStructuredSpecSourceFromExtraction
   clock?: Readonly<{ now(): Date }>;
 }) {
   const definition = getProviderProductStructuredSpecSourceDefinition("motor");
-  const parsed = definition.schema.safeParse(motorDraftFromExtraction(specs));
+  const parsed = definition.schema.safeParse(
+    motorStructuredSpecSourceDraftFromExtraction(specs),
+  );
 
   if (!providerProductId.trim() || !sourceSnapshotId.trim() || !parsed.success) {
     throw new ProviderProductStructuredSpecSourceError(
@@ -112,6 +114,23 @@ export async function saveProviderProductMotorStructuredSpecSourceFromExtraction
       "L’extraction Motor ne permet pas de créer une source structurée.",
       parsed.success ? [] : issues(parsed.error.issues),
     );
+  }
+
+  const currentSource = await repository.getSource(
+    providerProductId.trim(),
+    "motor",
+  );
+
+  if (
+    currentSource?.createdBy?.startsWith("review-manual-") &&
+    currentSource.currentExtractionId
+  ) {
+    return Object.freeze({
+      source: currentSource,
+      extractionId: currentSource.currentExtractionId,
+      extractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
+      changed: false,
+    });
   }
 
   return repository.saveSourceAndExtraction({

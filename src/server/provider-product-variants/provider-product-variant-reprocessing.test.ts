@@ -149,6 +149,52 @@ describe("provider product variant local reprocessing", () => {
 
     expect(historicalSource).toEqual(before);
   });
+
+  it("préserve la décision manuelle même si le nouveau titre ne contient plus 1750KV", async () => {
+    const source = createSourceRepository(
+      createSource({
+        title: "XING2 2207 motor 2750KV 4S",
+        snapshotTitle: "XING2 2207 motor 2750KV 4S",
+        sourceSnapshotId: "snapshot-3",
+      }),
+    );
+    const resolutions = createInMemoryProviderProductVariantResolutionRepository();
+    await resolutions.repository.saveResolution({
+      providerProductId: createSource().providerProductId,
+      status: "resolved",
+      candidates: [
+        { kv: 2750, batteryCells: 4, motorSize: "2207" },
+        { kv: 1750, batteryCells: 6, motorSize: "2207" },
+      ],
+      resolvedVariantId: null,
+      resolvedCandidate: { kv: 1750, batteryCells: 6, motorSize: "2207" },
+      sourceSnapshotId: "snapshot-2",
+      analyzerVersion: "motor-variants-v1",
+      resolutionOrigin: "review-manual-resolution",
+      observedAt,
+    });
+
+    const result = await reprocessProviderProductVariants({
+      sourceRepository: source.repository,
+      resolutionRepository: resolutions.repository,
+      input: { provider: "aliexpress", externalProductId: "1005005611180263" },
+    });
+
+    expect(result).toMatchObject({
+      status: "resolved",
+      changed: false,
+      candidates: [
+        { kv: 2750, batteryCells: 4, motorSize: "2207" },
+        { kv: 1750, batteryCells: 6, motorSize: "2207" },
+      ],
+    });
+    expect(resolutions.resolutions.get(result.providerProductId)).toMatchObject({
+      status: "resolved",
+      resolvedCandidate: { kv: 1750, batteryCells: 6, motorSize: "2207" },
+      resolutionOrigin: "review-manual-resolution",
+    });
+    expect(resolutions.resolutionEvents).toHaveLength(1);
+  });
 });
 
 describe("provider product variant reprocessing CLI", () => {
