@@ -93,12 +93,17 @@ export function toMotorPublicationSourceFromProviderSource(
   source: ComponentPublicationProviderSource,
 ): MotorPublicationSource {
   if (!source.extraction) {
-    return { providerProduct: source.providerProduct, extraction: null };
+    return {
+      providerProduct: source.providerProduct,
+      extraction: null,
+      structuredSource: source.structuredSource,
+    };
   }
 
   if (source.extraction.category !== "motor") {
     return {
       providerProduct: source.providerProduct,
+      structuredSource: source.structuredSource,
       extraction: {
         extractorVersion: source.extraction.extractorVersion,
         category: source.extraction.category,
@@ -108,6 +113,7 @@ export function toMotorPublicationSourceFromProviderSource(
 
   return {
     providerProduct: source.providerProduct,
+    structuredSource: source.structuredSource,
     extraction: {
       extractorVersion: source.extraction.extractorVersion,
       category: "motor",

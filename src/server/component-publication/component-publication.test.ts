@@ -5,6 +5,7 @@ import type {
 import type {
   ProviderProductPublication,
 } from "../provider-product-publication/provider-product-publication-types";
+import { FPV_PRODUCT_SPEC_EXTRACTOR_VERSION } from "../product-spec-extraction/product-spec-extractor";
 import {
   createInMemoryMotorPublicationRepository,
 } from "../motor-publication/in-memory-motor-publication-repository";
@@ -287,7 +288,7 @@ describe("component publication contract and adapters", () => {
         repository: createInMemoryMotorPublicationRepository({
           sources: [readyMotorSource()],
         }).repository,
-        input: { providerProductId: "provider-product-1", overrides: motorOverrides() },
+        input: motorPublicationInput(),
         clock: { now: () => now },
       }),
     ).resolves.toMatchObject({ category: "motor" });
@@ -630,7 +631,7 @@ describe("component publication slug and compatibility", () => {
         repository: createInMemoryMotorPublicationRepository({
           sources: [readyMotorSource()],
         }).repository,
-        input: { providerProductId: "provider-product-1", overrides: motorOverrides() },
+        input: motorPublicationInput(),
         clock: { now: () => now },
       }),
     ).resolves.toMatchObject({
@@ -692,7 +693,7 @@ describe("component publication slug and compatibility", () => {
           sources: [readyMotorSource()],
           slugConflicts: [{ id: "existing", slug: "t-motor-f60-pro-v-1950kv" }],
         }).repository,
-        input: { providerProductId: "provider-product-1", overrides: motorOverrides() },
+        input: motorPublicationInput(),
       }),
     ).rejects.toBeInstanceOf(MotorPublicationError);
   });
@@ -719,7 +720,7 @@ describe("component publication slug and compatibility", () => {
 
     await publishMotorProviderProduct({
       repository: memory.repository,
-      input: { providerProductId: "provider-product-1", overrides: motorOverrides() },
+      input: motorPublicationInput(),
     });
 
     expect(memory.operationLog).toContain("create-component");
@@ -892,6 +893,21 @@ function motorOverrides() {
   };
 }
 
+function motorPublicationInput() {
+  return {
+    providerProductId: "provider-product-1",
+    overrides: motorOverrides(),
+    humanConfirmations: {
+      identity: true,
+      specifications: true,
+      technicalReference: {
+        structuredSourceRevision: 4,
+        variantResolutionKey: "variant-resolution:unavailable",
+      },
+    },
+  };
+}
+
 function readyMotorSource(): MotorPublicationSource {
   return {
     providerProduct: {
@@ -903,13 +919,24 @@ function readyMotorSource(): MotorPublicationSource {
       classification: { category: "motor", confidence: "high" },
     },
     extraction: {
-      extractorVersion: "fpv-product-spec-extractor-v1",
+      extractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
       category: "motor",
       specifications: {
         kv: { value: 1950, confidence: "high", evidence: "1950KV" },
         statorDiameterMm: { value: 22, confidence: "high", evidence: "2207" },
         statorHeightMm: { value: 7, confidence: "high", evidence: "2207" },
+        mountPatternMm: { value: "16x16", confidence: "high", evidence: "16x16" },
+        propellerMountType: { value: "standard-shaft", confidence: "high", evidence: "M5" },
+        shaftDiameterMm: { value: 5, confidence: "high", evidence: "5mm" },
+        motorWeightGrams: { value: 33, confidence: "high", evidence: "33g" },
+        inputCellMin: { value: 4, confidence: "high", evidence: "4S" },
+        inputCellMax: { value: 6, confidence: "high", evidence: "6S" },
       },
+    },
+    structuredSource: {
+      revision: 4,
+      currentExtractionId: "extraction-4",
+      sourceSnapshotId: "snapshot-1",
     },
   };
 }

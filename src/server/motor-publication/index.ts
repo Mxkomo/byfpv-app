@@ -15,6 +15,7 @@ export type {
   MotorPublicationSlugConflict,
   MotorPublicationSource,
   MotorPublicationTransaction,
+  MotorPublicationTechnicalReference,
   PublishMotorProviderProductInput,
   PublishMotorProviderProductResult,
 } from "./motor-publication-types";

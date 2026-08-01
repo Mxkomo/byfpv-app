@@ -9,6 +9,7 @@ import type {
   MotorPublicationQualityAcknowledgement,
 } from "../../../../server/motor-publication-quality/motor-publication-quality-types";
 import { FPV_PRODUCT_SPEC_EXTRACTOR_VERSION } from "../../../../server/product-spec-extraction/product-spec-extractor";
+import { createMotorPublicationVariantResolutionKey } from "../../../../server/motor-publication/motor-publication-source";
 import {
   prepareMotorPublicationDraft,
   type MotorPublicationDraftOverrides,
@@ -21,8 +22,11 @@ import {
   createMotorPublicationDraftViewModel,
   parseMotorPublicationActionIntent,
   parseMotorPublicationConfirmation,
+  parseMotorPublicationHumanConfirmations,
+  parseMotorPublicationTechnicalReference,
   parseMotorPublicationDraftOverrides,
   parseMotorPublicationQualityAcknowledgements,
+  MotorPublicationFormError,
   type MotorPublicationDraftFieldViewModel,
   type MotorPublicationDraftActionState,
   type MotorPublicationDraftViewModel,
@@ -34,6 +38,9 @@ export type MotorPublicationDraftLoadFailure =
   | "unavailable";
 
 function motorDraftErrorMessageFor(error: unknown) {
+  if (error instanceof MotorPublicationFormError) {
+    return error.message;
+  }
   if (error instanceof ProviderPublicationDraftError) {
     switch (error.code) {
       case "invalid-input":
@@ -203,12 +210,21 @@ export async function loadMotorPublicationDraftViewModel({
   overrides,
   acknowledgedWarnings = [],
   acknowledgementMode = "filter-stale",
+  confirmSpecifications = false,
+  confirmIdentity = false,
+  technicalReference,
 }: {
   repository: MotorPublicationRepository;
   providerProductId: string;
   overrides?: MotorPublicationDraftOverrides;
   acknowledgedWarnings?: readonly MotorPublicationQualityAcknowledgement[];
   acknowledgementMode?: "filter-stale" | "strict";
+  confirmSpecifications?: boolean;
+  confirmIdentity?: boolean;
+  technicalReference?: {
+    revision: number;
+    variantResolutionKey: string;
+  };
 }): Promise<PreparedMotorDraftAction> {
   return repository.withTransaction(async (transaction) => {
     const source = await transaction.getMotorPublicationSource({
@@ -230,6 +246,40 @@ export async function loadMotorPublicationDraftViewModel({
       );
     }
 
+    if (confirmSpecifications) {
+      const currentVariantResolutionKey = createMotorPublicationVariantResolutionKey(
+        source.providerProduct.variantResolution,
+      );
+      if (
+        !technicalReference ||
+        source.structuredSource?.revision !== technicalReference.revision ||
+        currentVariantResolutionKey !== technicalReference.variantResolutionKey
+      ) {
+        throw new MotorPublicationFormError(
+          "La source structurée ou la variante a changé depuis son affichage. Recalculez la preview et vérifiez de nouveau les spécifications.",
+          "structuredSourceRevision",
+        );
+      }
+    }
+
+    const serverSpecificationOverrides = confirmSpecifications && source.extraction?.category === "motor"
+      ? Object.fromEntries(
+          [
+            ["stator_width_mm", source.extraction.specifications.statorDiameterMm?.value],
+            ["stator_height_mm", source.extraction.specifications.statorHeightMm?.value],
+            ["kv", source.extraction.specifications.kv?.value],
+            ["mount_pattern_mm", source.extraction.specifications.mountPatternMm?.value],
+            ["propeller_mount_type", source.extraction.specifications.propellerMountType?.value],
+            ["shaft_diameter_mm", source.extraction.specifications.shaftDiameterMm?.value],
+            ["motor_weight_grams", source.extraction.specifications.motorWeightGrams?.value],
+            ["min_battery_cells", source.extraction.specifications.inputCellMin?.value],
+            ["max_battery_cells", source.extraction.specifications.inputCellMax?.value],
+          ].filter(([, value]) => value !== undefined),
+        )
+      : undefined;
+    const effectiveOverrides = serverSpecificationOverrides
+      ? { ...overrides, specifications: serverSpecificationOverrides }
+      : overrides;
     const draft = prepareMotorPublicationDraft({
       providerProduct: {
         providerProductId: source.providerProduct.id,
@@ -240,7 +290,8 @@ export async function loadMotorPublicationDraftViewModel({
         classification: source.providerProduct.classification,
       },
       extraction: source.extraction,
-      overrides,
+      overrides: effectiveOverrides,
+      confirmations: { identity: confirmIdentity },
     });
     const baseQualityAssessment = evaluateMotorPublicationQuality({
       providerTitle: source.providerProduct.title,
@@ -283,7 +334,7 @@ export async function loadMotorPublicationDraftViewModel({
 
     return {
       ok: true,
-      overrides: overrides ?? {},
+      overrides: effectiveOverrides ?? {},
       acknowledgedWarnings: currentAcknowledgements,
       draft: createMotorPublicationDraftViewModel(draft, qualityAssessment),
     };
@@ -305,13 +356,32 @@ export async function submitMotorPublicationDraft({
 }): Promise<MotorPublicationDraftActionState> {
   let intent: "preview" | "publish";
   let overrides: MotorPublicationDraftOverrides;
+  let confirmSpecifications = false;
+  let confirmIdentity = false;
+  let technicalReference:
+    | { revision: number; variantResolutionKey: string }
+    | undefined;
   let acknowledgedWarnings: readonly MotorPublicationQualityAcknowledgement[];
 
   try {
     intent = parseMotorPublicationActionIntent(formData);
-    overrides = parseMotorPublicationDraftOverrides(formData, {
+    const parsedOverrides = parseMotorPublicationDraftOverrides(formData, {
       mode: intent === "publish" ? "strict" : "partial",
     });
+    const confirmations = parseMotorPublicationHumanConfirmations(formData);
+    confirmIdentity = confirmations.identity;
+    const scopedOverrides = parsedOverrides;
+    confirmSpecifications = confirmations.specifications;
+    technicalReference = confirmSpecifications
+      ? parseMotorPublicationTechnicalReference(formData)
+      : undefined;
+    overrides = confirmSpecifications
+      ? scopedOverrides
+      : (() => {
+          const withoutSpecifications = { ...scopedOverrides };
+          delete withoutSpecifications.specifications;
+          return withoutSpecifications;
+        })();
     acknowledgedWarnings = parseMotorPublicationQualityAcknowledgements(formData);
   } catch (error) {
     return errorState({
@@ -331,6 +401,9 @@ export async function submitMotorPublicationDraft({
         providerProductId,
         overrides,
         acknowledgedWarnings,
+        confirmSpecifications,
+        confirmIdentity,
+        technicalReference,
       });
 
       return {
@@ -363,6 +436,9 @@ export async function submitMotorPublicationDraft({
       providerProductId,
       overrides,
       acknowledgedWarnings,
+      confirmSpecifications,
+      confirmIdentity,
+      technicalReference,
       acknowledgementMode: "strict",
     });
 
@@ -389,6 +465,15 @@ export async function submitMotorPublicationDraft({
         providerProductId,
         overrides: prepared.overrides,
         acknowledgedQualityWarnings: prepared.acknowledgedWarnings,
+        humanConfirmations: {
+          identity: confirmIdentity,
+          specifications: confirmSpecifications,
+          technicalReference: {
+            structuredSourceRevision: technicalReference?.revision ?? 0,
+            variantResolutionKey:
+              technicalReference?.variantResolutionKey ?? "",
+          },
+        },
       },
     });
 

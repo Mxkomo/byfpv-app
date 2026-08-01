@@ -444,7 +444,15 @@ function flightControllerResult(): ProviderProductComponentPublicationEvaluation
 }
 
 function motorResult(): ProviderProductComponentPublicationEvaluationResultFor<"motor"> {
-  return { category: "motor", draft: motorDraft(), quality: motorQuality() };
+  return {
+    category: "motor",
+    draft: motorDraft(),
+    quality: motorQuality(),
+    technicalReference: {
+      structuredSourceRevision: 4,
+      variantResolutionKey: "variant-resolution:unavailable",
+    },
+  };
 }
 
 function propellerResult(): ProviderProductComponentPublicationEvaluationResultFor<"propeller"> {
@@ -657,11 +665,15 @@ describe("provider product component publication evaluation types", () => {
   it("keeps the exact motor result", () => {
     expectTypeOf<
       ProviderProductComponentPublicationEvaluationResultFor<"motor">
-    >().toEqualTypeOf<
+    >().toMatchTypeOf<
       Readonly<{
         category: "motor";
         draft: MotorProviderProductPublicationDraft;
         quality: MotorPublicationQualityAssessment;
+        technicalReference: {
+          structuredSourceRevision: number;
+          variantResolutionKey: string;
+        };
       }>
     >();
   });

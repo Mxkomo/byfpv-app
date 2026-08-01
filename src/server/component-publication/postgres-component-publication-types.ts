@@ -46,6 +46,11 @@ export type ComponentPublicationProviderSource = {
     category: BuilderComponentRouteSlug;
     specifications: unknown;
   } | null;
+  structuredSource?: {
+    revision: number;
+    currentExtractionId: string;
+    sourceSnapshotId: string;
+  } | null;
 };
 
 export type ComponentPublicationProviderSourceRow = {
@@ -59,6 +64,9 @@ export type ComponentPublicationProviderSourceRow = {
   extraction_extractor_version: unknown;
   extraction_category: unknown;
   extraction_specs: unknown;
+  source_revision?: unknown;
+  source_current_extraction_id?: unknown;
+  source_snapshot_id?: unknown;
   variant_resolution_status?: unknown;
   variant_detected_candidates?: unknown;
   resolved_variant_id?: unknown;

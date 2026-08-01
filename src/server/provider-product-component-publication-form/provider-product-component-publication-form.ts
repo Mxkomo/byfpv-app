@@ -364,6 +364,10 @@ function frameRawFields(formData: FormData) {
 function motorRawFields(formData: FormData) {
   return {
     ...commonRawFields(formData),
+    confirmIdentity: formData.get("confirmIdentity"),
+    confirmSpecifications: formData.get("confirmSpecifications"),
+    structuredSourceRevision: formData.get("structuredSourceRevision"),
+    variantResolutionKey: formData.get("variantResolutionKey"),
     stator_width_mm: formData.get("stator_width_mm"),
     stator_height_mm: formData.get("stator_height_mm"),
     kv: formData.get("kv"),
@@ -838,6 +842,14 @@ function parseMotorForm({
         overrides: motorOverrides(fields),
         acknowledgedQualityWarnings:
           fields.qualityWarningAcknowledgement,
+        humanConfirmations: {
+          identity: fields.confirmIdentity,
+          specifications: fields.confirmSpecifications,
+          technicalReference: {
+            structuredSourceRevision: fields.structuredSourceRevision ?? 0,
+            variantResolutionKey: fields.variantResolutionKey ?? "",
+          },
+        },
         note: fields.note,
       },
     },

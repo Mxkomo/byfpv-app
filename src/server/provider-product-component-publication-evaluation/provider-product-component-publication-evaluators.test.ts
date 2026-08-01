@@ -31,6 +31,7 @@ import type {
 import type {
   MotorPublicationSource,
 } from "../motor-publication";
+import { createMotorPublicationVariantResolutionKey } from "../motor-publication/motor-publication-source";
 import type {
   PropellerPublicationQualityAssessment,
 } from "../propeller-publication-quality";
@@ -465,6 +466,11 @@ function motorSource(): MotorPublicationSource {
         confidence: "high",
       },
     },
+    structuredSource: {
+      revision: 4,
+      currentExtractionId: "motor-extraction-4",
+      sourceSnapshotId: "motor-snapshot-1",
+    },
     extraction: {
       extractorVersion: "extractor-v2",
       category: "motor",
@@ -635,6 +641,14 @@ function motorRequest(
           },
           acknowledgedQualityWarnings,
           note: "Publication moteur",
+          humanConfirmations: {
+            identity: true,
+            specifications: true,
+            technicalReference: {
+              structuredSourceRevision: 4,
+              variantResolutionKey: "variant-resolution:unavailable",
+            },
+          },
         },
       },
     },
@@ -1377,16 +1391,56 @@ describe("motor publication evaluator", () => {
     );
   });
 
-  it("passes overrides to draft preparation by identity", async () => {
+  it("keeps identity overrides and rebuilds technical values from the server source", async () => {
     const request = motorRequest();
-    const overrides =
-      request.parsedForm.executionArguments.input.overrides;
     const { calls, evaluators } = createHarness();
 
     await evaluators.motor(request);
 
-    expect(calls.motorPrepare.mock.calls[0]?.[0].overrides).toBe(
-      overrides,
+    expect(calls.motorPrepare.mock.calls[0]?.[0].overrides).toEqual({
+      brand: "T-Motor",
+      specifications: { kv: 1950 },
+    });
+    expect(calls.motorPrepare.mock.calls[0]?.[0].confirmations).toEqual({
+      identity: true,
+    });
+  });
+
+  it("keeps submitted identity proposed when only technical specifications are confirmed", async () => {
+    const request = motorRequest();
+    request.parsedForm.executionArguments.input.humanConfirmations = {
+      ...request.parsedForm.executionArguments.input.humanConfirmations!,
+      identity: false,
+    };
+    const { calls, evaluators } = createHarness();
+
+    await evaluators.motor(request);
+
+    expect(calls.motorPrepare.mock.calls[0]?.[0]).toMatchObject({
+      overrides: {
+        brand: "T-Motor",
+        specifications: { kv: 1950 },
+      },
+      confirmations: { identity: false },
+    });
+  });
+
+  it("does not promote submitted technical values when only identity is confirmed", async () => {
+    const request = motorRequest();
+    request.parsedForm.executionArguments.input.humanConfirmations = {
+      ...request.parsedForm.executionArguments.input.humanConfirmations!,
+      specifications: false,
+    };
+    const { calls, evaluators } = createHarness();
+
+    await evaluators.motor(request);
+
+    expect(calls.motorPrepare.mock.calls[0]?.[0]).toMatchObject({
+      overrides: { brand: "T-Motor" },
+      confirmations: { identity: true },
+    });
+    expect(calls.motorPrepare.mock.calls[0]?.[0].overrides).not.toHaveProperty(
+      "specifications",
     );
   });
 
@@ -1447,9 +1501,68 @@ describe("motor publication evaluator", () => {
       category: "motor",
       draft: drafts.motor,
       quality: qualities.motor,
+      technicalReference: {
+        structuredSourceRevision: 4,
+        variantResolutionKey: "variant-resolution:unavailable",
+      },
     });
     expect(result.draft).toBe(drafts.motor);
     expect(result.quality).toBe(qualities.motor);
+  });
+
+  it("refreshes an obsolete variant key through an unconfirmed preview", async () => {
+    const { calls, evaluators, sources } = createHarness();
+    sources.motor.providerProduct.variantResolution = {
+      status: "resolved",
+      candidates: [
+        { kv: 1750, batteryCells: 6, motorSize: "2207" },
+      ],
+      resolvedVariantId: null,
+      resolvedCandidate: { kv: 1750, batteryCells: 6, motorSize: "2207" },
+    };
+    const currentVariantKey = createMotorPublicationVariantResolutionKey(
+      sources.motor.providerProduct.variantResolution,
+    );
+    const staleRequest = motorRequest();
+    staleRequest.parsedForm.executionArguments.input.humanConfirmations = {
+      identity: true,
+      specifications: true,
+      technicalReference: {
+        structuredSourceRevision: 4,
+        variantResolutionKey: "variant-A",
+      },
+    };
+
+    await expect(evaluators.motor(staleRequest)).rejects.toMatchObject({
+      code: "draft-not-ready",
+    });
+    expect(calls.motorPrepare).not.toHaveBeenCalled();
+
+    const refreshRequest = motorRequest();
+    refreshRequest.parsedForm.executionArguments.input.humanConfirmations = {
+      identity: true,
+      specifications: false,
+      technicalReference: {
+        structuredSourceRevision: 4,
+        variantResolutionKey: "variant-A",
+      },
+    };
+    const refreshed = await evaluators.motor(refreshRequest);
+
+    expect(refreshed.technicalReference).toEqual({
+      structuredSourceRevision: 4,
+      variantResolutionKey: currentVariantKey,
+    });
+
+    const confirmedRequest = motorRequest();
+    confirmedRequest.parsedForm.executionArguments.input.humanConfirmations = {
+      identity: true,
+      specifications: true,
+      technicalReference: refreshed.technicalReference,
+    };
+    await expect(evaluators.motor(confirmedRequest)).resolves.toMatchObject({
+      technicalReference: refreshed.technicalReference,
+    });
   });
 });
 

@@ -117,6 +117,7 @@ import { ProviderProductMotorStructuredSpecSourceForm } from "./provider-product
 import {
   loadInitialMotorPublicationEvaluation,
 } from "./provider-product-motor-publication";
+import { createMotorPublicationVariantResolutionKey } from "../../../../server/motor-publication/motor-publication-source";
 import { ProviderProductPropellerPublicationForm } from "./provider-product-propeller-publication-form";
 import { ProviderProductPropellerStructuredSpecSourceForm } from "./provider-product-propeller-structured-spec-source-form";
 import {
@@ -709,7 +710,6 @@ export default async function ProviderPublicationDraftPage({
           "battery",
           providerProductId,
         );
-
       return (
         <main className="min-h-screen px-6 py-10 sm:px-10">
           <section className="mx-auto flex max-w-6xl flex-col gap-8">
@@ -815,7 +815,6 @@ export default async function ProviderPublicationDraftPage({
           "esc",
           providerProductId,
         );
-
       return (
         <main className="min-h-screen px-6 py-10 sm:px-10">
           <section className="mx-auto flex max-w-6xl flex-col gap-8">
@@ -1134,6 +1133,8 @@ export default async function ProviderPublicationDraftPage({
           "motor",
           providerProductId,
         );
+      const motorVariantResolutionKey =
+        createMotorPublicationVariantResolutionKey(product.variantResolution);
 
       return (
         <main className="min-h-screen px-6 py-10 sm:px-10">
@@ -1171,7 +1172,7 @@ export default async function ProviderPublicationDraftPage({
               </p>
             ) : null}
             <ProviderProductMotorPublicationForm
-              key={`motor-${providerProductId}-${existingStructuredSource?.revision ?? "none"}`}
+              key={`motor-${providerProductId}-${existingStructuredSource?.revision ?? "none"}-${motorVariantResolutionKey}`}
               action={action}
               initialState={
                 PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE
@@ -1181,6 +1182,7 @@ export default async function ProviderPublicationDraftPage({
               structuredSourceRevision={
                 existingStructuredSource?.revision ?? null
               }
+              variantResolutionKey={motorVariantResolutionKey}
             />
           </section>
         </main>

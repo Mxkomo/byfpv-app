@@ -1098,6 +1098,55 @@ describe("frame publication form parsing", () => {
 });
 
 describe("motor publication form parsing", () => {
+  it("separates submitted values from explicit human confirmations", () => {
+    const unconfirmed = parseProviderProductComponentPublicationForm({
+      category: "motor",
+      providerProductId: "provider-product-1",
+      formData: validMotorForm({
+        brand: "iFlight",
+        model: "XING2 2207 1750KV",
+        slug: "iflight-xing2-2207-1750kv",
+        structuredSourceRevision: "4",
+        variantResolutionKey: "motor:2207:1750:6",
+      }),
+    });
+
+    expect(unconfirmed.executionArguments.input.overrides).toMatchObject({
+      brand: "iFlight",
+      model: "XING2 2207 1750KV",
+      slug: "iflight-xing2-2207-1750kv",
+    });
+    expect(unconfirmed.executionArguments.input.humanConfirmations).toEqual({
+      identity: false,
+      specifications: false,
+      technicalReference: {
+        structuredSourceRevision: 4,
+        variantResolutionKey: "motor:2207:1750:6",
+      },
+    });
+  });
+
+  it("parses identity and technical confirmation independently", () => {
+    const identityOnly = parseProviderProductComponentPublicationForm({
+      category: "motor",
+      providerProductId: "provider-product-1",
+      formData: validMotorForm({ confirmIdentity: "on" }),
+    });
+    const specificationsOnly = parseProviderProductComponentPublicationForm({
+      category: "motor",
+      providerProductId: "provider-product-1",
+      formData: validMotorForm({ confirmSpecifications: "on" }),
+    });
+
+    expect(identityOnly.executionArguments.input.humanConfirmations).toMatchObject({
+      identity: true,
+      specifications: false,
+    });
+    expect(
+      specificationsOnly.executionArguments.input.humanConfirmations,
+    ).toMatchObject({ identity: false, specifications: true });
+  });
+
   it("parses a valid motor form", () => {
     const parsed = parseProviderProductComponentPublicationForm({
       category: "motor",

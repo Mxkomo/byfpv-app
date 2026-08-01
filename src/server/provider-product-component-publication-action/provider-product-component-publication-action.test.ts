@@ -405,6 +405,10 @@ const motorEvaluation = {
     staleAcknowledgements: [],
     canProceedToPublicationValidation: false,
   },
+  technicalReference: {
+    structuredSourceRevision: 4,
+    variantResolutionKey: "variant-resolution:unavailable",
+  },
 } satisfies ProviderProductComponentPublicationEvaluationResultFor<"motor">;
 
 const propellerEvaluation = {
@@ -685,12 +689,49 @@ describe("preview", () => {
   });
 
   it("returns a motor preview", async () => {
-    const parsed = { ...motorParsed, intent: "preview" as const, confirmed: false };
+    const parsed = {
+      ...motorParsed,
+      intent: "preview" as const,
+      confirmed: false,
+      executionArguments: {
+        input: {
+          ...motorParsed.executionArguments.input,
+          humanConfirmations: {
+            identity: true,
+            specifications: false,
+            technicalReference: motorEvaluation.technicalReference,
+          },
+        },
+      },
+    };
     const { actionResult } = await execute(parsed, motorResult);
 
     expect(actionResult.state).toMatchObject({
       kind: "validated-preview",
       category: "motor",
+      technicalReference: motorEvaluation.technicalReference,
+      humanConfirmations: {
+        identity: true,
+        specifications: false,
+      },
+    });
+  });
+
+  it("returns absent motor confirmations as explicitly false", async () => {
+    const parsed = {
+      ...motorParsed,
+      intent: "preview" as const,
+      confirmed: false,
+    };
+    const { actionResult } = await execute(parsed, motorResult);
+
+    expect(actionResult.state).toMatchObject({
+      kind: "validated-preview",
+      category: "motor",
+      humanConfirmations: {
+        identity: false,
+        specifications: false,
+      },
     });
   });
 

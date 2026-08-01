@@ -82,6 +82,7 @@ function draft(
     },
     extraction: null,
     overrides: completeOverrides(overrides),
+    confirmations: { identity: true },
   });
 }
 

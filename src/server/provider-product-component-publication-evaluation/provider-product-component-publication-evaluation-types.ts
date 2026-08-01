@@ -12,6 +12,7 @@ import type { FlightControllerPublicationQualityAssessment } from "../flight-con
 import type {
   MotorPublicationQualityAssessment,
 } from "../motor-publication-quality/motor-publication-quality-types";
+import type { MotorPublicationTechnicalReference } from "../motor-publication";
 import type {
   ParsedProviderProductComponentPublicationFormFor,
 } from "../provider-product-component-publication-form";
@@ -70,15 +71,29 @@ export type ProviderProductComponentPublicationEvaluationRequestFor<
   { category: K }
 >;
 
-export type ProviderProductComponentPublicationEvaluationResult = {
-  [K in AvailableComponentPublicationCategory]: Readonly<{
+type ProviderProductComponentPublicationEvaluationResultForCategory<
+  K extends AvailableComponentPublicationCategory,
+> = Readonly<{
     category: K;
-    draft:
-      ProviderProductComponentPublicationEvaluationContracts[K]["draft"];
-    quality:
-      ProviderProductComponentPublicationEvaluationContracts[K]["quality"];
+    draft: ProviderProductComponentPublicationEvaluationContracts[K]["draft"];
+    quality: ProviderProductComponentPublicationEvaluationContracts[K]["quality"];
   }>;
-}[AvailableComponentPublicationCategory];
+
+type NonMotorPublicationEvaluationResult = {
+  [K in Exclude<AvailableComponentPublicationCategory, "motor">]:
+    ProviderProductComponentPublicationEvaluationResultForCategory<K>;
+}[Exclude<AvailableComponentPublicationCategory, "motor">];
+
+type MotorPublicationEvaluationResult = Readonly<{
+  category: "motor";
+  draft: ProviderProductComponentPublicationEvaluationContracts["motor"]["draft"];
+  quality: ProviderProductComponentPublicationEvaluationContracts["motor"]["quality"];
+  technicalReference: MotorPublicationTechnicalReference;
+}>;
+
+export type ProviderProductComponentPublicationEvaluationResult =
+  | NonMotorPublicationEvaluationResult
+  | MotorPublicationEvaluationResult;
 
 export type ProviderProductComponentPublicationEvaluationResultFor<
   K extends AvailableComponentPublicationCategory,

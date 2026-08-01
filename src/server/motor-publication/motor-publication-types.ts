@@ -23,11 +23,21 @@ import type {
   ProviderProductVariantResolutionStatus,
 } from "../provider-product-variants/provider-product-variant-types";
 
+export type MotorPublicationTechnicalReference = Readonly<{
+  structuredSourceRevision: number;
+  variantResolutionKey: string;
+}>;
+
 export type PublishMotorProviderProductInput = {
   providerProductId: string;
   structuredSourceRevision?: number;
   overrides: MotorPublicationDraftOverrides;
   acknowledgedQualityWarnings?: readonly MotorPublicationQualityAcknowledgement[];
+  humanConfirmations?: {
+    identity: boolean;
+    specifications: boolean;
+    technicalReference: MotorPublicationTechnicalReference;
+  };
   note?: string | null;
 };
 
@@ -75,6 +85,11 @@ export type MotorPublicationExtractionSource =
 export type MotorPublicationSource = {
   providerProduct: MotorPublicationProviderProductSource;
   extraction: MotorPublicationExtractionSource | null;
+  structuredSource?: {
+    revision: number;
+    currentExtractionId: string;
+    sourceSnapshotId: string;
+  } | null;
 };
 
 export type MotorPublicationPublicCategory = {

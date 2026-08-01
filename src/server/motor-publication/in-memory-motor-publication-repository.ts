@@ -45,6 +45,9 @@ function cloneSource(source: MotorPublicationSource): MotorPublicationSource {
           }
         : { ...source.extraction }
       : null,
+    structuredSource: source.structuredSource
+      ? { ...source.structuredSource }
+      : null,
   };
 }
 

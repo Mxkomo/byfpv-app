@@ -38,6 +38,38 @@ function repositoryWithPropellerRevision(revision = 2) {
   } as unknown as ProviderProductStructuredSpecSourceRepository;
 }
 
+function repositoryWithMotorRevision(revision = 5) {
+  const getSource = vi.fn(async () => ({
+    id: "source-motor-1",
+    providerProductId: "provider-product-1",
+    category: "motor" as const,
+    sourceVersion: "motor-draft-v1" as const,
+    revision,
+    currentExtractionId: `extraction-motor-${revision}`,
+    specs: {
+      stator_width_mm: 22,
+      stator_height_mm: 7,
+      kv: 1750,
+      mount_pattern_mm: "16x16",
+      propeller_mount_type: "standard-shaft",
+      shaft_diameter_mm: 5,
+      motor_weight_grams: 30.5,
+      min_battery_cells: 6,
+      max_battery_cells: 6,
+    },
+    createdBy: "review-manual-spec-edit",
+    createdAt: new Date("2026-07-31T12:00:00.000Z"),
+    updatedAt: new Date("2026-08-01T09:00:00.000Z"),
+  }));
+
+  return {
+    getSource,
+    saveSourceAndExtraction: vi.fn(),
+    getFcEscStackSource: vi.fn(),
+    saveFcEscStackSourceAndExtraction: vi.fn(),
+  } as unknown as ProviderProductStructuredSpecSourceRepository;
+}
+
 describe("structured source publication form hydration", () => {
   it("replaces client specification values with the current canonical source", async () => {
     const formData = new FormData();
@@ -97,6 +129,45 @@ describe("structured source publication form hydration", () => {
       code: "invalid-form-data",
       message:
         "Enregistrez les données techniques avant de préparer la publication.",
+    });
+  });
+
+  it("refreshes an unconfirmed motor preview from the current server revision", async () => {
+    const formData = new FormData();
+    formData.set("intent", "preview");
+    formData.set("structuredSourceRevision", "4");
+    formData.set("kv", "9999");
+
+    const result =
+      await hydrateProviderProductComponentPublicationFormFromStructuredSource({
+        category: "motor",
+        providerProductId: "provider-product-1",
+        formData,
+        repository: repositoryWithMotorRevision(5),
+      });
+
+    expect(result.revision).toBe(5);
+    expect(result.formData.get("structuredSourceRevision")).toBe("5");
+    expect(result.formData.get("kv")).toBe("1750");
+  });
+
+  it("rejects technical confirmation tied to an obsolete motor revision", async () => {
+    const formData = new FormData();
+    formData.set("intent", "preview");
+    formData.set("confirmSpecifications", "on");
+    formData.set("structuredSourceRevision", "4");
+
+    await expect(
+      hydrateProviderProductComponentPublicationFormFromStructuredSource({
+        category: "motor",
+        providerProductId: "provider-product-1",
+        formData,
+        repository: repositoryWithMotorRevision(5),
+      }),
+    ).rejects.toMatchObject({
+      code: "invalid-form-data",
+      message:
+        "Les données techniques ont changé. Recalculez l’aperçu avant de publier.",
     });
   });
 });

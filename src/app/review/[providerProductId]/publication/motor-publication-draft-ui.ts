@@ -199,7 +199,9 @@ export function getMotorDraftFieldStatusLabel(field: DraftField<unknown>) {
 
   return field.source === "extracted"
     ? "Suggestion extraite"
-    : "Suggestion dérivée";
+    : field.source === "proposed"
+      ? "Valeur proposée — confirmation requise"
+      : "Suggestion dérivée";
 }
 
 export function getMotorDraftConfidenceLabel(
@@ -429,6 +431,40 @@ export function parseMotorPublicationActionIntent(
 
 export function parseMotorPublicationConfirmation(formData: Pick<FormData, "get">) {
   return formData.get("confirmPublication") === "on";
+}
+
+export function parseMotorPublicationHumanConfirmations(
+  formData: Pick<FormData, "get">,
+) {
+  return {
+    identity: formData.get("confirmIdentity") === "on",
+    specifications: formData.get("confirmSpecifications") === "on",
+  } as const;
+}
+
+export function parseMotorPublicationTechnicalReference(
+  formData: Pick<FormData, "get">,
+) {
+  const revisionValue = formData.get("structuredSourceRevision");
+  const variantResolutionKey = formData.get("variantResolutionKey");
+  const revision =
+    typeof revisionValue === "string" && /^\d+$/.test(revisionValue)
+      ? Number(revisionValue)
+      : Number.NaN;
+
+  if (
+    !Number.isSafeInteger(revision) ||
+    revision < 1 ||
+    typeof variantResolutionKey !== "string" ||
+    variantResolutionKey.trim() === ""
+  ) {
+    throw new MotorPublicationFormError(
+      "La référence de la source structurée est invalide. Recalculez la preview.",
+      "structuredSourceRevision",
+    );
+  }
+
+  return { revision, variantResolutionKey } as const;
 }
 
 function getFieldValue(formData: Pick<FormData, "get">, name: string) {

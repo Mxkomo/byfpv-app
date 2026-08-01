@@ -17,9 +17,11 @@ import {
 } from "./index";
 import { createInMemoryMotorPublicationRepository } from "./in-memory-motor-publication-repository";
 import {
+  createMotorPublicationVariantResolutionKey,
   createPostgresMotorPublicationSourceReadModel,
   loadMotorPublicationSource,
   narrowMotorPublicationExtraction,
+  resolveMotorPublicationConfirmedOverrides,
   toMotorPublicationDraftProviderProduct,
   type MotorPublicationSourceReader,
 } from "./motor-publication-source";
@@ -125,7 +127,42 @@ function motorSource(): MotorPublicationSource {
           confidence: "high",
           evidence: "2207",
         },
+        mountPatternMm: {
+          value: "16x16",
+          confidence: "high",
+          evidence: "16x16",
+        },
+        propellerMountType: {
+          value: "standard-shaft",
+          confidence: "high",
+          evidence: "M5",
+        },
+        shaftDiameterMm: {
+          value: 5,
+          confidence: "high",
+          evidence: "5mm",
+        },
+        motorWeightGrams: {
+          value: 33,
+          confidence: "high",
+          evidence: "33g",
+        },
+        inputCellMin: {
+          value: 4,
+          confidence: "high",
+          evidence: "4S",
+        },
+        inputCellMax: {
+          value: 6,
+          confidence: "high",
+          evidence: "6S",
+        },
       },
+    },
+    structuredSource: {
+      revision: 4,
+      currentExtractionId: "extraction-4",
+      sourceSnapshotId: "snapshot-1",
     },
   };
 }
@@ -143,7 +180,9 @@ function commonSource(): ComponentPublicationProviderSource {
   };
 }
 
-function publicationInput(): PublishMotorProviderProductInput {
+function publicationInput(
+  publicationSource: MotorPublicationSource = motorSource(),
+): PublishMotorProviderProductInput {
   return {
     providerProductId: "provider-product-1",
     overrides: {
@@ -155,6 +194,17 @@ function publicationInput(): PublishMotorProviderProductInput {
       specifications: completeSpecifications,
     },
     note: "Publication moteur",
+    humanConfirmations: {
+      identity: true,
+      specifications: true,
+      technicalReference: {
+        structuredSourceRevision:
+          publicationSource.structuredSource?.revision ?? 0,
+        variantResolutionKey: createMotorPublicationVariantResolutionKey(
+          publicationSource.providerProduct.variantResolution,
+        ),
+      },
+    },
   };
 }
 
@@ -463,6 +513,37 @@ describe("PostgreSQL motor publication source read model", () => {
 });
 
 describe("motor publication transaction non-regression", () => {
+  it("refuses a technical confirmation after the resolved variant changes", () => {
+    const source = motorSource();
+    source.providerProduct.variantResolution = {
+      status: "resolved",
+      candidates: [
+        { kv: 2750, batteryCells: 4, motorSize: "2207" },
+        { kv: 1750, batteryCells: 6, motorSize: "2207" },
+      ],
+      resolvedVariantId: null,
+      resolvedCandidate: { kv: 1750, batteryCells: 6, motorSize: "2207" },
+    };
+
+    expect(() =>
+      resolveMotorPublicationConfirmedOverrides({
+        source,
+        extraction: narrowMotorPublicationExtraction(source.extraction),
+        overrides: publicationInput(source).overrides,
+        confirmations: {
+          identity: true,
+          specifications: true,
+          technicalReference: {
+            structuredSourceRevision: 4,
+            variantResolutionKey: "motor:2207:2750:4",
+          },
+        },
+      }),
+    ).toThrowError(
+      "La source structurée ou la variante a changé depuis son affichage. Recalculez la preview et vérifiez de nouveau les spécifications.",
+    );
+  });
+
   it("refuse explicitement une annonce Motor techniquement ambiguë", async () => {
     const source = motorSource();
     source.providerProduct.title =
@@ -472,7 +553,7 @@ describe("motor publication transaction non-regression", () => {
     }).repository;
 
     await expect(
-      publishMotorProviderProduct({ repository, input: publicationInput() }),
+      publishMotorProviderProduct({ repository, input: publicationInput(source) }),
     ).rejects.toMatchObject({
       code: "ambiguous-provider-product",
       message:
@@ -501,7 +582,7 @@ describe("motor publication transaction non-regression", () => {
     }).repository;
 
     await expect(
-      publishMotorProviderProduct({ repository, input: publicationInput() }),
+      publishMotorProviderProduct({ repository, input: publicationInput(source) }),
     ).rejects.toMatchObject({ code: "ambiguous-provider-product" });
   });
 
@@ -522,7 +603,7 @@ describe("motor publication transaction non-regression", () => {
     }).repository;
 
     await expect(
-      publishMotorProviderProduct({ repository, input: publicationInput() }),
+      publishMotorProviderProduct({ repository, input: publicationInput(source) }),
     ).resolves.toMatchObject({ category: "motor", publicationStatus: "published" });
   });
 
@@ -544,7 +625,7 @@ describe("motor publication transaction non-regression", () => {
     }).repository;
 
     await expect(
-      publishMotorProviderProduct({ repository, input: publicationInput() }),
+      publishMotorProviderProduct({ repository, input: publicationInput(source) }),
     ).resolves.toMatchObject({ category: "motor", publicationStatus: "published" });
   });
 
@@ -566,7 +647,7 @@ describe("motor publication transaction non-regression", () => {
     }).repository;
 
     await expect(
-      publishMotorProviderProduct({ repository, input: publicationInput() }),
+      publishMotorProviderProduct({ repository, input: publicationInput(source) }),
     ).rejects.toMatchObject({ code: "review-not-approved" });
   });
 

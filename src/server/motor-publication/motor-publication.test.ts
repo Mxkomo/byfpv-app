@@ -8,6 +8,10 @@ import type { ProviderProductPublication } from "../provider-product-publication
 import { createInMemoryMotorPublicationRepository } from "./in-memory-motor-publication-repository";
 import { MotorPublicationError } from "./motor-publication-errors";
 import { publishMotorProviderProduct } from "./motor-publication";
+import {
+  narrowMotorPublicationExtraction,
+  resolveMotorPublicationConfirmedOverrides,
+} from "./motor-publication-source";
 import type {
   MotorPublicationSource,
   PublishMotorProviderProductInput,
@@ -52,7 +56,18 @@ function source(
         kv: { value: 1950, confidence: "high", evidence: "1950KV" },
         statorDiameterMm: { value: 22, confidence: "high", evidence: "2207" },
         statorHeightMm: { value: 7, confidence: "high", evidence: "2207" },
+        mountPatternMm: { value: "16x16", confidence: "high", evidence: "16x16" },
+        propellerMountType: { value: "standard-shaft", confidence: "high", evidence: "M5" },
+        shaftDiameterMm: { value: 5, confidence: "high", evidence: "5mm" },
+        motorWeightGrams: { value: 33, confidence: "high", evidence: "33g" },
+        inputCellMin: { value: 4, confidence: "high", evidence: "4S" },
+        inputCellMax: { value: 6, confidence: "high", evidence: "6S" },
       },
+    },
+    structuredSource: {
+      revision: 4,
+      currentExtractionId: "extraction-4",
+      sourceSnapshotId: "snapshot-1",
     },
   };
 }
@@ -69,6 +84,14 @@ function input(
       description: null,
       imageUrl: null,
       specifications: completeSpecifications(),
+    },
+    humanConfirmations: {
+      identity: true,
+      specifications: true,
+      technicalReference: {
+        structuredSourceRevision: 4,
+        variantResolutionKey: "variant-resolution:unavailable",
+      },
     },
     ...overrides,
   };
@@ -130,6 +153,15 @@ function qualityAcknowledgementsFor({
   publicationInput: PublishMotorProviderProductInput;
   publicationSource: MotorPublicationSource;
 }): MotorPublicationQualityAcknowledgement[] {
+  const extraction = narrowMotorPublicationExtraction(
+    publicationSource.extraction,
+  );
+  const confirmedOverrides = resolveMotorPublicationConfirmedOverrides({
+    source: publicationSource,
+    extraction,
+    overrides: publicationInput.overrides,
+    confirmations: publicationInput.humanConfirmations,
+  });
   const draft = prepareMotorPublicationDraft({
     providerProduct: {
       providerProductId: publicationSource.providerProduct.id,
@@ -139,11 +171,11 @@ function qualityAcknowledgementsFor({
       imageUrl: publicationSource.providerProduct.imageUrl,
       classification: publicationSource.providerProduct.classification,
     },
-    extraction:
-      publicationSource.extraction?.category === "motor"
-        ? publicationSource.extraction
-        : null,
-    overrides: publicationInput.overrides,
+    extraction,
+    overrides: confirmedOverrides,
+    confirmations: {
+      identity: publicationInput.humanConfirmations?.identity ?? false,
+    },
   });
   const assessment = evaluateMotorPublicationQuality({
     providerTitle: publicationSource.providerProduct.title,
@@ -162,6 +194,39 @@ function qualityAcknowledgementsFor({
 }
 
 describe("motor publication input and preconditions", () => {
+  it("refuses a direct publication call without explicit human confirmations", async () => {
+    const store = createStore();
+    const directInput = { ...input(), humanConfirmations: undefined };
+
+    await expectMotorPublicationError(
+      () => publishWithStore(store, directInput),
+      "draft-not-ready",
+    );
+    expect(store.components).toHaveLength(0);
+    expect(store.publications).toHaveLength(0);
+  });
+
+  it("refuses publication when the confirmed variant reference is obsolete", async () => {
+    const store = createStore();
+    const staleInput = input();
+    staleInput.humanConfirmations = {
+      identity: true,
+      specifications: true,
+      technicalReference: {
+        structuredSourceRevision: 4,
+        variantResolutionKey: "variant-obsolete",
+      },
+    };
+
+    await expectMotorPublicationError(
+      () => publishWithStore(store, staleInput),
+      "draft-not-ready",
+    );
+    expect(store.components).toHaveLength(0);
+    expect(store.publications).toHaveLength(0);
+  });
+
+
   it("rejects an empty providerProductId", async () => {
     await expectMotorPublicationError(
       () => publishWithStore(createStore(), input({ providerProductId: "  " })),
@@ -241,20 +306,20 @@ describe("motor publication readiness and quality", () => {
     );
   });
 
-  it("rejects invalid specifications", async () => {
-    await expectMotorPublicationError(
-      () =>
-        publishWithStore(
-          createStore(),
-          input({
-            overrides: {
-              ...input().overrides,
-              specifications: { ...completeSpecifications(), kv: 1950.5 },
-            },
-          }),
-        ),
-      "draft-not-ready",
+  it("ignores invalid technical values supplied by the browser", async () => {
+    const store = createStore();
+
+    await publishWithStore(
+      store,
+      input({
+        overrides: {
+          ...input().overrides,
+          specifications: { ...completeSpecifications(), kv: 1950.5 },
+        },
+      }),
     );
+
+    expect(store.components[0]?.specifications.kv).toBe(1950);
   });
 
   it("rejects high-confidence non-motor classification via quality", async () => {
@@ -303,20 +368,21 @@ describe("motor publication readiness and quality", () => {
     expect(result.acknowledgedWarningCodes).toEqual(["classification-unknown"]);
   });
 
-  it("rejects an unacknowledged extraction difference warning", async () => {
-    await expectMotorPublicationError(
-      () =>
-        publishWithStore(
-          createStore(),
-          input({
-            overrides: {
-              ...input().overrides,
-              specifications: { ...completeSpecifications(), kv: 1750 },
-            },
-          }),
-        ),
-      "quality-warning-unacknowledged",
+  it("does not create an extraction warning from a tampered browser value", async () => {
+    const store = createStore();
+
+    const result = await publishWithStore(
+      store,
+      input({
+        overrides: {
+          ...input().overrides,
+          specifications: { ...completeSpecifications(), kv: 1750 },
+        },
+      }),
     );
+
+    expect(result.acknowledgedWarningCodes).toEqual([]);
+    expect(store.components[0]?.specifications.kv).toBe(1950);
   });
 
   it("rejects stale quality acknowledgements", async () => {
@@ -346,12 +412,7 @@ describe("motor publication readiness and quality", () => {
   });
 
   it("accepts all current warnings when acknowledged", async () => {
-    const publicationInput = input({
-      overrides: {
-        ...input().overrides,
-        specifications: { ...completeSpecifications(), kv: 1750 },
-      },
-    });
+    const publicationInput = input();
     const publicationSource = source({
       classification: { category: "unknown", confidence: "high" },
     });
@@ -367,7 +428,6 @@ describe("motor publication readiness and quality", () => {
     expect(result.publicationStatus).toBe("published");
     expect(result.acknowledgedWarningCodes).toEqual([
       "classification-unknown",
-      "confirmed-value-differs-from-extraction",
     ]);
   });
 });

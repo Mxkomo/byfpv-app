@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useCallback, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
   ProviderProductMarketOfferCard,
@@ -48,6 +48,37 @@ type MotorIdentityFieldName =
   | "description"
   | "imageUrl";
 
+export function motorIdentityFieldInvalidatesConfirmation(
+  fieldName: MotorIdentityFieldName,
+) {
+  switch (fieldName) {
+    case "brand":
+    case "model":
+    case "slug":
+    case "description":
+    case "imageUrl":
+      return true;
+  }
+}
+
+type MotorFormTechnicalReference = Readonly<{
+  structuredSourceRevision: number | null;
+  variantResolutionKey: string;
+}>;
+
+export function isMotorTechnicalReferenceConfirmed({
+  confirmed,
+  active,
+}: Readonly<{
+  confirmed: MotorFormTechnicalReference | null;
+  active: MotorFormTechnicalReference;
+}>) {
+  return (
+    confirmed?.structuredSourceRevision === active.structuredSourceRevision &&
+    confirmed?.variantResolutionKey === active.variantResolutionKey
+  );
+}
+
 type MotorSpecificationFieldName =
   | "stator_width_mm"
   | "stator_height_mm"
@@ -68,7 +99,30 @@ export type LastSuccessfulMotorPublicationPreview = Readonly<{
     ProviderProductComponentPublicationEvaluationResultFor<"motor">;
   parsedForm:
     ParsedProviderProductComponentPublicationFormFor<"motor">;
+  technicalReference:
+    ProviderProductComponentPublicationEvaluationResultFor<"motor">["technicalReference"];
+  humanConfirmations: Readonly<{
+    identity: boolean;
+    specifications: boolean;
+  }>;
 }>;
+
+type MotorPublicationConfirmationState = Readonly<{
+  confirmIdentity: boolean;
+  confirmedTechnicalReference: MotorFormTechnicalReference | null;
+}>;
+
+export function motorPublicationConfirmationStateFromPreview(
+  preview: LastSuccessfulMotorPublicationPreview | null,
+): MotorPublicationConfirmationState {
+  return {
+    confirmIdentity: preview?.humanConfirmations.identity ?? false,
+    confirmedTechnicalReference:
+      preview?.humanConfirmations.specifications === true
+        ? preview.technicalReference
+        : null,
+  };
+}
 
 const EMPTY_VALUES: MotorPublicationPrefillValues = {
   brand: "",
@@ -159,8 +213,22 @@ function successfulMotorPublicationPreview(
   return parsedForm &&
     state.kind === "validated-preview" &&
     state.category === "motor"
-    ? { evaluation: state.evaluation, parsedForm }
+    ? {
+        evaluation: state.evaluation,
+        parsedForm,
+        technicalReference: state.technicalReference,
+        humanConfirmations: state.humanConfirmations,
+      }
     : null;
+}
+
+export function motorPublicationActionInvalidatesTechnicalConfirmation(
+  state: ProviderProductComponentPublicationActionState,
+) {
+  return (
+    state.kind === "error" &&
+    state.message.includes("La source structurée ou la variante a changé")
+  );
 }
 
 export function resolveMotorPublicationDisplayedPreview({
@@ -178,6 +246,12 @@ export function resolveMotorPublicationDisplayedPreview({
     ProviderProductComponentPublicationEvaluationResultFor<"motor">;
   parsedForm:
     ParsedProviderProductComponentPublicationFormFor<"motor"> | null;
+  technicalReference:
+    ProviderProductComponentPublicationEvaluationResultFor<"motor">["technicalReference"] | null;
+  humanConfirmations: Readonly<{
+    identity: boolean;
+    specifications: boolean;
+  }>;
 }> {
   const currentPreview = successfulMotorPublicationPreview(state);
 
@@ -186,6 +260,8 @@ export function resolveMotorPublicationDisplayedPreview({
     lastSuccessfulPreview ?? {
       evaluation: initialEvaluation,
       parsedForm: null,
+      technicalReference: null,
+      humanConfirmations: { identity: false, specifications: false },
     }
   );
 }
@@ -439,7 +515,7 @@ function QualitySection({
                           event.currentTarget.checked,
                         )
                       }
-                      className="h-4 w-4 rounded border-zinc-400"
+                      className="h-4 w-4 rounded border-zinc-400 outline-none focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)] focus-visible:ring-offset-2"
                     />
                     <label
                       htmlFor={id}
@@ -515,6 +591,7 @@ export function ProviderProductMotorPublicationForm({
   initialEvaluation,
   marketOffer,
   structuredSourceRevision = 1,
+  variantResolutionKey = "variant-resolution:unavailable",
 }: Readonly<{
   action: MotorPublicationAction;
   initialState: ProviderProductComponentPublicationActionState;
@@ -522,15 +599,19 @@ export function ProviderProductMotorPublicationForm({
     ProviderProductComponentPublicationEvaluationResultFor<"motor">;
   marketOffer: ProviderProductMarketOfferPresentation;
   structuredSourceRevision?: number | null;
+  variantResolutionKey?: string;
 }>) {
   const initialValues = createMotorPublicationFormValues(
     initialState,
     initialEvaluation.draft,
   );
+  const initialSuccessfulPreview = successfulMotorPublicationPreview(initialState);
+  const initialConfirmationState =
+    motorPublicationConfirmationStateFromPreview(initialSuccessfulPreview);
   const [values, setValues] = useState(initialValues);
   const [lastSuccessfulPreview, setLastSuccessfulPreview] =
     useState<LastSuccessfulMotorPublicationPreview | null>(() =>
-      successfulMotorPublicationPreview(initialState),
+      initialSuccessfulPreview,
     );
   const [acknowledgedWarnings, setAcknowledgedWarnings] = useState<
     readonly MotorPublicationQualityAcknowledgement[]
@@ -539,36 +620,37 @@ export function ProviderProductMotorPublicationForm({
       parsedMotorForm(initialState)?.executionArguments.input
         .acknowledgedQualityWarnings ?? [],
   );
-  const actionWithPreviewMemory = useCallback(
-    async (
-      previousState: ProviderProductComponentPublicationActionState,
-      formData: FormData,
-    ) => {
-      const nextState = await action(previousState, formData);
-      const successfulPreview =
-        successfulMotorPublicationPreview(nextState);
-
-      if (successfulPreview) {
-        setLastSuccessfulPreview(successfulPreview);
-        setValues(
-          createMotorPublicationParsedFormPrefill(
-            successfulPreview.parsedForm,
-          ),
-        );
-        setAcknowledgedWarnings(
-          successfulPreview.parsedForm.executionArguments.input
-            .acknowledgedQualityWarnings ?? [],
-        );
-      }
-
-      return nextState;
-    },
-    [action],
+  const [confirmIdentity, setConfirmIdentity] = useState(
+    initialConfirmationState.confirmIdentity,
   );
-  const [state, formAction] = useActionState(
-    actionWithPreviewMemory,
-    initialState,
-  );
+  const [confirmedTechnicalReference, setConfirmedTechnicalReference] =
+    useState<MotorFormTechnicalReference | null>(
+      initialConfirmationState.confirmedTechnicalReference,
+    );
+  const [confirmPublication, setConfirmPublication] = useState(false);
+  const [state, formAction] = useActionState(action, initialState);
+  /* eslint-disable react-hooks/set-state-in-effect -- React 19 resets the submitted form after the action resolves; the validated server state must be reapplied after that reset. */
+  useEffect(() => {
+    const successfulPreview = successfulMotorPublicationPreview(state);
+
+    if (successfulPreview) {
+      const confirmationState =
+        motorPublicationConfirmationStateFromPreview(successfulPreview);
+      setLastSuccessfulPreview(successfulPreview);
+      setConfirmIdentity(confirmationState.confirmIdentity);
+      setConfirmedTechnicalReference(
+        confirmationState.confirmedTechnicalReference,
+      );
+      setConfirmPublication(false);
+      setAcknowledgedWarnings(
+        successfulPreview.parsedForm.executionArguments.input
+          .acknowledgedQualityWarnings ?? [],
+      );
+    } else if (motorPublicationActionInvalidatesTechnicalConfirmation(state)) {
+      setConfirmedTechnicalReference(null);
+    }
+  }, [state]);
+  /* eslint-enable react-hooks/set-state-in-effect */
   const displayedPreview = resolveMotorPublicationDisplayedPreview({
     state,
     lastSuccessfulPreview,
@@ -579,6 +661,22 @@ export function ProviderProductMotorPublicationForm({
     lastSuccessfulPreview,
   });
   const evaluation = displayedPreview.evaluation;
+  const latestPreviewTechnicalReference = displayedPreview.parsedForm
+    ? displayedPreview.technicalReference
+    : null;
+  const activeStructuredSourceRevision =
+    latestPreviewTechnicalReference?.structuredSourceRevision ??
+    structuredSourceRevision;
+  const activeVariantResolutionKey =
+    latestPreviewTechnicalReference?.variantResolutionKey ??
+    variantResolutionKey;
+  const confirmSpecifications = isMotorTechnicalReferenceConfirmed({
+    confirmed: confirmedTechnicalReference,
+    active: {
+      structuredSourceRevision: activeStructuredSourceRevision,
+      variantResolutionKey: activeVariantResolutionKey,
+    },
+  });
 
   if (state.kind === "published") {
     return <ProviderProductComponentPublicationFeedback state={state} />;
@@ -590,13 +688,18 @@ export function ProviderProductMotorPublicationForm({
       autoComplete="off"
       className="flex flex-col gap-6"
     >
-      {structuredSourceRevision !== null ? (
+      {activeStructuredSourceRevision !== null ? (
         <input
           type="hidden"
           name="structuredSourceRevision"
-          value={structuredSourceRevision}
+          value={activeStructuredSourceRevision}
         />
       ) : null}
+      <input
+        type="hidden"
+        name="variantResolutionKey"
+        value={activeVariantResolutionKey}
+      />
       <ProviderProductComponentPublicationFeedback state={state} />
       <ProviderProductMarketOfferCard offer={marketOffer} />
       <ReadinessSection draft={evaluation.draft} />
@@ -635,10 +738,15 @@ export function ProviderProductMotorPublicationForm({
               value={values[field.name]}
               draftField={evaluation.draft.identity[field.name]}
               onChange={(value) =>
-                setValues((current) => ({
-                  ...current,
-                  [field.name]: value,
-                }))
+                {
+                  if (motorIdentityFieldInvalidatesConfirmation(field.name)) {
+                    setConfirmIdentity(false);
+                  }
+                  setValues((current) => ({
+                    ...current,
+                    [field.name]: value,
+                  }));
+                }
               }
             />
           ))}
@@ -648,8 +756,64 @@ export function ProviderProductMotorPublicationForm({
       <ProviderProductPublicationTechnicalSummary
         fields={SPECIFICATION_FIELDS}
         values={values as unknown as Readonly<Record<string, unknown>>}
-        structuredSourceRevision={structuredSourceRevision}
+        structuredSourceRevision={activeStructuredSourceRevision}
       />
+
+      <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4 text-[var(--byfpv-text)]">
+        <h2 className="text-xl font-bold tracking-normal">
+          Confirmations humaines
+        </h2>
+        <div className="mt-4 grid gap-3">
+          <div>
+            <input
+              id="confirm-motor-identity"
+              name="confirmIdentity"
+              type="checkbox"
+              value="on"
+              checked={confirmIdentity}
+              onChange={(event) => setConfirmIdentity(event.currentTarget.checked)}
+              className="h-4 w-4 rounded border-zinc-400 outline-none focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)] focus-visible:ring-offset-2"
+            />
+            <label htmlFor="confirm-motor-identity" className="ml-2 align-middle text-sm font-semibold">
+              Je confirme l’identité publique affichée.
+            </label>
+            {!confirmIdentity ? (
+              <p className="mt-1 text-sm text-[var(--byfpv-muted)]">
+                L’identité affichée reste proposée et requiert votre confirmation explicite.
+              </p>
+            ) : null}
+          </div>
+          <div>
+            <input
+              id="confirm-motor-specifications"
+              name="confirmSpecifications"
+              type="checkbox"
+              value="on"
+              checked={confirmSpecifications}
+              onChange={(event) =>
+                setConfirmedTechnicalReference(
+                  event.currentTarget.checked
+                    ? {
+                        structuredSourceRevision:
+                          activeStructuredSourceRevision,
+                        variantResolutionKey: activeVariantResolutionKey,
+                      }
+                    : null,
+                )
+              }
+              className="h-4 w-4 rounded border-zinc-400 outline-none focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)] focus-visible:ring-offset-2"
+            />
+            <label htmlFor="confirm-motor-specifications" className="ml-2 align-middle text-sm font-semibold">
+              Je confirme que les spécifications techniques correspondent à la variante sélectionnée et à la source structurée courante.
+            </label>
+            {!confirmSpecifications ? (
+              <p className="mt-1 text-sm text-[var(--byfpv-muted)]">
+                Les spécifications restent non confirmées tant que cette décision n’est pas cochée.
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </section>
 
       <section className="rounded-md border border-zinc-200 bg-white p-4">
         <h2 className="text-xl font-bold tracking-normal text-zinc-950">
@@ -665,7 +829,11 @@ export function ProviderProductMotorPublicationForm({
             name="confirmPublication"
             type="checkbox"
             value="on"
-            className="h-4 w-4 rounded border-zinc-400"
+            checked={confirmPublication}
+            onChange={(event) =>
+              setConfirmPublication(event.currentTarget.checked)
+            }
+            className="h-4 w-4 rounded border-zinc-400 outline-none focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)] focus-visible:ring-offset-2"
           />
           <label
             htmlFor="confirm-motor-publication"

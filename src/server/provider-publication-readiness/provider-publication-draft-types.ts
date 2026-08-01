@@ -26,6 +26,13 @@ export type DerivedDraftField<T> = {
   requiresHumanConfirmation: boolean;
 };
 
+export type ProposedDraftField<T> = {
+  status: "suggested";
+  source: "proposed";
+  value: T;
+  requiresHumanConfirmation: true;
+};
+
 export type MissingDraftField = {
   status: "missing";
   source: "missing";
@@ -35,6 +42,7 @@ export type DraftField<T> =
   | ExtractedDraftField<T>
   | HumanDraftField<T>
   | DerivedDraftField<T>
+  | ProposedDraftField<T>
   | MissingDraftField;
 
 export type PropellerPublicationSpecificationOverrides = Partial<{

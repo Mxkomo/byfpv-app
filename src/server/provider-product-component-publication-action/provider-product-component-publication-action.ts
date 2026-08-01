@@ -285,6 +285,15 @@ export async function executeProviderProductComponentPublicationAction({
               category: "motor",
               parsedForm,
               evaluation,
+              technicalReference: evaluation.technicalReference,
+              humanConfirmations: {
+                identity:
+                  parsedForm.executionArguments.input.humanConfirmations
+                    ?.identity ?? false,
+                specifications:
+                  parsedForm.executionArguments.input.humanConfirmations
+                    ?.specifications ?? false,
+              },
               ...(structuredSourceHydration
                 ? { structuredSourceRevision: structuredSourceHydration.revision }
                 : {}),

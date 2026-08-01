@@ -55,16 +55,33 @@ export type ProviderProductComponentPublicationIdleActionState = Readonly<{
   kind: "idle";
 }>;
 
-export type ProviderProductComponentPublicationPreviewActionState = {
-  [K in AvailableComponentPublicationCategory]: Readonly<{
+type NonMotorPublicationPreviewActionState = {
+  [K in Exclude<AvailableComponentPublicationCategory, "motor">]: Readonly<{
     kind: "validated-preview";
     category: K;
     parsedForm: ParsedProviderProductComponentPublicationFormFor<K>;
-    evaluation:
-      ProviderProductComponentPublicationEvaluationResultFor<K>;
+    evaluation: ProviderProductComponentPublicationEvaluationResultFor<K>;
     structuredSourceRevision?: number;
   }>;
-}[AvailableComponentPublicationCategory];
+}[Exclude<AvailableComponentPublicationCategory, "motor">];
+
+type MotorPublicationPreviewActionState = Readonly<{
+  kind: "validated-preview";
+  category: "motor";
+  parsedForm: ParsedProviderProductComponentPublicationFormFor<"motor">;
+  evaluation: ProviderProductComponentPublicationEvaluationResultFor<"motor">;
+  structuredSourceRevision?: number;
+  technicalReference:
+    ProviderProductComponentPublicationEvaluationResultFor<"motor">["technicalReference"];
+  humanConfirmations: Readonly<{
+    identity: boolean;
+    specifications: boolean;
+  }>;
+}>;
+
+export type ProviderProductComponentPublicationPreviewActionState =
+  | NonMotorPublicationPreviewActionState
+  | MotorPublicationPreviewActionState;
 
 export type ProviderProductComponentPublishedActionState = {
   [K in AvailableComponentPublicationCategory]: Readonly<{

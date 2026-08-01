@@ -59,7 +59,18 @@ function source(
         kv: { value: 1950, confidence: "high", evidence: "1950KV" },
         statorDiameterMm: { value: 22, confidence: "high", evidence: "2207" },
         statorHeightMm: { value: 7, confidence: "high", evidence: "2207" },
+        mountPatternMm: { value: "16x16", confidence: "high", evidence: "16x16" },
+        propellerMountType: { value: "standard-shaft", confidence: "high", evidence: "M5" },
+        shaftDiameterMm: { value: 5, confidence: "high", evidence: "5mm shaft" },
+        motorWeightGrams: { value: 33.5, confidence: "high", evidence: "33.5g" },
+        inputCellMin: { value: 4, confidence: "high", evidence: "4S" },
+        inputCellMax: { value: 6, confidence: "high", evidence: "6S" },
       },
+    },
+    structuredSource: {
+      revision: 4,
+      currentExtractionId: "extraction-4",
+      sourceSnapshotId: "snapshot-1",
     },
   };
 }
@@ -115,9 +126,13 @@ function fullMotorFormData({
     max_battery_cells: "6",
     ...extra,
   });
+  data.set("structuredSourceRevision", "4");
+  data.set("variantResolutionKey", "variant-resolution:unavailable");
 
   if (confirm) {
     data.set("confirmPublication", "on");
+    data.set("confirmIdentity", "on");
+    data.set("confirmSpecifications", "on");
   }
 
   return data;
@@ -540,6 +555,79 @@ describe("motor publication server action and submit behavior", () => {
       priceCents: null,
       catalogStatus: "active",
       withdrawnAt: null,
+    });
+  });
+
+  it("does not confirm identity or specifications on preview without explicit confirmations", async () => {
+    const data = fullMotorFormData({ intent: "preview", confirm: false });
+    const store = repository();
+    const result = await submitMotorPublicationDraft({
+      repository: store.repository,
+      providerProductId: "provider-product-1",
+      previousState: previousState(),
+      formData: data,
+    });
+
+    expect(result.status).toBe("preview-success");
+    expect(result.draft?.identityFields).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "brand",
+          suggestion: "T-Motor",
+          statusLabel: "Valeur proposée — confirmation requise",
+        }),
+        expect.objectContaining({
+          name: "model",
+          suggestion: "F60 Pro V",
+          statusLabel: "Valeur proposée — confirmation requise",
+        }),
+        expect.objectContaining({
+          name: "slug",
+          suggestion: "t-motor-f60-pro-v-1950kv",
+          statusLabel: "Valeur proposée — confirmation requise",
+        }),
+      ]),
+    );
+    expect(result.draft?.readiness.fieldsRequiringHumanConfirmation).toEqual(
+      expect.arrayContaining([
+        "identity.model",
+        "specifications.kv",
+      ]),
+    );
+    expect(store.components).toHaveLength(0);
+    expect(store.publications).toHaveLength(0);
+  });
+
+  it("requires both explicit human confirmation groups before direct publication", async () => {
+    const data = fullMotorFormData({ confirm: false });
+    data.set("confirmPublication", "on");
+    const result = await submitMotorPublicationDraft({
+      repository: repository().repository,
+      providerProductId: "provider-product-1",
+      previousState: previousState(),
+      formData: data,
+    });
+
+    expect(result.status).toBe("error");
+    expect(result.publication).toBeNull();
+    expect(result.draft?.readiness.fieldsRequiringHumanConfirmation).not.toEqual([]);
+  });
+
+  it("uses server extraction values when technical confirmation is checked", async () => {
+    const data = fullMotorFormData({ intent: "preview", confirm: false });
+    data.set("confirmSpecifications", "on");
+    data.set("kv", "9999");
+    const result = await submitMotorPublicationDraft({
+      repository: repository().repository,
+      providerProductId: "provider-product-1",
+      previousState: previousState(),
+      formData: data,
+    });
+
+    expect(result.status).toBe("preview-success");
+    expect(result.draft?.specificationFields.find((field) => field.name === "kv")).toMatchObject({
+      value: "1950",
+      statusLabel: "Confirmé humainement",
     });
   });
 

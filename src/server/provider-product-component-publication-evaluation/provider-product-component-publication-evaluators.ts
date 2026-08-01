@@ -51,6 +51,10 @@ import type {
   ProviderProductComponentPublicationEvaluationDependencies,
   ProviderProductComponentPublicationEvaluator,
 } from "./provider-product-component-publication-evaluation-types";
+import {
+  createMotorPublicationVariantResolutionKey,
+  resolveMotorPublicationConfirmedOverrides,
+} from "../motor-publication/motor-publication-source";
 
 type FrameLoadSource = (
   input: Pick<
@@ -275,10 +279,17 @@ export function createProviderProductComponentPublicationEvaluators(
         dependencies.motor.toDraftProviderProduct(
           source.providerProduct,
         );
+      const overrides = resolveMotorPublicationConfirmedOverrides({
+        source,
+        extraction,
+        overrides: input.overrides,
+        confirmations: input.humanConfirmations,
+      });
       const draft = dependencies.motor.prepareDraft({
         providerProduct,
         extraction,
-        overrides: input.overrides,
+        overrides,
+        confirmations: { identity: input.humanConfirmations?.identity ?? false },
       });
       const quality = dependencies.motor.evaluateQuality({
         providerTitle: source.providerProduct.title,
@@ -289,7 +300,21 @@ export function createProviderProductComponentPublicationEvaluators(
           input.acknowledgedQualityWarnings,
       });
 
-      return { category: "motor", draft, quality };
+      if (!source.structuredSource) {
+        throw new Error("Motor publication source requires a structured source reference.");
+      }
+
+      return {
+        category: "motor",
+        draft,
+        quality,
+        technicalReference: {
+          structuredSourceRevision: source.structuredSource.revision,
+          variantResolutionKey: createMotorPublicationVariantResolutionKey(
+            source.providerProduct.variantResolution,
+          ),
+        },
+      };
     };
 
   const propeller:

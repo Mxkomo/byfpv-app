@@ -307,6 +307,10 @@ const motorEvaluation = {
     staleAcknowledgements: [],
     canProceedToPublicationValidation: false,
   },
+  technicalReference: {
+    structuredSourceRevision: 4,
+    variantResolutionKey: "variant-resolution:unavailable",
+  },
 } satisfies Extract<
   ProviderProductComponentPublicationPreviewActionState,
   { category: "motor" }
@@ -367,6 +371,8 @@ const motorPreviewState = {
   category: "motor",
   parsedForm: motorParsedForm,
   evaluation: motorEvaluation,
+  technicalReference: motorEvaluation.technicalReference,
+  humanConfirmations: { identity: false, specifications: false },
 } satisfies ProviderProductComponentPublicationActionState;
 
 const propellerPreviewState = {

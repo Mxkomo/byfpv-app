@@ -45,6 +45,9 @@ const ProviderSourceRowSchema = z
     extraction_extractor_version: z.string().trim().min(1).nullable(),
     extraction_category: BuilderCategorySchema.nullable(),
     extraction_specs: z.unknown().nullable(),
+    source_revision: z.number().int().positive().nullable().optional().default(null),
+    source_current_extraction_id: z.string().trim().min(1).nullable().optional().default(null),
+    source_snapshot_id: z.string().trim().min(1).nullable().optional().default(null),
     variant_resolution_status: z
       .enum(PROVIDER_PRODUCT_VARIANT_RESOLUTION_STATUSES)
       .nullable()
@@ -157,9 +160,31 @@ export function toComponentPublicationProviderSourceFromPostgresRow({
         }
       : {}),
   };
+  const structuredSourceFields = [
+    data.source_revision,
+    data.source_current_extraction_id,
+    data.source_snapshot_id,
+  ];
+  const hasStructuredSource = structuredSourceFields.some((value) => value !== null);
+  const hasCompleteStructuredSource = structuredSourceFields.every((value) => value !== null);
+
+  if (hasStructuredSource && !hasCompleteStructuredSource) {
+    throw errors.invalidDatabaseData(messages.invalidSource);
+  }
+  const structuredSource = hasCompleteStructuredSource
+    ? {
+        revision: data.source_revision as number,
+        currentExtractionId: data.source_current_extraction_id as string,
+        sourceSnapshotId: data.source_snapshot_id as string,
+      }
+    : null;
 
   if (!hasExtraction) {
-    return { providerProduct, extraction: null };
+    return {
+      providerProduct,
+      extraction: null,
+      ...(structuredSource ? { structuredSource } : {}),
+    };
   }
 
   const extractorVersion = data.extraction_extractor_version;
@@ -176,6 +201,7 @@ export function toComponentPublicationProviderSourceFromPostgresRow({
 
   return {
     providerProduct,
+    ...(structuredSource ? { structuredSource } : {}),
     extraction: {
       extractorVersion,
       category,

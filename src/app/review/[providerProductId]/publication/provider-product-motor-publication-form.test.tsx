@@ -1,3 +1,7 @@
+// @vitest-environment happy-dom
+
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type {
@@ -21,10 +25,22 @@ import {
   createMotorPublicationFormValues,
   createMotorQualityAcknowledgementValue,
   hasValidatedMotorPublicationPreview,
+  isMotorTechnicalReferenceConfirmed,
+  motorIdentityFieldInvalidatesConfirmation,
+  motorPublicationActionInvalidatesTechnicalConfirmation,
+  motorPublicationConfirmationStateFromPreview,
   type LastSuccessfulMotorPublicationPreview,
   ProviderProductMotorPublicationForm,
   resolveMotorPublicationDisplayedPreview,
 } from "./provider-product-motor-publication-form";
+
+function enableReactActEnvironment() {
+  (
+    globalThis as typeof globalThis & {
+      IS_REACT_ACT_ENVIRONMENT?: boolean;
+    }
+  ).IS_REACT_ACT_ENVIRONMENT = true;
+}
 
 const fingerprint = `motor-quality-v1:${"a".repeat(64)}`;
 
@@ -120,6 +136,10 @@ function evaluation(
     category: "motor",
     draft,
     quality: quality(canProceedToPublicationValidation),
+    technicalReference: {
+      structuredSourceRevision: 4,
+      variantResolutionKey: "motor:2207:1750:6",
+    },
   };
 }
 
@@ -158,6 +178,11 @@ const previewState = {
     },
   },
   evaluation: evaluation(true),
+  technicalReference: evaluation(true).technicalReference,
+  humanConfirmations: {
+    identity: true,
+    specifications: true,
+  },
 } satisfies ProviderProductComponentPublicationActionState;
 
 const action = async (
@@ -192,6 +217,269 @@ function publishButton(html: string) {
 }
 
 describe("ProviderProductMotorPublicationForm contract", () => {
+  it.each([
+    { identity: true, specifications: false },
+    { identity: false, specifications: true },
+    { identity: true, specifications: true },
+    { identity: false, specifications: false },
+  ])(
+    "keeps server-validated confirmations visible after an interactive preview: %o",
+    async (submittedConfirmations) => {
+    enableReactActEnvironment();
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    const interactiveAction = async (
+      _state: ProviderProductComponentPublicationActionState,
+      formData: FormData,
+    ): Promise<ProviderProductComponentPublicationActionState> => ({
+      ...previewState,
+      humanConfirmations: {
+        identity: formData.get("confirmIdentity") === "on",
+        specifications: formData.get("confirmSpecifications") === "on",
+      },
+    });
+
+    await act(async () => {
+      root.render(
+        <ProviderProductMotorPublicationForm
+          action={interactiveAction}
+          initialState={{ kind: "idle" }}
+          initialEvaluation={evaluation()}
+          marketOffer={marketOffer}
+          structuredSourceRevision={4}
+          variantResolutionKey="motor:2207:1750:6"
+        />,
+      );
+    });
+    const identity = container.querySelector<HTMLInputElement>(
+      'input[name="confirmIdentity"]',
+    );
+    const form = container.querySelector("form");
+    const previewButton = container.querySelector<HTMLButtonElement>(
+      'button[value="preview"]',
+    );
+    expect(identity).not.toBeNull();
+    expect(form).not.toBeNull();
+    expect(previewButton).not.toBeNull();
+
+    await act(async () => {
+      if (submittedConfirmations.identity) {
+        identity?.click();
+      }
+      if (submittedConfirmations.specifications) {
+        container
+          .querySelector<HTMLInputElement>(
+            'input[name="confirmSpecifications"]',
+          )
+          ?.click();
+      }
+    });
+
+    await act(async () => {
+      form?.requestSubmit(previewButton ?? undefined);
+    });
+
+    expect(
+      container.querySelector<HTMLInputElement>(
+        'input[name="confirmIdentity"]',
+      ),
+    ).toBe(identity);
+    expect(
+      container.querySelector<HTMLInputElement>(
+        'input[name="confirmIdentity"]',
+      )?.checked,
+    ).toBe(submittedConfirmations.identity);
+    expect(
+      container.querySelector<HTMLInputElement>(
+        'input[name="confirmSpecifications"]',
+      )?.checked,
+    ).toBe(submittedConfirmations.specifications);
+
+    const reboundAction = async (
+      state: ProviderProductComponentPublicationActionState,
+    ) => state;
+    await act(async () => {
+      root.render(
+        <ProviderProductMotorPublicationForm
+          action={reboundAction}
+          initialState={{ kind: "idle" }}
+          initialEvaluation={evaluation()}
+          marketOffer={marketOffer}
+          structuredSourceRevision={4}
+          variantResolutionKey="motor:2207:1750:6"
+        />,
+      );
+    });
+    expect(
+      container.querySelector<HTMLInputElement>(
+        'input[name="confirmIdentity"]',
+      )?.checked,
+    ).toBe(submittedConfirmations.identity);
+    expect(
+      container.querySelector<HTMLInputElement>(
+        'input[name="confirmSpecifications"]',
+      )?.checked,
+    ).toBe(submittedConfirmations.specifications);
+
+    await act(async () => root.unmount());
+    container.remove();
+    },
+  );
+
+  it("keeps a post-preview identity edit authoritative until another preview", async () => {
+    enableReactActEnvironment();
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    const interactiveAction = async (
+      _state: ProviderProductComponentPublicationActionState,
+      formData: FormData,
+    ): Promise<ProviderProductComponentPublicationActionState> => ({
+      ...previewState,
+      humanConfirmations: {
+        identity: formData.get("confirmIdentity") === "on",
+        specifications: false,
+      },
+    });
+
+    await act(async () => {
+      root.render(
+        <ProviderProductMotorPublicationForm
+          action={interactiveAction}
+          initialState={{ kind: "idle" }}
+          initialEvaluation={evaluation()}
+          marketOffer={marketOffer}
+        />,
+      );
+    });
+    const form = container.querySelector("form");
+    const previewButton = container.querySelector<HTMLButtonElement>(
+      'button[value="preview"]',
+    );
+    await act(async () => {
+      container
+        .querySelector<HTMLInputElement>('input[name="confirmIdentity"]')
+        ?.click();
+      form?.requestSubmit(previewButton ?? undefined);
+    });
+    expect(
+      container.querySelector<HTMLInputElement>('input[name="confirmIdentity"]')
+        ?.checked,
+    ).toBe(true);
+
+    const model = container.querySelector<HTMLInputElement>('input[name="model"]');
+    await act(async () => {
+      if (model) {
+        Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          "value",
+        )?.set?.call(model, "XING2 2207 1750KV modifié");
+        model.dispatchEvent(new InputEvent("input", { bubbles: true }));
+      }
+    });
+    expect(
+      container.querySelector<HTMLInputElement>('input[name="confirmIdentity"]')
+        ?.checked,
+    ).toBe(false);
+
+    await act(async () => root.unmount());
+    container.remove();
+  });
+
+  it("clears technical confirmation after a stale-reference server error", async () => {
+    enableReactActEnvironment();
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    let submissionCount = 0;
+    const staleAction = async (): Promise<ProviderProductComponentPublicationActionState> => {
+      submissionCount += 1;
+      if (submissionCount === 1) {
+        return {
+          kind: "error",
+          category: "motor",
+          code: "publication-failed",
+          message:
+            "La source structurée ou la variante a changé depuis son affichage. Recalculez la preview.",
+          issues: [],
+        };
+      }
+
+      return {
+        ...previewState,
+        evaluation: {
+          ...previewState.evaluation,
+          technicalReference: {
+            structuredSourceRevision: 5,
+            variantResolutionKey: "variant-B",
+          },
+        },
+        technicalReference: {
+          structuredSourceRevision: 5,
+          variantResolutionKey: "variant-B",
+        },
+        humanConfirmations: { identity: false, specifications: false },
+      };
+    };
+
+    await act(async () => {
+      root.render(
+        <ProviderProductMotorPublicationForm
+          action={staleAction}
+          initialState={{
+            ...previewState,
+            humanConfirmations: { identity: false, specifications: true },
+          }}
+          initialEvaluation={evaluation()}
+          marketOffer={marketOffer}
+        />,
+      );
+    });
+    expect(
+      container.querySelector<HTMLInputElement>(
+        'input[name="confirmSpecifications"]',
+      )?.checked,
+    ).toBe(true);
+
+    await act(async () => {
+      container.querySelector("form")?.requestSubmit(
+        container.querySelector<HTMLButtonElement>('button[value="preview"]') ??
+          undefined,
+      );
+    });
+    expect(
+      container.querySelector<HTMLInputElement>(
+        'input[name="confirmSpecifications"]',
+      )?.checked,
+    ).toBe(false);
+
+    await act(async () => {
+      container.querySelector("form")?.requestSubmit(
+        container.querySelector<HTMLButtonElement>('button[value="preview"]') ??
+          undefined,
+      );
+    });
+    expect(
+      container.querySelector<HTMLInputElement>(
+        'input[name="structuredSourceRevision"]',
+      )?.value,
+    ).toBe("5");
+    expect(
+      container.querySelector<HTMLInputElement>(
+        'input[name="variantResolutionKey"]',
+      )?.value,
+    ).toBe("variant-B");
+    expect(
+      container.querySelector<HTMLInputElement>(
+        'input[name="confirmSpecifications"]',
+      )?.checked,
+    ).toBe(false);
+
+    await act(async () => root.unmount());
+    container.remove();
+  });
+
   it("does not expose category through FormData", () => {
     expect(render()).not.toContain('name="category"');
   });
@@ -264,6 +552,190 @@ describe("ProviderProductMotorPublicationForm contract", () => {
     expect(confirmation).not.toContain("checked");
   });
 
+  it("renders identity and technical confirmations unchecked by default", () => {
+    const html = render();
+    for (const name of ["confirmIdentity", "confirmSpecifications"]) {
+      const control = html.match(new RegExp(`<input[^>]*name="${name}"[^>]*>`))?.[0] ?? "";
+      expect(control).toContain('value="on"');
+      expect(control).not.toContain("checked");
+    }
+  });
+
+  it.each([
+    { identity: true, specifications: false },
+    { identity: false, specifications: true },
+    { identity: true, specifications: true },
+    { identity: false, specifications: false },
+  ])(
+    "renders the confirmations validated by the latest server preview: %o",
+    (humanConfirmations) => {
+      const state = {
+        ...previewState,
+        humanConfirmations,
+      } satisfies ProviderProductComponentPublicationActionState;
+      const html = render(state);
+      const identity =
+        html.match(/<input[^>]*name="confirmIdentity"[^>]*>/)?.[0] ?? "";
+      const specifications =
+        html.match(/<input[^>]*name="confirmSpecifications"[^>]*>/)?.[0] ?? "";
+
+      expect(identity.includes("checked")).toBe(humanConfirmations.identity);
+      expect(specifications.includes("checked")).toBe(
+        humanConfirmations.specifications,
+      );
+    },
+  );
+
+  it("derives controlled checkbox state only from a successful server preview", () => {
+    const identityOnly = {
+      evaluation: previewState.evaluation,
+      parsedForm: previewState.parsedForm,
+      technicalReference: previewState.technicalReference,
+      humanConfirmations: { identity: true, specifications: false },
+    } satisfies LastSuccessfulMotorPublicationPreview;
+    const specificationsOnly = {
+      ...identityOnly,
+      humanConfirmations: { identity: false, specifications: true },
+    } satisfies LastSuccessfulMotorPublicationPreview;
+
+    expect(motorPublicationConfirmationStateFromPreview(identityOnly)).toEqual({
+      confirmIdentity: true,
+      confirmedTechnicalReference: null,
+    });
+    expect(
+      motorPublicationConfirmationStateFromPreview(specificationsOnly),
+    ).toEqual({
+      confirmIdentity: false,
+      confirmedTechnicalReference: previewState.technicalReference,
+    });
+  });
+
+  it("invalidates identity confirmation when a confirmed identity field changes", () => {
+    expect(motorIdentityFieldInvalidatesConfirmation("brand")).toBe(true);
+    expect(motorIdentityFieldInvalidatesConfirmation("model")).toBe(true);
+    expect(motorIdentityFieldInvalidatesConfirmation("slug")).toBe(true);
+    expect(motorIdentityFieldInvalidatesConfirmation("description")).toBe(true);
+    expect(motorIdentityFieldInvalidatesConfirmation("imageUrl")).toBe(true);
+
+  });
+
+  it("invalidates technical confirmation when revision or variant changes", () => {
+    const confirmed = {
+      structuredSourceRevision: 4,
+      variantResolutionKey: "variant-A",
+    };
+
+    expect(
+      isMotorTechnicalReferenceConfirmed({ confirmed, active: confirmed }),
+    ).toBe(true);
+    expect(
+      isMotorTechnicalReferenceConfirmed({
+        confirmed,
+        active: { ...confirmed, structuredSourceRevision: 5 },
+      }),
+    ).toBe(false);
+    expect(
+      isMotorTechnicalReferenceConfirmed({
+        confirmed,
+        active: { ...confirmed, variantResolutionKey: "variant-B" },
+      }),
+    ).toBe(false);
+  });
+
+  it("keeps technical confirmation cleared after a stale-reference error", () => {
+    expect(
+      motorPublicationActionInvalidatesTechnicalConfirmation({
+        kind: "error",
+        category: "motor",
+        code: "publication-failed",
+        message:
+          "La source structurée ou la variante a changé depuis son affichage. Recalculez la preview.",
+        issues: [],
+      }),
+    ).toBe(true);
+    expect(
+      motorPublicationActionInvalidatesTechnicalConfirmation({
+        kind: "error",
+        category: "motor",
+        code: "publication-failed",
+        message: "Publication impossible.",
+        issues: [],
+      }),
+    ).toBe(false);
+  });
+
+  it("binds technical confirmation to the displayed revision and variant", () => {
+    const html = renderToStaticMarkup(
+      <ProviderProductMotorPublicationForm
+        action={action}
+        initialState={{ kind: "idle" }}
+        initialEvaluation={evaluation()}
+        marketOffer={marketOffer}
+        structuredSourceRevision={4}
+        variantResolutionKey="motor:2207:1750:6"
+      />,
+    );
+
+    expect(html).toContain('name="structuredSourceRevision" value="4"');
+    expect(html).toContain(
+      'name="variantResolutionKey" value="motor:2207:1750:6"',
+    );
+  });
+
+  it("uses the latest successful preview technical reference in hidden fields", () => {
+    const refreshedPreview = {
+      ...previewState,
+      evaluation: {
+        ...previewState.evaluation,
+        technicalReference: {
+          structuredSourceRevision: 5,
+          variantResolutionKey: "variant-B",
+        },
+      },
+      structuredSourceRevision: 5,
+      technicalReference: {
+        structuredSourceRevision: 5,
+        variantResolutionKey: "variant-B",
+      },
+      humanConfirmations: {
+        identity: false,
+        specifications: false,
+      },
+    } satisfies ProviderProductComponentPublicationActionState;
+    const html = renderToStaticMarkup(
+      <ProviderProductMotorPublicationForm
+        action={action}
+        initialState={refreshedPreview}
+        initialEvaluation={evaluation()}
+        marketOffer={marketOffer}
+        structuredSourceRevision={4}
+        variantResolutionKey="variant-A"
+      />,
+    );
+
+    expect(html).toContain('name="structuredSourceRevision" value="5"');
+    expect(html).toContain('name="variantResolutionKey" value="variant-B"');
+    expect(html).not.toContain('name="variantResolutionKey" value="variant-A"');
+    expect(
+      html.match(/<input[^>]*name="confirmSpecifications"[^>]*>/)?.[0],
+    ).not.toContain("checked");
+  });
+
+  it("gives all human confirmation checkboxes a visible focus treatment", () => {
+    const html = render();
+
+    for (const name of [
+      "confirmIdentity",
+      "confirmSpecifications",
+      "confirmPublication",
+    ]) {
+      const control =
+        html.match(new RegExp(`<input[^>]*name="${name}"[^>]*>`))?.[0] ?? "";
+      expect(control).toContain("focus-visible:ring-2");
+      expect(control).toContain("--byfpv-accent");
+    }
+  });
+
   it("keeps publication disabled before a validated preview", () => {
     expect(publishButton(render({ kind: "idle" }, evaluation(true)))).toContain(
       'disabled=""',
@@ -274,6 +746,8 @@ describe("ProviderProductMotorPublicationForm contract", () => {
     const remembered = {
       evaluation: previewState.evaluation,
       parsedForm: previewState.parsedForm,
+      technicalReference: previewState.technicalReference,
+      humanConfirmations: previewState.humanConfirmations,
     } satisfies LastSuccessfulMotorPublicationPreview;
     const errorState = {
       kind: "error",

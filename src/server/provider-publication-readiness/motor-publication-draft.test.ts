@@ -91,6 +91,7 @@ function prepare(
     extraction:
       overrides.extraction === undefined ? motorExtraction() : overrides.extraction,
     overrides: overrides.overrides,
+    confirmations: { identity: true },
   });
 }
 
@@ -328,6 +329,88 @@ describe("motor publication draft variant-sensitive confirmations", () => {
 });
 
 describe("motor publication draft identity and media", () => {
+  it("keeps submitted identity values visible without marking them human-confirmed", () => {
+    const draft = prepareMotorPublicationDraft({
+      providerProduct: providerProduct(),
+      extraction: motorExtraction(),
+      overrides: {
+        brand: " iFlight ",
+        model: " XING2 2207 1750KV ",
+        slug: "iflight-xing2-2207-1750kv",
+        description: "Moteur 6S",
+        imageUrl: "https://example.test/xing2.jpg",
+      },
+    });
+
+    expect(draft.identity.brand).toMatchObject({
+      status: "suggested",
+      source: "proposed",
+      value: "iFlight",
+      requiresHumanConfirmation: true,
+    });
+    expect(draft.identity.model).toMatchObject({
+      status: "suggested",
+      source: "proposed",
+      value: "XING2 2207 1750KV",
+    });
+    expect(draft.identity.slug).toMatchObject({
+      status: "suggested",
+      source: "proposed",
+      value: "iflight-xing2-2207-1750kv",
+    });
+    expect(draft.identity.description).toMatchObject({
+      status: "suggested",
+      source: "proposed",
+      value: "Moteur 6S",
+      requiresHumanConfirmation: true,
+    });
+    expect(draft.identity.imageUrl).toMatchObject({
+      status: "suggested",
+      source: "proposed",
+      value: "https://example.test/xing2.jpg",
+      requiresHumanConfirmation: true,
+    });
+    expect(draft.readiness.fieldsRequiringHumanConfirmation).toEqual(
+      expect.arrayContaining([
+        "identity.brand",
+        "identity.model",
+        "identity.slug",
+      ]),
+    );
+  });
+
+  it("requires a new identity decision after description or image changes", () => {
+    const overrides = {
+      brand: "iFlight",
+      model: "XING2 2207 1750KV",
+      slug: "iflight-xing2-2207-1750kv",
+      description: "Description mise à jour",
+      imageUrl: "https://example.test/xing2-new.jpg",
+    };
+    const confirmed = prepareMotorPublicationDraft({
+      providerProduct: providerProduct(),
+      extraction: motorExtraction(),
+      overrides,
+      confirmations: { identity: true },
+    });
+    const changedWithoutNewDecision = prepareMotorPublicationDraft({
+      providerProduct: providerProduct(),
+      extraction: motorExtraction(),
+      overrides,
+    });
+
+    expect(confirmed.identity.description.source).toBe("human");
+    expect(confirmed.identity.imageUrl.source).toBe("human");
+    expect(changedWithoutNewDecision.identity.description).toMatchObject({
+      source: "proposed",
+      requiresHumanConfirmation: true,
+    });
+    expect(changedWithoutNewDecision.identity.imageUrl).toMatchObject({
+      source: "proposed",
+      requiresHumanConfirmation: true,
+    });
+  });
+
   it("marks brand as missing without override", () => {
     const draft = prepare();
 
@@ -567,6 +650,7 @@ describe("motor publication draft readiness and price", () => {
       } as PrepareMotorPublicationDraftInput["providerProduct"],
       extraction: null,
       overrides: completeOverrides(),
+      confirmations: { identity: true },
     });
 
     expect(draft.price).toEqual({

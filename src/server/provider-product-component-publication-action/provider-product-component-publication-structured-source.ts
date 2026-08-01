@@ -349,10 +349,12 @@ export async function hydrateProviderProductComponentPublicationFormFromStructur
         );
       }
 
-      assertCurrentRevision({
-        expectedRevision,
-        actualRevision: source.revision,
-      });
+      if (formData.get("confirmSpecifications") === "on") {
+        assertCurrentRevision({
+          expectedRevision,
+          actualRevision: source.revision,
+        });
+      }
 
       for (const field of SPECIFICATION_FIELDS.motor) {
         setScalar(
@@ -361,6 +363,10 @@ export async function hydrateProviderProductComponentPublicationFormFromStructur
           source.specs[field as keyof typeof source.specs],
         );
       }
+      hydrated.set(
+        STRUCTURED_SOURCE_REVISION_FORM_FIELD,
+        String(source.revision),
+      );
 
       return Object.freeze({ formData: hydrated, revision: source.revision });
     }

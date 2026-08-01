@@ -60,6 +60,9 @@ export type PrepareMotorPublicationDraftInput = {
     specifications: MotorSpecs;
   } | null;
   overrides?: MotorPublicationDraftOverrides;
+  confirmations?: {
+    identity: boolean;
+  };
 };
 
 export type MotorProviderProductPublicationDraft = {
@@ -119,6 +122,19 @@ function humanField<T>(value: T): HumanDraftField<T> {
     source: "human",
     value,
   };
+}
+
+function proposedField<T>(value: T): DraftField<T> {
+  return {
+    status: "suggested",
+    source: "proposed",
+    value,
+    requiresHumanConfirmation: true,
+  };
+}
+
+function identityOverrideField<T>(value: T, confirmed: boolean) {
+  return confirmed ? humanField(value) : proposedField(value);
 }
 
 function normalizeRequiredText(value: unknown, fieldName: string) {
@@ -275,16 +291,17 @@ function extractedField<T>(value: ExtractedSpecValue<T>): DraftField<T> {
 function buildIdentity(
   providerProduct: PrepareMotorPublicationDraftInput["providerProduct"],
   overrides: MotorPublicationDraftOverrides | undefined,
+  confirmed: boolean,
 ): MotorProviderProductPublicationDraft["identity"] {
   const title = providerProduct.title?.trim() ?? "";
   const providerImageUrl = safeProviderImageUrl(providerProduct.imageUrl);
 
   return {
     brand: hasOwn(overrides, "brand")
-      ? humanField(normalizeRequiredText(overrides.brand, "brand"))
+      ? identityOverrideField(normalizeRequiredText(overrides.brand, "brand"), confirmed)
       : missingField(),
     model: hasOwn(overrides, "model")
-      ? humanField(normalizeRequiredText(overrides.model, "model"))
+      ? identityOverrideField(normalizeRequiredText(overrides.model, "model"), confirmed)
       : title
         ? {
             status: "suggested",
@@ -295,13 +312,13 @@ function buildIdentity(
           }
         : missingField(),
     slug: hasOwn(overrides, "slug")
-      ? humanField(normalizeSlug(overrides.slug))
+      ? identityOverrideField(normalizeSlug(overrides.slug), confirmed)
       : missingField(),
     description: hasOwn(overrides, "description")
-      ? humanField(normalizeNullableText(overrides.description, "description"))
+      ? identityOverrideField(normalizeNullableText(overrides.description, "description"), confirmed)
       : missingField(),
     imageUrl: hasOwn(overrides, "imageUrl")
-      ? humanField(normalizeHttpUrl(overrides.imageUrl, "imageUrl"))
+      ? identityOverrideField(normalizeHttpUrl(overrides.imageUrl, "imageUrl"), confirmed)
       : providerImageUrl
         ? {
             status: "suggested",
@@ -550,7 +567,11 @@ export function prepareMotorPublicationDraft(
     }
   }
 
-  const identity = buildIdentity(input.providerProduct, input.overrides);
+  const identity = buildIdentity(
+    input.providerProduct,
+    input.overrides,
+    input.confirmations?.identity ?? false,
+  );
   const specifications = buildSpecifications(input.extraction, input.overrides);
   const readiness = collectReadiness(identity, specifications);
   const draft: MotorProviderProductPublicationDraft = {

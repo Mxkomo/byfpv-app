@@ -103,6 +103,10 @@ const initialMotorEvaluation = {
     staleAcknowledgements: [],
     canProceedToPublicationValidation: false,
   },
+  technicalReference: {
+    structuredSourceRevision: 4,
+    variantResolutionKey: "variant-resolution:unavailable",
+  },
 } satisfies ProviderProductComponentPublicationEvaluationResultFor<"motor">;
 
 function createInitialMotorEvaluationService() {

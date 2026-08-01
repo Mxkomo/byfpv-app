@@ -4,6 +4,7 @@ export type {
   ExtractedDraftField,
   HumanDraftField,
   MissingDraftField,
+  ProposedDraftField,
   PreparePropellerPublicationDraftInput,
   PropellerProviderProductPublicationDraft,
   PropellerPublicationDraftOverrides,

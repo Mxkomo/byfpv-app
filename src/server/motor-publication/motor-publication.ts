@@ -22,6 +22,7 @@ import {
   loadMotorPublicationSource,
   narrowMotorPublicationExtraction,
   toMotorPublicationDraftProviderProduct,
+  resolveMotorPublicationConfirmedOverrides,
 } from "./motor-publication-source";
 import type {
   MotorPublicationRepository,
@@ -183,6 +184,12 @@ const motorPublicationAdapter = {
     }
 
     const extraction = narrowMotorPublicationExtraction(source.extraction);
+    const overrides = resolveMotorPublicationConfirmedOverrides({
+      source,
+      extraction,
+      overrides: input.overrides,
+      confirmations: input.humanConfirmations,
+    });
     const providerProduct = toMotorPublicationDraftProviderProduct(
       source.providerProduct,
     );
@@ -191,7 +198,8 @@ const motorPublicationAdapter = {
         return prepareMotorPublicationDraft({
           providerProduct,
           extraction,
-          overrides: input.overrides,
+          overrides,
+          confirmations: { identity: input.humanConfirmations?.identity ?? false },
         });
       } catch (error) {
         return mapDraftError(error);

@@ -146,6 +146,10 @@ const commonShape = {
   imageUrl: nullableHttpUrl,
 };
 
+const explicitConfirmation = z
+  .union([z.literal("on"), z.null()])
+  .transform((value) => value === "on");
+
 const FrameAcknowledgementSchema = acknowledgementJson(
   z
     .object({
@@ -329,6 +333,16 @@ const frameShape = {
 
 const motorShape = {
   ...commonShape,
+  confirmIdentity: explicitConfirmation,
+  confirmSpecifications: explicitConfirmation,
+  structuredSourceRevision: z.preprocess(
+    (value) => value === null ? undefined : value,
+    z.coerce.number().int().positive().optional(),
+  ),
+  variantResolutionKey: z.preprocess(
+    (value) => value === null ? undefined : value,
+    z.string().trim().min(1).optional(),
+  ),
   stator_width_mm: optionalNumericText(
     MotorSpecificationsSchema.shape.stator_width_mm,
   ),
