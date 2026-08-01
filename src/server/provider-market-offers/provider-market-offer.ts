@@ -11,6 +11,7 @@ import type {
   ProviderMarketOfferRepository,
   ProviderMarketOfferObservation,
   ProviderMarketOfferObservationResult,
+  ProviderMarketOfferTarget,
   RecordProviderMarketOfferObservationInput,
 } from "./provider-market-offer-types";
 
@@ -61,10 +62,12 @@ export async function getCurrentProviderMarketOffer({
   repository,
   providerProductId,
   countryCode,
+  target = { scope: "listing", providerVariantId: null },
 }: {
   repository: ProviderMarketOfferRepository;
   providerProductId: string;
   countryCode: unknown;
+  target?: ProviderMarketOfferTarget;
 }): Promise<ProviderMarketOffer | null> {
   const parsedCountryCode = parseMarketCountryCode(countryCode);
 
@@ -78,6 +81,7 @@ export async function getCurrentProviderMarketOffer({
   return repository.getCurrentProviderMarketOffer({
     providerProductId: parseProviderProductId(providerProductId),
     countryCode: parsedCountryCode,
+    ...target,
   });
 }
 

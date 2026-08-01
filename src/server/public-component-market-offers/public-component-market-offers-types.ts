@@ -6,6 +6,7 @@ import type {
 } from "../../lib/market/market-currency";
 import type {
   ProviderMarketOfferAvailabilityStatus,
+  ProviderMarketOfferScope,
 } from "../provider-market-offers/provider-market-offer-types";
 
 export type LoadPublicComponentMarketOffersInput = {
@@ -19,6 +20,7 @@ export type PublicComponentMarketOfferPrice = {
 };
 
 export type PublicComponentMarketOffer = {
+  scope: ProviderMarketOfferScope;
   providerProductId: string;
   provider: string;
   externalProductId: string;
@@ -47,6 +49,8 @@ export type PublicComponentMarketOfferPublishedProviderProductSource = {
 };
 
 export type PublicComponentMarketOfferCurrentOfferSource = {
+  scope: ProviderMarketOfferScope;
+  providerVariantId: string | null;
   providerProductId: string;
   countryCode: string;
   availabilityStatus: string;

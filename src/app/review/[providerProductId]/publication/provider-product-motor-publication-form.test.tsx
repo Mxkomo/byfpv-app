@@ -165,7 +165,8 @@ const action = async (
 ) => state;
 
 const marketOffer = {
-  marketLabel: "France (FR)",
+      marketLabel: "France (FR)",
+      scope: "listing" as const,
   formattedPrice: "29,90 €",
   affiliateHref: "https://affiliate.example/motor",
   affiliateDisplayValue: "https://affiliate.example/motor",

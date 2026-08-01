@@ -12,10 +12,20 @@ export type BuilderPublicMarketOfferAvailability =
 
 export type BuilderPublicMarketOfferTarget = "component" | "bundle";
 
+export const BUILDER_PUBLIC_MARKET_OFFER_SCOPES = [
+  "listing",
+  "variant",
+  "catalog-item",
+] as const;
+
+export type BuilderPublicMarketOfferScope =
+  (typeof BUILDER_PUBLIC_MARKET_OFFER_SCOPES)[number];
+
 export type BuilderPublicMarketOffer = Readonly<{
   id: string;
   targetType: BuilderPublicMarketOfferTarget;
   targetId: string;
+  scope: BuilderPublicMarketOfferScope;
   provider: string;
   market: MarketCountryCode;
   currency: MarketCurrencyCode;
@@ -29,6 +39,20 @@ export type BuilderPublicMarketOffer = Readonly<{
   isActive: boolean;
   updatedAt: string;
 }>;
+
+export function isExactBuilderPublicMarketOffer(
+  offer: BuilderPublicMarketOffer | null | undefined,
+) {
+  return Boolean(offer && offer.scope !== "listing");
+}
+
+export function getExactBuilderPublicMarketOfferPriceCents(
+  offer: BuilderPublicMarketOffer | null | undefined,
+) {
+  return isExactBuilderPublicMarketOffer(offer)
+    ? (offer?.priceCents ?? null)
+    : null;
+}
 
 export function createBuilderPublicMarketOfferTargetKey(
   targetType: BuilderPublicMarketOfferTarget,
@@ -48,6 +72,10 @@ function availabilityRank(
     case "out-of-stock":
       return 2;
   }
+}
+
+function scopeRank(scope: BuilderPublicMarketOfferScope) {
+  return scope === "listing" ? 1 : 0;
 }
 
 function compareNullableNumbers(left: number | null, right: number | null) {
@@ -75,6 +103,9 @@ export function selectBestBuilderPublicMarketOffer({
           offer.currency === currency,
       )
       .sort((left, right) => {
+        const scope = scopeRank(left.scope) - scopeRank(right.scope);
+        if (scope !== 0) return scope;
+
         const availability =
           availabilityRank(left.availability) -
           availabilityRank(right.availability);

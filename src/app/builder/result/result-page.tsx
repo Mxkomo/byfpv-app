@@ -6,11 +6,13 @@ import { useState } from "react";
 import {
   createBuilderPublicMarketOfferPath,
   createBuilderPublicMarketOfferTargetKey,
+  getExactBuilderPublicMarketOfferPriceCents,
   type BuilderPublicMarketOffer,
 } from "../../../features/builder/builder-public-market-offer";
 import {
   formatBuilderWeight,
   getBuilderResult,
+  applyExactBuilderPublicMarketOfferPrices,
   type BuilderResultComponentLine,
 } from "../../../features/builder/builder-result";
 import { formatComponentPrice } from "../../../features/builder/format-component-price";
@@ -75,7 +77,9 @@ export function ResultLineCard({
       ? `/builder/components/fc-esc-stack/${encodeURIComponent(line.componentSlug)}`
       : createBuilderComponentDetailPath(line.slug, line.componentSlug);
   const offerPath = createBuilderPublicMarketOfferPath(offer);
-  const publicUnitPrice = offer?.priceCents ?? line.unitPriceCents;
+  const exactOfferPrice = getExactBuilderPublicMarketOfferPriceCents(offer);
+  const publicUnitPrice = exactOfferPrice ?? line.unitPriceCents;
+  const listingPrice = offer?.scope === "listing" ? offer.priceCents : null;
 
   return (
     <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
@@ -92,6 +96,18 @@ export function ResultLineCard({
             {line.quantity}
           </dd>
         </div>
+        {offer?.scope === "listing" ? (
+          <div>
+            <dt className="font-medium text-zinc-500">Prix de l’annonce</dt>
+            <dd className="mt-1 font-semibold text-zinc-950">
+              {formatNullablePrice(listingPrice)}
+            </dd>
+            <p className="mt-1 text-xs leading-5 text-zinc-500">
+              Information fournisseur non incluse comme prix exact de cette
+              variante.
+            </p>
+          </div>
+        ) : null}
         <div>
           <dt className="font-medium text-zinc-500">Prix unitaire</dt>
           <dd className="mt-1 font-semibold text-zinc-950">
@@ -193,10 +209,14 @@ export function BuilderResultPage({
     catalogs,
   });
   const selection = sharedResolution.displayedSelection;
-  const result = getBuilderResult(selection, catalogs);
-  const resultLineOffers = result.lines.map((line) =>
+  const baseResult = getBuilderResult(selection, catalogs);
+  const resultLineOffers = baseResult.lines.map((line) =>
     resolveResultLineOffer({ line, catalogs, marketOffers }),
   );
+  const result = applyExactBuilderPublicMarketOfferPrices({
+    result: baseResult,
+    offers: resultLineOffers,
+  });
   const availableOfferCount = resultLineOffers.filter((offer) =>
     Boolean(createBuilderPublicMarketOfferPath(offer)),
   ).length;

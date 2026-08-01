@@ -9,12 +9,22 @@ export const PROVIDER_MARKET_OFFER_AVAILABILITY_STATUSES = [
 export type ProviderMarketOfferAvailabilityStatus =
   (typeof PROVIDER_MARKET_OFFER_AVAILABILITY_STATUSES)[number];
 
+export const PROVIDER_MARKET_OFFER_SCOPES = ["listing", "variant"] as const;
+
+export type ProviderMarketOfferScope =
+  (typeof PROVIDER_MARKET_OFFER_SCOPES)[number];
+
+export type ProviderMarketOfferTarget = Readonly<{
+  scope: ProviderMarketOfferScope;
+  providerVariantId: string | null;
+}>;
+
 export type ProviderMarketOfferPrice = {
   amount: string;
   currency: string;
 };
 
-export type ProviderMarketOffer = {
+export type ProviderMarketOffer = ProviderMarketOfferTarget & {
   id: string;
   providerProductId: string;
   countryCode: MarketCountryCode;
@@ -31,7 +41,7 @@ export type ProviderMarketOffer = {
   updatedAt: Date;
 };
 
-export type ProviderMarketOfferObservation = {
+export type ProviderMarketOfferObservation = ProviderMarketOfferTarget & {
   id: string;
   marketOfferId: string;
   availabilityStatus: ProviderMarketOfferAvailabilityStatus;
@@ -44,7 +54,7 @@ export type ProviderMarketOfferObservation = {
   createdAt: Date;
 };
 
-export type RecordProviderMarketOfferObservationInput = {
+type ProviderMarketOfferObservationData = {
   providerProductId: string;
   countryCode: MarketCountryCode;
   availabilityStatus: ProviderMarketOfferAvailabilityStatus;
@@ -55,8 +65,13 @@ export type RecordProviderMarketOfferObservationInput = {
   observedAt: Date;
 };
 
+export type RecordProviderMarketOfferObservationInput =
+  ProviderMarketOfferObservationData &
+    Partial<ProviderMarketOfferTarget>;
+
 export type NormalizedProviderMarketOfferObservationInput =
-  RecordProviderMarketOfferObservationInput & {
+  ProviderMarketOfferObservationData &
+  ProviderMarketOfferTarget & {
     contentHash: string;
   };
 
@@ -71,7 +86,7 @@ export type ProviderMarketOfferRepository = {
   getCurrentProviderMarketOffer(input: {
     providerProductId: string;
     countryCode: MarketCountryCode;
-  }): Promise<ProviderMarketOffer | null>;
+  } & ProviderMarketOfferTarget): Promise<ProviderMarketOffer | null>;
   listCurrentProviderMarketOffersForProduct(input: {
     providerProductId: string;
   }): Promise<ProviderMarketOffer[]>;

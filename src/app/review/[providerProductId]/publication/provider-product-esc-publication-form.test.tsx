@@ -146,6 +146,7 @@ const previewState = {
 } satisfies ProviderProductComponentPublicationActionState;
 const offer = {
   marketLabel: "France (FR)",
+  scope: "listing",
   formattedPrice: "49,90 €",
   affiliateHref: "https://affiliate.example/esc",
   affiliateDisplayValue: "https://affiliate.example/esc",

@@ -7,6 +7,7 @@ import {
 
 const offer = {
   marketLabel: "France (FR)",
+  scope: "listing",
   formattedPrice: "24,90 €",
   affiliateHref: "https://affiliate.example/offer",
   affiliateDisplayValue: "https://affiliate.example/offer",
@@ -33,7 +34,11 @@ describe("ProviderProductMarketOfferCard", () => {
   });
 
   it("displays the formatted market price", () => {
-    expect(render()).toContain("24,90");
+    const html = render();
+
+    expect(html).toContain("24,90");
+    expect(html).toContain("Prix de l’annonce");
+    expect(html).toContain("ne prouve pas le prix d’une variante");
   });
 
   it("renders the exact affiliate link", () => {

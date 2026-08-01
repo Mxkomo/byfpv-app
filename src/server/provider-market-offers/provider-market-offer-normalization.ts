@@ -8,9 +8,11 @@ import { normalizeProviderProductReviewPrice } from "../provider-product-review/
 import { ProviderMarketOfferError } from "./provider-market-offer-errors";
 import {
   PROVIDER_MARKET_OFFER_AVAILABILITY_STATUSES,
+  PROVIDER_MARKET_OFFER_SCOPES,
   type NormalizedProviderMarketOfferObservationInput,
   type ProviderMarketOfferAvailabilityStatus,
   type ProviderMarketOfferPrice,
+  type ProviderMarketOfferScope,
   type RecordProviderMarketOfferObservationInput,
 } from "./provider-market-offer-types";
 
@@ -22,6 +24,15 @@ export function isProviderMarketOfferAvailabilityStatus(
     PROVIDER_MARKET_OFFER_AVAILABILITY_STATUSES.includes(
       value as ProviderMarketOfferAvailabilityStatus,
     )
+  );
+}
+
+export function isProviderMarketOfferScope(
+  value: unknown,
+): value is ProviderMarketOfferScope {
+  return (
+    typeof value === "string" &&
+    PROVIDER_MARKET_OFFER_SCOPES.includes(value as ProviderMarketOfferScope)
   );
 }
 
@@ -92,6 +103,15 @@ export function normalizeProviderMarketOfferObservationInput(
   )
     ? input.availabilityStatus
     : null;
+  const scope =
+    input.scope === undefined
+      ? "listing"
+      : isProviderMarketOfferScope(input.scope)
+        ? input.scope
+        : null;
+  const providerVariantId = parseNullableNonEmptyString(
+    input.providerVariantId ?? null,
+  );
   const price = normalizeProviderMarketOfferPrice(input.price);
   const productUrl = normalizeProviderProductHttpUrl(input.productUrl);
   const affiliateUrl = normalizeProviderProductHttpUrl(input.affiliateUrl);
@@ -102,6 +122,9 @@ export function normalizeProviderMarketOfferObservationInput(
     !providerProductId ||
     !countryCode ||
     !availabilityStatus ||
+    !scope ||
+    (scope === "listing" && providerVariantId !== null) ||
+    (scope === "variant" && providerVariantId === null) ||
     input.price !== null && !price ||
     input.productUrl !== null && input.productUrl.trim() !== "" && !productUrl ||
     input.affiliateUrl !== null && input.affiliateUrl.trim() !== "" && !affiliateUrl ||
@@ -118,6 +141,8 @@ export function normalizeProviderMarketOfferObservationInput(
     providerProductId,
     countryCode,
     availabilityStatus,
+    scope,
+    providerVariantId,
     price,
     productUrl,
     affiliateUrl,

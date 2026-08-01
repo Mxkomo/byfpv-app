@@ -61,6 +61,13 @@ describe("PostgreSQL provider product Review canonical source", () => {
     expect(sourceQuery).toContain(
       "left join private.provider_product_variant_resolutions variant_resolution",
     );
+    expect(sourceQuery).toContain("offer.offer_scope = 'listing'");
+    expect(sourceQuery).toContain(
+      "offer.provider_variant_id = variant_resolution.resolved_variant_id",
+    );
+    expect(sourceQuery).toContain(
+      "case when offer.offer_scope = 'variant' then 0 else 1 end",
+    );
   });
 
   it("ne charge pas une extraction automatique arbitraire pour une fiche", async () => {
@@ -98,6 +105,7 @@ describe("PostgreSQL provider product Review canonical source", () => {
       price_amount: "17.90",
       price_currency: "EUR",
       market_offer_country_code: "FR",
+      market_offer_scope: "listing",
       market_offer_availability_status: "unknown",
       market_offer_price_amount: "17.90",
       market_offer_price_currency: "EUR",

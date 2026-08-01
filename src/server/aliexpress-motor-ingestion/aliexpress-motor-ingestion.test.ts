@@ -398,6 +398,8 @@ describe("AliExpress Motor import pipeline", () => {
     expect(pipeline.productStore.snapshots).toHaveLength(2);
     expect(pipeline.offerStore.offers).toHaveLength(1);
     expect(pipeline.offerStore.offers[0]).toMatchObject({
+      scope: "listing",
+      providerVariantId: null,
       countryCode: "FR",
       price: { amount: "17.90", currency: "EUR" },
       availabilityStatus: "unknown",

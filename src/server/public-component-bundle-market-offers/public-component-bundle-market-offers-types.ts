@@ -3,6 +3,7 @@ import type { MarketCountryCode } from "../../lib/market/market-context";
 import type { ProviderMarketOfferAvailabilityStatus } from "../provider-market-offers/provider-market-offer-types";
 
 export type PublicComponentBundleMarketOffer = Readonly<{
+  scope: "listing" | "variant" | "catalog-item";
   provider: string;
   externalProductId: string;
   market: MarketCountryCode;
@@ -31,6 +32,8 @@ export type PublicComponentBundleMarketOfferRow = Readonly<{
   catalog_status: unknown;
   provider: unknown;
   external_product_id: unknown;
+  offer_scope: unknown;
+  provider_variant_id: unknown;
   country_code: unknown;
   availability_status: unknown;
   price_amount: unknown;

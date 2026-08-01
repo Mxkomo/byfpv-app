@@ -12,6 +12,8 @@ export type PublicComponentMarketOffersJoinedRow = {
   provider: string | null;
   external_product_id: string | null;
   country_code: string | null;
+  offer_scope: string | null;
+  provider_variant_id: string | null;
   availability_status: string | null;
   price_amount: string | null;
   price_currency: string | null;
@@ -27,6 +29,8 @@ function isNonEmptyString(value: unknown): value is string {
 function hasAnyOfferColumn(row: PublicComponentMarketOffersJoinedRow) {
   return (
     row.country_code !== null ||
+    row.offer_scope !== null ||
+    row.provider_variant_id !== null ||
     row.availability_status !== null ||
     row.price_amount !== null ||
     row.price_currency !== null ||
@@ -81,6 +85,7 @@ function assertCompleteOffer(
 
   if (
     !isNonEmptyString(row.country_code) ||
+    !isNonEmptyString(row.offer_scope) ||
     !isNonEmptyString(row.availability_status) ||
     !(row.current_observed_at instanceof Date)
   ) {
@@ -93,6 +98,27 @@ function assertCompleteOffer(
   assertPricePair(row);
 
   return true;
+}
+
+function parseOfferTarget(row: PublicComponentMarketOffersJoinedRow) {
+  if (row.offer_scope === "listing" && row.provider_variant_id === null) {
+    return { scope: "listing" as const, providerVariantId: null };
+  }
+
+  if (
+    row.offer_scope === "variant" &&
+    isNonEmptyString(row.provider_variant_id)
+  ) {
+    return {
+      scope: "variant" as const,
+      providerVariantId: row.provider_variant_id,
+    };
+  }
+
+  throw new PublicComponentMarketOffersError(
+    "invalid-database-data",
+    "Cible d’offre jointe incohérente.",
+  );
 }
 
 export function parsePublicComponentMarketOffersJoinedRows(
@@ -165,9 +191,11 @@ export function parsePublicComponentMarketOffersJoinedRows(
       const countryCode = row.country_code;
       const availabilityStatus = row.availability_status;
       const currentObservedAt = row.current_observed_at;
+      const target = parseOfferTarget(row);
 
       currentOffers.push({
         providerProductId: row.provider_product_id,
+        ...target,
         countryCode,
         availabilityStatus,
         priceAmount: row.price_amount,

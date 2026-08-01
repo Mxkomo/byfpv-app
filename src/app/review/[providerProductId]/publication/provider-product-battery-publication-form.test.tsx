@@ -162,6 +162,7 @@ const previewState = {
 
 const marketOffer = {
   marketLabel: "France (FR)",
+  scope: "listing" as const,
   formattedPrice: "29,90 €",
   affiliateHref: "https://affiliate.example/battery",
   affiliateDisplayValue: "https://affiliate.example/battery",
@@ -431,6 +432,7 @@ describe("ProviderProductBatteryPublicationForm", () => {
       initialEvaluation,
       {
         marketLabel: "France (FR)",
+        scope: "listing",
         formattedPrice: "Prix indisponible",
         affiliateHref: null,
         affiliateDisplayValue: null,

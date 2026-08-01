@@ -6,6 +6,7 @@ export type ProviderProductMarketOfferPresentation = Readonly<{
   affiliateHref: string | null;
   affiliateDisplayValue: string | null;
   availabilityLabel: string;
+  scope: "listing" | "variant" | null;
 }>;
 
 export function ProviderProductMarketOfferCard({
@@ -32,9 +33,21 @@ export function ProviderProductMarketOfferCard({
           </dd>
         </div>
         <div>
-          <dt className="font-medium text-zinc-500">Prix</dt>
+          <dt className="font-medium text-zinc-500">
+            {offer.scope === "listing" ? "Prix de l’annonce" : "Prix"}
+          </dt>
           <dd className="mt-1 font-semibold text-zinc-950">
             {offer.formattedPrice}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-zinc-500">Portée</dt>
+          <dd className="mt-1 font-semibold text-zinc-950">
+            {offer.scope === "listing"
+              ? "Annonce fournisseur globale"
+              : offer.scope === "variant"
+                ? "Variante fournisseur"
+                : "Non renseignée"}
           </dd>
         </div>
         <div className="min-w-0">
@@ -45,6 +58,12 @@ export function ProviderProductMarketOfferCard({
           </dd>
         </div>
       </dl>
+      {offer.scope === "listing" ? (
+        <p className="mt-4 text-sm leading-6 text-zinc-600">
+          Ce prix concerne l’annonce fournisseur globale et ne prouve pas le
+          prix d’une variante technique précise.
+        </p>
+      ) : null}
       {offer.affiliateHref ? (
         <Link
           href={offer.affiliateHref}

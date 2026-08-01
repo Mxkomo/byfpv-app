@@ -4,6 +4,7 @@ import { createEmptyBuilderSelectionIds } from "../../app/builder/builder-select
 import { getBuilderDashboardResultCardState } from "../../app/builder/builder-dashboard-state";
 import type { BuilderCatalogs } from "../../app/builder/load-builder-catalogs";
 import {
+  applyExactBuilderPublicMarketOfferPrices,
   BUILDER_RESULT_QUANTITIES,
   formatBuilderWeight,
   getBuilderResult,
@@ -580,6 +581,99 @@ describe("builder result completeness", () => {
 });
 
 describe("builder result quantities, prices and weights", () => {
+  it("n’ajoute pas une offre listing-level au total exact", () => {
+    const base = getCompleteResult();
+    const motorIndex = base.lines.findIndex((line) => line.slug === "motor");
+    const withoutCatalogMotorPrice = {
+      ...base,
+      lines: base.lines.map((line, index) =>
+        index === motorIndex
+          ? { ...line, unitPriceCents: null, subtotalPriceCents: null }
+          : line,
+      ),
+    };
+    const result = applyExactBuilderPublicMarketOfferPrices({
+      result: {
+        ...withoutCatalogMotorPrice,
+        price: {
+          totalCents: null,
+          knownSubtotalCents:
+            base.price.knownSubtotalCents - (base.lines[motorIndex]?.subtotalPriceCents ?? 0),
+          unknownPriceCategories: ["Moteur"],
+        },
+      },
+      offers: base.lines.map((_, index) =>
+        index === motorIndex
+          ? {
+              id: "listing-offer",
+              targetType: "component" as const,
+              targetId: "motor-good",
+              scope: "listing" as const,
+              provider: "aliexpress",
+              market: "FR" as const,
+              currency: "EUR" as const,
+              priceCents: 2_579,
+              originalPriceCents: null,
+              shippingPriceCents: null,
+              totalPriceCents: null,
+              sellerName: null,
+              availability: "in-stock" as const,
+              affiliateUrlAvailable: true,
+              isActive: true,
+              updatedAt: "2026-07-31T10:00:00.000Z",
+            }
+          : null,
+      ),
+    });
+
+    expect(result.lines[motorIndex]).toMatchObject({
+      unitPriceCents: null,
+      subtotalPriceCents: null,
+    });
+    expect(result.price).toMatchObject({
+      totalCents: null,
+      unknownPriceCategories: ["Moteur"],
+    });
+  });
+
+  it("utilise une vraie offre variant-level dans le total exact", () => {
+    const base = getCompleteResult();
+    const motorIndex = base.lines.findIndex((line) => line.slug === "motor");
+    const result = applyExactBuilderPublicMarketOfferPrices({
+      result: base,
+      offers: base.lines.map((_, index) =>
+        index === motorIndex
+          ? {
+              id: "variant-offer",
+              targetType: "component" as const,
+              targetId: "motor-good",
+              scope: "variant" as const,
+              provider: "aliexpress",
+              market: "FR" as const,
+              currency: "EUR" as const,
+              priceCents: 2_000,
+              originalPriceCents: null,
+              shippingPriceCents: null,
+              totalPriceCents: null,
+              sellerName: null,
+              availability: "in-stock" as const,
+              affiliateUrlAvailable: true,
+              isActive: true,
+              updatedAt: "2026-07-31T10:00:00.000Z",
+            }
+          : null,
+      ),
+    });
+
+    expect(result.lines[motorIndex]).toMatchObject({
+      unitPriceCents: 2_000,
+      subtotalPriceCents: 8_000,
+    });
+    expect(result.price.totalCents).toBe(
+      base.price.knownSubtotalCents - 6_396 + 8_000,
+    );
+  });
+
   it("déclare les quantités du quadricoptère", () => {
     expect(BUILDER_RESULT_QUANTITIES).toMatchObject({
       propeller: 4,

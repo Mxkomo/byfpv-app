@@ -6,6 +6,7 @@ import type { SupportedProductSpecCategory } from "../product-spec-extraction/pr
 import type { MarketCountryCode } from "../../lib/market/market-context";
 import type {
   ProviderMarketOfferAvailabilityStatus,
+  ProviderMarketOfferScope,
 } from "../provider-market-offers/provider-market-offer-types";
 import type { ProviderProductReviewPrice } from "./provider-product-review-price";
 import type {
@@ -38,6 +39,7 @@ export type ProviderProductReviewSpecExtraction = {
 } | null;
 
 export type ProviderReviewMarketOfferView = {
+  scope: ProviderMarketOfferScope;
   countryCode: MarketCountryCode;
   availabilityStatus: ProviderMarketOfferAvailabilityStatus;
   price: ProviderProductReviewPrice | null;

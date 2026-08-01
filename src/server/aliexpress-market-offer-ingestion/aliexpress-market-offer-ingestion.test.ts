@@ -837,6 +837,10 @@ describe("AliExpress market offer ingestion orchestration and idempotence", () =
       countryCode: "FR",
     });
 
+    expect(offer).toMatchObject({
+      scope: "listing",
+      providerVariantId: null,
+    });
     expect(offer?.contentHash).toMatch(/^[a-f0-9]{64}$/);
   });
 

@@ -159,6 +159,8 @@ export function createReviewMarketOfferViewModel({
       purchaseUrl: null,
       productUrl: null,
       affiliateUrl: null,
+      scope: null,
+      scopeLabel: "Non disponible",
     };
   }
 
@@ -175,6 +177,11 @@ export function createReviewMarketOfferViewModel({
     purchaseUrl: marketOffer.affiliateUrl ?? marketOffer.productUrl,
     productUrl: marketOffer.productUrl,
     affiliateUrl: marketOffer.affiliateUrl,
+    scope: marketOffer.scope,
+    scopeLabel:
+      marketOffer.scope === "listing"
+        ? "Annonce fournisseur"
+        : "Variante fournisseur",
   };
 }
 

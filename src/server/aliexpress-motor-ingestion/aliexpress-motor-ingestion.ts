@@ -282,6 +282,8 @@ async function persistPreparedItem({
           input: {
             providerProductId: reference.providerProductId,
             countryCode: market,
+            scope: "listing",
+            providerVariantId: null,
             availabilityStatus: "unknown",
             price: item.price,
             productUrl: item.record.normalized.productUrl,

@@ -369,6 +369,8 @@ async function validateExactBundleMembers(transaction: TransactionSql) {
 type BundleMarketOfferSourceRow = Readonly<{
   provider: unknown;
   external_product_id: unknown;
+  offer_scope: unknown;
+  provider_variant_id: unknown;
   country_code: unknown;
   availability_status: unknown;
   price_amount: unknown;
@@ -389,6 +391,12 @@ function parseBundleMarketOfferSource(row: BundleMarketOfferSourceRow) {
     row.provider.trim() === "" ||
     typeof row.external_product_id !== "string" ||
     row.external_product_id.trim() === "" ||
+    !(
+      (row.offer_scope === "listing" && row.provider_variant_id === null) ||
+      (row.offer_scope === "variant" &&
+        typeof row.provider_variant_id === "string" &&
+        row.provider_variant_id.trim() !== "")
+    ) ||
     !isMarketCountryCode(countryCode) ||
     typeof availabilityStatus !== "string" ||
     !PROVIDER_MARKET_OFFER_AVAILABILITY_STATUSES.includes(
@@ -414,6 +422,8 @@ function parseBundleMarketOfferSource(row: BundleMarketOfferSourceRow) {
   return {
     provider: row.provider,
     externalProductId: row.external_product_id,
+    offerScope: row.offer_scope,
+    providerVariantId: row.provider_variant_id as string | null,
     countryCode,
     availabilityStatus,
     amount: amount as string | null,
@@ -442,6 +452,8 @@ async function publishBundleMarketOffers({
       select
         product.provider,
         product.external_product_id,
+        offer.offer_scope,
+        offer.provider_variant_id,
         offer.country_code,
         offer.availability_status,
         offer.price_amount,
@@ -469,6 +481,8 @@ async function publishBundleMarketOffers({
           public_bundle_id,
           provider,
           external_product_id,
+          offer_scope,
+          provider_variant_id,
           country_code,
           availability_status,
           price_amount,
@@ -484,6 +498,8 @@ async function publishBundleMarketOffers({
           ${publicBundleId},
           ${offer.provider},
           ${offer.externalProductId},
+          ${offer.offerScope},
+          ${offer.providerVariantId},
           ${offer.countryCode},
           ${offer.availabilityStatus},
           ${offer.amount},

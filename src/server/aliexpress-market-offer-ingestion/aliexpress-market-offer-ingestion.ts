@@ -217,6 +217,7 @@ async function mergeUrlsWithCurrentOffer({
     repository: marketOfferRepository,
     providerProductId: offer.candidate.providerProductId,
     countryCode: offer.market,
+    target: { scope: "listing", providerVariantId: null },
   });
   const affiliateUrl = offer.productUrl
     ? affiliateLinksByMarket.get(offer.market)?.get(offer.productUrl) ?? null
@@ -329,6 +330,8 @@ export async function runAliExpressMarketOfferIngestionBatch({
         input: {
           providerProductId: mergedOffer.candidate.providerProductId,
           countryCode: mergedOffer.market,
+          scope: "listing",
+          providerVariantId: null,
           availabilityStatus: "unknown",
           price: mergedOffer.price,
           productUrl: mergedOffer.productUrl,

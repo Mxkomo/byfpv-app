@@ -115,6 +115,8 @@ function createTransaction() {
         {
           provider: "fixture",
           external_product_id: "byfpv-test-lab-fc-esc-stack-v1",
+          offer_scope: "listing",
+          provider_variant_id: null,
           country_code: "FR",
           availability_status: "available",
           price_amount: "94.90",

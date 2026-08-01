@@ -29,6 +29,10 @@ import { checkMotorBatteryCompatibility } from "../compatibility/motor-battery-c
 import { checkMotorPropellerCompatibility } from "../compatibility/motor-propeller-compatibility";
 import { checkVideoTransmitterFpvCameraCompatibility } from "../compatibility/video-transmitter-fpv-camera-compatibility";
 import { checkVideoTransmitterVideoAntennaCompatibility } from "../compatibility/video-transmitter-video-antenna-compatibility";
+import {
+  getExactBuilderPublicMarketOfferPriceCents,
+  type BuilderPublicMarketOffer,
+} from "./builder-public-market-offer";
 
 export type BuilderResultCatalogs = {
   frames: CatalogFrame[];
@@ -463,6 +467,36 @@ function getPriceSummary(
       unknownPriceCategories.length === 0 ? knownSubtotalCents : null,
     knownSubtotalCents,
     unknownPriceCategories,
+  };
+}
+
+export function applyExactBuilderPublicMarketOfferPrices({
+  result,
+  offers,
+}: {
+  result: BuilderResult;
+  offers: readonly (BuilderPublicMarketOffer | null)[];
+}): BuilderResult {
+  const lines = result.lines.map((line, index) => {
+    const exactOfferPrice = getExactBuilderPublicMarketOfferPriceCents(
+      offers[index],
+    );
+
+    if (exactOfferPrice === null) {
+      return line;
+    }
+
+    return {
+      ...line,
+      unitPriceCents: exactOfferPrice,
+      subtotalPriceCents: exactOfferPrice * line.quantity,
+    };
+  });
+
+  return {
+    ...result,
+    lines,
+    price: getPriceSummary(lines),
   };
 }
 

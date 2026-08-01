@@ -12,6 +12,8 @@ function row(
     offer_id: "11111111-1111-4111-8111-111111111111",
     target_type: "component",
     target_id: "22222222-2222-4222-8222-222222222222",
+    offer_scope: "variant",
+    provider_variant_id: "33333333-3333-4333-8333-333333333333",
     provider: "aliexpress",
     country_code: "FR",
     availability_status: "available",
@@ -25,11 +27,20 @@ function row(
 }
 
 describe("read model des offres publiques", () => {
+  it("expose une offre d’annonce sans la transformer en prix de variante", () => {
+    expect(
+      mapBuilderPublicMarketOfferRow(
+        row({ offer_scope: "listing", provider_variant_id: null }),
+      ),
+    ).toMatchObject({ scope: "listing" });
+  });
+
   it("mappe une offre unitaire sans inventer les champs absents du schéma", () => {
     expect(mapBuilderPublicMarketOfferRow(row())).toEqual({
       id: "11111111-1111-4111-8111-111111111111",
       targetType: "component",
       targetId: "22222222-2222-4222-8222-222222222222",
+      scope: "variant",
       provider: "aliexpress",
       market: "FR",
       currency: "EUR",
@@ -48,7 +59,12 @@ describe("read model des offres publiques", () => {
   it("mappe une stack comme un bundle unique", () => {
     expect(
       mapBuilderPublicMarketOfferRow(
-        row({ target_type: "bundle", price_amount: "94.90" }),
+        row({
+          target_type: "bundle",
+          offer_scope: "catalog-item",
+          provider_variant_id: null,
+          price_amount: "94.90",
+        }),
       ),
     ).toMatchObject({
       targetType: "bundle",

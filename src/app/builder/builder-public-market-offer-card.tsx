@@ -48,6 +48,12 @@ export function BuilderPublicMarketOfferCard({
     offer.priceCents === null
       ? "Prix indisponible"
       : formatComponentPrice(offer.priceCents);
+  const priceTitle =
+    offer.scope === "listing"
+      ? "Prix de l’annonce"
+      : offer.scope === "variant"
+        ? "Prix de la variante"
+        : "Prix";
 
   return (
     <div className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4">
@@ -58,7 +64,7 @@ export function BuilderPublicMarketOfferCard({
           }`}
         >
           <div>
-            <dt className="text-[var(--byfpv-muted)]">Prix</dt>
+            <dt className="text-[var(--byfpv-muted)]">{priceTitle}</dt>
             <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
               {priceLabel}
             </dd>
@@ -110,6 +116,12 @@ export function BuilderPublicMarketOfferCard({
           </p>
         )}
       </div>
+      {offer.scope === "listing" ? (
+        <p className="mt-4 text-sm leading-6 text-[var(--byfpv-muted)]">
+          Cette offre concerne l’annonce fournisseur globale. Son prix ne
+          constitue pas un prix exact pour cette variante.
+        </p>
+      ) : null}
     </div>
   );
 }

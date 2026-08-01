@@ -13,6 +13,7 @@ const offer: BuilderPublicMarketOffer = {
   id: "11111111-1111-4111-8111-111111111111",
   targetType: "component",
   targetId: "22222222-2222-4222-8222-222222222222",
+  scope: "listing",
   provider: "aliexpress",
   market: "FR",
   currency: "EUR",
@@ -39,6 +40,22 @@ describe("CTA des offres publiques", () => {
       "/out/offer/11111111-1111-4111-8111-111111111111",
     );
     expect(html).not.toContain("https://");
+    expect(html).toContain("Prix de l’annonce");
+    expect(html).toContain("ne constitue pas un prix exact");
+  });
+
+  it("présente une offre de variante comme un prix exact", () => {
+    const html = renderToStaticMarkup(
+      <BuilderPublicMarketOfferCard
+        offer={{
+          ...offer,
+          scope: "variant",
+        }}
+      />,
+    );
+
+    expect(html).toContain("Prix de la variante");
+    expect(html).not.toContain("ne constitue pas un prix exact");
   });
 
   it("n'affiche aucun CTA exploitable sans URL affiliée", () => {
@@ -70,7 +87,34 @@ describe("CTA des offres publiques", () => {
       />,
     );
     expect(html).toContain("71,60");
+    expect(html).toContain("Prix de l’annonce");
+    expect(html).toContain("non incluse comme prix exact");
     expect(html.match(/Voir l’offre/g)).toHaveLength(1);
+  });
+
+  it("garde le prix exact inconnu lorsqu’un moteur n’a qu’une offre d’annonce", () => {
+    const html = renderToStaticMarkup(
+      <ResultLineCard
+        line={{
+          slug: "motor",
+          componentSlug: "test-motor",
+          category: "Moteur",
+          brand: "iFlight",
+          model: "XING2 2207 1750KV",
+          quantity: 4,
+          unitPriceCents: null,
+          subtotalPriceCents: null,
+          unitWeightGrams: 30.5,
+          subtotalWeightGrams: 122,
+        }}
+        offer={{ ...offer, priceCents: 2_579 }}
+      />,
+    );
+
+    expect(html).toContain("Prix de l’annonce");
+    expect(html).toContain("25,79");
+    expect(html.match(/Prix inconnu/g)).toHaveLength(2);
+    expect(html).not.toContain("103,16");
   });
 
   it("affiche un CTA dans une colonne du comparateur", () => {
@@ -108,5 +152,7 @@ describe("CTA des offres publiques", () => {
     );
     expect(html).toContain("Voir l’offre");
     expect(html).toContain("/out/offer/");
+    expect(html).toContain("Prix de l’annonce fournisseur");
+    expect(html).toContain("n’est pas utilisé comme prix exact");
   });
 });

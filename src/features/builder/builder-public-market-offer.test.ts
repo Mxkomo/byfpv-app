@@ -12,6 +12,7 @@ function offer(
     id: "11111111-1111-4111-8111-111111111111",
     targetType: "component",
     targetId: "22222222-2222-4222-8222-222222222222",
+    scope: "variant",
     provider: "aliexpress",
     market: "FR",
     currency: "EUR",
@@ -69,6 +70,23 @@ describe("offres marchandes publiques du Builder", () => {
         currency: "EUR",
       })?.id,
     ).toBe("best");
+  });
+
+  it("préfère une offre exacte à une annonce moins chère", () => {
+    expect(
+      selectBestBuilderPublicMarketOffer({
+        offers: [
+          offer({
+            id: "listing",
+            scope: "listing",
+            priceCents: 100,
+          }),
+          offer({ id: "variant", priceCents: 2_000 }),
+        ],
+        market: "FR",
+        currency: "EUR",
+      })?.id,
+    ).toBe("variant");
   });
 
   it("départage un prix égal par la date la plus récente", () => {

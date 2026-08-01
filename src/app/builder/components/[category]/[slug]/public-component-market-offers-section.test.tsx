@@ -37,6 +37,7 @@ function result(overrides: Partial<PublicComponentMarketOffersResult> = {}): Pub
       [
         {
           providerProductId: "provider-product-1",
+          scope: "listing",
           provider: "aliexpress",
           externalProductId: "external-1",
           market: "FR",
@@ -76,6 +77,8 @@ function createRecordingRepository() {
         currentOffers: [
           {
             providerProductId: "provider-product-1",
+            scope: "listing",
+            providerVariantId: null,
             countryCode: input.market,
             availabilityStatus: "available",
             priceAmount: input.market === "PL" ? "99.99" : "12.50",
@@ -211,6 +214,18 @@ describe("public component market offers view model", () => {
     expect(formatPublicComponentMarketOfferPrice({ amount: "12.50", currency: "EUR" })).toBe(
       "12.50 EUR",
     );
+  });
+
+  it("qualifies a listing-level amount as an announcement price", () => {
+    const viewModel = createPublicComponentMarketOffersViewModel(result());
+    const html = renderSection(viewModel);
+
+    expect(viewModel.offers[0]).toMatchObject({
+      priceScopeLabel: "Prix de l’annonce",
+      isListingLevel: true,
+    });
+    expect(html).toContain("Prix de l’annonce");
+    expect(html).toContain("ne prouve pas le prix exact");
   });
 
   it("maps null price to Prix indisponible", () => {
@@ -352,6 +367,8 @@ describe("public component market offers UI states", () => {
       currentOffers: [
         {
           providerProductId: "provider-product-1",
+          scope: "listing",
+          providerVariantId: null,
           countryCode: "FR",
           availabilityStatus: "available",
           priceAmount: "12.50",

@@ -20,6 +20,7 @@ import type {
   ReviewStatus,
 } from "./provider-product-review-types";
 import { isMotorVariantCandidate } from "../provider-product-variants/provider-product-variant-types";
+import type { ProviderMarketOfferScope } from "../provider-market-offers/provider-market-offer-types";
 
 type ProductReviewRow = {
   id: string;
@@ -31,6 +32,7 @@ type ProductReviewRow = {
   price_amount: string | null;
   price_currency: string | null;
   market_offer_country_code: MarketCountryCode | null;
+  market_offer_scope: ProviderMarketOfferScope | null;
   market_offer_availability_status:
     | NonNullable<ProviderProductReviewQueueItem["marketOffer"]>["availabilityStatus"]
     | null;
@@ -118,9 +120,11 @@ function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
     }),
     marketOffer:
       row.market_offer_country_code &&
+      row.market_offer_scope &&
       row.market_offer_availability_status &&
       row.market_offer_current_observed_at
-        ? {
+          ? {
+            scope: row.market_offer_scope,
             countryCode: row.market_offer_country_code,
             availabilityStatus: row.market_offer_availability_status,
             price: normalizeProviderProductReviewPrice({
@@ -252,6 +256,7 @@ export function createPostgresProviderProductReviewRepository({
             product.price_amount,
             product.price_currency,
             market_offer.country_code as market_offer_country_code,
+            market_offer.offer_scope as market_offer_scope,
             market_offer.availability_status as market_offer_availability_status,
             market_offer.price_amount as market_offer_price_amount,
             market_offer.price_currency as market_offer_price_currency,
@@ -292,9 +297,26 @@ export function createPostgresProviderProductReviewRepository({
           from private.provider_products product
           left join private.provider_product_snapshots snapshot
             on snapshot.id = product.last_snapshot_id
-          left join private.provider_product_market_offers market_offer
-            on market_offer.provider_product_id = product.id
-            and market_offer.country_code = ${input.marketCountryCode}
+          left join private.provider_product_variant_resolutions variant_resolution
+            on variant_resolution.provider_product_id = product.id
+          left join lateral (
+            select offer.*
+            from private.provider_product_market_offers offer
+            where offer.provider_product_id = product.id
+              and offer.country_code = ${input.marketCountryCode}
+              and (
+                offer.offer_scope = 'listing'
+                or (
+                  offer.offer_scope = 'variant'
+                  and offer.provider_variant_id = variant_resolution.resolved_variant_id
+                )
+              )
+            order by
+              case when offer.offer_scope = 'variant' then 0 else 1 end,
+              offer.updated_at desc,
+              offer.id asc
+            limit 1
+          ) market_offer on true
           left join lateral (
             select
               source.category,
@@ -314,8 +336,6 @@ export function createPostgresProviderProductReviewRepository({
             and extraction.extractor_version = ${input.specExtractorVersion}
           left join private.provider_product_publications publication
             on publication.provider_product_id = product.id
-          left join private.provider_product_variant_resolutions variant_resolution
-            on variant_resolution.provider_product_id = product.id
           ${statusFilter}
           order by
             case when ${input.status === null} and product.review_status = 'pending'
@@ -349,6 +369,7 @@ export function createPostgresProviderProductReviewRepository({
             product.price_amount,
             product.price_currency,
             market_offer.country_code as market_offer_country_code,
+            market_offer.offer_scope as market_offer_scope,
             market_offer.availability_status as market_offer_availability_status,
             market_offer.price_amount as market_offer_price_amount,
             market_offer.price_currency as market_offer_price_currency,
@@ -389,9 +410,26 @@ export function createPostgresProviderProductReviewRepository({
           from private.provider_products product
           left join private.provider_product_snapshots snapshot
             on snapshot.id = product.last_snapshot_id
-          left join private.provider_product_market_offers market_offer
-            on market_offer.provider_product_id = product.id
-            and market_offer.country_code = ${input.marketCountryCode}
+          left join private.provider_product_variant_resolutions variant_resolution
+            on variant_resolution.provider_product_id = product.id
+          left join lateral (
+            select offer.*
+            from private.provider_product_market_offers offer
+            where offer.provider_product_id = product.id
+              and offer.country_code = ${input.marketCountryCode}
+              and (
+                offer.offer_scope = 'listing'
+                or (
+                  offer.offer_scope = 'variant'
+                  and offer.provider_variant_id = variant_resolution.resolved_variant_id
+                )
+              )
+            order by
+              case when offer.offer_scope = 'variant' then 0 else 1 end,
+              offer.updated_at desc,
+              offer.id asc
+            limit 1
+          ) market_offer on true
           left join lateral (
             select
               source.category,
@@ -411,8 +449,6 @@ export function createPostgresProviderProductReviewRepository({
             and extraction.extractor_version = ${input.specExtractorVersion}
           left join private.provider_product_publications publication
             on publication.provider_product_id = product.id
-          left join private.provider_product_variant_resolutions variant_resolution
-            on variant_resolution.provider_product_id = product.id
           where product.id = ${input.providerProductId}
           limit 1
         `) as ProductReviewRow[];

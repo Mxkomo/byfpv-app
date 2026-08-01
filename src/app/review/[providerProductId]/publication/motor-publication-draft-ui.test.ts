@@ -775,6 +775,7 @@ describe("motor publication interface and propeller non-regression", () => {
         publicationEnabled: true,
         marketOffer: {
           marketLabel: "France (FR)",
+          scope: "listing",
           formattedPrice: "29,90 €",
           affiliateHref: "https://affiliate.example/motor",
           affiliateDisplayValue: "https://affiliate.example/motor",

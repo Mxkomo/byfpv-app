@@ -27,6 +27,7 @@ const AVAILABILITY_SORT_RANK: Record<ProviderMarketOfferAvailabilityStatus, numb
   unknown: 1,
   unavailable: 2,
 };
+const SCOPE_SORT_RANK = { variant: 0, listing: 1 } as const;
 const PROVIDER_MARKET_OFFER_PRICE_AMOUNT_PATTERN =
   /^(0|[1-9][0-9]*)(\.[0-9]+)?$/;
 
@@ -188,6 +189,12 @@ function comparePublicComponentMarketOfferOrder(
   left: PublicComponentMarketOffer,
   right: PublicComponentMarketOffer,
 ) {
+  const scope = SCOPE_SORT_RANK[left.scope] - SCOPE_SORT_RANK[right.scope];
+
+  if (scope !== 0) {
+    return scope;
+  }
+
   const availability =
     AVAILABILITY_SORT_RANK[left.availabilityStatus] -
     AVAILABILITY_SORT_RANK[right.availabilityStatus];
@@ -284,6 +291,15 @@ function toOffer({
   }
 
   const availabilityStatus = assertAvailabilityStatus(source.availabilityStatus);
+  if (
+    (source.scope === "listing" && source.providerVariantId !== null) ||
+    (source.scope === "variant" && !source.providerVariantId)
+  ) {
+    throw new PublicComponentMarketOffersError(
+      "invalid-database-data",
+      "Cible d’offre incohérente.",
+    );
+  }
   const price = parsePublicComponentMarketOfferPrice({
     amount: source.priceAmount,
     currency: source.priceCurrency,
@@ -293,6 +309,7 @@ function toOffer({
   const affiliateUrl = parseHttpUrl(source.affiliateUrl);
 
   return {
+    scope: source.scope,
     providerProductId: providerProduct.providerProductId,
     provider: providerProduct.provider,
     externalProductId: providerProduct.externalProductId,
@@ -370,7 +387,7 @@ export async function loadPublicComponentMarketOffers({
       );
     }
 
-    const key = `${providerProductId}:${offerSource.countryCode}`;
+    const key = `${providerProductId}:${offerSource.countryCode}:${offerSource.scope}:${offerSource.providerVariantId ?? "listing"}`;
 
     if (seenOfferKeys.has(key)) {
       throw new PublicComponentMarketOffersError(

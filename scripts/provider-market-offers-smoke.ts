@@ -140,6 +140,7 @@ describe("provider market offers smoke test", () => {
           repository,
           providerProductId: product.id,
           countryCode: "PL",
+          target: { scope: "listing", providerVariantId: null },
         });
         const initialState = initialOffer ? toSmokeState(initialOffer) : null;
         const firstState = chooseFirstState(initialState);
@@ -154,6 +155,8 @@ describe("provider market offers smoke test", () => {
           input: {
             providerProductId: product.id,
             countryCode: "PL",
+            scope: "listing",
+            providerVariantId: null,
             observedAt: baseTime,
             ...firstState,
           },
@@ -165,6 +168,7 @@ describe("provider market offers smoke test", () => {
           repository,
           providerProductId: product.id,
           countryCode: "PL",
+          target: { scope: "listing", providerVariantId: null },
         });
 
         expect(current?.contentHash).toBe(first.offer.contentHash);
@@ -174,6 +178,8 @@ describe("provider market offers smoke test", () => {
           input: {
             providerProductId: product.id,
             countryCode: "PL",
+            scope: "listing",
+            providerVariantId: null,
             observedAt: new Date(baseTime.getTime() + 1000),
             ...firstState,
           },
@@ -187,6 +193,8 @@ describe("provider market offers smoke test", () => {
           input: {
             providerProductId: product.id,
             countryCode: "PL",
+            scope: "listing",
+            providerVariantId: null,
             availabilityStatus: "unavailable",
             price: null,
             productUrl: firstState.productUrl,

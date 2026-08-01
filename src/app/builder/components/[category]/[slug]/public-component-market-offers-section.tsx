@@ -27,6 +27,8 @@ export type PublicComponentMarketOfferViewModel = {
   href: string | null;
   canOpenOffer: boolean;
   ctaLabel: string | null;
+  priceScopeLabel: string;
+  isListingLevel: boolean;
 };
 
 export type PublicComponentMarketOffersViewModel = {
@@ -104,6 +106,9 @@ export function createPublicComponentMarketOffersViewModel(
       href: offer.offerUrl,
       canOpenOffer: ctaLabel !== null,
       ctaLabel,
+      priceScopeLabel:
+        offer.scope === "listing" ? "Prix de l’annonce" : "Prix de la variante",
+      isListingLevel: offer.scope === "listing",
     };
   });
 
@@ -205,6 +210,13 @@ export async function loadPublicComponentBundleMarketOffersSectionViewModel({
       href: offer.offerUrl,
       canOpenOffer: ctaLabel !== null,
       ctaLabel,
+      priceScopeLabel:
+        offer.scope === "listing"
+          ? "Prix de l’annonce"
+          : offer.scope === "variant"
+            ? "Prix de la variante"
+            : "Prix du bundle",
+      isListingLevel: offer.scope === "listing",
     };
   });
 
@@ -231,9 +243,18 @@ function PublicComponentMarketOfferCard({
           <p className="mt-1 text-sm text-zinc-600">
             Disponibilité : {offer.availabilityLabel}
           </p>
-          <p className="mt-2 break-words text-lg font-bold tracking-normal text-zinc-950">
+          <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+            {offer.priceScopeLabel}
+          </p>
+          <p className="mt-1 break-words text-lg font-bold tracking-normal text-zinc-950">
             {offer.priceLabel}
           </p>
+          {offer.isListingLevel ? (
+            <p className="mt-2 text-sm leading-6 text-zinc-600">
+              Offre de l’annonce fournisseur globale : ce montant ne prouve
+              pas le prix exact de cette variante.
+            </p>
+          ) : null}
         </div>
 
         {offer.canOpenOffer && offer.href && offer.ctaLabel ? (

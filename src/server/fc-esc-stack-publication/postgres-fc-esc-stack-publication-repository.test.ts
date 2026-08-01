@@ -671,6 +671,8 @@ describe("transactional FC ESC stack publication repository", () => {
         {
           provider: "fixture",
           external_product_id: "stack-1",
+          offer_scope: "listing",
+          provider_variant_id: null,
           country_code: "FR",
           availability_status: "available",
           price_amount: "94.90",
@@ -703,6 +705,8 @@ describe("transactional FC ESC stack publication repository", () => {
       "bundle-1",
       "fixture",
       "stack-1",
+      "listing",
+      null,
       "FR",
       "available",
       "94.90",
@@ -714,6 +718,42 @@ describe("transactional FC ESC stack publication repository", () => {
       publishedAt,
       publishedAt,
     ]);
+  });
+
+  it("preserves provider variant provenance when materializing a variant offer", async () => {
+    const responses = successfulResponses();
+    responses[9] = {
+      rows: [
+        {
+          provider: "fixture",
+          external_product_id: "stack-1",
+          offer_scope: "variant",
+          provider_variant_id: "33333333-3333-4333-8333-333333333333",
+          country_code: "FR",
+          availability_status: "available",
+          price_amount: "94.90",
+          price_currency: "EUR",
+          product_url: "https://byfpv-review-fixtures.invalid/stack",
+          affiliate_url: null,
+          current_observed_at: publishedAt,
+        },
+      ],
+    };
+    responses.splice(10, 0, { rows: [{ id: "bundle-offer-variant-1" }] });
+    const fake = createFakeTransaction(responses);
+    const repository =
+      createPostgresFcEscStackPublicationTransactionRepository({
+        transaction: fake.transaction,
+      });
+
+    await repository.publish(publishInput());
+
+    const offerInsert = fake.queries.findIndex((query) =>
+      query.includes("insert into public.component_bundle_market_offers"),
+    );
+    expect(fake.parameters[offerInsert]).toContain(
+      "33333333-3333-4333-8333-333333333333",
+    );
   });
 
   it("uses parameterized values and never touches public components", async () => {

@@ -21,6 +21,8 @@ const PublicOfferRowSchema = z
     offer_id: z.string().uuid(),
     target_type: z.enum(["component", "bundle"]),
     target_id: z.string().uuid(),
+    offer_scope: z.enum(["listing", "variant", "catalog-item"]),
+    provider_variant_id: z.string().uuid().nullable(),
     provider: z.string().trim().min(1),
     country_code: z.string(),
     availability_status: z.enum(["available", "unavailable", "unknown"]),
@@ -122,6 +124,23 @@ function parseRow(row: BuilderPublicMarketOfferRow) {
     );
   }
   const market = parsed.data.country_code;
+  const hasValidTarget =
+    (parsed.data.target_type === "component" &&
+      parsed.data.offer_scope === "listing" &&
+      parsed.data.provider_variant_id === null) ||
+    (parsed.data.target_type === "component" &&
+      parsed.data.offer_scope === "variant" &&
+      parsed.data.provider_variant_id !== null) ||
+    (parsed.data.target_type === "bundle" &&
+      parsed.data.offer_scope === "catalog-item" &&
+      parsed.data.provider_variant_id === null);
+
+  if (!hasValidTarget) {
+    throw new BuilderPublicMarketOffersError(
+      "invalid-data",
+      "Portée d’offre publique incohérente avec sa cible.",
+    );
+  }
   const expectedCurrency = getMarketCurrencyCode(market);
   if (
     parsed.data.price_currency !== null &&
@@ -156,6 +175,7 @@ export function mapBuilderPublicMarketOfferRow(
     id: parsed.offer_id,
     targetType: parsed.target_type,
     targetId: parsed.target_id,
+    scope: parsed.offer_scope,
     provider: parsed.provider,
     market: parsed.market,
     currency,

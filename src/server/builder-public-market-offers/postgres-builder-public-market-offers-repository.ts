@@ -22,6 +22,8 @@ function createQueries(sql: Sql) {
         offer.id as offer_id,
         'component'::text as target_type,
         component.id as target_id,
+        offer.offer_scope,
+        offer.provider_variant_id,
         product.provider,
         offer.country_code,
         offer.availability_status,
@@ -41,8 +43,17 @@ function createQueries(sql: Sql) {
        and publication.public_component_id is not null
       join public.components component
         on component.id = publication.public_component_id
+      left join private.provider_product_variant_resolutions variant_resolution
+        on variant_resolution.provider_product_id = publication.provider_product_id
       where (${market ?? null}::text is null or offer.country_code = ${market ?? null})
         and (${offerId ?? null}::uuid is null or offer.id = ${offerId ?? null})
+        and (
+          offer.offer_scope = 'listing'
+          or (
+            offer.offer_scope = 'variant'
+            and offer.provider_variant_id = variant_resolution.resolved_variant_id
+          )
+        )
 
       union all
 
@@ -50,6 +61,8 @@ function createQueries(sql: Sql) {
         offer.id as offer_id,
         'bundle'::text as target_type,
         bundle.id as target_id,
+        offer.offer_scope,
+        offer.provider_variant_id,
         offer.provider,
         offer.country_code,
         offer.availability_status,

@@ -45,6 +45,11 @@ function offer(
 ): InMemoryPublicComponentMarketOffersCurrentOffer {
   return {
     providerProductId: overrides.providerProductId ?? "provider-product-1",
+    scope: overrides.scope ?? "listing",
+    providerVariantId:
+      overrides.providerVariantId === undefined
+        ? null
+        : overrides.providerVariantId,
     countryCode: overrides.countryCode ?? "FR",
     availabilityStatus: overrides.availabilityStatus ?? "unknown",
     priceAmount:
@@ -62,6 +67,12 @@ function joinedRow(
 ): PublicComponentMarketOffersJoinedRow {
   return {
     component_id: overrides.component_id ?? "component-1",
+    offer_scope:
+      overrides.offer_scope === undefined ? "listing" : overrides.offer_scope,
+    provider_variant_id:
+      overrides.provider_variant_id === undefined
+        ? null
+        : overrides.provider_variant_id,
     provider_product_id:
       overrides.provider_product_id === undefined
         ? "provider-product-1"
@@ -193,6 +204,7 @@ describe("public component existence", () => {
         provider: null,
         external_product_id: null,
         country_code: null,
+        offer_scope: null,
         availability_status: null,
         price_amount: null,
         price_currency: null,
@@ -314,6 +326,9 @@ describe("market filtering", () => {
     const { result } = await loadWithMemory();
 
     expect(result.offers[0]?.market).toBe("FR");
+    expect(result.offers[0]).toMatchObject({
+      scope: "listing",
+    });
   });
 
   it("excludes offers from another market", async () => {
@@ -355,6 +370,7 @@ describe("market filtering", () => {
     const source = parsePublicComponentMarketOffersJoinedRows([
       joinedRow({
         country_code: null,
+        offer_scope: null,
         availability_status: null,
         price_amount: null,
         price_currency: null,
@@ -450,10 +466,46 @@ describe("price and currency", () => {
 });
 
 describe("sorting and deduplication", () => {
+  it("prioritizes an exact variant offer over a cheaper listing offer", () => {
+    const sorted = sortPublicComponentMarketOffers([
+      {
+        providerProductId: "listing",
+        scope: "listing",
+        provider: "aliexpress",
+        externalProductId: "listing-product",
+        market: "FR",
+        currency: "EUR",
+        price: { amount: "1", currency: "EUR" },
+        availabilityStatus: "available",
+        productUrl: null,
+        affiliateUrl: null,
+        offerUrl: null,
+        currentObservedAt: observedAt,
+      },
+      {
+        providerProductId: "variant",
+        scope: "variant",
+        provider: "aliexpress",
+        externalProductId: "variant-product",
+        market: "FR",
+        currency: "EUR",
+        price: { amount: "20", currency: "EUR" },
+        availabilityStatus: "available",
+        productUrl: null,
+        affiliateUrl: null,
+        offerUrl: null,
+        currentObservedAt: observedAt,
+      },
+    ]);
+
+    expect(sorted.map((offer) => offer.scope)).toEqual(["variant", "listing"]);
+  });
+
   it("sorts available offers first", () => {
     const sorted = sortPublicComponentMarketOffers([
       {
         providerProductId: "unavailable",
+        scope: "listing",
         provider: "aliexpress",
         externalProductId: "2",
         market: "FR",
@@ -467,6 +519,7 @@ describe("sorting and deduplication", () => {
       },
       {
         providerProductId: "available",
+        scope: "listing",
         provider: "aliexpress",
         externalProductId: "1",
         market: "FR",
@@ -570,6 +623,21 @@ describe("sorting and deduplication", () => {
 });
 
 describe("security boundaries", () => {
+  it("keeps listing offers qualified and only joins a proven provider variant", () => {
+    const postgresRepository = readFileSync(
+      "src/server/public-component-market-offers/postgres-public-component-market-offers-repository.ts",
+      "utf8",
+    );
+
+    expect(postgresRepository).toContain("offer.offer_scope = 'listing'");
+    expect(postgresRepository).toContain(
+      "offer.provider_variant_id = variant_resolution.resolved_variant_id",
+    );
+    expect(postgresRepository).not.toMatch(
+      /offer_scope\s*=\s*'variant'[^]*resolved_candidate/,
+    );
+  });
+
   it("does not expose raw payload", async () => {
     const { result } = await loadWithMemory();
 

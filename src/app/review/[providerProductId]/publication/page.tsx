@@ -575,6 +575,7 @@ export default async function ProviderPublicationDraftPage({
     affiliateHref: reviewMarketOffer.purchaseUrl,
     affiliateDisplayValue: reviewMarketOffer.affiliateUrl,
     availabilityLabel: reviewMarketOffer.availabilityLabel,
+    scope: reviewMarketOffer.scope,
   };
   const fcEscStackDraftSource =
     resolveProviderProductFcEscStackPublicationDraft(product);

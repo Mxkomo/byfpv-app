@@ -19,6 +19,8 @@ function row(
     catalog_status: "active",
     provider: "fixture",
     external_product_id: "stack-core-f7-55a",
+    offer_scope: "catalog-item",
+    provider_variant_id: null,
     country_code: "FR",
     availability_status: "available",
     price_amount: "94.90",
@@ -55,6 +57,7 @@ describe("public component bundle market offers", () => {
       currency: "EUR",
       offers: [
         {
+          scope: "catalog-item",
           provider: "fixture",
           externalProductId: "stack-core-f7-55a",
           market: "FR",
@@ -89,6 +92,8 @@ describe("public component bundle market offers", () => {
     const withoutOffer = row({
       provider: null,
       external_product_id: null,
+      offer_scope: null,
+      provider_variant_id: null,
       country_code: null,
       availability_status: null,
       price_amount: null,
@@ -117,6 +122,37 @@ describe("public component bundle market offers", () => {
         Partial<PublicComponentBundleMarketOffersError>
       >({ code: "bundle-not-found" }),
     );
+  });
+
+  it("requires persisted provenance for variant-scoped bundle offers", async () => {
+    await expect(
+      loadPublicComponentBundleMarketOffers({
+        repository: repository([row({ offer_scope: "variant", provider_variant_id: null })]),
+        publicBundleId: bundleId,
+        market: "FR",
+      }),
+    ).rejects.toMatchObject({ code: "invalid-database-data" });
+
+    await expect(
+      loadPublicComponentBundleMarketOffers({
+        repository: repository([
+          row({
+            offer_scope: "variant",
+            provider_variant_id: "33333333-3333-4333-8333-333333333333",
+          }),
+        ]),
+        publicBundleId: bundleId,
+        market: "FR",
+      }),
+    ).resolves.toMatchObject({ offers: [{ scope: "variant" }] });
+
+    await expect(
+      loadPublicComponentBundleMarketOffers({
+        repository: repository([row({ offer_scope: "listing", provider_variant_id: null })]),
+        publicBundleId: bundleId,
+        market: "FR",
+      }),
+    ).resolves.toMatchObject({ offers: [{ scope: "listing" }] });
   });
 
   it("rejects mismatched market, currency and duplicate-target corruption", async () => {

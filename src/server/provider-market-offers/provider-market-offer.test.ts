@@ -22,6 +22,8 @@ function validInput(
 ): RecordProviderMarketOfferObservationInput {
   return {
     providerProductId: "provider-product-1",
+    scope: "listing",
+    providerVariantId: null,
     countryCode: "FR",
     availabilityStatus: "available",
     price: {
@@ -49,6 +51,39 @@ async function record(
 }
 
 describe("provider market offer validation and normalization", () => {
+  it("normalizes a legacy provider-product observation as listing-level", () => {
+    const normalized = normalizeProviderMarketOfferObservationInput(
+      validInput({ scope: undefined, providerVariantId: undefined }),
+    );
+
+    expect(normalized).toMatchObject({
+      scope: "listing",
+      providerVariantId: null,
+    });
+  });
+
+  it("accepts a variant-level offer only with a provider variant", () => {
+    expect(
+      normalizeProviderMarketOfferObservationInput(
+        validInput({ scope: "variant", providerVariantId: "variant-1" }),
+      ),
+    ).toMatchObject({ scope: "variant", providerVariantId: "variant-1" });
+
+    expect(() =>
+      normalizeProviderMarketOfferObservationInput(
+        validInput({ scope: "variant", providerVariantId: null }),
+      ),
+    ).toThrowError(ProviderMarketOfferError);
+  });
+
+  it("rejects a provider variant on a listing-level offer", () => {
+    expect(() =>
+      normalizeProviderMarketOfferObservationInput(
+        validInput({ scope: "listing", providerVariantId: "variant-1" }),
+      ),
+    ).toThrowError(ProviderMarketOfferError);
+  });
+
   it("accepts a supported market", () => {
     const normalized = normalizeProviderMarketOfferObservationInput(validInput());
 
@@ -261,6 +296,20 @@ describe("provider market offer first observation and reads", () => {
 });
 
 describe("provider market offer idempotence", () => {
+  it("preserves listing scope across repeated observations", async () => {
+    const store = createInMemoryProviderMarketOfferRepository();
+    await record(store.repository);
+    const second = await record(store.repository, {
+      observedAt: secondObservedAt,
+    });
+
+    expect(second).toMatchObject({
+      changed: false,
+      offer: { scope: "listing", providerVariantId: null },
+    });
+    expect(store.offers).toHaveLength(1);
+  });
+
   it("marks the same commercial state as unchanged", async () => {
     const store = createInMemoryProviderMarketOfferRepository();
     await record(store.repository);

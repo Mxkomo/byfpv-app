@@ -178,6 +178,7 @@ function previewStateWithBooleans(
 }
 const offer = {
   marketLabel: "France (FR)",
+  scope: "listing",
   formattedPrice: "59,90 €",
   affiliateHref: "https://affiliate.example/fc",
   affiliateDisplayValue: "https://affiliate.example/fc",

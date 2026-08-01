@@ -394,6 +394,15 @@ export function ComparedComponentCard({
             Voir la fiche
           </Link>
         </div>
+        {offer?.scope === "listing" ? (
+          <p className="text-sm leading-6 text-[var(--byfpv-muted)]">
+            Prix de l’annonce fournisseur :{" "}
+            {offer.priceCents === null
+              ? "Non renseigné"
+              : formatComponentPrice(offer.priceCents)}. Ce montant n’est pas
+            utilisé comme prix exact de cette variante.
+          </p>
+        ) : null}
         {offerPath ? (
           <Link
             href={offerPath}

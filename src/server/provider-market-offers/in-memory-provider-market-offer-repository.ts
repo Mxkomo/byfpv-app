@@ -7,8 +7,13 @@ import type {
   ProviderMarketOfferRepository,
 } from "./provider-market-offer-types";
 
-function offerKey(providerProductId: string, countryCode: string) {
-  return `${providerProductId}:${countryCode}`;
+function offerKey(
+  providerProductId: string,
+  countryCode: string,
+  scope: ProviderMarketOffer["scope"],
+  providerVariantId: string | null,
+) {
+  return `${providerProductId}:${countryCode}:${scope}:${providerVariantId ?? "listing"}`;
 }
 
 function cloneOffer(offer: ProviderMarketOffer): ProviderMarketOffer {
@@ -40,6 +45,8 @@ function toObservation(
   input: NormalizedProviderMarketOfferObservationInput,
 ): ProviderMarketOfferObservation {
   return {
+    scope: input.scope,
+    providerVariantId: input.providerVariantId,
     id,
     marketOfferId,
     availabilityStatus: input.availabilityStatus,
@@ -87,7 +94,15 @@ export function createInMemoryProviderMarketOfferRepository({
   const observationStore = observations.map(cloneObservation);
 
   for (const offer of offers) {
-    offerStore.set(offerKey(offer.providerProductId, offer.countryCode), cloneOffer(offer));
+    offerStore.set(
+      offerKey(
+        offer.providerProductId,
+        offer.countryCode,
+        offer.scope,
+        offer.providerVariantId,
+      ),
+      cloneOffer(offer),
+    );
   }
 
   function createOfferId() {
@@ -113,7 +128,12 @@ export function createInMemoryProviderMarketOfferRepository({
       assertRepositoryAvailable();
 
       const offer = offerStore.get(
-        offerKey(input.providerProductId, input.countryCode),
+        offerKey(
+          input.providerProductId,
+          input.countryCode,
+          input.scope,
+          input.providerVariantId,
+        ),
       );
 
       return offer ? cloneOffer(offer) : null;
@@ -169,11 +189,18 @@ export function createInMemoryProviderMarketOfferRepository({
           throw new Error("raw mutation failure");
         }
 
-        const key = offerKey(input.providerProductId, input.countryCode);
+        const key = offerKey(
+          input.providerProductId,
+          input.countryCode,
+          input.scope,
+          input.providerVariantId,
+        );
         const existing = offerStore.get(key);
 
         if (!existing) {
           const offer: ProviderMarketOffer = {
+            scope: input.scope,
+            providerVariantId: input.providerVariantId,
             id: createOfferId(),
             providerProductId: input.providerProductId,
             countryCode: input.countryCode,

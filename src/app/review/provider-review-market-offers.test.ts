@@ -36,6 +36,7 @@ function marketOffer({
   affiliateUrl?: string | null;
 } = {}): NonNullable<ProviderReviewMarketOfferView> {
   return {
+    scope: "listing",
     countryCode,
     availabilityStatus,
     price: {

@@ -26,6 +26,8 @@ export function createPostgresPublicComponentBundleMarketOffersRepository({
             bundle.catalog_status,
             offer.provider,
             offer.external_product_id,
+            offer.offer_scope,
+            offer.provider_variant_id,
             offer.country_code,
             offer.availability_status,
             offer.price_amount,

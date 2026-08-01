@@ -56,6 +56,21 @@ function mapOfferRow(
     "Identifiant fournisseur public invalide.",
   );
   const currency = getMarketCurrencyCode(market);
+  const scope = row.offer_scope;
+
+  if (scope !== "listing" && scope !== "variant" && scope !== "catalog-item") {
+    invalidData("Portée de l’offre bundle invalide.");
+  }
+  const parsedScope = scope as "listing" | "variant" | "catalog-item";
+  const providerVariantId = row.provider_variant_id;
+  if (
+    ((parsedScope === "listing" || parsedScope === "catalog-item") &&
+      providerVariantId !== null) ||
+    (parsedScope === "variant" &&
+      (typeof providerVariantId !== "string" || providerVariantId.trim() === ""))
+  ) {
+    invalidData("Provenance de variante de l’offre bundle incohérente.");
+  }
 
   if (row.country_code !== market) {
     invalidData("Marché de l’offre bundle incohérent.");
@@ -98,6 +113,7 @@ function mapOfferRow(
       : (row.availability_status as (typeof PROVIDER_MARKET_OFFER_AVAILABILITY_STATUSES)[number]);
 
   return {
+    scope: parsedScope,
     provider,
     externalProductId,
     market,
