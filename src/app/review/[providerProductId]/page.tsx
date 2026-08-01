@@ -7,6 +7,13 @@ import { getProviderProductReviewProduct } from "@/server/provider-product-revie
 import { ProviderProductReviewError } from "@/server/provider-product-review/provider-product-review-errors";
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
 import { saveProviderProductMotorStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-motor-structured-spec-source-action";
+import { saveProviderProductFrameStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-frame-structured-spec-source-action";
+import {
+  analyzeFrameReviewVariants,
+  frameReviewDraftFromExtraction,
+  getFrameReviewApprovalBlockers,
+  parseFrameAutomaticExtraction,
+} from "../../../server/provider-product-review/provider-product-frame-review-preparation";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
 import { evaluateMotorStructuredSourcePublicationReadiness } from "@/server/provider-publication-readiness/motor-structured-source-readiness";
 import { extractProductSpecs } from "@/server/product-spec-extraction/product-spec-extractor";
@@ -38,6 +45,7 @@ import {
 } from "../review-ui-components";
 import { resolveProviderProductPublicationAvailability } from "./publication/provider-product-component-publication-page-routing";
 import { ProviderProductMotorStructuredSpecSourceForm } from "./publication/provider-product-motor-structured-spec-source-form";
+import { ProviderProductFrameStructuredSpecSourceForm } from "./publication/provider-product-frame-structured-spec-source-form";
 
 export const dynamic = "force-dynamic";
 
@@ -67,14 +75,16 @@ function formatDate(value: Date) {
 function ReviewActionButton({
   status,
   currentStatus,
+  blocked = false,
   children,
 }: {
   status: ReviewStatus;
   currentStatus: ReviewStatus;
+  blocked?: boolean;
   children: React.ReactNode;
 }) {
   const isCurrent = status === currentStatus;
-  const disabled = isCurrent && status !== "approved";
+  const disabled = blocked || (isCurrent && status !== "approved");
   const styles =
     status === "approved"
       ? "border-[var(--byfpv-success)] bg-[var(--byfpv-success)] text-[var(--byfpv-bg)] hover:brightness-110"
@@ -147,6 +157,34 @@ export default async function ProviderProductReviewDetailPage({
         reviewedCategory: product.reviewedCategory,
       })
     : null;
+  const frameStructuredSource =
+    product.classification.category === "frame"
+      ? await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "frame",
+        )
+      : null;
+  const automaticFrameExtraction =
+    product.automaticSpecExtraction?.category === "frame"
+      ? parseFrameAutomaticExtraction(product.automaticSpecExtraction.specs)
+      : null;
+  const frameVariantAnalysis =
+    product.classification.category === "frame"
+      ? analyzeFrameReviewVariants({
+          title: product.title,
+          classification: product.classification,
+        })
+      : null;
+  const frameReviewApprovalBlockers = frameVariantAnalysis
+    ? getFrameReviewApprovalBlockers({
+        classificationCategory: product.classification.category,
+        productSourceSnapshotId: product.sourceSnapshotId ?? null,
+        structuredSource: frameStructuredSource,
+        canonicalExtraction: product.specExtraction,
+        publicationExists: product.publication?.status === "published",
+        variantAnalysis: frameVariantAnalysis,
+      })
+    : [];
   const categoryOptions = getReviewCategoryOptions();
   const publicationEnabled =
     isProviderProductPublicationUiEnabled(process.env);
@@ -213,7 +251,9 @@ export default async function ProviderProductReviewDetailPage({
             </div>
             <div className="shrink-0 lg:text-right">
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--byfpv-muted)]">
-                Prix actuel
+                {viewModel.marketOffer.scope === "listing"
+                  ? "Prix de l’annonce"
+                  : "Prix actuel"}
               </p>
               <p className="mt-1 text-3xl font-bold text-[var(--byfpv-text)]">
                 {currentPrice}
@@ -327,7 +367,7 @@ export default async function ProviderProductReviewDetailPage({
                 {viewModel.marketOffer.present ? (
                   <div className="mt-5">
                     <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--byfpv-muted)]">
-                      {viewModel.marketOffer.marketLabel}
+                      {viewModel.marketOffer.marketLabel} · {viewModel.marketOffer.scopeLabel}
                     </p>
                     <p className="mt-2 text-3xl font-bold text-[var(--byfpv-text)]">
                       {viewModel.marketOffer.priceLabel}
@@ -385,6 +425,40 @@ export default async function ProviderProductReviewDetailPage({
                     initialDraft={motorStructuredSource.specs}
                   />
                 </div>
+              ) : product.classification.category === "frame" &&
+                automaticFrameExtraction &&
+                frameVariantAnalysis &&
+                product.sourceSnapshotId &&
+                product.automaticSpecExtraction ? (
+                <div className="mt-5 flex flex-col gap-5">
+                  <div
+                    role={
+                      frameVariantAnalysis.ambiguities.length > 0
+                        ? "alert"
+                        : undefined
+                    }
+                    className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4 text-sm text-[var(--byfpv-text)]"
+                  >
+                    {frameVariantAnalysis.ambiguities.length > 0
+                      ? "Publication bloquée : plusieurs variantes techniques sont détectées."
+                      : "Aucune ambiguïté technique explicite n’est détectée dans les données fournisseur disponibles."}
+                  </div>
+                  <ProviderProductFrameStructuredSpecSourceForm
+                    action={saveProviderProductFrameStructuredSpecSourceAction}
+                    providerProductId={providerProductId}
+                    initialDraft={
+                      frameStructuredSource?.specs ??
+                      frameReviewDraftFromExtraction(automaticFrameExtraction)
+                    }
+                    automaticExtraction={automaticFrameExtraction}
+                    sourceSnapshotId={product.sourceSnapshotId}
+                    automaticExtractionId={product.automaticSpecExtraction.id}
+                    structuredSourceRevision={
+                      frameStructuredSource?.revision ?? null
+                    }
+                    variantAmbiguities={frameVariantAnalysis.ambiguities}
+                  />
+                </div>
               ) : product.classification.category === "motor" ? (
                 <div className="mt-5">
                   <ReviewEmptyState>
@@ -394,7 +468,7 @@ export default async function ProviderProductReviewDetailPage({
               ) : (
                 <div className="mt-5">
                   <ReviewEmptyState>
-                    La préparation Motor ne s’applique pas à cette catégorie.
+                    La préparation technique n’est pas disponible pour cette catégorie.
                   </ReviewEmptyState>
                 </div>
               )}
@@ -573,6 +647,7 @@ export default async function ProviderProductReviewDetailPage({
                   <ReviewActionButton
                     status="approved"
                     currentStatus={product.reviewStatus}
+                    blocked={frameReviewApprovalBlockers.length > 0}
                   >
                     Approuver
                   </ReviewActionButton>
@@ -589,6 +664,21 @@ export default async function ProviderProductReviewDetailPage({
                     Remettre en attente
                   </ReviewActionButton>
                 </div>
+                {frameReviewApprovalBlockers.length > 0 ? (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4 text-sm text-[var(--byfpv-muted)]"
+                  >
+                    <p className="font-semibold text-[var(--byfpv-text)]">
+                      Approbation Frame bloquée
+                    </p>
+                    <ul className="mt-2 list-disc space-y-1 pl-5">
+                      {frameReviewApprovalBlockers.map((blocker) => (
+                        <li key={blocker}>{blocker}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
               </form>
 
               <div className="my-5 h-px bg-[var(--byfpv-border)]" />

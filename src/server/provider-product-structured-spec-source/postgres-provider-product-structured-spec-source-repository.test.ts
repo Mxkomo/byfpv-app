@@ -64,7 +64,7 @@ function createStatefulSql() {
 
       if (
         query.includes(
-          "select id, provider, external_product_id from private.provider_products",
+          "select id, provider, external_product_id, last_snapshot_id, classification_category from private.provider_products",
         ) &&
         query.includes("for update")
       ) {
@@ -72,6 +72,8 @@ function createStatefulSql() {
           id: "provider-product-1",
           provider: "aliexpress",
           external_product_id: "external-1",
+          last_snapshot_id: "snapshot-1",
+          classification_category: "propeller",
         }];
       }
 
@@ -79,6 +81,13 @@ function createStatefulSql() {
         return values[0] === "snapshot-unknown"
           ? []
           : [{ id: values[0] as string }];
+      }
+
+      if (
+        query.includes("from private.provider_product_spec_extractions") &&
+        query.includes("extraction_origin = 'automatic'")
+      ) {
+        return values[0] === "automatic-1" ? [{ id: "automatic-1" }] : [];
       }
 
       if (
@@ -330,6 +339,33 @@ describe("Postgres structured spec source revision lifecycle", () => {
         sourceSnapshotId: "snapshot-unknown",
       }),
     ).rejects.toMatchObject({ code: "invalid-input" });
+  });
+
+  it("verrouille le snapshot, l’extraction automatique et la révision attendus", async () => {
+    const { sql } = createStatefulSql();
+    const repository = createPostgresProviderProductStructuredSpecSourceRepository({
+      config: { databaseUrl: "postgresql://localhost/byfpv-test" },
+      sql,
+    });
+
+    await expect(
+      repository.saveSourceAndExtraction({
+        providerProductId: "provider-product-1",
+        category: "propeller",
+        sourceVersion: "propeller-draft-v1",
+        extractionSpecs: {},
+        draft,
+        createdBy: "reviewer",
+        extractedAt: new Date("2026-07-26T10:00:00Z"),
+        extractorVersion: "spec-rules-v3",
+        sourceSnapshotId: "snapshot-1",
+        expectedSourceContext: {
+          sourceSnapshotId: "snapshot-1",
+          automaticExtractionId: "automatic-1",
+          structuredSourceRevision: null,
+        },
+      }),
+    ).resolves.toMatchObject({ changed: true, source: { revision: 1 } });
   });
 });
 

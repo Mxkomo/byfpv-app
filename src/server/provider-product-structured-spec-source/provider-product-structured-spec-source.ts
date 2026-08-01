@@ -55,6 +55,7 @@ export async function saveProviderProductStructuredSpecSource<
     extractedAt: clock.now(),
     extractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
     sourceSnapshotId: input.sourceSnapshotId?.trim() || null,
+    expectedSourceContext: input.expectedSourceContext,
   });
 }
 

@@ -84,6 +84,13 @@ export type SaveProviderProductStructuredSpecSourceInput<
   draft: unknown;
   createdBy?: string | null;
   sourceSnapshotId?: string | null;
+  expectedSourceContext?: ProviderProductStructuredSpecSourceExpectedContext;
+}>;
+
+export type ProviderProductStructuredSpecSourceExpectedContext = Readonly<{
+  sourceSnapshotId: string;
+  automaticExtractionId: string;
+  structuredSourceRevision: number | null;
 }>;
 
 export type SaveFcEscStackStructuredSpecSourceInput = Omit<
@@ -115,6 +122,7 @@ export type SaveProviderProductStructuredSpecSourceRepositoryInput<
   extractedAt: Date;
   extractorVersion: string;
   sourceSnapshotId: string | null;
+  expectedSourceContext?: ProviderProductStructuredSpecSourceExpectedContext;
   /** Create an audit revision even when the technical payload is unchanged. */
   forceRevision?: boolean;
 }>;

@@ -51,13 +51,23 @@ type ProductReviewRow = {
   classification_confidence: string | null;
   classification_score: number | null;
   classification_version: string | null;
+  source_snapshot_id: string;
   spec_extraction_id: string | null;
   spec_category: string | null;
   spec_extractor_version: string | null;
+  spec_extraction_origin: "automatic" | "structured-source" | null;
   specs: unknown | null;
   extracted_at: Date | null;
+  automatic_extraction_id: string | null;
+  automatic_extraction_category: string | null;
+  automatic_extractor_version: string | null;
+  automatic_extraction_origin: "automatic" | "structured-source" | null;
+  automatic_specs: unknown | null;
+  automatic_extracted_at: Date | null;
   structured_source_category: ProviderProductReviewQueueItem["reviewedCategory"];
   structured_source_revision: number | null;
+  structured_source_current_extraction_id: string | null;
+  structured_source_snapshot_id: string | null;
   structured_source_updated_at: Date | null;
   variant_resolution_status:
     | NonNullable<ProviderProductReviewQueueItem["variantResolution"]>["status"]
@@ -91,6 +101,7 @@ type ReviewEventRow = {
 
 type ProductStatusRow = {
   id: string;
+  last_snapshot_id: string;
   review_status: ReviewStatus;
   reviewed_category: ProviderProductReviewQueueItem["reviewedCategory"];
   classification_category: string | null;
@@ -100,6 +111,9 @@ type ProductStatusRow = {
 type SpecContextRow = {
   id: string;
   extractor_version: string;
+  source_snapshot_id: string | null;
+  extraction_origin: "automatic" | "structured-source";
+  category: string;
 } | undefined;
 
 function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
@@ -152,6 +166,7 @@ function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
       score: row.classification_score,
       version: row.classification_version,
     },
+    sourceSnapshotId: row.source_snapshot_id,
     specExtraction:
       row.spec_extraction_id &&
       row.spec_category &&
@@ -161,17 +176,35 @@ function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
             id: row.spec_extraction_id,
             category: row.spec_category,
             extractorVersion: row.spec_extractor_version,
+            extractionOrigin: row.spec_extraction_origin ?? undefined,
             specs: row.specs,
             extractedAt: row.extracted_at,
+          }
+        : null,
+    automaticSpecExtraction:
+      row.automatic_extraction_id &&
+      row.automatic_extraction_category &&
+      row.automatic_extractor_version &&
+      row.automatic_extracted_at
+        ? {
+            id: row.automatic_extraction_id,
+            category: row.automatic_extraction_category,
+            extractorVersion: row.automatic_extractor_version,
+            extractionOrigin: row.automatic_extraction_origin ?? undefined,
+            specs: row.automatic_specs,
+            extractedAt: row.automatic_extracted_at,
           }
         : null,
     structuredSpecSource:
       row.structured_source_category &&
       row.structured_source_revision &&
+      row.structured_source_current_extraction_id &&
       row.structured_source_updated_at
         ? {
             category: row.structured_source_category,
             revision: row.structured_source_revision,
+            currentExtractionId: row.structured_source_current_extraction_id,
+            sourceSnapshotId: row.structured_source_snapshot_id,
             updatedAt: row.structured_source_updated_at,
           }
         : null,
@@ -277,13 +310,23 @@ export function createPostgresProviderProductReviewRepository({
             product.classification_confidence,
             product.classification_score,
             product.classification_version,
+            product.last_snapshot_id as source_snapshot_id,
             extraction.id as spec_extraction_id,
             extraction.category as spec_category,
             extraction.extractor_version as spec_extractor_version,
+            extraction.extraction_origin as spec_extraction_origin,
             extraction.specs,
             extraction.extracted_at,
+            automatic_extraction.id as automatic_extraction_id,
+            automatic_extraction.category as automatic_extraction_category,
+            automatic_extraction.extractor_version as automatic_extractor_version,
+            automatic_extraction.extraction_origin as automatic_extraction_origin,
+            automatic_extraction.specs as automatic_specs,
+            automatic_extraction.extracted_at as automatic_extracted_at,
             structured_source.category as structured_source_category,
             structured_source.revision as structured_source_revision,
+            structured_source.current_extraction_id as structured_source_current_extraction_id,
+            structured_source.source_snapshot_id as structured_source_snapshot_id,
             structured_source.updated_at as structured_source_updated_at,
             variant_resolution.status as variant_resolution_status,
             variant_resolution.detected_candidates as variant_detected_candidates,
@@ -322,6 +365,7 @@ export function createPostgresProviderProductReviewRepository({
               source.category,
               source.revision,
               source.current_extraction_id,
+              source.source_snapshot_id,
               source.updated_at
             from private.provider_product_structured_spec_sources source
             where source.provider_product_id = product.id
@@ -334,6 +378,15 @@ export function createPostgresProviderProductReviewRepository({
             and extraction.category = structured_source.category
             and extraction.extraction_origin = 'structured-source'
             and extraction.extractor_version = ${input.specExtractorVersion}
+          left join lateral (
+            select automatic.*
+            from private.provider_product_spec_extractions automatic
+            where automatic.provider_product_id = product.id
+              and automatic.extraction_origin = 'automatic'
+              and automatic.extractor_version = ${input.specExtractorVersion}
+            order by automatic.extracted_at desc, automatic.id asc
+            limit 1
+          ) automatic_extraction on true
           left join private.provider_product_publications publication
             on publication.provider_product_id = product.id
           ${statusFilter}
@@ -390,13 +443,23 @@ export function createPostgresProviderProductReviewRepository({
             product.classification_confidence,
             product.classification_score,
             product.classification_version,
+            product.last_snapshot_id as source_snapshot_id,
             extraction.id as spec_extraction_id,
             extraction.category as spec_category,
             extraction.extractor_version as spec_extractor_version,
+            extraction.extraction_origin as spec_extraction_origin,
             extraction.specs,
             extraction.extracted_at,
+            automatic_extraction.id as automatic_extraction_id,
+            automatic_extraction.category as automatic_extraction_category,
+            automatic_extraction.extractor_version as automatic_extractor_version,
+            automatic_extraction.extraction_origin as automatic_extraction_origin,
+            automatic_extraction.specs as automatic_specs,
+            automatic_extraction.extracted_at as automatic_extracted_at,
             structured_source.category as structured_source_category,
             structured_source.revision as structured_source_revision,
+            structured_source.current_extraction_id as structured_source_current_extraction_id,
+            structured_source.source_snapshot_id as structured_source_snapshot_id,
             structured_source.updated_at as structured_source_updated_at,
             variant_resolution.status as variant_resolution_status,
             variant_resolution.detected_candidates as variant_detected_candidates,
@@ -435,6 +498,7 @@ export function createPostgresProviderProductReviewRepository({
               source.category,
               source.revision,
               source.current_extraction_id,
+              source.source_snapshot_id,
               source.updated_at
             from private.provider_product_structured_spec_sources source
             where source.provider_product_id = product.id
@@ -447,6 +511,15 @@ export function createPostgresProviderProductReviewRepository({
             and extraction.category = structured_source.category
             and extraction.extraction_origin = 'structured-source'
             and extraction.extractor_version = ${input.specExtractorVersion}
+          left join lateral (
+            select automatic.*
+            from private.provider_product_spec_extractions automatic
+            where automatic.provider_product_id = product.id
+              and automatic.extraction_origin = 'automatic'
+              and automatic.extractor_version = ${input.specExtractorVersion}
+            order by automatic.extracted_at desc, automatic.id asc
+            limit 1
+          ) automatic_extraction on true
           left join private.provider_product_publications publication
             on publication.provider_product_id = product.id
           where product.id = ${input.providerProductId}
@@ -482,6 +555,7 @@ export function createPostgresProviderProductReviewRepository({
           const productRows = (await transaction`
             select
               id,
+              last_snapshot_id,
               review_status,
               reviewed_category,
               classification_category,
@@ -519,7 +593,12 @@ export function createPostgresProviderProductReviewRepository({
           }
 
           const specRows = (await transaction`
-            select extraction.id, extraction.extractor_version
+            select
+              extraction.id,
+              extraction.extractor_version,
+              extraction.extraction_origin,
+              extraction.category,
+              source.source_snapshot_id
             from private.provider_product_structured_spec_sources source
             join private.provider_product_spec_extractions extraction
               on extraction.id = source.current_extraction_id
@@ -532,6 +611,20 @@ export function createPostgresProviderProductReviewRepository({
             limit 1
           `) as SpecContextRow[];
           const spec = specRows[0] ?? null;
+
+          if (
+            input.nextStatus === "approved" &&
+            nextReviewedCategory === "frame" &&
+            (!spec ||
+              spec.source_snapshot_id !== product.last_snapshot_id ||
+              spec.category !== "frame" ||
+              spec.extraction_origin !== "structured-source")
+          ) {
+            throw new ProviderProductReviewError(
+              "invalid-input",
+              "La source structurée Frame ne correspond plus aux données fournisseur courantes. Rechargez et reconfirmez les spécifications.",
+            );
+          }
 
           const updatedRows = (await transaction`
             update private.provider_products

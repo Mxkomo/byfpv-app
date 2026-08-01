@@ -1,5 +1,6 @@
 export type ProviderProductStructuredSpecSourceErrorCode =
   | "invalid-input"
+  | "stale-source"
   | "provider-product-not-found"
   | "repository-error";
 

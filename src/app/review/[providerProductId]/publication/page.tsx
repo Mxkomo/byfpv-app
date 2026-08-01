@@ -47,6 +47,10 @@ import { saveProviderProductFcEscStackStructuredSpecSourceAction } from "@/serve
 import { saveProviderProductEscStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-esc-structured-spec-source-action";
 import { saveProviderProductFlightControllerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-flight-controller-structured-spec-source-action";
 import { saveProviderProductFrameStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-frame-structured-spec-source-action";
+import {
+  analyzeFrameReviewVariants,
+  parseFrameAutomaticExtraction,
+} from "../../../../server/provider-product-review/provider-product-frame-review-preparation";
 import { saveProviderProductMotorStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-motor-structured-spec-source-action";
 import { saveProviderProductPropellerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-propeller-structured-spec-source-action";
 import { publishProviderProductFcEscStackCanonicalAction } from "@/server/provider-product-review/provider-product-fc-esc-stack-canonical-publication-action";
@@ -1021,6 +1025,14 @@ export default async function ProviderPublicationDraftPage({
       const structuredSpecInitialDraft =
         existingStructuredSource?.specs ??
         resolveFrameStructuredSpecDraftFromEvaluation(evaluation);
+      const automaticFrameExtraction =
+        product.automaticSpecExtraction?.category === "frame"
+          ? parseFrameAutomaticExtraction(product.automaticSpecExtraction.specs)
+          : null;
+      const frameVariantAnalysis = analyzeFrameReviewVariants({
+        title: product.title,
+        classification: product.classification,
+      });
       const action =
         submitProviderProductComponentPublicationAction.bind(
           null,
@@ -1055,6 +1067,15 @@ export default async function ProviderPublicationDraftPage({
               action={saveProviderProductFrameStructuredSpecSourceAction}
               providerProductId={providerProductId}
               initialDraft={structuredSpecInitialDraft}
+              automaticExtraction={automaticFrameExtraction}
+              sourceSnapshotId={product.sourceSnapshotId ?? ""}
+              automaticExtractionId={
+                product.automaticSpecExtraction?.id ?? ""
+              }
+              structuredSourceRevision={
+                existingStructuredSource?.revision ?? null
+              }
+              variantAmbiguities={frameVariantAnalysis.ambiguities}
             />
             {existingStructuredSource ? (
               <p className="text-xs text-zinc-500">

@@ -122,13 +122,23 @@ describe("PostgreSQL provider product Review canonical source", () => {
       classification_confidence: "medium",
       classification_score: 50,
       classification_version: "rules-v2",
+      source_snapshot_id: "snapshot-current",
       spec_extraction_id: "historical-extraction-2750",
       spec_category: "motor",
       spec_extractor_version: "spec-rules-v3",
+      spec_extraction_origin: "structured-source",
       specs: { kv: { value: 2750, confidence: "high", evidence: "2750KV" } },
       extracted_at: now,
+      automatic_extraction_id: null,
+      automatic_extraction_category: null,
+      automatic_extractor_version: null,
+      automatic_extraction_origin: null,
+      automatic_specs: null,
+      automatic_extracted_at: null,
       structured_source_category: "motor",
       structured_source_revision: 2,
+      structured_source_current_extraction_id: "historical-extraction-2750",
+      structured_source_snapshot_id: "snapshot-current",
       structured_source_updated_at: now,
       variant_resolution_status: "ambiguous",
       variant_detected_candidates: [
@@ -169,6 +179,14 @@ describe("PostgreSQL provider product Review canonical source", () => {
       resolvedVariantId: null,
       resolvedCandidate: null,
     });
+    expect(product?.specExtraction).toMatchObject({
+      id: "historical-extraction-2750",
+      extractionOrigin: "structured-source",
+    });
+    expect(product?.structuredSpecSource).toMatchObject({
+      currentExtractionId: "historical-extraction-2750",
+      sourceSnapshotId: "snapshot-current",
+    });
     const viewModel = createReviewProductViewModel(product!, "FR");
     const markup = renderToStaticMarkup(
       createElement(
@@ -195,5 +213,108 @@ describe("PostgreSQL provider product Review canonical source", () => {
     expect(markup).toContain(
       "Extraction historique — variante fournisseur non résolue.",
     );
+  });
+});
+
+function createFrameApprovalSql({
+  sourceSnapshotId,
+  canonicalCategory = "frame",
+  canonicalOrigin = "structured-source",
+  canonicalPresent = true,
+}: {
+  sourceSnapshotId: string;
+  canonicalCategory?: string;
+  canonicalOrigin?: "automatic" | "structured-source";
+  canonicalPresent?: boolean;
+}) {
+  const queries: string[] = [];
+  const transaction = vi.fn(
+    async (strings: TemplateStringsArray) => {
+      const query = strings.join(" ").replace(/\s+/g, " ").trim();
+      queries.push(query);
+
+      if (query.includes("from private.provider_products") && query.includes("for update")) {
+        return [{
+          id: "provider-frame-1",
+          last_snapshot_id: "snapshot-2",
+          review_status: "pending",
+          reviewed_category: null,
+          classification_category: "frame",
+          classification_version: "rules-v3",
+        }];
+      }
+      if (query.includes("from private.provider_product_structured_spec_sources")) {
+        return canonicalPresent
+          ? [{
+              id: "canonical-frame-1",
+              extractor_version: "spec-rules-v3",
+              source_snapshot_id: sourceSnapshotId,
+              extraction_origin: canonicalOrigin,
+              category: canonicalCategory,
+            }]
+          : [];
+      }
+      if (query.includes("update private.provider_products")) {
+        return [{ id: "provider-frame-1" }];
+      }
+      if (query.includes("insert into private.provider_product_review_events")) {
+        return [{ id: "review-event-1" }];
+      }
+
+      throw new Error(`Unexpected SQL: ${query}`);
+    },
+  );
+  const sql = Object.assign(vi.fn(), {
+    begin: async <T>(operation: (current: typeof transaction) => Promise<T>) =>
+      operation(transaction),
+  }) as unknown as Sql;
+
+  return { sql, queries };
+}
+
+describe("PostgreSQL Frame approval freshness", () => {
+  it("allows a fresh structured-source extraction", async () => {
+    const { sql } = createFrameApprovalSql({ sourceSnapshotId: "snapshot-2" });
+    const repository = createPostgresProviderProductReviewRepository({
+      config: { databaseUrl: "postgresql://localhost/byfpv-test" },
+      sql,
+    });
+
+    await expect(
+      repository.changeReviewStatus({
+        providerProductId: "provider-frame-1",
+        nextStatus: "approved",
+        reviewedCategoryChange: { mode: "replace", value: "frame" },
+        note: null,
+        changedAt: new Date("2026-08-01T00:00:00Z"),
+        specExtractorVersion: "spec-rules-v3",
+      }),
+    ).resolves.toMatchObject({ changed: true, currentStatus: "approved" });
+  });
+
+  it.each([
+    ["obsolete snapshot", { sourceSnapshotId: "snapshot-1" }],
+    ["missing extraction", { sourceSnapshotId: "snapshot-2", canonicalPresent: false }],
+    ["wrong category", { sourceSnapshotId: "snapshot-2", canonicalCategory: "motor" }],
+    ["automatic origin", { sourceSnapshotId: "snapshot-2", canonicalOrigin: "automatic" }],
+  ] as const)("rejects %s before updating Review", async (_label, setup) => {
+    const { sql, queries } = createFrameApprovalSql(setup);
+    const repository = createPostgresProviderProductReviewRepository({
+      config: { databaseUrl: "postgresql://localhost/byfpv-test" },
+      sql,
+    });
+
+    await expect(
+      repository.changeReviewStatus({
+        providerProductId: "provider-frame-1",
+        nextStatus: "approved",
+        reviewedCategoryChange: { mode: "replace", value: "frame" },
+        note: null,
+        changedAt: new Date("2026-08-01T00:00:00Z"),
+        specExtractorVersion: "spec-rules-v3",
+      }),
+    ).rejects.toMatchObject({ code: "invalid-input" });
+    expect(queries.some((query) => query.includes("update private.provider_products"))).toBe(false);
+    expect(queries.some((query) => query.includes("insert into private.provider_product_review_events"))).toBe(false);
   });
 });

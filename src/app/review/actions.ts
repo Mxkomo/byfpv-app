@@ -3,6 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { reviewProviderProduct } from "@/server/provider-product-review/provider-product-review";
+import { getProviderProductReviewProduct } from "@/server/provider-product-review/provider-product-review";
+import {
+  analyzeFrameReviewVariants,
+  FRAME_REVIEW_STALE_SOURCE_MESSAGE,
+  getFrameReviewApprovalBlockers,
+} from "../../server/provider-product-review/provider-product-frame-review-preparation";
 import { ProviderProductReviewError } from "@/server/provider-product-review/provider-product-review-errors";
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
@@ -19,10 +25,10 @@ function formText(formData: FormData, name: string) {
 }
 
 export async function changeProviderProductReviewStatusAction(formData: FormData) {
-  let repository;
+  let runtime;
 
   try {
-    repository = getProviderProductReviewRuntime().repository;
+    runtime = getProviderProductReviewRuntime();
   } catch (error) {
     if (error instanceof ProviderProductReviewUiAccessError) {
       notFound();
@@ -46,11 +52,43 @@ export async function changeProviderProductReviewStatusAction(formData: FormData
     redirect(`/review/${fields.providerProductId}?review=category-required`);
   }
 
+  if (fields.nextStatus === "approved" && fields.reviewedCategory === "frame") {
+    const product = await getProviderProductReviewProduct({
+      repository: runtime.repository,
+      providerProductId: fields.providerProductId,
+    });
+    const structuredSource =
+      await runtime.structuredSpecSourceRepository.getSource(
+        fields.providerProductId,
+        "frame",
+      );
+    const blockers = getFrameReviewApprovalBlockers({
+      classificationCategory: product.classification.category,
+      productSourceSnapshotId: product.sourceSnapshotId ?? null,
+      structuredSource,
+      canonicalExtraction: product.specExtraction,
+      publicationExists: product.publication?.status === "published",
+      variantAnalysis: analyzeFrameReviewVariants({
+        title: product.title,
+        classification: product.classification,
+      }),
+    });
+
+    if (blockers.length > 0) {
+      if (blockers.includes(FRAME_REVIEW_STALE_SOURCE_MESSAGE)) {
+        redirect(
+          `/review/${fields.providerProductId}?review=frame-source-stale`,
+        );
+      }
+      redirect(`/review/${fields.providerProductId}?review=error`);
+    }
+  }
+
   let feedback: "updated" | "unchanged";
 
   try {
     const result = await reviewProviderProduct({
-      repository,
+      repository: runtime.repository,
       providerProductId: fields.providerProductId,
       nextStatus: fields.nextStatus,
       reviewedCategory: fields.reviewedCategory,

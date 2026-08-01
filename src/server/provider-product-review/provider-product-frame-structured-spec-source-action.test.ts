@@ -46,6 +46,10 @@ import { saveProviderProductFrameStructuredSpecSourceAction } from "./provider-p
 function validFormData() {
   const formData = new FormData();
   formData.set("providerProductId", "provider-frame-1");
+  formData.set("sourceSnapshotId", "snapshot-frame-1");
+  formData.set("automaticExtractionId", "automatic-frame-1");
+  formData.set("structuredSourceRevision", "");
+  formData.set("confirmSpecifications", "true");
   formData.set("wheelbase_mm", "225");
   formData.set("max_prop_size_inches", "5");
   formData.set("motor_mount_patterns_mm", "16x16, 19x19");
@@ -61,7 +65,30 @@ beforeEach(() => {
   actionMocks.getRuntime.mockReset();
   actionMocks.saveStructuredSource.mockReset();
   actionMocks.getRuntime.mockReturnValue({
-    structuredSpecSourceRepository: { kind: "repository" },
+    repository: {
+      getReviewProduct: vi.fn().mockResolvedValue({
+        id: "provider-frame-1",
+        title: "Mark4 frame 5 inch wheelbase 225 mm",
+        classification: {
+          category: "frame",
+          confidence: "high",
+          score: 90,
+          version: "rules-v3",
+        },
+        automaticSpecExtraction: {
+          id: "automatic-frame-1",
+          category: "frame",
+          extractorVersion: "spec-rules-v3",
+          specs: {},
+          extractedAt: new Date("2026-08-01T00:00:00Z"),
+        },
+        sourceSnapshotId: "snapshot-frame-1",
+      }),
+    },
+    structuredSpecSourceRepository: {
+      kind: "repository",
+      getSource: vi.fn().mockResolvedValue(null),
+    },
   });
 });
 
@@ -85,7 +112,7 @@ describe("frame structured spec source action", () => {
       changed: true,
     });
     expect(actionMocks.saveStructuredSource).toHaveBeenCalledWith({
-      repository: { kind: "repository" },
+      repository: expect.objectContaining({ kind: "repository" }),
       input: {
         providerProductId: "provider-frame-1",
         category: "frame",
@@ -98,12 +125,95 @@ describe("frame structured spec source action", () => {
           frame_weight_grams: 118.5,
           frame_format: "deadcat",
         },
+        createdBy: "review-manual-spec-edit",
+        sourceSnapshotId: "snapshot-frame-1",
+        expectedSourceContext: {
+          sourceSnapshotId: "snapshot-frame-1",
+          automaticExtractionId: "automatic-frame-1",
+          structuredSourceRevision: null,
+        },
       },
     });
     expect(actionMocks.revalidatePath.mock.calls).toEqual([
       ["/review/provider-frame-1"],
       ["/review/provider-frame-1/publication"],
     ]);
+  });
+
+  it("normalizes and deduplicates array fields", async () => {
+    actionMocks.saveStructuredSource.mockResolvedValue({
+      extractionId: "extraction-frame-1",
+      extractorVersion: "spec-rules-v3",
+      changed: true,
+    });
+    const formData = validFormData();
+    formData.set("motor_mount_patterns_mm", "16 × 16,16x16, 19*19");
+    formData.set("camera_widths_mm", "20,19,20");
+
+    await saveProviderProductFrameStructuredSpecSourceAction(formData);
+
+    expect(actionMocks.saveStructuredSource).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: expect.objectContaining({
+          draft: expect.objectContaining({
+            motor_mount_patterns_mm: ["16x16", "19x19"],
+            camera_widths_mm: [19, 20],
+          }),
+        }),
+      }),
+    );
+  });
+
+  it("refuses an obsolete snapshot before creating a revision", async () => {
+    const formData = validFormData();
+    formData.set("sourceSnapshotId", "obsolete-snapshot");
+
+    const result =
+      await saveProviderProductFrameStructuredSpecSourceAction(formData);
+
+    expect(result).toMatchObject({ ok: false, code: "stale-source" });
+    expect(actionMocks.saveStructuredSource).not.toHaveBeenCalled();
+  });
+
+  it("refuses an obsolete automatic extraction before creating a revision", async () => {
+    const formData = validFormData();
+    formData.set("automaticExtractionId", "obsolete-extraction");
+
+    const result =
+      await saveProviderProductFrameStructuredSpecSourceAction(formData);
+
+    expect(result).toMatchObject({ ok: false, code: "stale-source" });
+    expect(actionMocks.saveStructuredSource).not.toHaveBeenCalled();
+  });
+
+  it("refuses an obsolete structured source revision", async () => {
+    const runtime = actionMocks.getRuntime();
+    runtime.structuredSpecSourceRepository.getSource.mockResolvedValue({
+      category: "frame",
+      revision: 2,
+    });
+    const formData = validFormData();
+    formData.set("structuredSourceRevision", "1");
+
+    const result =
+      await saveProviderProductFrameStructuredSpecSourceAction(formData);
+
+    expect(result).toMatchObject({ ok: false, code: "stale-source" });
+    expect(actionMocks.saveStructuredSource).not.toHaveBeenCalled();
+  });
+
+  it("refuses a technically ambiguous listing", async () => {
+    const runtime = actionMocks.getRuntime();
+    runtime.repository.getReviewProduct.mockResolvedValue({
+      ...(await runtime.repository.getReviewProduct()),
+      title: "Frame true-X deadcat 5 inch wheelbase 225 mm",
+    });
+
+    const result =
+      await saveProviderProductFrameStructuredSpecSourceAction(validFormData());
+
+    expect(result).toMatchObject({ ok: false, code: "ambiguous-variant" });
+    expect(actionMocks.saveStructuredSource).not.toHaveBeenCalled();
   });
 
   it("rejects an empty repeated field before repository access", async () => {
@@ -140,4 +250,32 @@ describe("frame structured spec source action", () => {
     });
     expect(actionMocks.revalidatePath).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["invalid-input", "invalid-input"],
+    ["stale-source", "stale-source"],
+  ] as const)(
+    "preserves the typed repository classification %s",
+    async (repositoryCode, actionCode) => {
+      const { ProviderProductStructuredSpecSourceError } = await import(
+        "../provider-product-structured-spec-source"
+      );
+      actionMocks.saveStructuredSource.mockRejectedValue(
+        new ProviderProductStructuredSpecSourceError(
+          repositoryCode,
+          repositoryCode === "stale-source"
+            ? "La source a changé."
+            : "Les données techniques sont invalides.",
+        ),
+      );
+
+      const result =
+        await saveProviderProductFrameStructuredSpecSourceAction(
+          validFormData(),
+        );
+
+      expect(result).toMatchObject({ ok: false, code: actionCode });
+      expect(actionMocks.revalidatePath).not.toHaveBeenCalled();
+    },
+  );
 });

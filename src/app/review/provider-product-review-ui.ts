@@ -205,6 +205,8 @@ export function getReviewFeedbackMessage(
       return "Résolution annulée. Le produit est de nouveau ambigu.";
     case "variant-error":
       return "La résolution de la variante technique a échoué.";
+    case "frame-source-stale":
+      return "La source structurée Frame ne correspond plus aux données fournisseur courantes. Rechargez et reconfirmez les spécifications.";
     case "error":
       return "La mise à jour du statut a échoué.";
     default:

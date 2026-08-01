@@ -6,6 +6,13 @@ import {
   ProviderProductStructuredSpecSourceError,
   saveProviderProductStructuredSpecSource,
 } from "../provider-product-structured-spec-source";
+import { getProviderProductReviewProduct } from "./provider-product-review";
+import {
+  analyzeFrameReviewVariants,
+  FRAME_REVIEW_MANUAL_SOURCE_ORIGIN,
+  normalizeFrameReviewNumberList,
+  normalizeFrameReviewPatternList,
+} from "./provider-product-frame-review-preparation";
 import { getProviderProductReviewRuntime } from "./provider-product-review-runtime";
 
 export type SaveProviderProductFrameStructuredSpecSourceActionResult =
@@ -19,6 +26,9 @@ export type SaveProviderProductFrameStructuredSpecSourceActionResult =
       ok: false;
       code:
         | "invalid-input"
+        | "ambiguous-variant"
+        | "confirmation-required"
+        | "stale-source"
         | "provider-product-not-found"
         | "save-failed";
       message: string;
@@ -50,6 +60,14 @@ function formNumberList(formData: FormData, name: string) {
   return formTextList(formData, name).map((value) =>
     Number(value.replace(",", ".")),
   );
+}
+
+function formOptionalRevision(formData: FormData) {
+  const value = formText(formData, "structuredSourceRevision");
+  if (!value) return null;
+
+  const revision = Number(value);
+  return Number.isInteger(revision) && revision > 0 ? revision : Number.NaN;
 }
 
 function failure(
@@ -84,23 +102,36 @@ export async function saveProviderProductFrameStructuredSpecSourceAction(
   formData: FormData,
 ): Promise<SaveProviderProductFrameStructuredSpecSourceActionResult> {
   const providerProductId = formText(formData, "providerProductId");
+  const sourceSnapshotId = formText(formData, "sourceSnapshotId");
+  const automaticExtractionId = formText(formData, "automaticExtractionId");
+  const structuredSourceRevision = formOptionalRevision(formData);
+  const manualConfirmation = formData.get("confirmSpecifications") === "true";
+  const motorMountPatterns = normalizeFrameReviewPatternList(
+    formTextList(formData, "motor_mount_patterns_mm"),
+  );
+  const stackMountPatterns = normalizeFrameReviewPatternList(
+    formTextList(formData, "stack_mount_patterns_mm"),
+  );
+  const cameraWidths = normalizeFrameReviewNumberList(
+    formNumberList(formData, "camera_widths_mm"),
+  );
   const parsed = FrameSpecificationsSchema.safeParse({
     wheelbase_mm: formNumber(formData, "wheelbase_mm"),
     max_prop_size_inches: formNumber(formData, "max_prop_size_inches"),
-    motor_mount_patterns_mm: formTextList(
-      formData,
-      "motor_mount_patterns_mm",
-    ),
-    stack_mount_patterns_mm: formTextList(
-      formData,
-      "stack_mount_patterns_mm",
-    ),
-    camera_widths_mm: formNumberList(formData, "camera_widths_mm"),
+    motor_mount_patterns_mm: motorMountPatterns,
+    stack_mount_patterns_mm: stackMountPatterns,
+    camera_widths_mm: cameraWidths,
     frame_weight_grams: formNumber(formData, "frame_weight_grams"),
     frame_format: formText(formData, "frame_format"),
   });
 
-  if (!providerProductId || !parsed.success) {
+  if (
+    !providerProductId ||
+    !sourceSnapshotId ||
+    !automaticExtractionId ||
+    Number.isNaN(structuredSourceRevision) ||
+    !parsed.success
+  ) {
     return failure(
       "invalid-input",
       "La source structurée de la frame est invalide.",
@@ -114,14 +145,70 @@ export async function saveProviderProductFrameStructuredSpecSourceAction(
     );
   }
 
+  if (!manualConfirmation) {
+    return failure(
+      "confirmation-required",
+      "Confirmez explicitement les sept spécifications Frame avant de créer la source structurée.",
+    );
+  }
+
   try {
     const runtime = getProviderProductReviewRuntime();
+    const product = await getProviderProductReviewProduct({
+      repository: runtime.repository,
+      providerProductId,
+    });
+    const currentStructuredSource =
+      await runtime.structuredSpecSourceRepository.getSource(
+        providerProductId,
+        "frame",
+      );
+    const variantAnalysis = analyzeFrameReviewVariants({
+      title: product.title,
+      classification: product.classification,
+    });
+
+    if (
+      product.classification.category !== "frame" ||
+      product.automaticSpecExtraction?.category !== "frame"
+    ) {
+      return failure(
+        "invalid-input",
+        "Le produit ou son extraction automatique ne correspond pas à la catégorie Frame.",
+      );
+    }
+
+    if (variantAnalysis.ambiguities.length > 0) {
+      return failure(
+        "ambiguous-variant",
+        "Une variante technique fournisseur reste ambiguë. Résolvez-la avant de confirmer la source Frame.",
+      );
+    }
+
+    if (
+      product.sourceSnapshotId !== sourceSnapshotId ||
+      product.automaticSpecExtraction.id !== automaticExtractionId ||
+      (currentStructuredSource?.revision ?? null) !== structuredSourceRevision
+    ) {
+      return failure(
+        "stale-source",
+        "La source fournisseur ou l’extraction a changé. Rechargez la fiche Review avant de confirmer les spécifications.",
+      );
+    }
+
     const result = await saveProviderProductStructuredSpecSource({
       repository: runtime.structuredSpecSourceRepository,
       input: {
         providerProductId,
         category: "frame",
         draft: parsed.data,
+        createdBy: FRAME_REVIEW_MANUAL_SOURCE_ORIGIN,
+        sourceSnapshotId,
+        expectedSourceContext: {
+          sourceSnapshotId,
+          automaticExtractionId,
+          structuredSourceRevision,
+        },
       },
     });
 
@@ -136,6 +223,10 @@ export async function saveProviderProductFrameStructuredSpecSourceAction(
     });
   } catch (error) {
     if (error instanceof ProviderProductStructuredSpecSourceError) {
+      if (error.code === "stale-source") {
+        return failure("stale-source", error.message, error.issues);
+      }
+
       if (error.code === "invalid-input") {
         return failure("invalid-input", error.message, error.issues);
       }

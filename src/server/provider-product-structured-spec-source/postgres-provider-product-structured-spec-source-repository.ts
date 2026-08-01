@@ -128,17 +128,55 @@ export async function saveProviderProductStructuredSpecSourceInTransaction<
   input: SaveProviderProductStructuredSpecSourceRepositoryInput<TCategory>;
 }) {
     const productRows = (await transaction`
-      select id, provider, external_product_id
+      select id, provider, external_product_id, last_snapshot_id, classification_category
       from private.provider_products
       where id = ${input.providerProductId}
       for update
-    `) as Array<{ id: string; provider: string; external_product_id: string }>;
+    `) as Array<{
+      id: string;
+      provider: string;
+      external_product_id: string;
+      last_snapshot_id: string;
+      classification_category: string | null;
+    }>;
 
     if (!productRows[0]) {
       throw new ProviderProductStructuredSpecSourceError(
         "provider-product-not-found",
         "Le produit fournisseur est introuvable.",
       );
+    }
+
+    const product = productRows[0];
+
+    if (input.expectedSourceContext) {
+      if (
+        product.classification_category !== input.category ||
+        product.last_snapshot_id !== input.expectedSourceContext.sourceSnapshotId
+      ) {
+        throw new ProviderProductStructuredSpecSourceError(
+          "stale-source",
+          "La source fournisseur a changé. Rechargez la fiche Review avant de confirmer les spécifications.",
+        );
+      }
+
+      const automaticExtractionRows = (await transaction`
+        select id
+        from private.provider_product_spec_extractions
+        where id = ${input.expectedSourceContext.automaticExtractionId}
+          and provider_product_id = ${input.providerProductId}
+          and category = ${input.category}
+          and extraction_origin = 'automatic'
+          and extractor_version = ${input.extractorVersion}
+        limit 1
+      `) as Array<{ id: string }>;
+
+      if (!automaticExtractionRows[0]) {
+        throw new ProviderProductStructuredSpecSourceError(
+          "stale-source",
+          "L’extraction automatique a changé. Rechargez la fiche Review avant de confirmer les spécifications.",
+        );
+      }
     }
 
     if (input.sourceSnapshotId) {
@@ -183,6 +221,17 @@ export async function saveProviderProductStructuredSpecSourceInTransaction<
       for update
     `) as SourceRow[];
     const existingRow = existingRows[0];
+
+    if (
+      input.expectedSourceContext &&
+      (existingRow?.revision ?? null) !==
+        input.expectedSourceContext.structuredSourceRevision
+    ) {
+      throw new ProviderProductStructuredSpecSourceError(
+        "stale-source",
+        "La source structurée a changé. Rechargez la fiche Review avant de confirmer les spécifications.",
+      );
+    }
 
     if (existingRow?.current_extraction_id && !input.forceRevision) {
       const existingSpecs = transaction.json(existingRow.specs as JSONValue);

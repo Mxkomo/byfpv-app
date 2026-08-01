@@ -34,6 +34,7 @@ export type ProviderProductReviewSpecExtraction = {
   id: string;
   category: string;
   extractorVersion: string;
+  extractionOrigin?: "automatic" | "structured-source";
   specs: unknown;
   extractedAt: Date;
 } | null;
@@ -61,9 +62,13 @@ export type ProviderProductReviewQueueItem = {
   imageUrls: string[];
   classification: ProviderProductReviewClassification;
   specExtraction: ProviderProductReviewSpecExtraction;
+  automaticSpecExtraction?: ProviderProductReviewSpecExtraction;
+  sourceSnapshotId?: string | null;
   structuredSpecSource?: {
     category: ProviderProductReviewCategory;
     revision: number;
+    currentExtractionId?: string;
+    sourceSnapshotId?: string | null;
     updatedAt: Date;
   } | null;
   variantResolution?: {

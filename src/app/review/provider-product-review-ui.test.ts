@@ -291,6 +291,12 @@ describe("provider product review UI action parsing", () => {
     );
   });
 
+  it("explique une source Frame devenue obsolète", () => {
+    expect(getReviewFeedbackMessage("frame-source-stale")).toContain(
+      "ne correspond plus aux données fournisseur courantes",
+    );
+  });
+
   it("refuse une entrée invalide", () => {
     expect(
       parseReviewActionFields({

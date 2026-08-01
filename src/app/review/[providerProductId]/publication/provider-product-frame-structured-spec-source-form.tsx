@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import type { FrameSpecifications } from "../../../../features/catalog/frame-specifications";
+import type { FrameSpecs } from "../../../../server/product-spec-extraction/product-spec-types";
 import type { SaveProviderProductFrameStructuredSpecSourceActionResult } from "../../../../server/provider-product-review/provider-product-frame-structured-spec-source-action";
 
 type SaveAction = (
@@ -87,7 +88,7 @@ const FIELDS: readonly FrameStructuredSpecField[] = [
 
 function fieldDefaultValue(
   field: FrameStructuredSpecField,
-  initialDraft: FrameSpecifications | null,
+  initialDraft: Partial<FrameSpecifications> | null,
 ) {
   if (!initialDraft) {
     return "";
@@ -95,24 +96,45 @@ function fieldDefaultValue(
 
   switch (field.name) {
     case "motor_mount_patterns_mm":
-      return initialDraft.motor_mount_patterns_mm.join(", ");
+      return initialDraft.motor_mount_patterns_mm?.join(", ") ?? "";
     case "stack_mount_patterns_mm":
-      return initialDraft.stack_mount_patterns_mm.join(", ");
+      return initialDraft.stack_mount_patterns_mm?.join(", ") ?? "";
     case "camera_widths_mm":
-      return initialDraft.camera_widths_mm.join(", ");
+      return initialDraft.camera_widths_mm?.join(", ") ?? "";
     default:
-      return initialDraft[field.name];
+      return initialDraft[field.name] ?? "";
   }
 }
 
-function SubmitButton() {
+function fieldEvidence(field: FrameStructuredSpecField, specs: FrameSpecs | null) {
+  if (!specs) return null;
+
+  switch (field.name) {
+    case "wheelbase_mm":
+      return specs.wheelbaseMm ?? null;
+    case "max_prop_size_inches":
+      return specs.supportedPropSizeIn ?? null;
+    case "motor_mount_patterns_mm":
+      return specs.motorMountPatternsMm ?? null;
+    case "stack_mount_patterns_mm":
+      return specs.stackMountPatternsMm ?? null;
+    case "camera_widths_mm":
+      return specs.cameraWidthsMm ?? null;
+    case "frame_weight_grams":
+      return specs.frameWeightGrams ?? null;
+    case "frame_format":
+      return specs.frameFormat ?? null;
+  }
+}
+
+function SubmitButton({ blocked }: Readonly<{ blocked: boolean }>) {
   const { pending } = useFormStatus();
 
   return (
     <button
       type="submit"
-      disabled={pending}
-      className="min-h-10 rounded-md border border-zinc-950 bg-zinc-950 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-white hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-300 disabled:bg-zinc-200 disabled:text-zinc-600"
+      disabled={pending || blocked}
+      className="min-h-11 rounded-xl border border-[var(--byfpv-accent)] bg-[var(--byfpv-accent)] px-4 py-2 text-sm font-bold text-[var(--byfpv-bg)] outline-none hover:brightness-110 focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:border-[var(--byfpv-border)] disabled:bg-[var(--byfpv-surface-raised)] disabled:text-[var(--byfpv-muted)]"
     >
       {pending ? "Sauvegarde en cours" : "Enregistrer les données techniques"}
     </button>
@@ -123,10 +145,20 @@ export function ProviderProductFrameStructuredSpecSourceForm({
   action,
   providerProductId,
   initialDraft,
+  automaticExtraction,
+  sourceSnapshotId,
+  automaticExtractionId,
+  structuredSourceRevision,
+  variantAmbiguities,
 }: Readonly<{
   action: SaveAction;
   providerProductId: string;
-  initialDraft: FrameSpecifications | null;
+  initialDraft: Partial<FrameSpecifications> | null;
+  automaticExtraction: FrameSpecs | null;
+  sourceSnapshotId: string;
+  automaticExtractionId: string;
+  structuredSourceRevision: number | null;
+  variantAmbiguities: readonly string[];
 }>) {
   const [state, formAction] = useActionState(
     async (
@@ -139,37 +171,58 @@ export function ProviderProductFrameStructuredSpecSourceForm({
   return (
     <form
       action={formAction}
-      className="rounded-md border border-zinc-200 bg-white p-5"
+      className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-5"
     >
       <input type="hidden" name="providerProductId" value={providerProductId} />
+      <input type="hidden" name="sourceSnapshotId" value={sourceSnapshotId} />
+      <input
+        type="hidden"
+        name="automaticExtractionId"
+        value={automaticExtractionId}
+      />
+      <input
+        type="hidden"
+        name="structuredSourceRevision"
+        value={structuredSourceRevision ?? ""}
+      />
       <div className="max-w-3xl">
-        <p className="text-sm font-semibold uppercase text-zinc-500">
+        <p className="text-sm font-semibold uppercase text-[var(--byfpv-muted)]">
           Source privée versionnée
         </p>
-        <h2 className="mt-2 text-2xl font-bold tracking-normal text-zinc-950">
+        <h2 className="mt-2 text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
           Données techniques de référence — frame
         </h2>
-        <p className="mt-2 text-sm leading-6 text-zinc-700">
+        <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
           Ces valeurs constituent la source technique unique utilisée par le
           catalogue et le configurateur. La publication les reprend sans
           seconde copie éditable.
         </p>
       </div>
 
+      {variantAmbiguities.length > 0 ? (
+        <div
+          role="alert"
+          className="mt-4 rounded-xl border border-[var(--byfpv-danger)] bg-[var(--byfpv-surface-raised)] p-4 text-sm text-[var(--byfpv-text)]"
+        >
+          Variante technique ambiguë : la source structurée ne peut pas être
+          confirmée tant que les variantes ne sont pas résolues.
+        </div>
+      ) : null}
+
       {state.ok ? (
-        <div className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
+        <div className="mt-4 rounded-xl border border-[var(--byfpv-success)] bg-[var(--byfpv-surface-raised)] p-3 text-sm font-semibold text-[var(--byfpv-success)]">
           {state.changed
             ? "Source de la frame sauvegardée."
             : "Aucune modification détectée."}
         </div>
       ) : state.message ? (
-        <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-950">
+        <div className="mt-4 rounded-xl border border-[var(--byfpv-danger)] bg-[var(--byfpv-surface-raised)] p-3 text-sm font-semibold text-[var(--byfpv-danger)]">
           {state.message}
         </div>
       ) : null}
 
       {!state.ok && state.issues.length > 0 ? (
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-red-900">
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[var(--byfpv-danger)]">
           {state.issues.map((issue) => (
             <li key={`${issue.field}-${issue.code}`}>
               {issue.field} : {issue.message}
@@ -179,11 +232,13 @@ export function ProviderProductFrameStructuredSpecSourceForm({
       ) : null}
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
-        {FIELDS.map((field) => (
-          <div key={field.name}>
+        {FIELDS.map((field) => {
+          const evidence = fieldEvidence(field, automaticExtraction);
+
+          return <div key={field.name}>
             <label
               htmlFor={`frame-structured-source-${field.name}`}
-              className="text-sm font-semibold text-zinc-800"
+              className="text-sm font-semibold text-[var(--byfpv-text)]"
             >
               {field.label}
             </label>
@@ -196,19 +251,42 @@ export function ProviderProductFrameStructuredSpecSourceForm({
               placeholder={field.placeholder}
               defaultValue={fieldDefaultValue(field, initialDraft)}
               required
-              className="mt-2 min-h-10 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300"
+              className="mt-2 min-h-11 w-full rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-3 py-2 text-sm text-[var(--byfpv-text)] outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
             />
             {field.help ? (
-              <p className="mt-1 text-xs leading-5 text-zinc-500">
+              <p className="mt-1 text-xs leading-5 text-[var(--byfpv-muted)]">
                 {field.help}
               </p>
             ) : null}
+            {evidence ? (
+              <p className="mt-2 text-xs leading-5 text-[var(--byfpv-success)]">
+                Preuve automatique ({evidence.confidence}) : {evidence.evidence}
+              </p>
+            ) : (
+              <p className="mt-2 text-xs leading-5 text-[var(--byfpv-muted)]">
+                Aucune preuve automatique — valeur à vérifier et confirmer humainement.
+              </p>
+            )}
           </div>
-        ))}
+        })}
       </div>
 
-      <div className="mt-5">
-        <SubmitButton />
+      <label className="mt-5 flex min-h-11 items-start gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4 text-sm text-[var(--byfpv-text)]">
+        <input
+          type="checkbox"
+          name="confirmSpecifications"
+          value="true"
+          required
+          className="mt-0.5 size-5 accent-[var(--byfpv-accent)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)]"
+        />
+        <span>
+          Je confirme que les sept spécifications correspondent au châssis et à
+          la variante technique examinés.
+        </span>
+      </label>
+
+      <div className="mt-5" aria-disabled={variantAmbiguities.length > 0}>
+        <SubmitButton blocked={variantAmbiguities.length > 0} />
       </div>
     </form>
   );

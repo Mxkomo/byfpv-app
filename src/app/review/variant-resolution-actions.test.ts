@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   resolveVariant: vi.fn(),
   cancelResolution: vi.fn(),
   reviewProviderProduct: vi.fn(),
+  getReviewProduct: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -29,6 +30,7 @@ vi.mock("@/server/provider-product-review/provider-product-review-runtime", () =
 }));
 vi.mock("@/server/provider-product-review/provider-product-review", () => ({
   reviewProviderProduct: mocks.reviewProviderProduct,
+  getProviderProductReviewProduct: mocks.getReviewProduct,
 }));
 vi.mock("@/server/provider-product-variants", () => {
   class ProviderProductVariantReviewResolutionError extends Error {}
@@ -41,6 +43,7 @@ vi.mock("@/server/provider-product-variants", () => {
 
 import {
   cancelProviderProductVariantResolutionAction,
+  changeProviderProductReviewStatusAction,
   resolveProviderProductVariantAction,
 } from "./actions";
 
@@ -104,5 +107,155 @@ describe("actions Review de résolution de variante", () => {
       providerProductId: "product-1",
     });
     expect(mocks.reviewProviderProduct).not.toHaveBeenCalled();
+  });
+});
+
+function frameReviewProduct(sourceSnapshotId = "snapshot-2") {
+  return {
+    id: "provider-frame-1",
+    title: "Mark4 frame 5 inch wheelbase 225 mm",
+    reviewStatus: "pending",
+    reviewedCategory: null,
+    sourceSnapshotId,
+    classification: {
+      category: "frame",
+      confidence: "high",
+      score: 90,
+      version: "rules-v3",
+    },
+    specExtraction: {
+      id: "canonical-frame-1",
+      category: "frame",
+      extractorVersion: "spec-rules-v3",
+      extractionOrigin: "structured-source",
+      specs: {},
+      extractedAt: new Date("2026-08-01T00:00:00Z"),
+    },
+    publication: null,
+  };
+}
+
+describe("action Review d’approbation Frame", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getReviewProduct.mockResolvedValue(frameReviewProduct());
+    mocks.getRuntime.mockReturnValue({
+      repository: { name: "review-repository" },
+      structuredSpecSourceRepository: {
+        getSource: vi.fn().mockResolvedValue({
+          category: "frame",
+          sourceSnapshotId: "snapshot-2",
+          currentExtractionId: "canonical-frame-1",
+        }),
+      },
+    });
+    mocks.reviewProviderProduct.mockResolvedValue({ changed: true });
+  });
+
+  it("allows a fresh canonical Frame source", async () => {
+    await expect(
+      changeProviderProductReviewStatusAction(
+        form({
+          providerProductId: "provider-frame-1",
+          nextStatus: "approved",
+          reviewedCategory: "frame",
+          note: "",
+        }),
+      ),
+    ).rejects.toThrow("redirect:/review/provider-frame-1?review=updated");
+
+    expect(mocks.reviewProviderProduct).toHaveBeenCalledOnce();
+  });
+
+  it("refuses a direct approval call when the provider snapshot changed", async () => {
+    const runtime = mocks.getRuntime();
+    runtime.structuredSpecSourceRepository.getSource.mockResolvedValue({
+      category: "frame",
+      sourceSnapshotId: "snapshot-1",
+      currentExtractionId: "canonical-frame-1",
+    });
+
+    await expect(
+      changeProviderProductReviewStatusAction(
+        form({
+          providerProductId: "provider-frame-1",
+          nextStatus: "approved",
+          reviewedCategory: "frame",
+        }),
+      ),
+    ).rejects.toThrow(
+      "redirect:/review/provider-frame-1?review=frame-source-stale",
+    );
+
+    expect(mocks.reviewProviderProduct).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["missing", null],
+    [
+      "wrong category",
+      {
+        ...frameReviewProduct().specExtraction,
+        category: "motor",
+      },
+    ],
+    [
+      "automatic origin",
+      {
+        ...frameReviewProduct().specExtraction,
+        extractionOrigin: "automatic",
+      },
+    ],
+  ])("refuses direct approval with a %s canonical extraction", async (_label, extraction) => {
+    mocks.getReviewProduct.mockResolvedValue({
+      ...frameReviewProduct(),
+      specExtraction: extraction,
+    });
+
+    await expect(
+      changeProviderProductReviewStatusAction(
+        form({
+          providerProductId: "provider-frame-1",
+          nextStatus: "approved",
+          reviewedCategory: "frame",
+        }),
+      ),
+    ).rejects.toThrow("redirect:/review/provider-frame-1?review=error");
+
+    expect(mocks.reviewProviderProduct).not.toHaveBeenCalled();
+  });
+
+  it("refuses direct approval when the Frame listing is ambiguous", async () => {
+    mocks.getReviewProduct.mockResolvedValue({
+      ...frameReviewProduct(),
+      title: "Frame 3 inch / 5 inch true-X deadcat",
+    });
+
+    await expect(
+      changeProviderProductReviewStatusAction(
+        form({
+          providerProductId: "provider-frame-1",
+          nextStatus: "approved",
+          reviewedCategory: "frame",
+        }),
+      ),
+    ).rejects.toThrow("redirect:/review/provider-frame-1?review=error");
+
+    expect(mocks.reviewProviderProduct).not.toHaveBeenCalled();
+  });
+
+  it("preserves the existing Motor approval path", async () => {
+    await expect(
+      changeProviderProductReviewStatusAction(
+        form({
+          providerProductId: "provider-motor-1",
+          nextStatus: "approved",
+          reviewedCategory: "motor",
+        }),
+      ),
+    ).rejects.toThrow("redirect:/review/provider-motor-1?review=updated");
+
+    expect(mocks.getReviewProduct).not.toHaveBeenCalled();
+    expect(mocks.reviewProviderProduct).toHaveBeenCalledOnce();
   });
 });
