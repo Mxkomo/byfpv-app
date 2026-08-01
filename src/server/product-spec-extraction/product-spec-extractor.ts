@@ -115,6 +115,7 @@ export function normalizeProductSpecText(value: string) {
     .normalize("NFKC")
     .toLocaleLowerCase("fr-FR")
     .replace(/(?<=\d),(?=\d)/g, ".")
+    .replace(/[×*]/g, "x")
     .replace(/[+/_()[\]{}:;,'!?|\\]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -756,19 +757,121 @@ function extractPropellerSpecs(text: string): PropellerSpecs {
 
 function extractFrameSpecs(text: string): FrameSpecs {
   const specs: FrameSpecs = {};
-  const propSizeMatch =
-    /\b([357](?:\.\d)?)\s*(?:(?:inch|in)\b|")(?:\s+\S+){0,4}\s+\bframe\b/.exec(text) ??
-    /\bframe\b(?:\s+\S+){0,4}\s+\b([357](?:\.\d)?)\s*(?:(?:inch|in)\b|")/.exec(text);
-  const wheelbaseMatch =
-    /\b(\d{2,3})\s*mm\s+wheelbase\b/.exec(text) ??
-    /\bwheelbase\s*(\d{2,3})\s*mm\b/.exec(text);
+  const uniqueNumbers = (values: readonly number[]) => [...new Set(values)];
+  const uniqueTexts = (values: readonly string[]) => [...new Set(values)];
+  const propSizeMatches = [
+    ...text.matchAll(
+      /\b(\d(?:\.\d)?)\s*(?:inch(?:es)?\b|in\b|pouces?\b|")(?:\s+\S+){0,6}\s+\b(?:frame|cadre|châssis|chassis)\b/g,
+    ),
+    ...text.matchAll(
+      /\b(?:frame|cadre|châssis|chassis)\b(?:\s+\S+){0,6}\s+\b(\d(?:\.\d)?)\s*(?:inch(?:es)?\b|in\b|pouces?\b|")/g,
+    ),
+  ];
+  const propSizes = uniqueNumbers(
+    propSizeMatches
+      .map((match) => Number(match[1]))
+      .filter((value) => Number.isFinite(value) && value > 0),
+  );
+  const wheelbaseMatches = Array.from(
+    text.matchAll(
+      /\b(\d{2,3}(?:\.\d)?)\s*mm\s+(?:wheelbase|empattement)\b|\b(?:wheelbase|empattement)\s*(?:(?:of|de)\s*)?(\d{2,3}(?:\.\d)?)\s*mm\b/g,
+    ),
+  );
+  const wheelbases = uniqueNumbers(
+    wheelbaseMatches
+      .map((match) => Number(match[1] ?? match[2]))
+      .filter((value) => Number.isFinite(value) && value > 0),
+  );
+  const mountPatterns = (subject: "motor" | "stack") => {
+    const subjectPattern = subject === "motor" ? "motor|moteur" : "stack|fc";
+    const matches = Array.from(
+      text.matchAll(
+        new RegExp(
+          `(?:${subjectPattern})\\s+(?:mount(?:ing)?|pattern|holes?|montage)\\s+(\\d{2}(?:\\.5)?)\\s*x\\s*(\\d{2}(?:\\.5)?)`,
+          "g",
+        ),
+      ),
+    );
+    const values = uniqueTexts(
+      matches.map((match) => {
+        const width = Number(match[1]);
+        const height = Number(match[2]);
+        return `${width}x${height}`;
+      }),
+    );
+    return { matches, values };
+  };
+  const motorMounts = mountPatterns("motor");
+  const stackMounts = mountPatterns("stack");
+  const cameraMatches = [
+    ...text.matchAll(/(?:camera|caméra)\s+(\d{2}(?:\.\d)?)\s*mm\b/g),
+    ...text.matchAll(/\b(\d{2}(?:\.\d)?)\s*mm\s+(?:camera|caméra)\b/g),
+  ];
+  const cameraWidths = uniqueNumbers(
+    cameraMatches
+      .map((match) => Number(match[1]))
+      .filter((value) => Number.isFinite(value) && value > 0),
+  );
+  const weightMatches = Array.from(
+    text.matchAll(
+      /(?:frame\s+weight|weight|poids)(?:\s+\S+){0,2}\s+(\d{1,3}(?:\.\d)?)\s*(?:g|grams?|grammes?)\b|\b(\d{1,3}(?:\.\d)?)\s*(?:g|grams?|grammes?)(?:\s+\S+){0,2}\s+(?:frame\s+weight|weight|poids)\b/g,
+    ),
+  );
+  const frameWeights = uniqueNumbers(
+    weightMatches
+      .map((match) => Number(match[1] ?? match[2]))
+      .filter((value) => Number.isFinite(value) && value > 0),
+  );
+  const formats = [
+    ["deadcat", /\bdead\s*cat\b|\bdeadcat\b/],
+    ["true-x", /\btrue[-\s]*x\b/],
+    ["squashed-x", /\bsquashed[-\s]*x\b/],
+    ["cinewhoop", /\bcinewhoop\b/],
+  ] as const;
+  const detectedFormats = formats.flatMap(([value, pattern]) => {
+    const match = pattern.exec(text);
 
-  if (propSizeMatch?.[1]) {
-    specs.supportedPropSizeIn = extracted(parseNumber(propSizeMatch[1]), propSizeMatch[0]);
+    return match ? [{ value, evidence: match[0] }] : [];
+  });
+
+  if (propSizes.length === 1 && propSizeMatches[0]) {
+    specs.supportedPropSizeIn = extracted(propSizes[0]!, propSizeMatches[0][0]);
   }
 
-  if (wheelbaseMatch?.[1]) {
-    specs.wheelbaseMm = extracted(Number(wheelbaseMatch[1]), wheelbaseMatch[0]);
+  if (wheelbases.length === 1 && wheelbaseMatches[0]) {
+    specs.wheelbaseMm = extracted(wheelbases[0]!, wheelbaseMatches[0][0]);
+  }
+
+  if (motorMounts.values.length > 0 && motorMounts.matches[0]) {
+    specs.motorMountPatternsMm = extracted(
+      motorMounts.values,
+      motorMounts.matches.map((match) => match[0]).join("; "),
+    );
+  }
+
+  if (stackMounts.values.length > 0 && stackMounts.matches[0]) {
+    specs.stackMountPatternsMm = extracted(
+      stackMounts.values,
+      stackMounts.matches.map((match) => match[0]).join("; "),
+    );
+  }
+
+  if (cameraWidths.length > 0 && cameraMatches[0]) {
+    specs.cameraWidthsMm = extracted(
+      cameraWidths,
+      cameraMatches.map((match) => match[0]).join("; "),
+    );
+  }
+
+  if (frameWeights.length === 1 && weightMatches[0]) {
+    specs.frameWeightGrams = extracted(frameWeights[0]!, weightMatches[0][0]);
+  }
+
+  if (detectedFormats.length === 1) {
+    specs.frameFormat = extracted(
+      detectedFormats[0]!.value,
+      detectedFormats[0]!.evidence,
+    );
   }
 
   return specs;

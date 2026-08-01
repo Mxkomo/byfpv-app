@@ -4,7 +4,7 @@ import {
   type BuilderComponentRouteSlug,
 } from "../../features/builder/builder-component-routes";
 
-export const FPV_PRODUCT_CLASSIFIER_VERSION = "rules-v2";
+export const FPV_PRODUCT_CLASSIFIER_VERSION = "rules-v3";
 
 export type FpvProductCategory =
   | BuilderComponentRouteSlug
@@ -103,7 +103,15 @@ const AMBIGUITY_SIGNALS: readonly TextSignal[] = [
   ),
   signal("ambiguity.with_esc", -25, "with esc", ["with esc", "and esc"]),
   signal("ambiguity.with_fc", -25, "with fc", ["with fc", "with flight controller"]),
-  signal("ambiguity.stack", -50, "stack", ["stack", "fc esc stack", "fc+esc"]),
+  signal(
+    "ambiguity.stack",
+    -50,
+    "stack",
+    undefined,
+    undefined,
+    "exclusion",
+    hasStandaloneStackMention,
+  ),
   signal("ambiguity.parts", -35, "replacement parts", [
     "replacement parts",
     "accessories",
@@ -118,6 +126,11 @@ const CATEGORY_RULES: readonly CategoryRule[] = [
       signal("frame.frame_kit", 55, "frame kit", ["frame kit"]),
       signal("frame.strong", 50, "frame", [
         "frame",
+        "cadre",
+        "châssis",
+        "chassis",
+        "cadre fpv",
+        "châssis fpv",
         "freestyle frame",
         "racing frame",
         "toothpick frame",
@@ -126,8 +139,26 @@ const CATEGORY_RULES: readonly CategoryRule[] = [
       signal("frame.size", 25, "inch frame", undefined, [
         /\b[357]\s*(?:inch|in)\s*frame\b/,
         /\b[357]\s*inch\b/,
+        /\b[357](?:\.5)?\s*pouces?\b/,
       ]),
-      signal("frame.arm", 15, "arm", ["arm", "carbon frame"]),
+      signal("frame.arm", 15, "arm", ["arm", "bras", "carbon frame"]),
+      signal(
+        "frame.part_only_exclusion",
+        -160,
+        "pièce ou accessoire de frame isolé",
+        undefined,
+        undefined,
+        "exclusion",
+        hasFramePartOnlyMention,
+      ),
+      signal(
+        "frame.complete_drone_exclusion",
+        -80,
+        "drone complet",
+        ["complete drone", "fpv drone rtf", "ready to fly drone"],
+        undefined,
+        "exclusion",
+      ),
     ],
   },
   {
@@ -200,6 +231,15 @@ const CATEGORY_RULES: readonly CategoryRule[] = [
       signal("flight_controller.mcu", 35, "controller MCU", undefined, [
         /\b(?:f405|f411|f722|h743)\b/,
       ]),
+      signal(
+        "flight_controller.frame_compatibility_exclusion",
+        -70,
+        "compatibilité FC d’une frame",
+        undefined,
+        undefined,
+        "exclusion",
+        hasFrameFcCompatibilityMention,
+      ),
     ],
   },
   {
@@ -358,6 +398,39 @@ function hasIncludedMotorMention(text: string) {
     /\bincludes?\b(?:\s+\S+){0,6}\s+\bmotors?\b/,
     /\bmotors?\s+included\b/,
   ].some((pattern) => pattern.test(compatibilityMentionsRemoved));
+}
+
+function hasStandaloneStackMention(text: string) {
+  const mountingMentionsRemoved = text
+    .replace(/\bstack\s+(?:mount|mounting|pattern|holes?)\b(?:\s+\S+){0,4}/g, " ")
+    .replace(/\b(?:mount|mounting|pattern|holes?)\b(?:\s+\S+){0,4}\s+\bstack\b/g, " ");
+
+  return /\b(?:stack|fc\s+esc\s+stack)\b/.test(mountingMentionsRemoved);
+}
+
+function hasFramePartOnlyMention(text: string) {
+  return [
+    /^(?:bras|arm)\b/,
+    /\b(?:replacement|spare)\s+(?:frame\s+)?arm\b/,
+    /\bbras\s+(?:de\s+)?remplacement\b/,
+    /\b(?:top|bottom|side)\s+plate\b/,
+    /\btpu\b/,
+    /\bcanopy\b/,
+    /\blanding\s+gear\b/,
+    /\bcamera\s+(?:mount|support|bracket)\b/,
+    /\b(?:screw|screws|hardware|standoff|standoffs)\s+(?:kit|set)\b/,
+    /\baccessor(?:y|ies)\s+kit\b/,
+  ].some((pattern) => pattern.test(text));
+}
+
+function hasFrameFcCompatibilityMention(text: string) {
+  const hasFrameSignal = /\b(?:frame|cadre|châssis|chassis)\b/.test(text);
+  const hasCompatibilitySignal =
+    /\b(?:for|pour|compatible|adapté|adapte)\b(?:\s+\S+){0,8}\s+\b(?:fc|f3|f4|f7)\b/.test(
+      text,
+    );
+
+  return hasFrameSignal && hasCompatibilitySignal;
 }
 
 function clampScore(score: number) {

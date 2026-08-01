@@ -487,6 +487,8 @@ describe("product ingestion orchestrator", () => {
     });
 
     expect(summary.uniqueProductCount).toBe(1);
+    expect(summary.storedCount).toBe(1);
+    expect(store.snapshots).toHaveLength(1);
   });
 
   it("retourne le compte stored", async () => {
@@ -791,7 +793,7 @@ describe("product ingestion repository idempotence", () => {
     expect(store.products[0]?.reviewStatus).toBe("rejected");
   });
 
-  it("crée un snapshot distinct par ingestion", async () => {
+  it("conserve chaque observation persistée comme un snapshot append-only", async () => {
     const store = createInMemoryProductIngestionRepository();
     const run = await store.repository.createRun({
       provider: "aliexpress",

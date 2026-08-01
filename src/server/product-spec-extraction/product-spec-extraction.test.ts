@@ -417,6 +417,35 @@ describe("product spec extraction frame", () => {
   it("ignore une épaisseur de bras comme wheelbase", () => {
     expect(extract("frame", "5 inch frame with 6mm arm").specs.wheelbaseMm).toBeUndefined();
   });
+
+  it.each([
+    ["True-X FPV frame", "true-x", "true-x"],
+    ["Deadcat FPV frame", "deadcat", "deadcat"],
+    ["Squashed-X FPV frame", "squashed-x", "squashed-x"],
+    ["Cinewhoop FPV frame", "cinewhoop", "cinewhoop"],
+  ] as const)(
+    "extrait le format fournisseur %s avec sa preuve réelle",
+    (title, value, evidence) => {
+      const frameFormat = extract("frame", title).specs.frameFormat;
+
+      expect(frameFormat).toEqual({
+        value,
+        confidence: "high",
+        evidence,
+      });
+      expect(frameFormat?.evidence).not.toContain("\\b");
+    },
+  );
+
+  it("n'extrait aucun format lorsque plusieurs formats sont présents", () => {
+    expect(
+      extract("frame", "True-X and deadcat FPV frame").specs.frameFormat,
+    ).toBeUndefined();
+  });
+
+  it("n'invente aucun format lorsqu'il est absent", () => {
+    expect(extract("frame", "5 inch freestyle frame").specs.frameFormat).toBeUndefined();
+  });
 });
 
 describe("product spec extraction orchestrator and version", () => {
