@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { isBuilderComponentRouteSlug } from "@/features/builder/builder-component-routes";
 import {
@@ -8,6 +8,10 @@ import {
   type BuilderPublicMarketOffer,
 } from "@/features/builder/builder-public-market-offer";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
+import {
+  createActiveComponentSlugAliasRedirectPath,
+  resolveActiveComponentSlugAlias,
+} from "@/features/catalog/get-component-slug-alias";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import { loadBestBuilderPublicMarketOffers } from "@/server/builder-public-market-offers";
 import { getBuilderPublicMarketOffersRuntime } from "@/server/builder-public-market-offers/builder-public-market-offers-runtime";
@@ -37,6 +41,16 @@ const getDetail = cache(async (category: string, slug: string) => {
   return { catalogs, detail };
 });
 
+const getAliasRedirectPath = cache(async (category: string, slug: string) => {
+  const canonicalSlug = await resolveActiveComponentSlugAlias(category, slug);
+
+  return createActiveComponentSlugAliasRedirectPath({
+    categorySlug: category,
+    requestedSlug: slug,
+    canonicalSlug,
+  });
+});
+
 export async function generateMetadata({
   params,
 }: {
@@ -51,6 +65,12 @@ export async function generateMetadata({
   const { detail } = await getDetail(category, slug);
 
   if (!detail) {
+    const redirectPath = await getAliasRedirectPath(category, slug);
+
+    if (redirectPath) {
+      permanentRedirect(redirectPath);
+    }
+
     return {};
   }
 
@@ -99,6 +119,12 @@ export default async function BuilderComponentDetailPage({
   const { catalogs, detail } = await getDetail(category, slug);
 
   if (!detail) {
+    const redirectPath = await getAliasRedirectPath(category, slug);
+
+    if (redirectPath) {
+      permanentRedirect(redirectPath);
+    }
+
     notFound();
   }
 

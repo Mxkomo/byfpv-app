@@ -23,6 +23,7 @@
     "aliexpress:market-offer-ingest:smoke": "vitest run --config vitest.aliexpress-market-offer-ingest-smoke.config.ts",
     "aliexpress:import:motors": "node --conditions=react-server --import tsx scripts/aliexpress-import-motors.ts",
     "provider-product:resolve-variants": "node --conditions=react-server --import tsx scripts/resolve-provider-product-variants.ts",
+    "public-component:repair-slug": "node --conditions=react-server --import tsx scripts/repair-public-component-slug.ts",
     "provider-product-review:smoke": "vitest run --config vitest.provider-product-review-smoke.config.ts",
     "provider-market-offers:smoke": "vitest run --config vitest.provider-market-offers-smoke.config.ts",
     "provider-product-publication:smoke": "vitest run --config vitest.provider-product-publication-smoke.config.ts",
