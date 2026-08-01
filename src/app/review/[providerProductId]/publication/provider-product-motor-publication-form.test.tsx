@@ -387,6 +387,69 @@ describe("ProviderProductMotorPublicationForm contract", () => {
     container.remove();
   });
 
+  it("realigns the visible identity with the exact form validated by the server", async () => {
+    enableReactActEnvironment();
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    const validatedSlug = "iflight-xing2-2207-1750kv";
+    const interactiveAction = async (): Promise<
+      ProviderProductComponentPublicationActionState
+    > => ({
+      ...previewState,
+      parsedForm: {
+        ...previewState.parsedForm,
+        executionArguments: {
+          input: {
+            ...previewState.parsedForm.executionArguments.input,
+            overrides: {
+              ...previewState.parsedForm.executionArguments.input.overrides,
+              brand: "iFlight",
+              model: "XING2 2207 1750KV",
+              slug: validatedSlug,
+            },
+          },
+        },
+      },
+    });
+
+    await act(async () => {
+      root.render(
+        <ProviderProductMotorPublicationForm
+          action={interactiveAction}
+          initialState={{ kind: "idle" }}
+          initialEvaluation={evaluation()}
+          marketOffer={marketOffer}
+          structuredSourceRevision={4}
+          variantResolutionKey="motor:2207:1750:6"
+        />,
+      );
+    });
+
+    const slug = container.querySelector<HTMLInputElement>('input[name="slug"]');
+    expect(slug?.value).not.toBe(validatedSlug);
+
+    await act(async () => {
+      container.querySelector("form")?.requestSubmit(
+        container.querySelector<HTMLButtonElement>('button[value="preview"]') ??
+          undefined,
+      );
+    });
+
+    expect(
+      container.querySelector<HTMLInputElement>('input[name="brand"]')?.value,
+    ).toBe("iFlight");
+    expect(
+      container.querySelector<HTMLInputElement>('input[name="model"]')?.value,
+    ).toBe("XING2 2207 1750KV");
+    expect(
+      container.querySelector<HTMLInputElement>('input[name="slug"]')?.value,
+    ).toBe(validatedSlug);
+
+    await act(async () => root.unmount());
+    container.remove();
+  });
+
   it("clears technical confirmation after a stale-reference server error", async () => {
     enableReactActEnvironment();
     const container = document.createElement("div");

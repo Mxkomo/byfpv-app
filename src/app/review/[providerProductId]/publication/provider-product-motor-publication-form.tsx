@@ -637,6 +637,11 @@ export function ProviderProductMotorPublicationForm({
       const confirmationState =
         motorPublicationConfirmationStateFromPreview(successfulPreview);
       setLastSuccessfulPreview(successfulPreview);
+      setValues(
+        createMotorPublicationParsedFormPrefill(
+          successfulPreview.parsedForm,
+        ),
+      );
       setConfirmIdentity(confirmationState.confirmIdentity);
       setConfirmedTechnicalReference(
         confirmationState.confirmedTechnicalReference,

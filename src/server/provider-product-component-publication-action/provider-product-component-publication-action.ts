@@ -483,10 +483,19 @@ export async function executeProviderProductComponentPublicationAction({
         };
       }
       case "motor": {
+        const validatedPreviewExecutionArguments =
+          structuredSourceHydration &&
+          previousState?.kind === "validated-preview" &&
+          previousState.category === "motor"
+            ? previousState.parsedForm.executionArguments
+            : parsedForm.executionArguments;
         const result = await lifecycleService.executePublication({
           category: "motor",
           executionArguments: publicationExecutionArguments(
-            parsedForm,
+            {
+              ...parsedForm,
+              executionArguments: validatedPreviewExecutionArguments,
+            },
             structuredSourceHydration?.revision,
           ),
         });

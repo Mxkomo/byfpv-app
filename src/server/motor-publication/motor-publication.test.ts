@@ -515,6 +515,71 @@ describe("motor publication existing publication policy", () => {
 });
 
 describe("motor publication public component mapping", () => {
+  it("publishes the confirmed short slug instead of deriving one from the provider title", async () => {
+    const publicationSource = source({
+      title:
+        "iFlight-Moteur FPV Unibell XING2 2207, 2750KV 4S / 1750KV 6S, avec arbre en alliage de titane de 5mm...",
+      variantResolution: {
+        status: "resolved",
+        candidates: [
+          { kv: 2750, batteryCells: 4, motorSize: "2207" },
+          { kv: 1750, batteryCells: 6, motorSize: "2207" },
+        ],
+        resolvedVariantId: null,
+        resolvedCandidate: {
+          kv: 1750,
+          batteryCells: 6,
+          motorSize: "2207",
+        },
+      },
+    });
+    publicationSource.extraction = {
+      extractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
+      category: "motor",
+      specifications: {
+        kv: { value: 1750, confidence: "high", evidence: "review" },
+        statorDiameterMm: { value: 22, confidence: "high", evidence: "review" },
+        statorHeightMm: { value: 7, confidence: "high", evidence: "review" },
+        mountPatternMm: { value: "16x16", confidence: "high", evidence: "review" },
+        propellerMountType: { value: "standard-shaft", confidence: "high", evidence: "review" },
+        shaftDiameterMm: { value: 5, confidence: "high", evidence: "review" },
+        motorWeightGrams: { value: 30.5, confidence: "high", evidence: "review" },
+        inputCellMin: { value: 6, confidence: "high", evidence: "review" },
+        inputCellMax: { value: 6, confidence: "high", evidence: "review" },
+      },
+    };
+    const store = createStore({ sources: [publicationSource] });
+
+    await publishWithStore(
+      store,
+      input({
+        overrides: {
+          brand: "iFlight",
+          model: "XING2 2207 1750KV",
+          slug: "iflight-xing2-2207-1750kv",
+          description: null,
+          imageUrl: null,
+        },
+        humanConfirmations: {
+          identity: true,
+          specifications: true,
+          technicalReference: {
+            structuredSourceRevision: 4,
+            variantResolutionKey: "motor-candidate-v1:1750:6:2207",
+          },
+        },
+      }),
+    );
+
+    expect(store.components).toHaveLength(1);
+    expect(store.components[0]).toMatchObject({
+      brand: "iFlight",
+      model: "XING2 2207 1750KV",
+      slug: "iflight-xing2-2207-1750kv",
+    });
+    expect(store.components[0]?.slug).not.toContain("2750kv-4s");
+  });
+
   it("resolves the public motor category", async () => {
     const store = createStore();
 

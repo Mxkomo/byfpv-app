@@ -781,6 +781,122 @@ describe("preview", () => {
 });
 
 describe("publication", () => {
+  it("publishes the exact motor identity retained by the validated preview", async () => {
+    const lifecycleService = createLifecycleService();
+    const evaluation = createEvaluationService();
+    const structuredSpecSourceRepository = {
+      getSource: vi.fn(async () => ({
+        id: "source-motor",
+        providerProductId: "provider-product-motor",
+        category: "motor" as const,
+        sourceVersion: "motor-draft-v1",
+        revision: 4,
+        currentExtractionId: "extraction-motor-4",
+        sourceSnapshotId: "snapshot-motor",
+        specs: {
+          stator_width_mm: 22,
+          stator_height_mm: 7,
+          kv: 1750,
+          mount_pattern_mm: "16x16",
+          propeller_mount_type: "standard-shaft",
+          shaft_diameter_mm: 5,
+          motor_weight_grams: 30.5,
+          min_battery_cells: 6,
+          max_battery_cells: 6,
+        },
+        createdBy: "review-manual-spec-edit",
+        createdAt: new Date("2026-07-31T10:00:00Z"),
+        updatedAt: new Date("2026-07-31T10:05:00Z"),
+      })),
+    } as never;
+    const confirmedInput = {
+      providerProductId: "provider-product-motor",
+      overrides: {
+        brand: "iFlight",
+        model: "XING2 2207 1750KV",
+        slug: "iflight-xing2-2207-1750kv",
+        description: null,
+        imageUrl: null,
+        specifications: {
+          stator_width_mm: 22,
+          stator_height_mm: 7,
+          kv: 1750,
+          mount_pattern_mm: "16x16",
+          propeller_mount_type: "standard-shaft",
+          shaft_diameter_mm: 5,
+          motor_weight_grams: 30.5,
+          min_battery_cells: 6,
+          max_battery_cells: 6,
+        },
+      },
+      acknowledgedQualityWarnings: [],
+      humanConfirmations: {
+        identity: true,
+        specifications: true,
+        technicalReference: motorEvaluation.technicalReference,
+      },
+      note: null,
+    } satisfies ParsedProviderProductComponentPublicationFormFor<"motor">["executionArguments"]["input"];
+    const previewParsed = {
+      category: "motor",
+      intent: "preview",
+      confirmed: false,
+      executionArguments: { input: confirmedInput },
+    } satisfies ParsedProviderProductComponentPublicationFormFor<"motor">;
+    const submittedFormData = new FormData();
+    submittedFormData.set("structuredSourceRevision", "4");
+
+    parserMocks.parse.mockReturnValueOnce(previewParsed);
+    const preview = await executeProviderProductComponentPublicationAction({
+      category: "motor",
+      providerProductId: "provider-product-motor",
+      formData: submittedFormData,
+      lifecycleService,
+      evaluationService: evaluation.service,
+      structuredSpecSourceRepository,
+    });
+    expect(preview.state.kind).toBe("validated-preview");
+
+    const publishParsed = {
+      ...previewParsed,
+      intent: "publish" as const,
+      confirmed: true,
+      executionArguments: {
+        input: {
+          ...confirmedInput,
+          overrides: { ...confirmedInput.overrides },
+        },
+      },
+    } satisfies ParsedProviderProductComponentPublicationFormFor<"motor">;
+    parserMocks.parse.mockReturnValueOnce(publishParsed);
+    vi.mocked(lifecycleService.executePublication).mockResolvedValue(
+      motorResult,
+    );
+
+    const published = await executeProviderProductComponentPublicationAction({
+      category: "motor",
+      providerProductId: "provider-product-motor",
+      formData: submittedFormData,
+      lifecycleService,
+      evaluationService: evaluation.service,
+      structuredSpecSourceRepository,
+      previousState: preview.state,
+    });
+
+    expect(published.state.kind).toBe("published");
+    const request = vi.mocked(lifecycleService.executePublication).mock.calls[0]?.[0];
+    expect(request?.category).toBe("motor");
+    if (request?.category !== "motor") throw new Error("Expected motor request.");
+    expect(request.executionArguments.input.overrides).toBe(
+      previewParsed.executionArguments.input.overrides,
+    );
+    expect(request.executionArguments.input.overrides).toMatchObject({
+      brand: "iFlight",
+      model: "XING2 2207 1750KV",
+      slug: "iflight-xing2-2207-1750kv",
+    });
+  });
+
   it("requires the matching current structured-source preview before publication", async () => {
     const lifecycleService = createLifecycleService();
     const evaluation = createEvaluationService();
