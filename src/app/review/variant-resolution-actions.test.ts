@@ -244,6 +244,26 @@ describe("action Review d’approbation Frame", () => {
     expect(mocks.reviewProviderProduct).not.toHaveBeenCalled();
   });
 
+  it("refuses direct Frame approval for DC plus Wide X", async () => {
+    mocks.getReviewProduct.mockResolvedValue({
+      ...frameReviewProduct(),
+      title:
+        "Kit de cadre GEPRC Mark5 O4 Air Unit Pro DC Wide X Arm 5 pouces",
+    });
+
+    await expect(
+      changeProviderProductReviewStatusAction(
+        form({
+          providerProductId: "provider-frame-1",
+          nextStatus: "approved",
+          reviewedCategory: "frame",
+        }),
+      ),
+    ).rejects.toThrow("redirect:/review/provider-frame-1?review=error");
+
+    expect(mocks.reviewProviderProduct).not.toHaveBeenCalled();
+  });
+
   it("preserves the existing Motor approval path", async () => {
     await expect(
       changeProviderProductReviewStatusAction(

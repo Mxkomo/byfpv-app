@@ -21,6 +21,7 @@ import type {
 } from "./provider-product-review-types";
 import { isMotorVariantCandidate } from "../provider-product-variants/provider-product-variant-types";
 import type { ProviderMarketOfferScope } from "../provider-market-offers/provider-market-offer-types";
+import { analyzeFrameReviewVariants } from "./provider-product-frame-review-preparation";
 
 type ProductReviewRow = {
   id: string;
@@ -101,10 +102,13 @@ type ReviewEventRow = {
 
 type ProductStatusRow = {
   id: string;
+  title: string | null;
   last_snapshot_id: string;
   review_status: ReviewStatus;
   reviewed_category: ProviderProductReviewQueueItem["reviewedCategory"];
   classification_category: string | null;
+  classification_confidence: string | null;
+  classification_score: number | null;
   classification_version: string | null;
 };
 
@@ -555,10 +559,13 @@ export function createPostgresProviderProductReviewRepository({
           const productRows = (await transaction`
             select
               id,
+              title,
               last_snapshot_id,
               review_status,
               reviewed_category,
               classification_category,
+              classification_confidence,
+              classification_score,
               classification_version
             from private.provider_products
             where id = ${input.providerProductId}
@@ -577,6 +584,28 @@ export function createPostgresProviderProductReviewRepository({
             input.reviewedCategoryChange.mode === "replace"
               ? input.reviewedCategoryChange.value
               : product.reviewed_category;
+
+          if (
+            input.nextStatus === "approved" &&
+            nextReviewedCategory === "frame"
+          ) {
+            const variantAnalysis = analyzeFrameReviewVariants({
+              title: product.title,
+              classification: {
+                category: product.classification_category,
+                confidence: product.classification_confidence,
+                score: product.classification_score,
+                version: product.classification_version,
+              },
+            });
+
+            if (variantAnalysis.ambiguities.length > 0) {
+              throw new ProviderProductReviewError(
+                "invalid-input",
+                "Une variante technique fournisseur reste ambiguë.",
+              );
+            }
+          }
 
           if (
             product.review_status === input.nextStatus &&

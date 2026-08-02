@@ -214,6 +214,23 @@ describe("frame structured spec source action", () => {
 
     expect(result).toMatchObject({ ok: false, code: "ambiguous-variant" });
     expect(actionMocks.saveStructuredSource).not.toHaveBeenCalled();
+    expect(actionMocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("refuses a complete direct submission for DC plus Wide X", async () => {
+    const runtime = actionMocks.getRuntime();
+    runtime.repository.getReviewProduct.mockResolvedValue({
+      ...(await runtime.repository.getReviewProduct()),
+      title:
+        "Kit de cadre GEPRC Mark5 O4 Air Unit Pro DC Wide X Arm 5 pouces",
+    });
+
+    const result =
+      await saveProviderProductFrameStructuredSpecSourceAction(validFormData());
+
+    expect(result).toMatchObject({ ok: false, code: "ambiguous-variant" });
+    expect(actionMocks.saveStructuredSource).not.toHaveBeenCalled();
+    expect(actionMocks.revalidatePath).not.toHaveBeenCalled();
   });
 
   it("rejects an empty repeated field before repository access", async () => {

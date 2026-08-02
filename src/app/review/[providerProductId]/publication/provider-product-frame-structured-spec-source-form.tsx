@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import type { FrameSpecifications } from "../../../../features/catalog/frame-specifications";
 import type { FrameSpecs } from "../../../../server/product-spec-extraction/product-spec-types";
+import type { FrameCommercialConfiguration } from "../../../../server/aliexpress-frame-ingestion/frame-variant-ambiguity";
 import type { SaveProviderProductFrameStructuredSpecSourceActionResult } from "../../../../server/provider-product-review/provider-product-frame-structured-spec-source-action";
 
 type SaveAction = (
@@ -150,6 +151,7 @@ export function ProviderProductFrameStructuredSpecSourceForm({
   automaticExtractionId,
   structuredSourceRevision,
   variantAmbiguities,
+  detectedCommercialConfigurations = [],
 }: Readonly<{
   action: SaveAction;
   providerProductId: string;
@@ -159,6 +161,7 @@ export function ProviderProductFrameStructuredSpecSourceForm({
   automaticExtractionId: string;
   structuredSourceRevision: number | null;
   variantAmbiguities: readonly string[];
+  detectedCommercialConfigurations?: readonly FrameCommercialConfiguration[];
 }>) {
   const [state, formAction] = useActionState(
     async (
@@ -204,8 +207,13 @@ export function ProviderProductFrameStructuredSpecSourceForm({
           role="alert"
           className="mt-4 rounded-xl border border-[var(--byfpv-danger)] bg-[var(--byfpv-surface-raised)] p-4 text-sm text-[var(--byfpv-text)]"
         >
-          Variante technique ambiguë : la source structurée ne peut pas être
-          confirmée tant que les variantes ne sont pas résolues.
+          {detectedCommercialConfigurations.length > 1
+            ? `Annonce fournisseur ambiguë : plusieurs configurations commerciales de châssis sont présentes (${detectedCommercialConfigurations
+                .map((configuration) =>
+                  configuration === "dc" ? "DC" : "Wide X",
+                )
+                .join(", ")}). Aucune correspondance avec un format canonique n’est déduite automatiquement.`
+            : "Variante technique ambiguë : la source structurée ne peut pas être confirmée tant que les variantes ne sont pas résolues."}
         </div>
       ) : null}
 

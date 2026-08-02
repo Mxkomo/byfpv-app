@@ -143,4 +143,23 @@ describe("Frame Review preparation", () => {
       }),
     ).toContain("Une variante technique fournisseur reste ambiguë.");
   });
+
+  it("uses the shared commercial-configuration analysis in approval blockers", () => {
+    const variantAnalysis = analyzeFrameReviewVariants({
+      title:
+        "Kit de cadre GEPRC Mark5 O4 Air Unit Pro DC Wide X Arm 5 pouces",
+      classification: CLASSIFICATION,
+    });
+
+    expect(variantAnalysis.detectedCommercialConfigurations).toEqual([
+      "dc",
+      "wide-x",
+    ]);
+    expect(
+      getFrameReviewApprovalBlockers({
+        ...freshApprovalInput(),
+        variantAnalysis,
+      }),
+    ).toContain("Une variante technique fournisseur reste ambiguë.");
+  });
 });

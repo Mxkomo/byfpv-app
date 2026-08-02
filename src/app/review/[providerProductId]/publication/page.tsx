@@ -1076,6 +1076,9 @@ export default async function ProviderPublicationDraftPage({
                 existingStructuredSource?.revision ?? null
               }
               variantAmbiguities={frameVariantAnalysis.ambiguities}
+              detectedCommercialConfigurations={
+                frameVariantAnalysis.detectedCommercialConfigurations
+              }
             />
             {existingStructuredSource ? (
               <p className="text-xs text-zinc-500">

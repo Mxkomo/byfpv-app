@@ -221,11 +221,13 @@ function createFrameApprovalSql({
   canonicalCategory = "frame",
   canonicalOrigin = "structured-source",
   canonicalPresent = true,
+  title = "Mark5 frame 5 inch wheelbase 225 mm",
 }: {
   sourceSnapshotId: string;
   canonicalCategory?: string;
   canonicalOrigin?: "automatic" | "structured-source";
   canonicalPresent?: boolean;
+  title?: string;
 }) {
   const queries: string[] = [];
   const transaction = vi.fn(
@@ -236,10 +238,13 @@ function createFrameApprovalSql({
       if (query.includes("from private.provider_products") && query.includes("for update")) {
         return [{
           id: "provider-frame-1",
+          title,
           last_snapshot_id: "snapshot-2",
           review_status: "pending",
           reviewed_category: null,
           classification_category: "frame",
+          classification_confidence: "high",
+          classification_score: 90,
           classification_version: "rules-v3",
         }];
       }
@@ -314,6 +319,33 @@ describe("PostgreSQL Frame approval freshness", () => {
         specExtractorVersion: "spec-rules-v3",
       }),
     ).rejects.toMatchObject({ code: "invalid-input" });
+    expect(queries.some((query) => query.includes("update private.provider_products"))).toBe(false);
+    expect(queries.some((query) => query.includes("insert into private.provider_product_review_events"))).toBe(false);
+  });
+
+  it("rejects DC plus Wide X under the product row lock without updating Review", async () => {
+    const { sql, queries } = createFrameApprovalSql({
+      sourceSnapshotId: "snapshot-2",
+      title:
+        "Kit de cadre GEPRC Mark5 O4 Air Unit Pro DC Wide X Arm 5 pouces",
+    });
+    const repository = createPostgresProviderProductReviewRepository({
+      config: { databaseUrl: "postgresql://localhost/byfpv-test" },
+      sql,
+    });
+
+    await expect(
+      repository.changeReviewStatus({
+        providerProductId: "provider-frame-1",
+        nextStatus: "approved",
+        reviewedCategoryChange: { mode: "replace", value: "frame" },
+        note: null,
+        changedAt: new Date("2026-08-01T00:00:00Z"),
+        specExtractorVersion: "spec-rules-v3",
+      }),
+    ).rejects.toMatchObject({ code: "invalid-input" });
+
+    expect(queries[0]).toContain("for update");
     expect(queries.some((query) => query.includes("update private.provider_products"))).toBe(false);
     expect(queries.some((query) => query.includes("insert into private.provider_product_review_events"))).toBe(false);
   });

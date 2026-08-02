@@ -9,6 +9,7 @@ export type FrameVariantAmbiguityAnalysis = Readonly<{
   detectedPropSizesInches: readonly number[];
   detectedWheelbasesMm: readonly number[];
   detectedFormats: readonly string[];
+  detectedCommercialConfigurations: readonly FrameCommercialConfiguration[];
   detectedStackPatternsMm: readonly string[];
   detectedCameraWidthsMm: readonly number[];
   detectedArmThicknessesMm: readonly number[];
@@ -16,12 +17,45 @@ export type FrameVariantAmbiguityAnalysis = Readonly<{
   videoVersions: readonly string[];
 }>;
 
+export const FRAME_COMMERCIAL_CONFIGURATIONS = ["dc", "wide-x"] as const;
+
+export type FrameCommercialConfiguration =
+  (typeof FRAME_COMMERCIAL_CONFIGURATIONS)[number];
+
 function uniqueNumbers(values: readonly number[]) {
   return [...new Set(values)].sort((left, right) => left - right);
 }
 
 function uniqueTexts(values: readonly string[]) {
   return [...new Set(values)].sort();
+}
+
+function detectCommercialConfigurations(
+  text: string,
+  classification: ProductClassificationResult,
+): FrameCommercialConfiguration[] {
+  const hasFrameContext =
+    classification.category === "frame" ||
+    /\b(?:frame|cadre|chassis|châssis)\b/.test(text);
+  const dcConfigurationPatterns = [
+    /\b(?:frame|cadre|chassis|châssis)\s+(?:version\s+)?dc\b(?!\s+(?:voltage|power|current|regulator|converter)\b)/,
+    /\bdc\b(?!\s+(?:voltage|power|current|regulator|converter)\b)(?:\s+\S+){0,4}\s+\b(?:frame|cadre|chassis|châssis)\b/,
+    /\b(?:mark\s*\d+|mk\s*\d+|o4\s+pro)\b(?:\s+\S+){0,5}\s+dc\b(?!\s+(?:voltage|power|current|regulator|converter)\b)/,
+  ];
+  const detected: FrameCommercialConfiguration[] = [];
+
+  if (dcConfigurationPatterns.some((pattern) => pattern.test(text))) {
+    detected.push("dc");
+  }
+
+  if (
+    hasFrameContext &&
+    (/\bwide[\s-]*x\b/.test(text) || /\bwidex\b/.test(text) || /\bx\s+wide\b/.test(text))
+  ) {
+    detected.push("wide-x");
+  }
+
+  return [...new Set(detected)].sort() as FrameCommercialConfiguration[];
 }
 
 function numbersFromMatches(text: string, pattern: RegExp) {
@@ -77,6 +111,10 @@ export function analyzeFrameProviderVariantAmbiguity(input: Readonly<{
   const detectedFormats = formats
     .filter(([, pattern]) => pattern.test(text))
     .map(([format]) => format);
+  const detectedCommercialConfigurations = detectCommercialConfigurations(
+    text,
+    input.classification,
+  );
   const detectedStackPatternsMm = contextualMountPatterns(
     text,
     "stack|flight\\s*controller|fc",
@@ -118,6 +156,9 @@ export function analyzeFrameProviderVariantAmbiguity(input: Readonly<{
   if (detectedPropSizesInches.length > 1) ambiguities.push("multiple-prop-sizes");
   if (detectedWheelbasesMm.length > 1) ambiguities.push("multiple-wheelbases");
   if (detectedFormats.length > 1) ambiguities.push("multiple-frame-formats");
+  if (detectedCommercialConfigurations.length > 1) {
+    ambiguities.push("multiple-commercial-frame-configurations");
+  }
   if (detectedStackPatternsMm.length > 1) ambiguities.push("multiple-stack-patterns");
   if (detectedCameraWidthsMm.length > 1) ambiguities.push("multiple-camera-widths");
   if (detectedArmThicknessesMm.length > 1) ambiguities.push("multiple-arm-thicknesses");
@@ -129,6 +170,7 @@ export function analyzeFrameProviderVariantAmbiguity(input: Readonly<{
     detectedPropSizesInches,
     detectedWheelbasesMm,
     detectedFormats,
+    detectedCommercialConfigurations,
     detectedStackPatternsMm,
     detectedCameraWidthsMm,
     detectedArmThicknessesMm,

@@ -440,7 +440,14 @@ export default async function ProviderProductReviewDetailPage({
                     className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4 text-sm text-[var(--byfpv-text)]"
                   >
                     {frameVariantAnalysis.ambiguities.length > 0
-                      ? "Publication bloquée : plusieurs variantes techniques sont détectées."
+                      ? frameVariantAnalysis.detectedCommercialConfigurations
+                          .length > 1
+                        ? `Publication bloquée : l’annonce contient plusieurs configurations commerciales de châssis (${frameVariantAnalysis.detectedCommercialConfigurations
+                            .map((configuration) =>
+                              configuration === "dc" ? "DC" : "Wide X",
+                            )
+                            .join(", ")}).`
+                        : "Publication bloquée : plusieurs variantes techniques sont détectées."
                       : "Aucune ambiguïté technique explicite n’est détectée dans les données fournisseur disponibles."}
                   </div>
                   <ProviderProductFrameStructuredSpecSourceForm
@@ -457,6 +464,9 @@ export default async function ProviderProductReviewDetailPage({
                       frameStructuredSource?.revision ?? null
                     }
                     variantAmbiguities={frameVariantAnalysis.ambiguities}
+                    detectedCommercialConfigurations={
+                      frameVariantAnalysis.detectedCommercialConfigurations
+                    }
                   />
                 </div>
               ) : product.classification.category === "motor" ? (

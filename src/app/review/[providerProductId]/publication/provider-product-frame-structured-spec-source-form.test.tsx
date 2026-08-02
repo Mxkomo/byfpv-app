@@ -59,4 +59,25 @@ describe("ProviderProductFrameStructuredSpecSourceForm", () => {
     expect(html).toContain("Variante technique ambiguë");
     expect(html).toContain("disabled");
   });
+
+  it("names commercial configurations without mapping them to canonical formats", () => {
+    const html = renderToStaticMarkup(
+      <ProviderProductFrameStructuredSpecSourceForm
+        action={async () => ({ ok: false, code: "invalid-input", message: "", issues: [] })}
+        providerProductId="provider-frame-1"
+        initialDraft={null}
+        automaticExtraction={null}
+        sourceSnapshotId="snapshot-frame-1"
+        automaticExtractionId="automatic-frame-1"
+        structuredSourceRevision={null}
+        variantAmbiguities={["multiple-commercial-frame-configurations"]}
+        detectedCommercialConfigurations={["dc", "wide-x"]}
+      />,
+    );
+
+    expect(html).toContain("configurations commerciales de châssis");
+    expect(html).toContain("DC, Wide X");
+    expect(html).toContain("Aucune correspondance avec un format canonique");
+    expect(html).toContain("disabled");
+  });
 });
