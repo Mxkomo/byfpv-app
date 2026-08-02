@@ -145,3 +145,6 @@ vite.config.ts.timestamp-*
 
 # Local AliExpress smoke test artifacts
 .local/aliexpress-smoke/
+
+# Local Supabase Studio query snippets
+supabase/snippets/

@@ -64,6 +64,32 @@ sans afficher de secret ni d'URL complète.
 - `npm run start` : lance la version de production apres un build.
 - `npm run lint` : execute ESLint.
 - `npm run typecheck` : verifie le typage TypeScript sans generer de fichiers.
+- `npm test` : execute la suite Vitest.
+
+## Tests
+
+`npm test` exécute la suite Vitest complète, y compris les tests unitaires et
+la plupart des tests d'intégration. Deux suites de concurrence PostgreSQL
+sont volontairement exclues de cette exécution par défaut :
+
+- `src/server/frame-republication/frame-republication-concurrency.integration.test.ts`
+- `src/server/public-component-slug-repair/public-component-slug-namespace-concurrency.integration.test.ts`
+
+Ces tests vérifient les verrous avisory PostgreSQL (`pg_advisory_xact_lock`,
+`for update`) sous accès concurrent réel : ils ont besoin d'une base
+PostgreSQL locale (typiquement `supabase start`) et sont sautés par défaut
+(`describe.skip`) pour ne pas dépendre d'une base disponible dans tous les
+environnements. Pour les lancer manuellement :
+
+```bash
+supabase start
+RUN_POSTGRES_INTEGRATION_TESTS=1 npm test -- concurrency.integration
+```
+
+Ces suites ne font pas encore partie d'une CI automatisée — ce sujet sera
+traité avec la mise en place de la CI/production. En attendant, il est
+recommandé de les exécuter manuellement après toute modification touchant
+la republication de frame ou la réparation d'alias de slug de composant.
 
 ## Structure générale
 
