@@ -3,14 +3,17 @@
 import { useActionState } from "react";
 import type { FcEscStackPublicationDraft } from "@/server/fc-esc-stack-publication/fc-esc-stack-publication-types";
 import type { SaveProviderProductFcEscStackStructuredSpecSourceActionResult } from "@/server/provider-product-review/provider-product-fc-esc-stack-structured-spec-source-action";
+import type { FcEscStackReviewStructuredDraft } from "@/server/provider-product-review/provider-product-fc-esc-stack-review-preparation";
 import type { FcEscStackStructuredSpecSourceDraft } from "@/server/provider-product-structured-spec-source";
 
 type StructuredSpecInitialDraft =
   | FcEscStackStructuredSpecSourceDraft
-  | Omit<FcEscStackPublicationDraft, "providerProductId">;
+  | Omit<FcEscStackPublicationDraft, "providerProductId">
+  | FcEscStackReviewStructuredDraft;
 
 type StructuredSpecSourceItems =
-  FcEscStackStructuredSpecSourceDraft["items"];
+  | FcEscStackStructuredSpecSourceDraft["items"]
+  | FcEscStackReviewStructuredDraft["items"];
 
 function hasStructuredSourceItems(
   items: StructuredSpecInitialDraft["items"],

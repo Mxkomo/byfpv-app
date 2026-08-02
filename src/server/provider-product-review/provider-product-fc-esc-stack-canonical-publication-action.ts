@@ -56,7 +56,9 @@ function blockerIssues(blockers: readonly FcEscStackPublicationBlocker[]) {
 }
 
 function readInput(formData: FormData) {
-  const entries = [...formData.entries()];
+  const entries = [...formData.entries()].filter(
+    ([key]) => !key.startsWith("$ACTION_"),
+  );
   const supported = new Set([
     "providerProductId",
     "intent",

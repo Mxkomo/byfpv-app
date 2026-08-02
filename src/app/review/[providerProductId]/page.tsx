@@ -8,12 +8,14 @@ import { ProviderProductReviewError } from "@/server/provider-product-review/pro
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
 import { saveProviderProductMotorStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-motor-structured-spec-source-action";
 import { saveProviderProductFrameStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-frame-structured-spec-source-action";
+import { saveProviderProductFcEscStackStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-fc-esc-stack-structured-spec-source-action";
 import {
   analyzeFrameReviewVariants,
   frameReviewDraftFromExtraction,
   getFrameReviewApprovalBlockers,
   parseFrameAutomaticExtraction,
 } from "../../../server/provider-product-review/provider-product-frame-review-preparation";
+import { fcEscStackReviewDraftFromExtraction } from "../../../server/provider-product-review/provider-product-fc-esc-stack-review-preparation";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
 import { evaluateMotorStructuredSourcePublicationReadiness } from "@/server/provider-publication-readiness/motor-structured-source-readiness";
 import { extractProductSpecs } from "@/server/product-spec-extraction/product-spec-extractor";
@@ -46,6 +48,7 @@ import {
 import { resolveProviderProductPublicationAvailability } from "./publication/provider-product-component-publication-page-routing";
 import { ProviderProductMotorStructuredSpecSourceForm } from "./publication/provider-product-motor-structured-spec-source-form";
 import { ProviderProductFrameStructuredSpecSourceForm } from "./publication/provider-product-frame-structured-spec-source-form";
+import { ProviderProductFcEscStackStructuredSpecSourceForm } from "./publication/provider-product-fc-esc-stack-structured-spec-source-form";
 import { FrameCommercialConfigurationResolutionForm } from "./frame-commercial-configuration-resolution-form";
 import { saveFrameCommercialConfigurationResolutionAction } from "@/server/provider-product-review/provider-product-frame-commercial-configuration-resolution-action";
 import {
@@ -213,6 +216,13 @@ export default async function ProviderProductReviewDetailPage({
         commercialResolution: frameCommercialConfigurationResolution,
       })
     : [];
+  const fcEscStackStructuredSource =
+    product.classification.category === "fc-esc-stack"
+      ? await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "fc-esc-stack",
+        )
+      : null;
   const categoryOptions = getReviewCategoryOptions();
   const publicationEnabled =
     isProviderProductPublicationUiEnabled(process.env);
@@ -521,6 +531,22 @@ export default async function ProviderProductReviewDetailPage({
                     variantAmbiguities={unresolvedFrameAmbiguities}
                     detectedCommercialConfigurations={
                       frameVariantAnalysis.detectedCommercialConfigurations
+                    }
+                  />
+                </div>
+              ) : product.classification.category === "fc-esc-stack" ? (
+                <div className="mt-5">
+                  <ProviderProductFcEscStackStructuredSpecSourceForm
+                    action={saveProviderProductFcEscStackStructuredSpecSourceAction}
+                    providerProductId={providerProductId}
+                    initialDraft={
+                      fcEscStackStructuredSource?.specs ??
+                      fcEscStackReviewDraftFromExtraction(
+                        product.automaticSpecExtraction?.category ===
+                          "fc-esc-stack"
+                          ? product.automaticSpecExtraction.specs
+                          : null,
+                      )
                     }
                   />
                 </div>
