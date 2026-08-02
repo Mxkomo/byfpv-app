@@ -125,10 +125,8 @@ import { ProviderProductFrameStructuredSpecSourceForm } from "./provider-product
 import {
   loadInitialFramePublicationEvaluation,
 } from "./provider-product-frame-publication";
-import {
-  republishProviderProductFrameAction,
-  PROVIDER_PRODUCT_FRAME_REPUBLICATION_INITIAL_STATE,
-} from "./provider-product-frame-republication-action";
+import { republishProviderProductFrameAction } from "./provider-product-frame-republication-action";
+import { PROVIDER_PRODUCT_FRAME_REPUBLICATION_INITIAL_STATE } from "./provider-product-frame-republication-action-state";
 import { ProviderProductFrameRepublicationForm } from "./provider-product-frame-republication-form";
 import { ProviderProductMotorPublicationForm } from "./provider-product-motor-publication-form";
 import { ProviderProductMotorStructuredSpecSourceForm } from "./provider-product-motor-structured-spec-source-form";

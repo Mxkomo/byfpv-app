@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -27,10 +28,8 @@ vi.mock("@/server/frame-republication/index", () => {
   };
 });
 
-import {
-  PROVIDER_PRODUCT_FRAME_REPUBLICATION_INITIAL_STATE,
-  republishProviderProductFrameAction,
-} from "./provider-product-frame-republication-action";
+import { republishProviderProductFrameAction } from "./provider-product-frame-republication-action";
+import { PROVIDER_PRODUCT_FRAME_REPUBLICATION_INITIAL_STATE } from "./provider-product-frame-republication-action-state";
 import { ProviderProductReviewUiAccessError } from "../../../../server/provider-product-review/provider-product-review-ui-access";
 
 const productId = "c036bb35-0ba1-410b-8637-aeea2a534fb7";
@@ -126,6 +125,39 @@ describe("frame republication action", () => {
     );
     expect(mocks.revalidatePath).toHaveBeenCalledWith(
       "/builder/components/frame/old-slug",
+    );
+  });
+});
+
+describe("frame republication use-server export contract", () => {
+  it("exports only the async Server Action from the use-server module", () => {
+    const actionSource = readFileSync(
+      "src/app/review/[providerProductId]/publication/provider-product-frame-republication-action.ts",
+      "utf8",
+    );
+    const runtimeExports = [...actionSource.matchAll(/export\s+(?:default\s+)?(?:async\s+)?(?:function|const|class)\s+([A-Za-z0-9_]+)/g)]
+      .map((match) => match[0]);
+
+    expect(actionSource.trimStart().startsWith('"use server";')).toBe(true);
+    expect(runtimeExports).toEqual([
+      "export async function republishProviderProductFrameAction",
+    ]);
+    expect(actionSource).not.toContain(
+      "export const PROVIDER_PRODUCT_FRAME_REPUBLICATION_INITIAL_STATE",
+    );
+    expect(actionSource).not.toMatch(/export\s+type\b/);
+  });
+
+  it("keeps serializable state in a module without a use-server boundary", () => {
+    const stateSource = readFileSync(
+      "src/app/review/[providerProductId]/publication/provider-product-frame-republication-action-state.ts",
+      "utf8",
+    );
+    expect(stateSource).not.toContain('"use server"');
+    expect(stateSource).not.toContain("server-only");
+    expect(stateSource).toContain("export type ProviderProductFrameRepublicationActionState");
+    expect(stateSource).toContain(
+      "export const PROVIDER_PRODUCT_FRAME_REPUBLICATION_INITIAL_STATE",
     );
   });
 });

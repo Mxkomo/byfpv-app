@@ -10,19 +10,7 @@ import {
 } from "@/server/frame-republication/index";
 import { getProviderProductReviewRuntime } from "../../../../server/provider-product-review/provider-product-review-runtime";
 import { ProviderProductReviewUiAccessError } from "../../../../server/provider-product-review/provider-product-review-ui-access";
-
-export type ProviderProductFrameRepublicationActionState =
-  | Readonly<{ status: "idle" }>
-  | Readonly<{ status: "error"; message: string }>
-  | Readonly<{
-      status: "published";
-      message: string;
-      canonicalPath: string;
-    }>;
-
-export const PROVIDER_PRODUCT_FRAME_REPUBLICATION_INITIAL_STATE = {
-  status: "idle",
-} as const satisfies ProviderProductFrameRepublicationActionState;
+import type { ProviderProductFrameRepublicationActionState } from "./provider-product-frame-republication-action-state";
 
 function text(formData: FormData, name: string) {
   const value = formData.get(name);

@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FrameRepublicationPreparation } from "@/server/frame-republication/frame-republication-types";
-import type { ProviderProductFrameRepublicationActionState } from "./provider-product-frame-republication-action";
+import type { ProviderProductFrameRepublicationActionState } from "./provider-product-frame-republication-action-state";
 import { ProviderProductFrameRepublicationForm } from "./provider-product-frame-republication-form";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })

@@ -8,7 +8,7 @@ import type {
 } from "@/server/frame-republication/index";
 import type {
   ProviderProductFrameRepublicationActionState,
-} from "./provider-product-frame-republication-action";
+} from "./provider-product-frame-republication-action-state";
 
 type Action = (
   state: ProviderProductFrameRepublicationActionState,

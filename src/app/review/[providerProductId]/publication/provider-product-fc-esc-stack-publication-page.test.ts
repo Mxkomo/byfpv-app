@@ -21,6 +21,9 @@ vi.mock("../../../../server/frame-republication/index", () => ({
 
 vi.mock("./provider-product-frame-republication-action", () => ({
   republishProviderProductFrameAction: vi.fn(),
+}));
+
+vi.mock("./provider-product-frame-republication-action-state", () => ({
   PROVIDER_PRODUCT_FRAME_REPUBLICATION_INITIAL_STATE: { status: "idle" },
 }));
 
