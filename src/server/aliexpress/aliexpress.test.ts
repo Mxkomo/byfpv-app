@@ -16,6 +16,7 @@ import {
 } from "./aliexpress-signature";
 import {
   parseAliExpressAffiliateLinks,
+  parseAliExpressProductDetail,
   parseAliExpressProductRecords,
   parseAliExpressProductSummaries,
 } from "./aliexpress-schemas";
@@ -407,6 +408,7 @@ describe("AliExpress transport and errors", () => {
       expect(error).toMatchObject({
         category: "remote-api",
         remoteCode: "400",
+        remoteMessage: "remote secret failure",
         requestId: "EXAMPLE",
         message: "Erreur API AliExpress distante.",
       });
@@ -442,6 +444,7 @@ describe("AliExpress transport and errors", () => {
         category: "remote-api",
         operation: ALIEXPRESS_OPERATIONS.generateAffiliateLinks,
         remoteCode: "LINK_ERROR_CODE",
+        remoteMessage: remoteSecretMessage,
         requestId: "LINK_REQUEST",
         message: "Erreur API AliExpress distante.",
       });
@@ -486,6 +489,7 @@ describe("AliExpress transport and errors", () => {
         category: "remote-api",
         operation: ALIEXPRESS_OPERATIONS.searchProducts,
         remoteCode: "EXAMPLE_CODE",
+        remoteMessage: remoteSecretMessage,
         requestId: "EXAMPLE",
         message: "Erreur API AliExpress distante.",
       });
@@ -496,6 +500,88 @@ describe("AliExpress transport and errors", () => {
       });
       expect(safeDetails).not.toHaveProperty("_trace_id_");
     }
+  });
+
+  it("traite une recherche à zéro résultat (resp_code 405) comme un résultat vide, pas une erreur", () => {
+    const emptyResultResponse = {
+      aliexpress_affiliate_product_query_response: {
+        request_id: "EMPTY-RESULT",
+        resp_result: {
+          resp_code: 405,
+          resp_msg: "The result is empty",
+        },
+      },
+    };
+
+    expect(
+      parseAliExpressProductSummaries(
+        emptyResultResponse,
+        ALIEXPRESS_OPERATIONS.searchProducts,
+      ),
+    ).toEqual([]);
+    expect(
+      parseAliExpressProductRecords(
+        emptyResultResponse,
+        ALIEXPRESS_OPERATIONS.searchProducts,
+      ),
+    ).toEqual([]);
+  });
+
+  it("continue de lever une erreur claire pour un resp_code distant inconnu", () => {
+    expect(() =>
+      parseAliExpressProductSummaries(
+        {
+          aliexpress_affiliate_product_query_response: {
+            request_id: "UNKNOWN-CODE",
+            resp_result: {
+              resp_code: 999,
+              resp_msg: "Unexpected remote failure",
+            },
+          },
+        },
+        ALIEXPRESS_OPERATIONS.searchProducts,
+      ),
+    ).toThrow(AliExpressError);
+
+    try {
+      parseAliExpressProductSummaries(
+        {
+          aliexpress_affiliate_product_query_response: {
+            request_id: "UNKNOWN-CODE",
+            resp_result: {
+              resp_code: 999,
+              resp_msg: "Unexpected remote failure",
+            },
+          },
+        },
+        ALIEXPRESS_OPERATIONS.searchProducts,
+      );
+    } catch (error) {
+      expect(error).toMatchObject({
+        category: "remote-api",
+        remoteCode: "999",
+        remoteMessage: "Unexpected remote failure",
+        requestId: "UNKNOWN-CODE",
+        message: "Erreur API AliExpress distante.",
+      });
+    }
+  });
+
+  it("le détail produit avec un résultat vide continue de lever une erreur claire, pas de régression", () => {
+    expect(() =>
+      parseAliExpressProductDetail(
+        {
+          aliexpress_affiliate_productdetail_get_response: {
+            request_id: "EMPTY-DETAIL",
+            resp_result: {
+              resp_code: 405,
+              resp_msg: "The result is empty",
+            },
+          },
+        },
+        ALIEXPRESS_OPERATIONS.getProductDetail,
+      ),
+    ).toThrow("Réponse AliExpress détail sans produit.");
   });
 
   it("retourne une erreur de réponse Zod invalide", () => {

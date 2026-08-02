@@ -271,6 +271,7 @@ function throwIfAliExpressTopLevelErrorResponse(
     category: "remote-api",
     operation,
     remoteCode: String(parsed.data.error_response.code),
+    remoteMessage: normalizeOptionalString(parsed.data.error_response.msg) ?? undefined,
     requestId: parsed.data.error_response.request_id,
     message: "Erreur API AliExpress distante.",
   });
@@ -298,10 +299,16 @@ function normalizeAliExpressPromotionLinkContainer(
     : promotionLinks.promotion_link ?? [];
 }
 
+// AliExpress encode une recherche à zéro résultat comme une "erreur"
+// resp_code=405 (resp_msg="The result is empty") plutôt que comme un succès
+// avec une liste de produits vide. Ce n'est pas un échec d'authentification,
+// de signature ou de quota : il faut le traiter comme un résultat vide.
+const ALIEXPRESS_EMPTY_PRODUCT_QUERY_RESP_CODE = "405";
+
 function assertProductQuerySuccessfulEnvelope(
   response: unknown,
   operation: string,
-) {
+): { empty: boolean } {
   const parsed = AliExpressProductQueryMinimalEnvelopeSchema.safeParse(response);
 
   if (!parsed.success) {
@@ -315,6 +322,10 @@ function assertProductQuerySuccessfulEnvelope(
   const code = normalizeStringOrNumber(parsed.data.code);
   const respCode = normalizeStringOrNumber(parsed.data.resp_result?.resp_code);
 
+  if (respCode === ALIEXPRESS_EMPTY_PRODUCT_QUERY_RESP_CODE) {
+    return { empty: true };
+  }
+
   if (
     (code !== null && code !== "0") ||
     (respCode !== null && respCode !== "200")
@@ -323,10 +334,14 @@ function assertProductQuerySuccessfulEnvelope(
       category: "remote-api",
       operation,
       remoteCode: respCode ?? code ?? undefined,
+      remoteMessage:
+        normalizeOptionalString(parsed.data.resp_result?.resp_msg) ?? undefined,
       requestId: parsed.data.request_id,
       message: "Erreur API AliExpress distante.",
     });
   }
+
+  return { empty: false };
 }
 
 function assertAffiliateLinkSuccessfulEnvelope(response: unknown, operation: string) {
@@ -351,6 +366,8 @@ function assertAffiliateLinkSuccessfulEnvelope(response: unknown, operation: str
       category: "remote-api",
       operation,
       remoteCode: respCode ?? code ?? undefined,
+      remoteMessage:
+        normalizeOptionalString(parsed.data.resp_result?.resp_msg) ?? undefined,
       requestId: parsed.data.request_id,
       message: "Erreur API AliExpress distante.",
     });
@@ -409,7 +426,11 @@ function parseAliExpressUnwrappedProductEnvelope(
   response: unknown,
   operation: string,
 ): AliExpressProductRecord[] {
-  assertProductQuerySuccessfulEnvelope(response, operation);
+  const { empty } = assertProductQuerySuccessfulEnvelope(response, operation);
+
+  if (empty) {
+    return [];
+  }
 
   const parsed = AliExpressProductsEnvelopeSchema.safeParse(response);
 
