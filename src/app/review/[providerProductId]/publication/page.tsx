@@ -69,6 +69,11 @@ import {
   unresolvedFrameVariantAmbiguities,
 } from "../../../../server/frame-commercial-configuration-resolution/frame-commercial-configuration-resolution";
 import {
+  createPostgresFrameRepublicationRepository,
+  getFrameRepublicationPreparation,
+  isFrameRepublicationUiEnabled,
+} from "../../../../server/frame-republication/index";
+import {
   canRenderPropellerPublicationWithdrawal,
   getPropellerPublicationPageMode,
 } from "./provider-publication-draft-ui";
@@ -120,6 +125,11 @@ import { ProviderProductFrameStructuredSpecSourceForm } from "./provider-product
 import {
   loadInitialFramePublicationEvaluation,
 } from "./provider-product-frame-publication";
+import {
+  republishProviderProductFrameAction,
+  PROVIDER_PRODUCT_FRAME_REPUBLICATION_INITIAL_STATE,
+} from "./provider-product-frame-republication-action";
+import { ProviderProductFrameRepublicationForm } from "./provider-product-frame-republication-form";
 import { ProviderProductMotorPublicationForm } from "./provider-product-motor-publication-form";
 import { ProviderProductMotorStructuredSpecSourceForm } from "./provider-product-motor-structured-spec-source-form";
 import {
@@ -508,6 +518,7 @@ export default async function ProviderPublicationDraftPage({
     });
   const publicationEnabled = isProviderProductPublicationUiEnabled(process.env);
   const withdrawalEnabled = canUseProviderProductWithdrawalUi(process.env);
+  const republicationEnabled = isFrameRepublicationUiEnabled(process.env);
 
   if (
     shouldRenderProviderProductFcEscStackPublicationControls(publicationState)
@@ -535,6 +546,42 @@ export default async function ProviderPublicationDraftPage({
   }
 
   const pageMode = getPropellerPublicationPageMode(publicationState);
+
+  if (
+    publicationState.kind === "publication" &&
+    publicationState.publicationStatus === "withdrawn" &&
+    publicationState.publicComponentCategorySlug === "frame" &&
+    republicationEnabled
+  ) {
+    const preparation = await getFrameRepublicationPreparation({
+      repository: createPostgresFrameRepublicationRepository({
+        config: { databaseUrl: runtime.databaseUrl },
+        sql: runtime.sql,
+      }),
+      providerProductId,
+    });
+
+    return (
+      <main className="min-h-screen bg-zinc-950 px-6 py-10 sm:px-10">
+        <section className="mx-auto flex max-w-4xl flex-col gap-6">
+          <Link
+            href={`/review/${providerProductId}`}
+            className="text-sm font-semibold text-zinc-200 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-emerald-300"
+          >
+            Retour à la fiche Review
+          </Link>
+          <ProviderProductFrameRepublicationForm
+            action={republishProviderProductFrameAction.bind(
+              null,
+              providerProductId,
+            )}
+            initialState={PROVIDER_PRODUCT_FRAME_REPUBLICATION_INITIAL_STATE}
+            preparation={preparation}
+          />
+        </section>
+      </main>
+    );
+  }
 
   if (publicationState.kind === "publication" && pageMode !== "form") {
     return (

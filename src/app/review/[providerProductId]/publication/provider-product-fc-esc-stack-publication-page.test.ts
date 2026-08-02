@@ -9,6 +9,24 @@ const pageMocks = vi.hoisted(() => ({
   stackWithdrawalAction: vi.fn(),
   componentWithdrawalAction: vi.fn(),
   withdrawalEnabled: true,
+  republicationEnabled: false,
+  getRepublicationPreparation: vi.fn(),
+}));
+
+vi.mock("../../../../server/frame-republication/index", () => ({
+  createPostgresFrameRepublicationRepository: vi.fn(),
+  getFrameRepublicationPreparation: pageMocks.getRepublicationPreparation,
+  isFrameRepublicationUiEnabled: vi.fn(() => pageMocks.republicationEnabled),
+}));
+
+vi.mock("./provider-product-frame-republication-action", () => ({
+  republishProviderProductFrameAction: vi.fn(),
+  PROVIDER_PRODUCT_FRAME_REPUBLICATION_INITIAL_STATE: { status: "idle" },
+}));
+
+vi.mock("./provider-product-frame-republication-form", () => ({
+  ProviderProductFrameRepublicationForm: () =>
+    createElement("div", { "data-testid": "frame-republication-form" }),
 }));
 
 vi.mock(
@@ -460,6 +478,9 @@ beforeEach(() => {
   pageMocks.stackWithdrawalAction.mockReset();
   pageMocks.componentWithdrawalAction.mockReset();
   pageMocks.withdrawalEnabled = true;
+  pageMocks.republicationEnabled = false;
+  pageMocks.getRepublicationPreparation.mockReset();
+  pageMocks.getRepublicationPreparation.mockResolvedValue({ eligible: true });
 });
 
 describe("FC ESC Stack publication page", () => {
@@ -557,5 +578,30 @@ describe("FC ESC Stack publication page", () => {
     expect(pageMocks.stackWithdrawalAction).not.toHaveBeenCalled();
     expect(pageMocks.componentWithdrawalAction).not.toHaveBeenCalled();
     expect(pageMocks.getPublicationUiState).toHaveBeenCalledOnce();
+  });
+
+  it("renders controlled Frame republication only when its dedicated flag is enabled", async () => {
+    pageMocks.republicationEnabled = true;
+    pageMocks.getRuntime.mockReturnValue({
+      databaseUrl: "postgres://local",
+      sql: {},
+      publicationReadModel: {
+        getPublicationUiState: pageMocks.getPublicationUiState,
+      },
+    });
+    const html = await renderPage({
+      kind: "publication",
+      publicationId: "publication-frame-1",
+      publicationStatus: "withdrawn",
+      publicComponentId: "component-frame-1",
+      publicComponentSlug: "old-frame",
+      publicComponentCategorySlug: "frame",
+      fcEscStackPublication: { state: "conflict", reason: "component-target" },
+    });
+
+    expect(html).toContain('data-testid="frame-republication-form"');
+    expect(pageMocks.getRepublicationPreparation).toHaveBeenCalledWith(
+      expect.objectContaining({ providerProductId }),
+    );
   });
 });
