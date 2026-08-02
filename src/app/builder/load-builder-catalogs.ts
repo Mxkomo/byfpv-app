@@ -29,6 +29,7 @@ export async function loadBuilderCatalogs() {
     fpvCameras,
     videoAntennas,
     fcEscStacks,
+    historicalFcEscStacks,
   ] = await Promise.all([
     getFrames(),
     getMotors(),
@@ -43,6 +44,7 @@ export async function loadBuilderCatalogs() {
     getFpvCameras(),
     getVideoAntennas(),
     getFcEscStacks({ market }),
+    getFcEscStacks({ market, catalogStatus: "withdrawn" }),
   ]);
 
   return {
@@ -52,8 +54,8 @@ export async function loadBuilderCatalogs() {
     batteries,
     escs,
     flightControllers,
-    fcEscStacks: fcEscStacks.filter((stack) => stack.catalogStatus === "active"),
-    historicalFcEscStacks: fcEscStacks.filter((stack) => stack.catalogStatus === "withdrawn"),
+    fcEscStacks,
+    historicalFcEscStacks,
     radioReceivers,
     videoTransmitters,
     gpsModules,

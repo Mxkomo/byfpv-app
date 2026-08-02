@@ -258,62 +258,14 @@ export function mapCatalogFcEscStackRow(
   };
 }
 
-
-export async function getFcEscStackMembers({
-  market = DEFAULT_MARKET_COUNTRY_CODE,
-}: {
-  market?: MarketCountryCode;
-} = {}): Promise<
-  CatalogFcEscStackMembers[]
-> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("component_bundles")
-    .select(
-      "id, brand, model, slug, description, image_url, mount_pattern_mm, fc_esc_connection, stack_height_mm, total_weight_grams, catalog_status, component_bundle_items(role, specifications)",
-    )
-    .eq("bundle_type", "fc-esc-stack")
-    .order("model", { ascending: true });
-
-  if (error) {
-    throw new FcEscStackCatalogSupabaseError();
-  }
-
-  const bundleIds = (data ?? []).map((bundle) => bundle.id);
-  const offersByBundleId = new Map<string, unknown>();
-
-  if (bundleIds.length > 0) {
-    const { data: offers, error: offersError } = await supabase
-      .from("component_bundle_market_offers")
-      .select(
-        "public_bundle_id, country_code, availability_status, price_amount, price_currency",
-      )
-      .in("public_bundle_id", bundleIds)
-      .eq("country_code", market);
-
-    if (offersError) {
-      throw new FcEscStackCatalogSupabaseError();
-    }
-
-    for (const offer of offers ?? []) {
-      if (typeof offer.public_bundle_id === "string") {
-        offersByBundleId.set(offer.public_bundle_id, offer);
-      }
-    }
-  }
-
-  return (data ?? []).map((row) =>
-    mapFcEscStackRow(row, {
-      offer: offersByBundleId.get(row.id),
-      market,
-    }),
-  );
-}
-
 export async function getFcEscStacks(
-  options: { market?: MarketCountryCode } = {},
+  options: {
+    market?: MarketCountryCode;
+    catalogStatus?: "active" | "withdrawn";
+  } = {},
 ): Promise<CatalogFcEscStack[]> {
   const market = options.market ?? DEFAULT_MARKET_COUNTRY_CODE;
+  const catalogStatus = options.catalogStatus ?? "active";
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("component_bundles")
@@ -321,6 +273,7 @@ export async function getFcEscStacks(
       "id, brand, model, slug, description, image_url, mount_pattern_mm, fc_esc_connection, stack_height_mm, total_weight_grams, catalog_status, component_bundle_items(role, specifications)",
     )
     .eq("bundle_type", "fc-esc-stack")
+    .eq("catalog_status", catalogStatus)
     .order("model", { ascending: true });
   if (error) throw new FcEscStackCatalogSupabaseError();
   const ids = (data ?? []).map((row) => row.id);

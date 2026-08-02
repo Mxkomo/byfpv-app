@@ -1,10 +1,36 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("../../lib/supabase/server", () => ({ createClient: vi.fn() }));
+
+import { createClient } from "../../lib/supabase/server";
 import {
   FcEscStackCatalogSupabaseError,
+  getFcEscStacks,
   mapFcEscStackRow,
 } from "./get-fc-esc-stacks";
+
+function createBundleQuery(data: unknown[]) {
+  const eqCalls: [string, unknown][] = [];
+  const query = {
+    select: () => query,
+    eq: (column: string, value: unknown) => {
+      eqCalls.push([column, value]);
+      return query;
+    },
+    order: () => Promise.resolve({ data, error: null }),
+  };
+  return { query, eqCalls };
+}
+
+function createOffersQuery() {
+  const query = {
+    select: () => query,
+    in: () => query,
+    eq: () => Promise.resolve({ data: [], error: null }),
+  };
+  return query;
+}
 
 const bundleId = "11111111-1111-4111-8111-111111111111";
 
@@ -111,5 +137,33 @@ describe("FC + ESC stack catalog contract", () => {
         component_bundle_items: completeRow().component_bundle_items.slice(0, 1),
       }),
     ).toThrow(FcEscStackCatalogSupabaseError);
+  });
+});
+
+describe("getFcEscStacks catalog_status filter", () => {
+  it("queries only active stacks by default, like every other catalog getter", async () => {
+    const { query: bundleQuery, eqCalls } = createBundleQuery([]);
+    vi.mocked(createClient).mockResolvedValue({
+      from: (table: string) =>
+        table === "component_bundles" ? bundleQuery : createOffersQuery(),
+    } as never);
+
+    await getFcEscStacks({ market: "FR" });
+
+    expect(eqCalls).toContainEqual(["catalog_status", "active"]);
+    expect(eqCalls).not.toContainEqual(["catalog_status", "withdrawn"]);
+  });
+
+  it("queries withdrawn stacks only when explicitly requested for historical resolution", async () => {
+    const { query: bundleQuery, eqCalls } = createBundleQuery([]);
+    vi.mocked(createClient).mockResolvedValue({
+      from: (table: string) =>
+        table === "component_bundles" ? bundleQuery : createOffersQuery(),
+    } as never);
+
+    await getFcEscStacks({ market: "FR", catalogStatus: "withdrawn" });
+
+    expect(eqCalls).toContainEqual(["catalog_status", "withdrawn"]);
+    expect(eqCalls).not.toContainEqual(["catalog_status", "active"]);
   });
 });
