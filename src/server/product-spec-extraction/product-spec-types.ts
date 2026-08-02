@@ -154,7 +154,7 @@ export type BuzzerSpecs = {
   inputVoltageMaxV?: ExtractedSpecValue<number>;
 };
 
-export type FcEscStackSpecs = {
+export type FcEscStackCanonicalSpecs = {
   draftSourceVersion?: "fc-esc-stack-draft-v1";
   bundleType?: "fc-esc-stack";
   integrationMode?: "two-board-stack" | "aio";
@@ -172,6 +172,22 @@ export type FcEscStackSpecs = {
     esc: EscSpecifications;
   };
 };
+
+export type FcEscStackAutomaticSpecs = {
+  bundleType?: ExtractedSpecValue<"fc-esc-stack">;
+  integrationMode?: ExtractedSpecValue<"two-board-stack" | "aio">;
+  mountPatternMm?: ExtractedSpecValue<string>;
+  fcEscConnection?: ExtractedSpecValue<string>;
+  totalWeightGrams?: ExtractedSpecValue<number>;
+  dimensionsMm?: ExtractedSpecValue<string>;
+  becOutputs?: ExtractedSpecValue<readonly string[]>;
+  flightController?: FlightControllerSpecs;
+  esc?: EscSpecs;
+};
+
+export type FcEscStackSpecs =
+  | FcEscStackCanonicalSpecs
+  | FcEscStackAutomaticSpecs;
 
 export type ProductSpecExtractionInput = {
   category: SupportedProductSpecCategory;

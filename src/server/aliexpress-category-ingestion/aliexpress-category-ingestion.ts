@@ -58,6 +58,11 @@ export type AliExpressCategoryImportRepositories = Readonly<{
 export type AliExpressCategoryImportProfile<TAnalysis> = Readonly<{
   category: SupportedProductSpecCategory;
   displayName: string;
+  classify?(record: ProviderIngestionRecord): ProductClassificationResult;
+  extract?(input: Readonly<{
+    record: ProviderIngestionRecord;
+    classification: ProductClassificationResult;
+  }>): ProductSpecExtractionResult | null;
   analyze(input: Readonly<{
     record: ProviderIngestionRecord;
     classification: ProductClassificationResult;
@@ -193,13 +198,14 @@ function prepareRecord<TAnalysis>({
     };
   }
 
-  const classification = classifyFpvProduct({
+  const classification = profile.classify?.(record) ?? classifyFpvProduct({
     title: record.normalized.title,
     rawPayload: record.snapshot.rawPayload,
   });
   const extraction =
     classification.category === profile.category
-      ? extractProductSpecs({
+      ? profile.extract?.({ record, classification }) ??
+        extractProductSpecs({
           category: profile.category,
           title: record.normalized.title,
           rawPayload: record.snapshot.rawPayload,
