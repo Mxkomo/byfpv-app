@@ -20,6 +20,7 @@ import type {
   ProviderProductStructuredSpecSourceRepository,
   SaveProviderProductStructuredSpecSourceRepositoryInput,
 } from "./provider-product-structured-spec-source-types";
+import { FRAME_COMMERCIAL_CONFIGURATION_ANALYZER_VERSION } from "../aliexpress-frame-ingestion/frame-variant-ambiguity";
 
 type SourceRow = {
   id: string;
@@ -29,6 +30,7 @@ type SourceRow = {
   revision: number;
   current_extraction_id: string | null;
   source_snapshot_id: string | null;
+  frame_configuration_resolution_event_id?: string | null;
   specs: unknown;
   created_by: string | null;
   created_at: Date;
@@ -78,6 +80,12 @@ function rowToSource<
     revision: row.revision,
     currentExtractionId: row.current_extraction_id,
     sourceSnapshotId: row.source_snapshot_id,
+    ...(row.frame_configuration_resolution_event_id === undefined
+      ? {}
+      : {
+          frameConfigurationResolutionEventId:
+            row.frame_configuration_resolution_event_id,
+        }),
     specs: parsed.data,
     createdBy: row.created_by,
     createdAt: row.created_at,
@@ -105,6 +113,7 @@ async function getSource<
       revision,
       current_extraction_id,
       source_snapshot_id,
+      frame_configuration_resolution_event_id,
       specs,
       created_by,
       created_at,
@@ -197,6 +206,31 @@ export async function saveProviderProductStructuredSpecSourceInTransaction<
       }
     }
 
+    if (
+      input.category === "frame" &&
+      input.frameConfigurationResolutionEventId
+    ) {
+      const resolutionEventRows = (await transaction`
+        select event.id
+        from private.provider_product_frame_configuration_resolutions resolution
+        join private.provider_product_frame_configuration_resolution_events event
+          on event.provider_product_id = resolution.provider_product_id
+          and event.revision = resolution.revision
+        where resolution.provider_product_id = ${input.providerProductId}
+          and event.id = ${input.frameConfigurationResolutionEventId}
+          and resolution.source_snapshot_id = ${product.last_snapshot_id}
+          and resolution.analyzer_version = ${FRAME_COMMERCIAL_CONFIGURATION_ANALYZER_VERSION}
+        limit 1
+      `) as Array<{ id: string }>;
+
+      if (!resolutionEventRows[0]) {
+        throw new ProviderProductStructuredSpecSourceError(
+          "stale-source",
+          "La résolution commerciale Frame a changé. Rechargez la fiche Review avant de confirmer les spécifications.",
+        );
+      }
+    }
+
     const specs = transaction.json(input.draft as unknown as JSONValue);
     const extractionSpecs = transaction.json(
       input.extractionSpecs as unknown as JSONValue,
@@ -211,6 +245,7 @@ export async function saveProviderProductStructuredSpecSourceInTransaction<
         revision,
         current_extraction_id,
         source_snapshot_id,
+        frame_configuration_resolution_event_id,
         specs,
         created_by,
         created_at,
@@ -240,6 +275,8 @@ export async function saveProviderProductStructuredSpecSourceInTransaction<
           ${existingSpecs}::jsonb = ${specs}::jsonb
           and ${existingRow.source_version} = ${input.sourceVersion}
           and ${existingRow.source_snapshot_id} is not distinct from ${input.sourceSnapshotId}
+          and ${existingRow.frame_configuration_resolution_event_id ?? null}
+            is not distinct from ${input.frameConfigurationResolutionEventId ?? null}
           as unchanged
       `) as Array<{ unchanged: boolean }>;
 
@@ -292,6 +329,7 @@ export async function saveProviderProductStructuredSpecSourceInTransaction<
         revision,
         current_extraction_id,
         source_snapshot_id,
+        frame_configuration_resolution_event_id,
         specs,
         created_by,
         updated_at
@@ -302,6 +340,7 @@ export async function saveProviderProductStructuredSpecSourceInTransaction<
         1,
         ${extractionId},
         ${input.sourceSnapshotId},
+        ${input.frameConfigurationResolutionEventId ?? null},
         ${specs},
         ${input.createdBy},
         ${input.extractedAt}
@@ -311,6 +350,7 @@ export async function saveProviderProductStructuredSpecSourceInTransaction<
         revision = private.provider_product_structured_spec_sources.revision + 1,
         current_extraction_id = excluded.current_extraction_id,
         source_snapshot_id = excluded.source_snapshot_id,
+        frame_configuration_resolution_event_id = excluded.frame_configuration_resolution_event_id,
         specs = excluded.specs,
         created_by = excluded.created_by,
         updated_at = excluded.updated_at
@@ -322,6 +362,7 @@ export async function saveProviderProductStructuredSpecSourceInTransaction<
         revision,
         current_extraction_id,
         source_snapshot_id,
+        frame_configuration_resolution_event_id,
         specs,
         created_by,
         created_at,
@@ -342,6 +383,7 @@ export async function saveProviderProductStructuredSpecSourceInTransaction<
         structured_spec_source_id,
         extraction_id,
         source_snapshot_id,
+        frame_configuration_resolution_event_id,
         category,
         source_version,
         revision,
@@ -353,6 +395,7 @@ export async function saveProviderProductStructuredSpecSourceInTransaction<
         ${sourceRow.id},
         ${extractionId},
         ${input.sourceSnapshotId},
+        ${input.frameConfigurationResolutionEventId ?? null},
         ${input.category},
         ${input.sourceVersion},
         ${sourceRow.revision},

@@ -35,6 +35,7 @@ type SourceRow = {
   revision: number;
   current_extraction_id: string;
   source_snapshot_id: string | null;
+  frame_configuration_resolution_event_id?: string | null;
   specs: unknown;
   created_by: string | null;
   created_at: Date;
@@ -45,17 +46,25 @@ function normalized(strings: TemplateStringsArray) {
   return strings.join(" ").replace(/\s+/g, " ").trim();
 }
 
-function createStatefulSql() {
+function createStatefulSql({
+  classificationCategory = "propeller",
+  frameResolutionEventId = null,
+}: {
+  classificationCategory?: string;
+  frameResolutionEventId?: string | null;
+} = {}) {
   const state: {
     source: SourceRow | null;
     extractionIds: string[];
     eventExtractionIds: string[];
     eventSnapshotIds: Array<string | null>;
+    eventFrameResolutionIds: Array<string | null>;
   } = {
     source: null,
     extractionIds: [],
     eventExtractionIds: [],
     eventSnapshotIds: [],
+    eventFrameResolutionIds: [],
   };
 
   const transaction = vi.fn(
@@ -73,8 +82,14 @@ function createStatefulSql() {
           provider: "aliexpress",
           external_product_id: "external-1",
           last_snapshot_id: "snapshot-1",
-          classification_category: "propeller",
+          classification_category: classificationCategory,
         }];
+      }
+
+      if (query.includes("from private.provider_product_frame_configuration_resolutions")) {
+        return frameResolutionEventId && values.includes(frameResolutionEventId)
+          ? [{ id: frameResolutionEventId }]
+          : [];
       }
 
       if (query.includes("from private.provider_product_snapshots")) {
@@ -104,7 +119,8 @@ function createStatefulSql() {
           unchanged:
             JSON.stringify(values[0]) === JSON.stringify(values[1]) &&
             values[2] === values[3] &&
-            values[4] === values[5],
+            values[4] === values[5] &&
+            values[6] === values[7],
         }];
       }
 
@@ -136,7 +152,7 @@ function createStatefulSql() {
           "insert into private.provider_product_structured_spec_sources",
         )
       ) {
-        const now = values[7] as Date;
+        const now = values[8] as Date;
         state.source = {
           id: state.source?.id ?? "source-1",
           provider_product_id: values[0] as string,
@@ -145,8 +161,9 @@ function createStatefulSql() {
           revision: (state.source?.revision ?? 0) + 1,
           current_extraction_id: values[3] as string,
           source_snapshot_id: values[4] as string | null,
-          specs: values[5],
-          created_by: values[6] as string | null,
+          frame_configuration_resolution_event_id: values[5] as string | null,
+          specs: values[6],
+          created_by: values[7] as string | null,
           created_at:
             state.source?.created_at ?? new Date("2026-07-26T10:00:00Z"),
           updated_at: now,
@@ -161,6 +178,7 @@ function createStatefulSql() {
       ) {
         state.eventExtractionIds.push(values[2] as string);
         state.eventSnapshotIds.push(values[3] as string | null);
+        state.eventFrameResolutionIds.push(values[4] as string | null);
         return [];
       }
 
@@ -239,6 +257,7 @@ describe("Postgres structured spec source revision lifecycle", () => {
       "extraction-1",
       "extraction-2",
     ]);
+    expect(state.eventFrameResolutionIds).toEqual([null, null]);
   });
 
   it("crée une nouvelle révision lorsque l’observation fournisseur change", async () => {
@@ -366,6 +385,45 @@ describe("Postgres structured spec source revision lifecycle", () => {
         },
       }),
     ).resolves.toMatchObject({ changed: true, source: { revision: 1 } });
+  });
+
+  it("persists the current Frame commercial resolution event on source and history", async () => {
+    const { sql, state } = createStatefulSql({
+      classificationCategory: "frame",
+      frameResolutionEventId: "frame-resolution-event-1",
+    });
+    const repository = createPostgresProviderProductStructuredSpecSourceRepository({
+      config: { databaseUrl: "postgresql://localhost/byfpv-test" },
+      sql,
+    });
+
+    const result = await repository.saveSourceAndExtraction({
+      providerProductId: "provider-product-1",
+      category: "frame",
+      sourceVersion: "frame-draft-v1",
+      draft: {
+        frame_format: "squashed-x",
+        wheelbase_mm: 225,
+        max_prop_size_inches: 5,
+        motor_mount_patterns_mm: ["16x16"],
+        stack_mount_patterns_mm: ["30.5x30.5"],
+        camera_widths_mm: [20],
+        frame_weight_grams: 118.5,
+      },
+      extractionSpecs: {},
+      createdBy: "review-manual-spec-edit",
+      extractedAt: new Date("2026-08-02T10:00:00Z"),
+      extractorVersion: "spec-rules-v3",
+      sourceSnapshotId: "snapshot-1",
+      frameConfigurationResolutionEventId: "frame-resolution-event-1",
+    });
+
+    expect(result.source.frameConfigurationResolutionEventId).toBe(
+      "frame-resolution-event-1",
+    );
+    expect(state.eventFrameResolutionIds).toEqual([
+      "frame-resolution-event-1",
+    ]);
   });
 });
 

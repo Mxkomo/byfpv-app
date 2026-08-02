@@ -56,6 +56,12 @@ export async function saveProviderProductStructuredSpecSource<
     extractorVersion: FPV_PRODUCT_SPEC_EXTRACTOR_VERSION,
     sourceSnapshotId: input.sourceSnapshotId?.trim() || null,
     expectedSourceContext: input.expectedSourceContext,
+    ...(input.frameConfigurationResolutionEventId === undefined
+      ? {}
+      : {
+          frameConfigurationResolutionEventId:
+            input.frameConfigurationResolutionEventId,
+        }),
   });
 }
 

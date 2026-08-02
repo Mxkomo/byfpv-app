@@ -62,7 +62,12 @@ export async function changeProviderProductReviewStatusAction(formData: FormData
         fields.providerProductId,
         "frame",
       );
+    const commercialResolution =
+      await runtime.frameCommercialConfigurationResolutionRepository.getCurrentResolution(
+        fields.providerProductId,
+      );
     const blockers = getFrameReviewApprovalBlockers({
+      providerProductId: fields.providerProductId,
       classificationCategory: product.classification.category,
       productSourceSnapshotId: product.sourceSnapshotId ?? null,
       structuredSource,
@@ -72,6 +77,7 @@ export async function changeProviderProductReviewStatusAction(formData: FormData
         title: product.title,
         classification: product.classification,
       }),
+      commercialResolution,
     });
 
     if (blockers.length > 0) {

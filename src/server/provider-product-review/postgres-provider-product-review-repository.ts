@@ -22,6 +22,12 @@ import type {
 import { isMotorVariantCandidate } from "../provider-product-variants/provider-product-variant-types";
 import type { ProviderMarketOfferScope } from "../provider-market-offers/provider-market-offer-types";
 import { analyzeFrameReviewVariants } from "./provider-product-frame-review-preparation";
+import {
+  evaluateFrameCommercialConfigurationResolutionFreshness,
+  isFrameCommercialConfiguration,
+  unresolvedFrameVariantAmbiguities,
+  type FrameCommercialConfigurationResolution,
+} from "../frame-commercial-configuration-resolution";
 
 type ProductReviewRow = {
   id: string;
@@ -69,6 +75,7 @@ type ProductReviewRow = {
   structured_source_revision: number | null;
   structured_source_current_extraction_id: string | null;
   structured_source_snapshot_id: string | null;
+  structured_source_frame_configuration_resolution_event_id?: string | null;
   structured_source_updated_at: Date | null;
   variant_resolution_status:
     | NonNullable<ProviderProductReviewQueueItem["variantResolution"]>["status"]
@@ -118,6 +125,7 @@ type SpecContextRow = {
   source_snapshot_id: string | null;
   extraction_origin: "automatic" | "structured-source";
   category: string;
+  frame_configuration_resolution_event_id: string | null;
 } | undefined;
 
 function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
@@ -209,6 +217,13 @@ function toQueueItem(row: ProductReviewRow): ProviderProductReviewQueueItem {
             revision: row.structured_source_revision,
             currentExtractionId: row.structured_source_current_extraction_id,
             sourceSnapshotId: row.structured_source_snapshot_id,
+            ...(row.structured_source_frame_configuration_resolution_event_id ===
+            undefined
+              ? {}
+              : {
+                  frameConfigurationResolutionEventId:
+                    row.structured_source_frame_configuration_resolution_event_id,
+                }),
             updatedAt: row.structured_source_updated_at,
           }
         : null,
@@ -331,6 +346,7 @@ export function createPostgresProviderProductReviewRepository({
             structured_source.revision as structured_source_revision,
             structured_source.current_extraction_id as structured_source_current_extraction_id,
             structured_source.source_snapshot_id as structured_source_snapshot_id,
+            structured_source.frame_configuration_resolution_event_id as structured_source_frame_configuration_resolution_event_id,
             structured_source.updated_at as structured_source_updated_at,
             variant_resolution.status as variant_resolution_status,
             variant_resolution.detected_candidates as variant_detected_candidates,
@@ -370,6 +386,7 @@ export function createPostgresProviderProductReviewRepository({
               source.revision,
               source.current_extraction_id,
               source.source_snapshot_id,
+              source.frame_configuration_resolution_event_id,
               source.updated_at
             from private.provider_product_structured_spec_sources source
             where source.provider_product_id = product.id
@@ -464,6 +481,7 @@ export function createPostgresProviderProductReviewRepository({
             structured_source.revision as structured_source_revision,
             structured_source.current_extraction_id as structured_source_current_extraction_id,
             structured_source.source_snapshot_id as structured_source_snapshot_id,
+            structured_source.frame_configuration_resolution_event_id as structured_source_frame_configuration_resolution_event_id,
             structured_source.updated_at as structured_source_updated_at,
             variant_resolution.status as variant_resolution_status,
             variant_resolution.detected_candidates as variant_detected_candidates,
@@ -503,6 +521,7 @@ export function createPostgresProviderProductReviewRepository({
               source.revision,
               source.current_extraction_id,
               source.source_snapshot_id,
+              source.frame_configuration_resolution_event_id,
               source.updated_at
             from private.provider_product_structured_spec_sources source
             where source.provider_product_id = product.id
@@ -584,12 +603,16 @@ export function createPostgresProviderProductReviewRepository({
             input.reviewedCategoryChange.mode === "replace"
               ? input.reviewedCategoryChange.value
               : product.reviewed_category;
+          let frameAnalysis: ReturnType<typeof analyzeFrameReviewVariants> | null =
+            null;
+          let frameResolution: FrameCommercialConfigurationResolution | null =
+            null;
 
           if (
             input.nextStatus === "approved" &&
             nextReviewedCategory === "frame"
           ) {
-            const variantAnalysis = analyzeFrameReviewVariants({
+            frameAnalysis = analyzeFrameReviewVariants({
               title: product.title,
               classification: {
                 category: product.classification_category,
@@ -599,7 +622,89 @@ export function createPostgresProviderProductReviewRepository({
               },
             });
 
-            if (variantAnalysis.ambiguities.length > 0) {
+            if (
+              frameAnalysis.detectedCommercialConfigurations.length > 1
+            ) {
+              const resolutionRows = (await transaction`
+                select
+                  resolution.provider_product_id,
+                  resolution.selected_configuration,
+                  resolution.detected_configurations,
+                  resolution.source_snapshot_id,
+                  resolution.analyzer_version,
+                  resolution.revision,
+                  resolution.created_by,
+                  resolution.created_at,
+                  resolution.updated_at,
+                  event.id as event_id,
+                  event.created_at as event_created_at
+                from private.provider_product_frame_configuration_resolutions resolution
+                join private.provider_product_frame_configuration_resolution_events event
+                  on event.provider_product_id = resolution.provider_product_id
+                  and event.revision = resolution.revision
+                where resolution.provider_product_id = ${product.id}
+                for update of resolution
+              `) as Array<{
+                provider_product_id: string;
+                selected_configuration: unknown;
+                detected_configurations: unknown;
+                source_snapshot_id: string;
+                analyzer_version: string;
+                revision: number;
+                created_by: string;
+                created_at: Date;
+                updated_at: Date;
+                event_id: string;
+                event_created_at: Date;
+              }>;
+              const row = resolutionRows[0];
+
+              if (
+                row &&
+                isFrameCommercialConfiguration(row.selected_configuration) &&
+                Array.isArray(row.detected_configurations) &&
+                row.detected_configurations.every(
+                  isFrameCommercialConfiguration,
+                )
+              ) {
+                frameResolution = {
+                  providerProductId: row.provider_product_id,
+                  selectedConfiguration: row.selected_configuration,
+                  detectedConfigurations: row.detected_configurations,
+                  sourceSnapshotId: row.source_snapshot_id,
+                  analyzerVersion: row.analyzer_version,
+                  revision: row.revision,
+                  createdBy: row.created_by,
+                  createdAt: row.created_at,
+                  updatedAt: row.updated_at,
+                  currentEvent: {
+                    id: row.event_id,
+                    providerProductId: row.provider_product_id,
+                    selectedConfiguration: row.selected_configuration,
+                    detectedConfigurations: row.detected_configurations,
+                    sourceSnapshotId: row.source_snapshot_id,
+                    analyzerVersion: row.analyzer_version,
+                    revision: row.revision,
+                    createdBy: row.created_by,
+                    createdAt: row.event_created_at,
+                  },
+                };
+              }
+            }
+
+            const freshness =
+              evaluateFrameCommercialConfigurationResolutionFreshness({
+                providerProductId: product.id,
+                sourceSnapshotId: product.last_snapshot_id,
+                analysis: frameAnalysis,
+                resolution: frameResolution,
+              });
+            const unresolvedAmbiguities = unresolvedFrameVariantAmbiguities({
+              analysis: frameAnalysis,
+              resolutionFresh: freshness.fresh,
+            });
+
+            if (unresolvedAmbiguities.length > 0) {
               throw new ProviderProductReviewError(
                 "invalid-input",
                 "Une variante technique fournisseur reste ambiguë.",
@@ -627,7 +732,8 @@ export function createPostgresProviderProductReviewRepository({
               extraction.extractor_version,
               extraction.extraction_origin,
               extraction.category,
-              source.source_snapshot_id
+              source.source_snapshot_id,
+              source.frame_configuration_resolution_event_id
             from private.provider_product_structured_spec_sources source
             join private.provider_product_spec_extractions extraction
               on extraction.id = source.current_extraction_id
@@ -652,6 +758,20 @@ export function createPostgresProviderProductReviewRepository({
             throw new ProviderProductReviewError(
               "invalid-input",
               "La source structurée Frame ne correspond plus aux données fournisseur courantes. Rechargez et reconfirmez les spécifications.",
+            );
+          }
+
+          if (
+            input.nextStatus === "approved" &&
+            nextReviewedCategory === "frame" &&
+            (frameAnalysis?.detectedCommercialConfigurations.length ?? 0) >
+              1 &&
+            spec?.frame_configuration_resolution_event_id !==
+              frameResolution?.currentEvent.id
+          ) {
+            throw new ProviderProductReviewError(
+              "invalid-input",
+              "La source structurée Frame doit être reconfirmée avec la résolution commerciale courante.",
             );
           }
 

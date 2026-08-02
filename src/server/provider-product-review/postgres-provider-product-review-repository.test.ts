@@ -222,12 +222,16 @@ function createFrameApprovalSql({
   canonicalOrigin = "structured-source",
   canonicalPresent = true,
   title = "Mark5 frame 5 inch wheelbase 225 mm",
+  commercialResolutionEventId = null,
+  sourceResolutionEventId = null,
 }: {
   sourceSnapshotId: string;
   canonicalCategory?: string;
   canonicalOrigin?: "automatic" | "structured-source";
   canonicalPresent?: boolean;
   title?: string;
+  commercialResolutionEventId?: string | null;
+  sourceResolutionEventId?: string | null;
 }) {
   const queries: string[] = [];
   const transaction = vi.fn(
@@ -256,6 +260,25 @@ function createFrameApprovalSql({
               source_snapshot_id: sourceSnapshotId,
               extraction_origin: canonicalOrigin,
               category: canonicalCategory,
+              frame_configuration_resolution_event_id:
+                sourceResolutionEventId,
+            }]
+          : [];
+      }
+      if (query.includes("from private.provider_product_frame_configuration_resolutions")) {
+        return commercialResolutionEventId
+          ? [{
+              provider_product_id: "provider-frame-1",
+              selected_configuration: "wide-x",
+              detected_configurations: ["dc", "wide-x"],
+              source_snapshot_id: "snapshot-2",
+              analyzer_version: "frame-commercial-config-v1",
+              revision: 1,
+              created_by: "review-manual-frame-configuration",
+              created_at: new Date("2026-08-02T00:00:00Z"),
+              updated_at: new Date("2026-08-02T00:00:00Z"),
+              event_id: commercialResolutionEventId,
+              event_created_at: new Date("2026-08-02T00:00:00Z"),
             }]
           : [];
       }
@@ -346,6 +369,56 @@ describe("PostgreSQL Frame approval freshness", () => {
     ).rejects.toMatchObject({ code: "invalid-input" });
 
     expect(queries[0]).toContain("for update");
+    expect(queries.some((query) => query.includes("update private.provider_products"))).toBe(false);
+    expect(queries.some((query) => query.includes("insert into private.provider_product_review_events"))).toBe(false);
+  });
+
+  it("allows DC plus Wide X when the fresh resolution and source event match", async () => {
+    const { sql } = createFrameApprovalSql({
+      sourceSnapshotId: "snapshot-2",
+      title: "GEPRC Mark5 DC Wide X 5 inch frame",
+      commercialResolutionEventId: "frame-event-1",
+      sourceResolutionEventId: "frame-event-1",
+    });
+    const repository = createPostgresProviderProductReviewRepository({
+      config: { databaseUrl: "postgresql://localhost/byfpv-test" },
+      sql,
+    });
+
+    await expect(
+      repository.changeReviewStatus({
+        providerProductId: "provider-frame-1",
+        nextStatus: "approved",
+        reviewedCategoryChange: { mode: "replace", value: "frame" },
+        note: null,
+        changedAt: new Date("2026-08-02T00:00:00Z"),
+        specExtractorVersion: "spec-rules-v3",
+      }),
+    ).resolves.toMatchObject({ changed: true, currentStatus: "approved" });
+  });
+
+  it("rejects a source linked to an older resolution event before UPDATE", async () => {
+    const { sql, queries } = createFrameApprovalSql({
+      sourceSnapshotId: "snapshot-2",
+      title: "GEPRC Mark5 DC Wide X 5 inch frame",
+      commercialResolutionEventId: "frame-event-2",
+      sourceResolutionEventId: "frame-event-1",
+    });
+    const repository = createPostgresProviderProductReviewRepository({
+      config: { databaseUrl: "postgresql://localhost/byfpv-test" },
+      sql,
+    });
+
+    await expect(
+      repository.changeReviewStatus({
+        providerProductId: "provider-frame-1",
+        nextStatus: "approved",
+        reviewedCategoryChange: { mode: "replace", value: "frame" },
+        note: null,
+        changedAt: new Date("2026-08-02T00:00:00Z"),
+        specExtractorVersion: "spec-rules-v3",
+      }),
+    ).rejects.toMatchObject({ code: "invalid-input" });
     expect(queries.some((query) => query.includes("update private.provider_products"))).toBe(false);
     expect(queries.some((query) => query.includes("insert into private.provider_product_review_events"))).toBe(false);
   });

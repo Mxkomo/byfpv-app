@@ -65,6 +65,10 @@ import {
 import { getProviderProductReviewRuntime } from "@/server/provider-product-review/provider-product-review-runtime";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
 import {
+  evaluateFrameCommercialConfigurationResolutionFreshness,
+  unresolvedFrameVariantAmbiguities,
+} from "../../../../server/frame-commercial-configuration-resolution/frame-commercial-configuration-resolution";
+import {
   canRenderPropellerPublicationWithdrawal,
   getPropellerPublicationPageMode,
 } from "./provider-publication-draft-ui";
@@ -1033,6 +1037,21 @@ export default async function ProviderPublicationDraftPage({
         title: product.title,
         classification: product.classification,
       });
+      const frameCommercialResolution =
+        await runtime.frameCommercialConfigurationResolutionRepository.getCurrentResolution(
+          providerProductId,
+        );
+      const frameCommercialResolutionFreshness =
+        evaluateFrameCommercialConfigurationResolutionFreshness({
+          providerProductId,
+          sourceSnapshotId: product.sourceSnapshotId ?? null,
+          analysis: frameVariantAnalysis,
+          resolution: frameCommercialResolution,
+        });
+      const unresolvedFrameAmbiguities = unresolvedFrameVariantAmbiguities({
+        analysis: frameVariantAnalysis,
+        resolutionFresh: frameCommercialResolutionFreshness.fresh,
+      });
       const action =
         submitProviderProductComponentPublicationAction.bind(
           null,
@@ -1075,7 +1094,7 @@ export default async function ProviderPublicationDraftPage({
               structuredSourceRevision={
                 existingStructuredSource?.revision ?? null
               }
-              variantAmbiguities={frameVariantAnalysis.ambiguities}
+              variantAmbiguities={unresolvedFrameAmbiguities}
               detectedCommercialConfigurations={
                 frameVariantAnalysis.detectedCommercialConfigurations
               }

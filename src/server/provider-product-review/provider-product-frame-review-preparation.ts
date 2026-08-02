@@ -6,11 +6,20 @@ import {
 import type { ProviderProductReviewClassification } from "./provider-product-review-types";
 import { FrameExtractionSpecsSchema } from "../product-spec-extraction/product-spec-schemas";
 import type { FrameSpecs } from "../product-spec-extraction/product-spec-types";
+import {
+  evaluateFrameCommercialConfigurationResolutionFreshness,
+  unresolvedFrameVariantAmbiguities,
+  type FrameCommercialConfigurationResolution,
+} from "../frame-commercial-configuration-resolution";
 
 export const FRAME_REVIEW_MANUAL_SOURCE_ORIGIN =
   "review-manual-spec-edit" as const;
 export const FRAME_REVIEW_STALE_SOURCE_MESSAGE =
   "La source structurée Frame ne correspond plus aux données fournisseur courantes. Rechargez et reconfirmez les spécifications." as const;
+export const FRAME_REVIEW_CONFIGURATION_RESOLUTION_MESSAGE =
+  "Résolvez et confirmez la configuration commerciale Frame détectée." as const;
+export const FRAME_REVIEW_CONFIGURATION_SOURCE_LINK_MESSAGE =
+  "La source structurée Frame doit être reconfirmée avec la résolution commerciale courante." as const;
 
 export type FrameReviewStructuredDraft = Partial<FrameSpecifications>;
 
@@ -111,12 +120,14 @@ export function analyzeFrameReviewVariants(input: Readonly<{
 }
 
 export function getFrameReviewApprovalBlockers(input: Readonly<{
+  providerProductId?: string;
   classificationCategory: string | null;
   productSourceSnapshotId: string | null;
   structuredSource: Readonly<{
     category: string;
     sourceSnapshotId: string | null;
     currentExtractionId: string | null;
+    frameConfigurationResolutionEventId?: string | null;
   }> | null;
   canonicalExtraction: Readonly<{
     id: string;
@@ -125,18 +136,48 @@ export function getFrameReviewApprovalBlockers(input: Readonly<{
   }> | null;
   publicationExists: boolean;
   variantAnalysis: FrameVariantAmbiguityAnalysis;
+  commercialResolution?: FrameCommercialConfigurationResolution | null;
 }>) {
   const blockers: string[] = [];
+  const commercialFreshness =
+    evaluateFrameCommercialConfigurationResolutionFreshness({
+      providerProductId:
+        input.providerProductId ??
+        input.commercialResolution?.providerProductId ??
+        "",
+      sourceSnapshotId: input.productSourceSnapshotId,
+      analysis: input.variantAnalysis,
+      resolution: input.commercialResolution ?? null,
+    });
+  const unresolvedAmbiguities = unresolvedFrameVariantAmbiguities({
+    analysis: input.variantAnalysis,
+    resolutionFresh: commercialFreshness.fresh,
+  });
 
   if (input.classificationCategory !== "frame") {
     blockers.push("La classification courante n’est pas Frame.");
   }
-  if (input.variantAnalysis.ambiguities.length > 0) {
+  if (unresolvedAmbiguities.length > 0) {
     blockers.push("Une variante technique fournisseur reste ambiguë.");
+  }
+  if (
+    input.variantAnalysis.ambiguities.includes(
+      "multiple-commercial-frame-configurations",
+    ) &&
+    !commercialFreshness.fresh
+  ) {
+    blockers.push(FRAME_REVIEW_CONFIGURATION_RESOLUTION_MESSAGE);
   }
   if (!input.structuredSource || input.structuredSource.category !== "frame") {
     blockers.push("Créez et confirmez la source structurée Frame complète.");
   } else {
+    if (
+      commercialFreshness.fresh &&
+      input.structuredSource.frameConfigurationResolutionEventId !==
+        input.commercialResolution?.currentEvent.id
+    ) {
+      blockers.push(FRAME_REVIEW_CONFIGURATION_SOURCE_LINK_MESSAGE);
+    }
     if (
       !input.productSourceSnapshotId ||
       !input.structuredSource.sourceSnapshotId ||

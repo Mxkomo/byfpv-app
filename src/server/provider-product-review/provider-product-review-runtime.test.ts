@@ -29,6 +29,7 @@ const runtimeMocks = vi.hoisted(() => ({
   publicationReadModel: vi.fn(),
   structuredSpecSourceRepository: vi.fn(),
   variantReviewResolutionRepository: vi.fn(),
+  frameCommercialConfigurationResolutionRepository: vi.fn(),
   resolveVariant: vi.fn(),
   redirect: vi.fn((path: string) => {
     throw new Error(`redirect:${path}`);
@@ -132,6 +133,17 @@ vi.mock("../provider-product-variants", () => ({
     class ProviderProductVariantReviewResolutionError extends Error {},
 }));
 
+vi.mock("../frame-commercial-configuration-resolution", () => ({
+  FrameCommercialConfigurationResolutionError: class extends Error {},
+}));
+vi.mock(
+  "../frame-commercial-configuration-resolution/postgres-frame-commercial-configuration-resolution-repository",
+  () => ({
+    createPostgresFrameCommercialConfigurationResolutionRepository:
+      runtimeMocks.frameCommercialConfigurationResolutionRepository,
+  }),
+);
+
 import {
   getProviderProductReviewRuntime,
   type ProviderProductReviewRuntime,
@@ -163,6 +175,9 @@ const structuredSpecSourceRepository = Object.freeze({
 const variantReviewResolutionRepository = Object.freeze({
   name: "variant-review-resolution-repository",
   withTransaction: vi.fn(),
+});
+const frameCommercialConfigurationResolutionRepository = Object.freeze({
+  name: "frame-commercial-configuration-resolution-repository",
 });
 
 const componentLifecycle: ProviderProductComponentLifecycleService =
@@ -197,6 +212,9 @@ function configureRuntimeFactories() {
   );
   runtimeMocks.variantReviewResolutionRepository.mockReturnValue(
     variantReviewResolutionRepository,
+  );
+  runtimeMocks.frameCommercialConfigurationResolutionRepository.mockReturnValue(
+    frameCommercialConfigurationResolutionRepository,
   );
   runtimeMocks.runtimeGetter.mockImplementation(
     getProviderProductReviewRuntime,
@@ -233,6 +251,7 @@ describe("provider product review runtime contract", () => {
       | "publicationReadModel"
       | "structuredSpecSourceRepository"
       | "variantReviewResolutionRepository"
+      | "frameCommercialConfigurationResolutionRepository"
     >();
   });
 
@@ -260,6 +279,7 @@ describe("provider product review runtime contract", () => {
       publicationReadModel,
       structuredSpecSourceRepository,
       variantReviewResolutionRepository,
+      frameCommercialConfigurationResolutionRepository,
     });
     expect(runtime.variantReviewResolutionRepository).toBeDefined();
   });
@@ -299,6 +319,7 @@ describe("provider product review PostgreSQL runtime wiring", () => {
       runtimeMocks.publicationReadModel,
       runtimeMocks.structuredSpecSourceRepository,
       runtimeMocks.variantReviewResolutionRepository,
+      runtimeMocks.frameCommercialConfigurationResolutionRepository,
     ]) {
       expect(factory).toHaveBeenCalledOnce();
       expect(factory).toHaveBeenCalledWith({ config, sql });

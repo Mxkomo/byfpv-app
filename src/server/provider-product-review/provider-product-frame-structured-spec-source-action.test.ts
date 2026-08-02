@@ -89,6 +89,9 @@ beforeEach(() => {
       kind: "repository",
       getSource: vi.fn().mockResolvedValue(null),
     },
+    frameCommercialConfigurationResolutionRepository: {
+      getCurrentResolution: vi.fn().mockResolvedValue(null),
+    },
   });
 });
 
@@ -132,6 +135,7 @@ describe("frame structured spec source action", () => {
           automaticExtractionId: "automatic-frame-1",
           structuredSourceRevision: null,
         },
+        frameConfigurationResolutionEventId: null,
       },
     });
     expect(actionMocks.revalidatePath.mock.calls).toEqual([
@@ -231,6 +235,57 @@ describe("frame structured spec source action", () => {
     expect(result).toMatchObject({ ok: false, code: "ambiguous-variant" });
     expect(actionMocks.saveStructuredSource).not.toHaveBeenCalled();
     expect(actionMocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("accepts DC plus Wide X only with a fresh commercial resolution and persists its event", async () => {
+    const runtime = actionMocks.getRuntime();
+    runtime.repository.getReviewProduct.mockResolvedValue({
+      ...(await runtime.repository.getReviewProduct()),
+      title:
+        "Kit de cadre GEPRC Mark5 O4 Air Unit Pro DC Wide X Arm 5 pouces",
+    });
+    const resolution = {
+      providerProductId: "provider-frame-1",
+      selectedConfiguration: "wide-x",
+      detectedConfigurations: ["dc", "wide-x"],
+      sourceSnapshotId: "snapshot-frame-1",
+      analyzerVersion: "frame-commercial-config-v1",
+      revision: 1,
+      createdBy: "review-manual-frame-configuration",
+      createdAt: new Date("2026-08-02T00:00:00Z"),
+      updatedAt: new Date("2026-08-02T00:00:00Z"),
+      currentEvent: {
+        id: "frame-configuration-event-1",
+        providerProductId: "provider-frame-1",
+        selectedConfiguration: "wide-x",
+        detectedConfigurations: ["dc", "wide-x"],
+        sourceSnapshotId: "snapshot-frame-1",
+        analyzerVersion: "frame-commercial-config-v1",
+        revision: 1,
+        createdBy: "review-manual-frame-configuration",
+        createdAt: new Date("2026-08-02T00:00:00Z"),
+      },
+    };
+    runtime.frameCommercialConfigurationResolutionRepository.getCurrentResolution
+      .mockResolvedValue(resolution);
+    actionMocks.saveStructuredSource.mockResolvedValue({
+      extractionId: "extraction-frame-2",
+      extractorVersion: "spec-rules-v3",
+      changed: true,
+    });
+
+    const result =
+      await saveProviderProductFrameStructuredSpecSourceAction(validFormData());
+
+    expect(result).toMatchObject({ ok: true, changed: true });
+    expect(actionMocks.saveStructuredSource).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: expect.objectContaining({
+          frameConfigurationResolutionEventId:
+            "frame-configuration-event-1",
+        }),
+      }),
+    );
   });
 
   it("rejects an empty repeated field before repository access", async () => {

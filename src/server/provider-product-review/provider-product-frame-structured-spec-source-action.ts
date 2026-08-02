@@ -14,6 +14,10 @@ import {
   normalizeFrameReviewPatternList,
 } from "./provider-product-frame-review-preparation";
 import { getProviderProductReviewRuntime } from "./provider-product-review-runtime";
+import {
+  evaluateFrameCommercialConfigurationResolutionFreshness,
+  unresolvedFrameVariantAmbiguities,
+} from "../frame-commercial-configuration-resolution";
 
 export type SaveProviderProductFrameStructuredSpecSourceActionResult =
   | Readonly<{
@@ -167,6 +171,21 @@ export async function saveProviderProductFrameStructuredSpecSourceAction(
       title: product.title,
       classification: product.classification,
     });
+    const commercialResolution =
+      await runtime.frameCommercialConfigurationResolutionRepository.getCurrentResolution(
+        providerProductId,
+      );
+    const commercialResolutionFreshness =
+      evaluateFrameCommercialConfigurationResolutionFreshness({
+        providerProductId,
+        sourceSnapshotId: product.sourceSnapshotId ?? null,
+        analysis: variantAnalysis,
+        resolution: commercialResolution,
+      });
+    const unresolvedAmbiguities = unresolvedFrameVariantAmbiguities({
+      analysis: variantAnalysis,
+      resolutionFresh: commercialResolutionFreshness.fresh,
+    });
 
     if (
       product.classification.category !== "frame" ||
@@ -178,7 +197,7 @@ export async function saveProviderProductFrameStructuredSpecSourceAction(
       );
     }
 
-    if (variantAnalysis.ambiguities.length > 0) {
+    if (unresolvedAmbiguities.length > 0) {
       return failure(
         "ambiguous-variant",
         "Une variante technique fournisseur reste ambiguë. Résolvez-la avant de confirmer la source Frame.",
@@ -209,6 +228,10 @@ export async function saveProviderProductFrameStructuredSpecSourceAction(
           automaticExtractionId,
           structuredSourceRevision,
         },
+        frameConfigurationResolutionEventId:
+          variantAnalysis.detectedCommercialConfigurations.length > 1
+            ? commercialResolution?.currentEvent.id ?? null
+            : null,
       },
     });
 

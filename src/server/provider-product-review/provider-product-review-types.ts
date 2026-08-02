@@ -69,6 +69,7 @@ export type ProviderProductReviewQueueItem = {
     revision: number;
     currentExtractionId?: string;
     sourceSnapshotId?: string | null;
+    frameConfigurationResolutionEventId?: string | null;
     updatedAt: Date;
   } | null;
   variantResolution?: {

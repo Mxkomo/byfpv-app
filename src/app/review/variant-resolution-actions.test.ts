@@ -148,6 +148,9 @@ describe("action Review d’approbation Frame", () => {
           currentExtractionId: "canonical-frame-1",
         }),
       },
+      frameCommercialConfigurationResolutionRepository: {
+        getCurrentResolution: vi.fn().mockResolvedValue(null),
+      },
     });
     mocks.reviewProviderProduct.mockResolvedValue({ changed: true });
   });
@@ -261,6 +264,97 @@ describe("action Review d’approbation Frame", () => {
       ),
     ).rejects.toThrow("redirect:/review/provider-frame-1?review=error");
 
+    expect(mocks.reviewProviderProduct).not.toHaveBeenCalled();
+  });
+
+  it("allows commercial ambiguity only when source links the fresh resolution event", async () => {
+    const runtime = mocks.getRuntime();
+    mocks.getReviewProduct.mockResolvedValue({
+      ...frameReviewProduct(),
+      title: "GEPRC Mark5 DC Wide X 5 inch frame",
+    });
+    const resolution = {
+      providerProductId: "provider-frame-1",
+      selectedConfiguration: "wide-x",
+      detectedConfigurations: ["dc", "wide-x"],
+      sourceSnapshotId: "snapshot-2",
+      analyzerVersion: "frame-commercial-config-v1",
+      revision: 1,
+      createdBy: "review-manual-frame-configuration",
+      createdAt: new Date("2026-08-02T00:00:00Z"),
+      updatedAt: new Date("2026-08-02T00:00:00Z"),
+      currentEvent: {
+        id: "frame-resolution-event-1",
+        providerProductId: "provider-frame-1",
+        selectedConfiguration: "wide-x",
+        detectedConfigurations: ["dc", "wide-x"],
+        sourceSnapshotId: "snapshot-2",
+        analyzerVersion: "frame-commercial-config-v1",
+        revision: 1,
+        createdBy: "review-manual-frame-configuration",
+        createdAt: new Date("2026-08-02T00:00:00Z"),
+      },
+    };
+    runtime.frameCommercialConfigurationResolutionRepository.getCurrentResolution
+      .mockResolvedValue(resolution);
+    runtime.structuredSpecSourceRepository.getSource.mockResolvedValue({
+      category: "frame",
+      sourceSnapshotId: "snapshot-2",
+      currentExtractionId: "canonical-frame-1",
+      frameConfigurationResolutionEventId: "frame-resolution-event-1",
+    });
+
+    await expect(
+      changeProviderProductReviewStatusAction(
+        form({
+          providerProductId: "provider-frame-1",
+          nextStatus: "approved",
+          reviewedCategory: "frame",
+        }),
+      ),
+    ).rejects.toThrow("redirect:/review/provider-frame-1?review=updated");
+    expect(mocks.reviewProviderProduct).toHaveBeenCalledOnce();
+  });
+
+  it("refuses a source linked to an older commercial resolution event", async () => {
+    const runtime = mocks.getRuntime();
+    mocks.getReviewProduct.mockResolvedValue({
+      ...frameReviewProduct(),
+      title: "GEPRC Mark5 DC Wide X 5 inch frame",
+    });
+    const currentEvent = {
+      id: "frame-resolution-event-2",
+      providerProductId: "provider-frame-1",
+      selectedConfiguration: "dc",
+      detectedConfigurations: ["dc", "wide-x"],
+      sourceSnapshotId: "snapshot-2",
+      analyzerVersion: "frame-commercial-config-v1",
+      revision: 2,
+      createdBy: "review-manual-frame-configuration",
+      createdAt: new Date("2026-08-02T01:00:00Z"),
+    };
+    runtime.frameCommercialConfigurationResolutionRepository.getCurrentResolution
+      .mockResolvedValue({
+        ...currentEvent,
+        updatedAt: currentEvent.createdAt,
+        currentEvent,
+      });
+    runtime.structuredSpecSourceRepository.getSource.mockResolvedValue({
+      category: "frame",
+      sourceSnapshotId: "snapshot-2",
+      currentExtractionId: "canonical-frame-1",
+      frameConfigurationResolutionEventId: "frame-resolution-event-1",
+    });
+
+    await expect(
+      changeProviderProductReviewStatusAction(
+        form({
+          providerProductId: "provider-frame-1",
+          nextStatus: "approved",
+          reviewedCategory: "frame",
+        }),
+      ),
+    ).rejects.toThrow("redirect:/review/provider-frame-1?review=error");
     expect(mocks.reviewProviderProduct).not.toHaveBeenCalled();
   });
 

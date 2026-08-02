@@ -70,6 +70,7 @@ export type ProviderProductStructuredSpecSource<
   revision: number;
   currentExtractionId: string | null;
   sourceSnapshotId: string | null;
+  frameConfigurationResolutionEventId?: string | null;
   specs: ProviderProductStructuredSpecSourceDraft<TCategory>;
   createdBy: string | null;
   createdAt: Date;
@@ -85,6 +86,7 @@ export type SaveProviderProductStructuredSpecSourceInput<
   createdBy?: string | null;
   sourceSnapshotId?: string | null;
   expectedSourceContext?: ProviderProductStructuredSpecSourceExpectedContext;
+  frameConfigurationResolutionEventId?: string | null;
 }>;
 
 export type ProviderProductStructuredSpecSourceExpectedContext = Readonly<{
@@ -125,6 +127,7 @@ export type SaveProviderProductStructuredSpecSourceRepositoryInput<
   expectedSourceContext?: ProviderProductStructuredSpecSourceExpectedContext;
   /** Create an audit revision even when the technical payload is unchanged. */
   forceRevision?: boolean;
+  frameConfigurationResolutionEventId?: string | null;
 }>;
 
 export type ProviderProductStructuredSpecSourceRepository = Readonly<{

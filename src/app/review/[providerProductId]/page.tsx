@@ -46,6 +46,12 @@ import {
 import { resolveProviderProductPublicationAvailability } from "./publication/provider-product-component-publication-page-routing";
 import { ProviderProductMotorStructuredSpecSourceForm } from "./publication/provider-product-motor-structured-spec-source-form";
 import { ProviderProductFrameStructuredSpecSourceForm } from "./publication/provider-product-frame-structured-spec-source-form";
+import { FrameCommercialConfigurationResolutionForm } from "./frame-commercial-configuration-resolution-form";
+import { saveFrameCommercialConfigurationResolutionAction } from "@/server/provider-product-review/provider-product-frame-commercial-configuration-resolution-action";
+import {
+  evaluateFrameCommercialConfigurationResolutionFreshness,
+  unresolvedFrameVariantAmbiguities,
+} from "../../../server/frame-commercial-configuration-resolution/frame-commercial-configuration-resolution";
 
 export const dynamic = "force-dynamic";
 
@@ -175,14 +181,36 @@ export default async function ProviderProductReviewDetailPage({
           classification: product.classification,
         })
       : null;
+  const frameCommercialConfigurationResolution = frameVariantAnalysis
+    ? await runtime.frameCommercialConfigurationResolutionRepository.getCurrentResolution(
+        providerProductId,
+      )
+    : null;
+  const frameCommercialConfigurationResolutionFreshness = frameVariantAnalysis
+    ? evaluateFrameCommercialConfigurationResolutionFreshness({
+        providerProductId,
+        sourceSnapshotId: product.sourceSnapshotId ?? null,
+        analysis: frameVariantAnalysis,
+        resolution: frameCommercialConfigurationResolution,
+      })
+    : null;
+  const unresolvedFrameAmbiguities = frameVariantAnalysis
+    ? unresolvedFrameVariantAmbiguities({
+        analysis: frameVariantAnalysis,
+        resolutionFresh:
+          frameCommercialConfigurationResolutionFreshness?.fresh ?? false,
+      })
+    : [];
   const frameReviewApprovalBlockers = frameVariantAnalysis
-    ? getFrameReviewApprovalBlockers({
+      ? getFrameReviewApprovalBlockers({
+        providerProductId,
         classificationCategory: product.classification.category,
         productSourceSnapshotId: product.sourceSnapshotId ?? null,
         structuredSource: frameStructuredSource,
         canonicalExtraction: product.specExtraction,
         publicationExists: product.publication?.status === "published",
         variantAnalysis: frameVariantAnalysis,
+        commercialResolution: frameCommercialConfigurationResolution,
       })
     : [];
   const categoryOptions = getReviewCategoryOptions();
@@ -431,15 +459,42 @@ export default async function ProviderProductReviewDetailPage({
                 product.sourceSnapshotId &&
                 product.automaticSpecExtraction ? (
                 <div className="mt-5 flex flex-col gap-5">
+                  {frameVariantAnalysis.detectedCommercialConfigurations
+                    .length > 1 ? (
+                    <FrameCommercialConfigurationResolutionForm
+                      action={saveFrameCommercialConfigurationResolutionAction}
+                      providerProductId={providerProductId}
+                      sourceSnapshotId={product.sourceSnapshotId}
+                      detectedConfigurations={
+                        frameVariantAnalysis.detectedCommercialConfigurations
+                      }
+                      currentResolution={
+                        frameCommercialConfigurationResolution
+                          ? {
+                              selectedConfiguration:
+                                frameCommercialConfigurationResolution.selectedConfiguration,
+                              revision:
+                                frameCommercialConfigurationResolution.revision,
+                              sourceSnapshotId:
+                                frameCommercialConfigurationResolution.sourceSnapshotId,
+                            }
+                          : null
+                      }
+                      resolutionFresh={
+                        frameCommercialConfigurationResolutionFreshness?.fresh ??
+                        false
+                      }
+                    />
+                  ) : null}
                   <div
                     role={
-                      frameVariantAnalysis.ambiguities.length > 0
+                      unresolvedFrameAmbiguities.length > 0
                         ? "alert"
                         : undefined
                     }
                     className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4 text-sm text-[var(--byfpv-text)]"
                   >
-                    {frameVariantAnalysis.ambiguities.length > 0
+                    {unresolvedFrameAmbiguities.length > 0
                       ? frameVariantAnalysis.detectedCommercialConfigurations
                           .length > 1
                         ? `Publication bloquée : l’annonce contient plusieurs configurations commerciales de châssis (${frameVariantAnalysis.detectedCommercialConfigurations
@@ -463,7 +518,7 @@ export default async function ProviderProductReviewDetailPage({
                     structuredSourceRevision={
                       frameStructuredSource?.revision ?? null
                     }
-                    variantAmbiguities={frameVariantAnalysis.ambiguities}
+                    variantAmbiguities={unresolvedFrameAmbiguities}
                     detectedCommercialConfigurations={
                       frameVariantAnalysis.detectedCommercialConfigurations
                     }

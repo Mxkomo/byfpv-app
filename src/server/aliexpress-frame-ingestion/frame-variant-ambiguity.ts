@@ -18,6 +18,8 @@ export type FrameVariantAmbiguityAnalysis = Readonly<{
 }>;
 
 export const FRAME_COMMERCIAL_CONFIGURATIONS = ["dc", "wide-x"] as const;
+export const FRAME_COMMERCIAL_CONFIGURATION_ANALYZER_VERSION =
+  "frame-commercial-config-v1" as const;
 
 export type FrameCommercialConfiguration =
   (typeof FRAME_COMMERCIAL_CONFIGURATIONS)[number];

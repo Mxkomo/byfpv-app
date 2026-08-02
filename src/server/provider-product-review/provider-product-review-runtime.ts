@@ -33,6 +33,10 @@ import type { ProviderPublicationReadinessRepository } from "../provider-publica
 import { createPostgresProviderProductReviewRepository } from "./postgres-provider-product-review-repository";
 import { loadProviderProductReviewUiDatabaseConfig } from "./provider-product-review-ui-access";
 import type { ProviderProductReviewRepository } from "./provider-product-review-types";
+import {
+  type FrameCommercialConfigurationResolutionRepository,
+} from "../frame-commercial-configuration-resolution";
+import { createPostgresFrameCommercialConfigurationResolutionRepository } from "../frame-commercial-configuration-resolution/postgres-frame-commercial-configuration-resolution-repository";
 
 export type ProviderProductReviewRuntime = Readonly<{
   databaseUrl: string;
@@ -46,9 +50,10 @@ export type ProviderProductReviewRuntime = Readonly<{
   publicationReadModel: ProviderProductPublicationReadModel;
   structuredSpecSourceRepository: ProviderProductStructuredSpecSourceRepository;
   variantReviewResolutionRepository: ProviderProductVariantReviewResolutionRepository;
+  frameCommercialConfigurationResolutionRepository: FrameCommercialConfigurationResolutionRepository;
 }>;
 
-const PROVIDER_PRODUCT_REVIEW_RUNTIME_CACHE_VERSION = 2 as const;
+const PROVIDER_PRODUCT_REVIEW_RUNTIME_CACHE_VERSION = 3 as const;
 
 type ProviderProductReviewRuntimeCache = Readonly<{
   version: typeof PROVIDER_PRODUCT_REVIEW_RUNTIME_CACHE_VERSION;
@@ -123,6 +128,11 @@ export function createProviderProductReviewRuntime(
     structuredSpecSourceRepository:
       createPostgresProviderProductStructuredSpecSourceRepository({ config, sql }),
     variantReviewResolutionRepository,
+    frameCommercialConfigurationResolutionRepository:
+      createPostgresFrameCommercialConfigurationResolutionRepository({
+        config,
+        sql,
+      }),
   } satisfies ProviderProductReviewRuntime;
 }
 

@@ -162,4 +162,50 @@ describe("Frame Review preparation", () => {
       }),
     ).toContain("Une variante technique fournisseur reste ambiguë.");
   });
+
+  it("accepts a fresh commercial resolution only when the source links its event", () => {
+    const variantAnalysis = analyzeFrameReviewVariants({
+      title: "GEPRC Mark5 DC Wide X 5 inch frame",
+      classification: CLASSIFICATION,
+    });
+    const event = {
+      id: "event-1",
+      providerProductId: "provider-1",
+      revision: 1,
+      selectedConfiguration: "wide-x" as const,
+      detectedConfigurations: ["dc", "wide-x"] as const,
+      sourceSnapshotId: "snapshot-2",
+      analyzerVersion: "frame-commercial-config-v1",
+      createdBy: "review-manual-frame-configuration",
+      createdAt: new Date("2026-08-02T00:00:00Z"),
+    };
+    const commercialResolution = {
+      ...event,
+      updatedAt: event.createdAt,
+      currentEvent: event,
+    };
+    const base = {
+      ...freshApprovalInput(),
+      providerProductId: "provider-1",
+      variantAnalysis,
+      commercialResolution,
+      structuredSource: {
+        ...freshApprovalInput().structuredSource,
+        frameConfigurationResolutionEventId: "event-1",
+      },
+    };
+
+    expect(getFrameReviewApprovalBlockers(base)).toEqual([]);
+    expect(
+      getFrameReviewApprovalBlockers({
+        ...base,
+        structuredSource: {
+          ...base.structuredSource,
+          frameConfigurationResolutionEventId: null,
+        },
+      }),
+    ).toContain(
+      "La source structurée Frame doit être reconfirmée avec la résolution commerciale courante.",
+    );
+  });
 });
