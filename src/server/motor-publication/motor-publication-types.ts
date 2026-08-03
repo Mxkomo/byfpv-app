@@ -88,7 +88,7 @@ export type MotorPublicationSource = {
   structuredSource?: {
     revision: number;
     currentExtractionId: string;
-    sourceSnapshotId: string;
+    sourceSnapshotId: string | null;
   } | null;
 };
 

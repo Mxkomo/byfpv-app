@@ -160,10 +160,13 @@ export function toComponentPublicationProviderSourceFromPostgresRow({
         }
       : {}),
   };
+  // source_snapshot_id n'est renseigné que pour frame (seule catégorie dont
+  // l'action de source structurée capture un snapshot) : il reste null pour
+  // battery/esc/flight-controller/motor/propeller même une fois une source
+  // enregistrée, donc il est exclu du contrôle de complétude ci-dessous.
   const structuredSourceFields = [
     data.source_revision,
     data.source_current_extraction_id,
-    data.source_snapshot_id,
   ];
   const hasStructuredSource = structuredSourceFields.some((value) => value !== null);
   const hasCompleteStructuredSource = structuredSourceFields.every((value) => value !== null);
@@ -175,7 +178,7 @@ export function toComponentPublicationProviderSourceFromPostgresRow({
     ? {
         revision: data.source_revision as number,
         currentExtractionId: data.source_current_extraction_id as string,
-        sourceSnapshotId: data.source_snapshot_id as string,
+        sourceSnapshotId: data.source_snapshot_id,
       }
     : null;
 
