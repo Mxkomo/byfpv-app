@@ -148,3 +148,6 @@ vite.config.ts.timestamp-*
 
 # Local Supabase Studio query snippets
 supabase/snippets/
+
+# Local dev server launch config (Claude Code preview tooling)
+.claude/launch.json
