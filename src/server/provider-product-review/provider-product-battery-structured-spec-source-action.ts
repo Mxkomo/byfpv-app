@@ -39,6 +39,15 @@ function formNumber(formData: FormData, name: string) {
   return value === "" ? Number.NaN : Number(value.replace(",", "."));
 }
 
+/** Comme formNumber, mais un champ vide devient explicitement `null`
+ * ("non communiqué") plutôt qu'un NaN invalide — pour les champs catalogue
+ * devenus nullable faute de donnée source fiable (voir
+ * docs/battery-import-blocked-missing-specs.md). */
+function formNullableNumber(formData: FormData, name: string) {
+  const value = formText(formData, name);
+  return value === "" ? null : Number(value.replace(",", "."));
+}
+
 function failure(
   code: Extract<
     SaveProviderProductBatteryStructuredSpecSourceActionResult,
@@ -75,11 +84,11 @@ export async function saveProviderProductBatteryStructuredSpecSourceAction(
     chemistry: formText(formData, "chemistry"),
     cell_count: formNumber(formData, "cell_count"),
     capacity_mah: formNumber(formData, "capacity_mah"),
-    continuous_discharge_c: formNumber(
+    continuous_discharge_c: formNullableNumber(
       formData,
       "continuous_discharge_c",
     ),
-    burst_discharge_c: formNumber(formData, "burst_discharge_c"),
+    burst_discharge_c: formNullableNumber(formData, "burst_discharge_c"),
     connector_type: formText(formData, "connector_type"),
     battery_weight_grams: formNumber(formData, "battery_weight_grams"),
   });

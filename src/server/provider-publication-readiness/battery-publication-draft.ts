@@ -38,7 +38,10 @@ const BATTERY_SPECIFICATION_FIELDS = [
 type BatterySpecificationField = (typeof BATTERY_SPECIFICATION_FIELDS)[number];
 type ExtractedBatteryNumericSpecificationField = Exclude<
   BatterySpecificationField,
-  "chemistry" | "connector_type"
+  | "chemistry"
+  | "connector_type"
+  | "continuous_discharge_c"
+  | "burst_discharge_c"
 >;
 
 export type BatteryPublicationSpecificationOverrides =
@@ -88,8 +91,13 @@ export type BatteryProviderProductPublicationDraft = {
     chemistry: DraftField<string>;
     cell_count: DraftField<number>;
     capacity_mah: DraftField<number>;
-    continuous_discharge_c: DraftField<number>;
-    burst_discharge_c: DraftField<number>;
+    // Nullable : aucun vendeur observé ne distingue de façon fiable le
+    // régime continu du régime de pointe. "confirmed" + value: null
+    // représente un choix humain explicite ("non communiqué"), distinct de
+    // "missing" qui bloque encore la publication. Voir
+    // docs/battery-import-blocked-missing-specs.md.
+    continuous_discharge_c: DraftField<number | null>;
+    burst_discharge_c: DraftField<number | null>;
     connector_type: DraftField<string>;
     battery_weight_grams: DraftField<number>;
   };
@@ -299,7 +307,11 @@ function validateBatteryDischargeRateOverrides(
     overrides.burst_discharge_c,
   );
 
-  if (burstDischargeRate < continuousDischargeRate) {
+  if (
+    continuousDischargeRate !== null &&
+    burstDischargeRate !== null &&
+    burstDischargeRate < continuousDischargeRate
+  ) {
     throw new ProviderPublicationDraftError(
       "invalid-input",
       "burst_discharge_c must be greater than or equal to continuous_discharge_c.",
@@ -435,6 +447,10 @@ function buildSpecifications(
           "capacity_mah",
           extraction?.specifications.capacityMah,
         ),
+    // Jamais peuplés par l'extraction automatique (aucun vendeur ne
+    // distingue régime continu et régime de pointe) : soit le reviewer
+    // confirme explicitement une valeur (ou null, "non communiqué"), soit
+    // le champ reste "missing".
     continuous_discharge_c: hasOwn(
       specificationOverrides,
       "continuous_discharge_c",
@@ -445,10 +461,7 @@ function buildSpecifications(
             specificationOverrides.continuous_discharge_c,
           ),
         )
-      : buildExtractedNumberField(
-          "continuous_discharge_c",
-          extraction?.specifications.continuousDischargeC,
-        ),
+      : missingField(),
     burst_discharge_c: hasOwn(specificationOverrides, "burst_discharge_c")
       ? humanField(
           validateBatterySpecificationOverride(
@@ -456,10 +469,7 @@ function buildSpecifications(
             specificationOverrides.burst_discharge_c,
           ),
         )
-      : buildExtractedNumberField(
-          "burst_discharge_c",
-          extraction?.specifications.burstDischargeC,
-        ),
+      : missingField(),
     connector_type: hasOwn(specificationOverrides, "connector_type")
       ? humanField(
           validateBatterySpecificationOverride(
