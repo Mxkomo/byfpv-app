@@ -115,8 +115,14 @@ export function getVideoAntennaSummaryValues(
     polarization: videoAntenna.specifications.polarization,
     connector: videoAntenna.specifications.connector_type,
     gain: `${videoAntenna.specifications.gain_dbi} dBi`,
-    impedance: `${videoAntenna.specifications.impedance_ohms} Ω`,
-    vswr: String(videoAntenna.specifications.vswr),
+    impedance:
+      videoAntenna.specifications.impedance_ohms === null
+        ? "Non communiqué"
+        : `${videoAntenna.specifications.impedance_ohms} Ω`,
+    vswr:
+      videoAntenna.specifications.vswr === null
+        ? "Non communiqué"
+        : String(videoAntenna.specifications.vswr),
     maxInputPower: `${videoAntenna.specifications.max_input_power_watts} W`,
     cableLength: `${videoAntenna.specifications.cable_length_mm} mm`,
     antennaLength: `${videoAntenna.specifications.antenna_length_mm} mm`,

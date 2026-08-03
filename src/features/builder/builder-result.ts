@@ -76,8 +76,8 @@ export type BuilderResultComponentLine = {
   quantity: number;
   unitPriceCents: number | null;
   subtotalPriceCents: number | null;
-  unitWeightGrams: number;
-  subtotalWeightGrams: number;
+  unitWeightGrams: number | null;
+  subtotalWeightGrams: number | null;
 };
 
 export type BuilderResultCompatibilityCheck = {
@@ -126,7 +126,9 @@ export type BuilderResultPriceSummary = {
 };
 
 export type BuilderResultWeightSummary = {
-  totalGrams: number;
+  totalGrams: number | null;
+  knownSubtotalGrams: number;
+  unknownWeightCategories: string[];
 };
 
 export type BuilderResult = {
@@ -444,7 +446,8 @@ function getResultLines(
         subtotalPriceCents:
           unitPriceCents === null ? null : unitPriceCents * quantity,
         unitWeightGrams,
-        subtotalWeightGrams: unitWeightGrams * quantity,
+        subtotalWeightGrams:
+          unitWeightGrams === null ? null : unitWeightGrams * quantity,
       },
     ];
     },
@@ -503,11 +506,19 @@ export function applyExactBuilderPublicMarketOfferPrices({
 function getWeightSummary(
   lines: BuilderResultComponentLine[],
 ): BuilderResultWeightSummary {
+  const unknownWeightCategories = lines
+    .filter((line) => line.unitWeightGrams === null)
+    .map((line) => line.category);
+  const knownSubtotalGrams = lines.reduce(
+    (total, line) => total + (line.subtotalWeightGrams ?? 0),
+    0,
+  );
+
   return {
-    totalGrams: lines.reduce(
-      (total, line) => total + line.subtotalWeightGrams,
-      0,
-    ),
+    totalGrams:
+      unknownWeightCategories.length === 0 ? knownSubtotalGrams : null,
+    knownSubtotalGrams,
+    unknownWeightCategories,
   };
 }
 
@@ -681,7 +692,11 @@ function hasAllComponents(
     .every((config) => Boolean(getComponentFromResolved(config, components)));
 }
 
-export function formatBuilderWeight(weightGrams: number) {
+export function formatBuilderWeight(weightGrams: number | null) {
+  if (weightGrams === null) {
+    return "Poids inconnu";
+  }
+
   if (weightGrams >= 1000) {
     return `${(weightGrams / 1000).toFixed(2)} kg`;
   }

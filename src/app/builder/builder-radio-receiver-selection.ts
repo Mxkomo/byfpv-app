@@ -137,7 +137,8 @@ export function getRadioReceiverSummaryValues(
     uartRequired: String(
       radioReceiver.specifications.uart_count_required,
     ),
-    diversity: radioReceiver.specifications.diversity_type,
+    diversity:
+      radioReceiver.specifications.diversity_type ?? "Non communiqué",
     antennaCount: String(radioReceiver.specifications.antenna_count),
     voltageRange: formatVoltageRange(
       radioReceiver.specifications.min_input_voltage_volts,

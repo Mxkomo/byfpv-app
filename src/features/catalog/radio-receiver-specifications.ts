@@ -36,11 +36,16 @@ export const RadioReceiverSpecificationsSchema = z
     fc_connection: nonEmptyText("fc_connection"),
     uart_count_required: positiveInteger("uart_count_required"),
     telemetry_supported: booleanValue("telemetry_supported"),
-    diversity_type: nonEmptyText("diversity_type"),
+    // Nullable : les récepteurs simples n'emploient pas toujours ce terme,
+    // et le failsafe est souvent traité comme une fonctionnalité de base
+    // non explicitement documentée — aucune valeur inventée plutôt que de
+    // bloquer l'import. Non consommés par une vérification de
+    // compatibilité (voir src/features/compatibility/).
+    diversity_type: nonEmptyText("diversity_type").nullable(),
     antenna_count: positiveInteger("antenna_count"),
     min_input_voltage_volts: positiveNumber("min_input_voltage_volts"),
     max_input_voltage_volts: positiveNumber("max_input_voltage_volts"),
-    failsafe_supported: booleanValue("failsafe_supported"),
+    failsafe_supported: booleanValue("failsafe_supported").nullable(),
     receiver_weight_grams: positiveNumber("receiver_weight_grams"),
   })
   .strict()

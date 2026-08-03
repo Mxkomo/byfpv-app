@@ -168,10 +168,14 @@ function formatCellCount(cellCount: number) {
   return `${cellCount}S`;
 }
 
+function formatDischargeRate(value: number | null) {
+  return value === null ? "non communiqué" : `${value}C`;
+}
+
 function formatBatteryDetails(battery: CatalogBattery) {
   const specifications = battery.specifications;
 
-  return `${specifications.chemistry} · ${formatCellCount(specifications.cell_count)} · ${specifications.capacity_mah} mAh · ${specifications.continuous_discharge_c}C/${specifications.burst_discharge_c}C · ${specifications.connector_type} · ${specifications.battery_weight_grams} g`;
+  return `${specifications.chemistry} · ${formatCellCount(specifications.cell_count)} · ${specifications.capacity_mah} mAh · ${formatDischargeRate(specifications.continuous_discharge_c)}/${formatDischargeRate(specifications.burst_discharge_c)} · ${specifications.connector_type} · ${specifications.battery_weight_grams} g`;
 }
 
 function formatCellRange(minCellCount: number, maxCellCount: number) {
@@ -184,8 +188,16 @@ function formatEscDetails(esc: CatalogEsc) {
   return `${specifications.esc_type} · ${specifications.motor_output_count} sorties · ${specifications.continuous_current_amps} A continu / ${specifications.burst_current_amps} A burst · ${formatCellRange(specifications.min_battery_cells, specifications.max_battery_cells)} · ${specifications.mount_pattern_mm} mm · ${specifications.firmware} · ${specifications.power_connector_type} · ${specifications.esc_weight_grams} g`;
 }
 
-function formatBoolean(value: boolean) {
-  return value ? "Oui" : "Non";
+function formatBoolean(value: boolean | null) {
+  return value === null ? "non communiqué" : value ? "Oui" : "Non";
+}
+
+function formatNullableText(value: string | null) {
+  return value ?? "non communiqué";
+}
+
+function formatNullableNumber(value: number | null) {
+  return value === null ? "non communiqué" : String(value);
 }
 
 function formatVoltageRange(minVolts: number, maxVolts: number) {
@@ -203,7 +215,7 @@ function formatFlightControllerDetails(
 function formatRadioReceiverDetails(radioReceiver: CatalogRadioReceiver) {
   const specifications = radioReceiver.specifications;
 
-  return `${specifications.receiver_type} · ${specifications.radio_protocol} · ${specifications.frequency_band} · ${specifications.fc_connection} · ${specifications.uart_count_required} UART requis · Télémétrie ${formatBoolean(specifications.telemetry_supported)} · ${specifications.diversity_type} · ${specifications.antenna_count} antenne${specifications.antenna_count > 1 ? "s" : ""} · ${formatVoltageRange(specifications.min_input_voltage_volts, specifications.max_input_voltage_volts)} · Failsafe ${formatBoolean(specifications.failsafe_supported)} · ${specifications.receiver_weight_grams} g`;
+  return `${specifications.receiver_type} · ${specifications.radio_protocol} · ${specifications.frequency_band} · ${specifications.fc_connection} · ${specifications.uart_count_required} UART requis · Télémétrie ${formatBoolean(specifications.telemetry_supported)} · ${formatNullableText(specifications.diversity_type)} · ${specifications.antenna_count} antenne${specifications.antenna_count > 1 ? "s" : ""} · ${formatVoltageRange(specifications.min_input_voltage_volts, specifications.max_input_voltage_volts)} · Failsafe ${formatBoolean(specifications.failsafe_supported)} · ${specifications.receiver_weight_grams} g`;
 }
 
 function formatVideoTransmitterDetails(
@@ -229,13 +241,13 @@ function formatBuzzerDetails(buzzer: CatalogBuzzer) {
 function formatFpvCameraDetails(fpvCamera: CatalogFpvCamera) {
   const specifications = fpvCamera.specifications;
 
-  return `${specifications.camera_type} · ${specifications.video_system} · ${specifications.sensor_type} · ${specifications.aspect_ratio} · ${specifications.video_resolution} · ${specifications.frame_rate_fps} fps · ${specifications.field_of_view_degrees}° · ${formatVoltageRange(specifications.min_input_voltage_volts, specifications.max_input_voltage_volts)} · ${specifications.camera_format} · ${specifications.camera_width_mm} mm · Faible luminosité ${formatBoolean(specifications.low_light_supported)} · ${specifications.camera_weight_grams} g`;
+  return `${formatNullableText(specifications.camera_type)} · ${specifications.video_system} · ${formatNullableText(specifications.sensor_type)} · ${specifications.aspect_ratio} · ${specifications.video_resolution} · ${formatNullableNumber(specifications.frame_rate_fps)} fps · ${formatNullableNumber(specifications.field_of_view_degrees)}° · ${formatVoltageRange(specifications.min_input_voltage_volts, specifications.max_input_voltage_volts)} · ${formatNullableText(specifications.camera_format)} · ${formatNullableNumber(specifications.camera_width_mm)} mm · Faible luminosité ${formatBoolean(specifications.low_light_supported)} · ${formatNullableNumber(specifications.camera_weight_grams)} g`;
 }
 
 function formatVideoAntennaDetails(videoAntenna: CatalogVideoAntenna) {
   const specifications = videoAntenna.specifications;
 
-  return `${specifications.antenna_type} · ${specifications.frequency_band} · ${specifications.polarization} · ${specifications.connector_type} · ${specifications.gain_dbi} dBi · ${specifications.impedance_ohms} Ω · VSWR ${specifications.vswr} · ${specifications.max_input_power_watts} W · Câble ${specifications.cable_length_mm} mm · Antenne ${specifications.antenna_length_mm} mm · ${specifications.mounting_style} · Intempéries ${formatBoolean(specifications.weather_resistant)} · ${specifications.antenna_weight_grams} g`;
+  return `${specifications.antenna_type} · ${specifications.frequency_band} · ${specifications.polarization} · ${specifications.connector_type} · ${specifications.gain_dbi} dBi · ${formatNullableNumber(specifications.impedance_ohms)} Ω · VSWR ${formatNullableNumber(specifications.vswr)} · ${specifications.max_input_power_watts} W · Câble ${specifications.cable_length_mm} mm · Antenne ${specifications.antenna_length_mm} mm · ${specifications.mounting_style} · Intempéries ${formatBoolean(specifications.weather_resistant)} · ${specifications.antenna_weight_grams} g`;
 }
 
 function EmptyNotice({ children }: { children: ReactNode }) {
