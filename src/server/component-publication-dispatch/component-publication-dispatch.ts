@@ -37,6 +37,14 @@ export function publishRegisteredProviderProduct(
       return resolveRegisteredComponentPublisher("battery").publish(
         request.publicationArguments,
       );
+    case "fpv-camera":
+      return resolveRegisteredComponentPublisher("fpv-camera").publish(
+        request.publicationArguments,
+      );
+    case "video-transmitter":
+      return resolveRegisteredComponentPublisher("video-transmitter").publish(
+        request.publicationArguments,
+      );
     case "esc":
       return resolveRegisteredComponentPublisher("esc").publish(
         request.publicationArguments,

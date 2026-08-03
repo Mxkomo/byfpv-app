@@ -9,12 +9,20 @@ import {
   type ProviderProductComponentPublicationFormIssue,
 } from "./provider-product-component-publication-form-errors";
 import {
+  buildGenericPublicationFormSchemas,
+  buildGenericPublicationOverrides,
+  parseGenericPublicationFormFields,
+} from "../generic-component-publication/generic-component-publication-form";
+import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-transmitter-config";
+import {
   BatteryPublicationFormPublishSchema,
   BatteryPublicationFormSchema,
   EscPublicationFormPublishSchema,
   EscPublicationFormSchema,
   FlightControllerPublicationFormPublishSchema,
   FlightControllerPublicationFormSchema,
+  FpvCameraPublicationFormPublishSchema,
+  FpvCameraPublicationFormSchema,
   FramePublicationFormPublishSchema,
   FramePublicationFormSchema,
   MotorPublicationFormPublishSchema,
@@ -25,6 +33,7 @@ import {
   type ParsedBatteryPublicationFormFields,
   type ParsedEscPublicationFormFields,
   type ParsedFlightControllerPublicationFormFields,
+  type ParsedFpvCameraPublicationFormFields,
   type ParsedFramePublicationFormFields,
   type ParsedMotorPublicationFormFields,
   type ParsedPropellerPublicationFormFields,
@@ -163,6 +172,30 @@ const BATTERY_FORM_FIELDS = new Set([
   "qualityWarningAcknowledgement",
 ]);
 
+const FPV_CAMERA_FORM_FIELDS = new Set([
+  "intent",
+  "confirmPublication",
+  "brand",
+  "model",
+  "slug",
+  "description",
+  "imageUrl",
+  "camera_type",
+  "video_system",
+  "sensor_type",
+  "aspect_ratio",
+  "video_resolution",
+  "frame_rate_fps",
+  "field_of_view_degrees",
+  "min_input_voltage_volts",
+  "max_input_voltage_volts",
+  "camera_format",
+  "camera_width_mm",
+  "low_light_supported",
+  "camera_weight_grams",
+  "qualityWarningAcknowledgement",
+]);
+
 const ESC_FORM_FIELDS = new Set([
   "intent",
   "confirmPublication",
@@ -211,6 +244,26 @@ const FLIGHT_CONTROLLER_FORM_FIELDS = new Set([
 function assertBatteryFormFields(formData: FormData) {
   const unsupportedField = [...formData.keys()].find(
     (field) => !BATTERY_FORM_FIELDS.has(field),
+  );
+
+  if (unsupportedField) {
+    throw new ProviderProductComponentPublicationFormError(
+      "invalid-form-data",
+      "Les valeurs du formulaire de publication sont invalides.",
+      [
+        {
+          field: unsupportedField,
+          code: "unsupported-field",
+          message: "Valeur de formulaire invalide.",
+        },
+      ],
+    );
+  }
+}
+
+function assertFpvCameraFormFields(formData: FormData) {
+  const unsupportedField = [...formData.keys()].find(
+    (field) => !FPV_CAMERA_FORM_FIELDS.has(field),
   );
 
   if (unsupportedField) {
@@ -290,6 +343,30 @@ function batteryRawFields(formData: FormData) {
     burst_discharge_c: formData.get("burst_discharge_c"),
     connector_type: formData.get("connector_type"),
     battery_weight_grams: formData.get("battery_weight_grams"),
+    qualityWarningAcknowledgement: formData.getAll(
+      "qualityWarningAcknowledgement",
+    ),
+  };
+}
+
+function fpvCameraRawFields(formData: FormData) {
+  assertFpvCameraFormFields(formData);
+
+  return {
+    ...commonRawFields(formData),
+    camera_type: formData.get("camera_type"),
+    video_system: formData.get("video_system"),
+    sensor_type: formData.get("sensor_type"),
+    aspect_ratio: formData.get("aspect_ratio"),
+    video_resolution: formData.get("video_resolution"),
+    frame_rate_fps: formData.get("frame_rate_fps"),
+    field_of_view_degrees: formData.get("field_of_view_degrees"),
+    min_input_voltage_volts: formData.get("min_input_voltage_volts"),
+    max_input_voltage_volts: formData.get("max_input_voltage_volts"),
+    camera_format: formData.get("camera_format"),
+    camera_width_mm: formData.get("camera_width_mm"),
+    low_light_supported: formData.get("low_light_supported"),
+    camera_weight_grams: formData.get("camera_weight_grams"),
     qualityWarningAcknowledgement: formData.getAll(
       "qualityWarningAcknowledgement",
     ),
@@ -438,6 +515,68 @@ function batteryOverrides(fields: ParsedBatteryPublicationFormFields) {
   }
   if (fields.battery_weight_grams !== undefined) {
     specifications.battery_weight_grams = fields.battery_weight_grams;
+  }
+  if (Object.keys(specifications).length > 0) {
+    overrides.specifications = specifications;
+  }
+
+  return overrides;
+}
+
+function fpvCameraOverrides(fields: ParsedFpvCameraPublicationFormFields) {
+  const specifications: NonNullable<
+    ParsedProviderProductComponentPublicationFormFor<"fpv-camera">[
+      "executionArguments"
+    ]["input"]["overrides"]["specifications"]
+  > = {};
+  const overrides: ParsedProviderProductComponentPublicationFormFor<"fpv-camera">[
+    "executionArguments"
+  ]["input"]["overrides"] = {
+    description: fields.description,
+    imageUrl: fields.imageUrl,
+  };
+
+  if (fields.brand !== undefined) overrides.brand = fields.brand;
+  if (fields.model !== undefined) overrides.model = fields.model;
+  if (fields.slug !== undefined) overrides.slug = fields.slug;
+  if (fields.camera_type !== undefined) {
+    specifications.camera_type = fields.camera_type;
+  }
+  if (fields.video_system !== undefined) {
+    specifications.video_system = fields.video_system;
+  }
+  if (fields.sensor_type !== undefined) {
+    specifications.sensor_type = fields.sensor_type;
+  }
+  if (fields.aspect_ratio !== undefined) {
+    specifications.aspect_ratio = fields.aspect_ratio;
+  }
+  if (fields.video_resolution !== undefined) {
+    specifications.video_resolution = fields.video_resolution;
+  }
+  if (fields.frame_rate_fps !== undefined) {
+    specifications.frame_rate_fps = fields.frame_rate_fps;
+  }
+  if (fields.field_of_view_degrees !== undefined) {
+    specifications.field_of_view_degrees = fields.field_of_view_degrees;
+  }
+  if (fields.min_input_voltage_volts !== undefined) {
+    specifications.min_input_voltage_volts = fields.min_input_voltage_volts;
+  }
+  if (fields.max_input_voltage_volts !== undefined) {
+    specifications.max_input_voltage_volts = fields.max_input_voltage_volts;
+  }
+  if (fields.camera_format !== undefined) {
+    specifications.camera_format = fields.camera_format;
+  }
+  if (fields.camera_width_mm !== undefined) {
+    specifications.camera_width_mm = fields.camera_width_mm;
+  }
+  if (fields.low_light_supported !== undefined) {
+    specifications.low_light_supported = fields.low_light_supported;
+  }
+  if (fields.camera_weight_grams !== undefined) {
+    specifications.camera_weight_grams = fields.camera_weight_grams;
   }
   if (Object.keys(specifications).length > 0) {
     overrides.specifications = specifications;
@@ -719,6 +858,78 @@ function parseBatteryForm({
   };
 }
 
+function parseFpvCameraForm({
+  providerProductId,
+  formData,
+  intent,
+  confirmed,
+}: {
+  providerProductId: string;
+  formData: FormData;
+  intent: ProviderProductComponentPublicationFormIntent;
+  confirmed: boolean;
+}): ParsedProviderProductComponentPublicationFormFor<"fpv-camera"> {
+  const fields = parseFields(
+    intent === "publish"
+      ? FpvCameraPublicationFormPublishSchema
+      : FpvCameraPublicationFormSchema,
+    fpvCameraRawFields(formData),
+  );
+
+  return {
+    category: "fpv-camera",
+    intent,
+    confirmed,
+    executionArguments: {
+      input: {
+        providerProductId,
+        overrides: fpvCameraOverrides(fields),
+        acknowledgedQualityWarnings:
+          fields.qualityWarningAcknowledgement,
+      },
+    },
+  };
+}
+
+const videoTransmitterFormSchemas = buildGenericPublicationFormSchemas(
+  VIDEO_TRANSMITTER_PUBLICATION_CONFIG,
+);
+
+function parseVideoTransmitterForm({
+  providerProductId,
+  formData,
+  intent,
+  confirmed,
+}: {
+  providerProductId: string;
+  formData: FormData;
+  intent: ProviderProductComponentPublicationFormIntent;
+  confirmed: boolean;
+}): ParsedProviderProductComponentPublicationFormFor<"video-transmitter"> {
+  const fields = parseGenericPublicationFormFields(
+    VIDEO_TRANSMITTER_PUBLICATION_CONFIG,
+    videoTransmitterFormSchemas,
+    formData,
+    intent,
+  );
+
+  return {
+    category: "video-transmitter",
+    intent,
+    confirmed,
+    executionArguments: {
+      input: {
+        providerProductId,
+        overrides: buildGenericPublicationOverrides(
+          VIDEO_TRANSMITTER_PUBLICATION_CONFIG,
+          fields,
+        ),
+        acknowledgedQualityWarnings: fields.qualityWarningAcknowledgement,
+      },
+    },
+  };
+}
+
 function parseEscForm({
   providerProductId,
   formData,
@@ -912,6 +1123,20 @@ export function parseProviderProductComponentPublicationForm({
   switch (definition.category) {
     case "battery":
       return parseBatteryForm({
+        providerProductId: normalizedProviderProductId,
+        formData,
+        intent,
+        confirmed,
+      });
+    case "video-transmitter":
+      return parseVideoTransmitterForm({
+        providerProductId: normalizedProviderProductId,
+        formData,
+        intent,
+        confirmed,
+      });
+    case "fpv-camera":
+      return parseFpvCameraForm({
         providerProductId: normalizedProviderProductId,
         formData,
         intent,

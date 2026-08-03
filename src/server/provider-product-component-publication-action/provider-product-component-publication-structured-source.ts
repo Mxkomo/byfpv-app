@@ -19,6 +19,36 @@ const SPECIFICATION_FIELDS = Object.freeze({
     "connector_type",
     "battery_weight_grams",
   ]),
+  "fpv-camera": Object.freeze([
+    "camera_type",
+    "video_system",
+    "sensor_type",
+    "aspect_ratio",
+    "video_resolution",
+    "frame_rate_fps",
+    "field_of_view_degrees",
+    "min_input_voltage_volts",
+    "max_input_voltage_volts",
+    "camera_format",
+    "camera_width_mm",
+    "low_light_supported",
+    "camera_weight_grams",
+  ]),
+  "video-transmitter": Object.freeze([
+    "transmitter_type",
+    "video_system",
+    "frequency_band",
+    "channel_count",
+    "min_battery_cells",
+    "max_battery_cells",
+    "max_output_power_mw",
+    "fc_connection",
+    "uart_count_required",
+    "antenna_connector",
+    "pit_mode_supported",
+    "microphone_supported",
+    "vtx_weight_grams",
+  ]),
   esc: Object.freeze([
     "esc_type",
     "motor_output_count",
@@ -133,6 +163,10 @@ function specificationFields(
   switch (category) {
     case "battery":
       return SPECIFICATION_FIELDS.battery;
+    case "fpv-camera":
+      return SPECIFICATION_FIELDS["fpv-camera"];
+    case "video-transmitter":
+      return SPECIFICATION_FIELDS["video-transmitter"];
     case "esc":
       return SPECIFICATION_FIELDS.esc;
     case "flight-controller":
@@ -174,6 +208,15 @@ function cloneWithoutTechnicalFields({
 }
 
 function setScalar(formData: FormData, name: string, value: unknown) {
+  if (value === null || value === undefined) {
+    // Un champ catalogue nullable (ex. battery.continuous_discharge_c /
+    // burst_discharge_c) confirmé explicitement vide doit rester un
+    // override "vide" reconnu par le formulaire (chaîne vide), pas la
+    // chaîne littérale "null" que produirait String(null) plus bas.
+    formData.set(name, "");
+    return;
+  }
+
   if (typeof value === "boolean") {
     formData.set(name, value ? "true" : "false");
     return;
@@ -236,6 +279,62 @@ export async function hydrateProviderProductComponentPublicationFormFromStructur
       });
 
       for (const field of SPECIFICATION_FIELDS.battery) {
+        setScalar(
+          hydrated,
+          field,
+          source.specs[field as keyof typeof source.specs],
+        );
+      }
+
+      return Object.freeze({ formData: hydrated, revision: source.revision });
+    }
+    case "fpv-camera": {
+      const source = await repository.getSource(
+        providerProductId,
+        "fpv-camera",
+      );
+
+      if (!source) {
+        throw formError(
+          "Enregistrez les données techniques de la caméra FPV avant publication.",
+          "missing-structured-source",
+        );
+      }
+
+      assertCurrentRevision({
+        expectedRevision,
+        actualRevision: source.revision,
+      });
+
+      for (const field of SPECIFICATION_FIELDS["fpv-camera"]) {
+        setScalar(
+          hydrated,
+          field,
+          source.specs[field as keyof typeof source.specs],
+        );
+      }
+
+      return Object.freeze({ formData: hydrated, revision: source.revision });
+    }
+    case "video-transmitter": {
+      const source = await repository.getSource(
+        providerProductId,
+        "video-transmitter",
+      );
+
+      if (!source) {
+        throw formError(
+          "Enregistrez les données techniques de l’émetteur vidéo avant publication.",
+          "missing-structured-source",
+        );
+      }
+
+      assertCurrentRevision({
+        expectedRevision,
+        actualRevision: source.revision,
+      });
+
+      for (const field of SPECIFICATION_FIELDS["video-transmitter"]) {
         setScalar(
           hydrated,
           field,

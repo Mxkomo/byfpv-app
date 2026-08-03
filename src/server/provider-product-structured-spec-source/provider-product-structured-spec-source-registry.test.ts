@@ -13,6 +13,8 @@ const expectedCategories = [
   "frame",
   "battery",
   "propeller",
+  "fpv-camera",
+  "video-transmitter",
 ] as const;
 
 describe("provider product structured spec source registry", () => {

@@ -9,6 +9,11 @@ import { getProviderProductReviewRuntime } from "@/server/provider-product-revie
 import { saveProviderProductMotorStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-motor-structured-spec-source-action";
 import { saveProviderProductFrameStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-frame-structured-spec-source-action";
 import { saveProviderProductFcEscStackStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-fc-esc-stack-structured-spec-source-action";
+import { saveProviderProductBatteryStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-battery-structured-spec-source-action";
+import { saveProviderProductFpvCameraStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-fpv-camera-structured-spec-source-action";
+import { saveProviderProductVideoTransmitterStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-video-transmitter-structured-spec-source-action";
+import { buildFieldDefinitions } from "@/server/generic-component-publication/generic-component-publication-config";
+import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-transmitter-config";
 import {
   analyzeFrameReviewVariants,
   frameReviewDraftFromExtraction,
@@ -49,6 +54,9 @@ import { resolveProviderProductPublicationAvailability } from "./publication/pro
 import { ProviderProductMotorStructuredSpecSourceForm } from "./publication/provider-product-motor-structured-spec-source-form";
 import { ProviderProductFrameStructuredSpecSourceForm } from "./publication/provider-product-frame-structured-spec-source-form";
 import { ProviderProductFcEscStackStructuredSpecSourceForm } from "./publication/provider-product-fc-esc-stack-structured-spec-source-form";
+import { ProviderProductBatteryStructuredSpecSourceForm } from "./publication/provider-product-battery-structured-spec-source-form";
+import { ProviderProductFpvCameraStructuredSpecSourceForm } from "./publication/provider-product-fpv-camera-structured-spec-source-form";
+import { GenericStructuredSpecSourceForm } from "./publication/generic-structured-spec-source-form";
 import { FrameCommercialConfigurationResolutionForm } from "./frame-commercial-configuration-resolution-form";
 import { saveFrameCommercialConfigurationResolutionAction } from "@/server/provider-product-review/provider-product-frame-commercial-configuration-resolution-action";
 import {
@@ -221,6 +229,27 @@ export default async function ProviderProductReviewDetailPage({
       ? await runtime.structuredSpecSourceRepository.getSource(
           providerProductId,
           "fc-esc-stack",
+        )
+      : null;
+  const batteryStructuredSource =
+    product.classification.category === "battery"
+      ? await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "battery",
+        )
+      : null;
+  const fpvCameraStructuredSource =
+    product.classification.category === "fpv-camera"
+      ? await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "fpv-camera",
+        )
+      : null;
+  const videoTransmitterStructuredSource =
+    product.classification.category === "video-transmitter"
+      ? await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "video-transmitter",
         )
       : null;
   const categoryOptions = getReviewCategoryOptions();
@@ -548,6 +577,36 @@ export default async function ProviderProductReviewDetailPage({
                           : null,
                       )
                     }
+                  />
+                </div>
+              ) : product.classification.category === "battery" ? (
+                <div className="mt-5">
+                  <ProviderProductBatteryStructuredSpecSourceForm
+                    action={saveProviderProductBatteryStructuredSpecSourceAction}
+                    providerProductId={providerProductId}
+                    initialDraft={batteryStructuredSource?.specs ?? null}
+                  />
+                </div>
+              ) : product.classification.category === "fpv-camera" ? (
+                <div className="mt-5">
+                  <ProviderProductFpvCameraStructuredSpecSourceForm
+                    action={saveProviderProductFpvCameraStructuredSpecSourceAction}
+                    providerProductId={providerProductId}
+                    initialDraft={fpvCameraStructuredSource?.specs ?? null}
+                  />
+                </div>
+              ) : product.classification.category === "video-transmitter" ? (
+                <div className="mt-5">
+                  <GenericStructuredSpecSourceForm
+                    action={saveProviderProductVideoTransmitterStructuredSpecSourceAction}
+                    providerProductId={providerProductId}
+                    categoryDisplayName={
+                      VIDEO_TRANSMITTER_PUBLICATION_CONFIG.categoryDisplayName
+                    }
+                    fields={buildFieldDefinitions(
+                      VIDEO_TRANSMITTER_PUBLICATION_CONFIG,
+                    )}
+                    initialDraft={videoTransmitterStructuredSource?.specs ?? null}
                   />
                 </div>
               ) : product.classification.category === "motor" ? (

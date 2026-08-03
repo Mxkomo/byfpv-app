@@ -3,6 +3,9 @@ import {
   BatterySpecificationsSchema,
 } from "../../features/catalog/battery-specifications";
 import {
+  FpvCameraSpecificationsSchema,
+} from "../../features/catalog/fpv-camera-specifications";
+import {
   FrameSpecificationsSchema,
 } from "../../features/catalog/frame-specifications";
 import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
@@ -10,6 +13,9 @@ import { FlightControllerSpecificationsSchema } from "../../features/catalog/fli
 import {
   BATTERY_PUBLICATION_QUALITY_WARNING_CODES,
 } from "../battery-publication-quality";
+import {
+  FPV_CAMERA_PUBLICATION_QUALITY_WARNING_CODES,
+} from "../fpv-camera-publication-quality";
 import {
   MotorSpecificationsSchema,
 } from "../../features/catalog/motor-specifications";
@@ -93,6 +99,26 @@ function optionalNumericText(schema: z.ZodType<number, number>) {
   );
 }
 
+/** Comme optionalNumericText, mais distingue un champ jamais soumis (clé
+ * absente du FormData, ex. aperçu partiel : reste omis/`undefined`, aucun
+ * override) d'un champ réellement soumis vide par le navigateur (chaîne
+ * vide : devient explicitement `null`, "non communiqué"). Pour les champs
+ * catalogue devenus nullable faute de donnée source fiable (voir
+ * docs/battery-import-blocked-missing-specs.md). */
+function optionalNullableNumericText(
+  schema: z.ZodType<number | null, number | null>,
+) {
+  return z.preprocess(
+    (value) =>
+      value === null
+        ? undefined
+        : typeof value === "string" && value.trim().length === 0
+          ? null
+          : value,
+    z.union([z.null(), finiteNumericText]).pipe(schema).optional(),
+  );
+}
+
 function optionalSpecificationText(
   schema: z.ZodType<string, string>,
 ) {
@@ -103,6 +129,25 @@ function optionalSpecificationText(
         ? undefined
         : value,
     z.string().pipe(schema).optional(),
+  );
+}
+
+/** Comme optionalSpecificationText, mais distingue un champ jamais soumis
+ * (reste omis/`undefined`) d'un champ soumis vide (devient explicitement
+ * `null`, "non communiqué"). Pour les champs catalogue devenus nullable
+ * faute de donnée source fiable (voir
+ * docs/fpv-camera-import-blocked-missing-specs.md). */
+function optionalNullableSpecificationText(
+  schema: z.ZodType<string | null, string | null>,
+) {
+  return z.preprocess(
+    (value) =>
+      value === null
+        ? undefined
+        : typeof value === "string" && value.trim().length === 0
+          ? null
+          : value,
+    z.union([z.null(), z.string()]).pipe(schema).optional(),
   );
 }
 
@@ -118,6 +163,24 @@ const optionalBooleanText = z.preprocess(
       : value,
   strictBooleanText.optional(),
 );
+
+/** Comme optionalBooleanText, mais distingue un champ jamais soumis (reste
+ * omis/`undefined`) d'un champ soumis vide (devient explicitement `null`,
+ * "non communiqué"). Pour les champs catalogue devenus nullable faute de
+ * donnée source fiable (voir docs/fpv-camera-import-blocked-missing-specs.md). */
+function optionalNullableBooleanText(
+  schema: z.ZodType<boolean | null, boolean | null>,
+) {
+  return z.preprocess(
+    (value) =>
+      value === null
+        ? undefined
+        : typeof value === "string" && value.trim().length === 0
+          ? null
+          : value,
+    z.union([z.null(), strictBooleanText]).pipe(schema).optional(),
+  );
+}
 
 function acknowledgementJson<TSchema extends z.ZodType>(
   schema: TSchema,
@@ -183,6 +246,17 @@ const BatteryAcknowledgementSchema = acknowledgementJson(
     .strict(),
 );
 
+const FpvCameraAcknowledgementSchema = acknowledgementJson(
+  z
+    .object({
+      code: z.enum(FPV_CAMERA_PUBLICATION_QUALITY_WARNING_CODES),
+      fingerprint: z
+        .string()
+        .regex(/^fpv-camera-quality-v1:[a-f0-9]{64}$/),
+    })
+    .strict(),
+);
+
 const EscAcknowledgementSchema = acknowledgementJson(
   z
     .object({
@@ -214,10 +288,10 @@ const batteryShape = {
   capacity_mah: optionalNumericText(
     BatterySpecificationsSchema.shape.capacity_mah,
   ),
-  continuous_discharge_c: optionalNumericText(
+  continuous_discharge_c: optionalNullableNumericText(
     BatterySpecificationsSchema.shape.continuous_discharge_c,
   ),
-  burst_discharge_c: optionalNumericText(
+  burst_discharge_c: optionalNullableNumericText(
     BatterySpecificationsSchema.shape.burst_discharge_c,
   ),
   connector_type: optionalSpecificationText(
@@ -227,6 +301,50 @@ const batteryShape = {
     BatterySpecificationsSchema.shape.battery_weight_grams,
   ),
   qualityWarningAcknowledgement: z.array(BatteryAcknowledgementSchema),
+};
+
+const fpvCameraShape = {
+  ...commonShape,
+  camera_type: optionalNullableSpecificationText(
+    FpvCameraSpecificationsSchema.shape.camera_type,
+  ),
+  video_system: optionalSpecificationText(
+    FpvCameraSpecificationsSchema.shape.video_system,
+  ),
+  sensor_type: optionalNullableSpecificationText(
+    FpvCameraSpecificationsSchema.shape.sensor_type,
+  ),
+  aspect_ratio: optionalSpecificationText(
+    FpvCameraSpecificationsSchema.shape.aspect_ratio,
+  ),
+  video_resolution: optionalSpecificationText(
+    FpvCameraSpecificationsSchema.shape.video_resolution,
+  ),
+  frame_rate_fps: optionalNullableNumericText(
+    FpvCameraSpecificationsSchema.shape.frame_rate_fps,
+  ),
+  field_of_view_degrees: optionalNullableNumericText(
+    FpvCameraSpecificationsSchema.shape.field_of_view_degrees,
+  ),
+  min_input_voltage_volts: optionalNumericText(
+    FpvCameraSpecificationsSchema.shape.min_input_voltage_volts,
+  ),
+  max_input_voltage_volts: optionalNumericText(
+    FpvCameraSpecificationsSchema.shape.max_input_voltage_volts,
+  ),
+  camera_format: optionalNullableSpecificationText(
+    FpvCameraSpecificationsSchema.shape.camera_format,
+  ),
+  camera_width_mm: optionalNullableNumericText(
+    FpvCameraSpecificationsSchema.shape.camera_width_mm,
+  ),
+  low_light_supported: optionalNullableBooleanText(
+    FpvCameraSpecificationsSchema.shape.low_light_supported,
+  ),
+  camera_weight_grams: optionalNullableNumericText(
+    FpvCameraSpecificationsSchema.shape.camera_weight_grams,
+  ),
+  qualityWarningAcknowledgement: z.array(FpvCameraAcknowledgementSchema),
 };
 
 const escShape = {
@@ -474,6 +592,36 @@ export const BatteryPublicationFormPublishSchema =
     battery_weight_grams: true,
   });
 
+export const FpvCameraPublicationFormSchema = z
+  .object(fpvCameraShape)
+  .strict();
+export const FpvCameraPublicationFormPublishSchema =
+  FpvCameraPublicationFormSchema.required({
+    brand: true,
+    model: true,
+    slug: true,
+    camera_type: true,
+    video_system: true,
+    sensor_type: true,
+    aspect_ratio: true,
+    video_resolution: true,
+    frame_rate_fps: true,
+    field_of_view_degrees: true,
+    min_input_voltage_volts: true,
+    max_input_voltage_volts: true,
+    camera_format: true,
+    camera_width_mm: true,
+    low_light_supported: true,
+    camera_weight_grams: true,
+  }).refine(
+    (value) =>
+      value.max_input_voltage_volts >= value.min_input_voltage_volts,
+    {
+      path: ["max_input_voltage_volts"],
+      message: "Plage de tension caméra FPV invalide.",
+    },
+  );
+
 export const EscPublicationFormSchema = z.object(escShape).strict();
 export const EscPublicationFormPublishSchema = EscPublicationFormSchema.required({
   brand: true,
@@ -530,6 +678,9 @@ export const FlightControllerPublicationFormPublishSchema =
 
 export type ParsedBatteryPublicationFormFields = z.infer<
   typeof BatteryPublicationFormSchema
+>;
+export type ParsedFpvCameraPublicationFormFields = z.infer<
+  typeof FpvCameraPublicationFormSchema
 >;
 export type ParsedEscPublicationFormFields = z.infer<
   typeof EscPublicationFormSchema

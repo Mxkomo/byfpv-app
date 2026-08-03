@@ -7,6 +7,10 @@ import {
   type BatterySpecifications,
 } from "../../../../features/catalog/battery-specifications";
 import {
+  safeParseFpvCameraSpecifications,
+  type FpvCameraSpecifications,
+} from "../../../../features/catalog/fpv-camera-specifications";
+import {
   safeParseEscSpecifications,
   type EscSpecifications,
 } from "../../../../features/catalog/esc-specifications";
@@ -43,6 +47,7 @@ import {
 } from "@/server/provider-product-publication/provider-product-publication-ui-access";
 import type { ProviderProductPublicationUiState } from "@/server/provider-product-publication/provider-product-publication-ui-state";
 import { saveProviderProductBatteryStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-battery-structured-spec-source-action";
+import { saveProviderProductFpvCameraStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-fpv-camera-structured-spec-source-action";
 import { saveProviderProductFcEscStackStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-fc-esc-stack-structured-spec-source-action";
 import { saveProviderProductEscStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-esc-structured-spec-source-action";
 import { saveProviderProductFlightControllerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-flight-controller-structured-spec-source-action";
@@ -82,6 +87,8 @@ import {
 } from "./provider-product-component-publication-action";
 import {
   resolveBatteryInitialPublicationEvaluationFailure,
+  resolveFpvCameraInitialPublicationEvaluationFailure,
+  resolveGenericInitialPublicationEvaluationFailure,
   resolveEscInitialPublicationEvaluationFailure,
   resolveFlightControllerInitialPublicationEvaluationFailure,
   resolveFrameInitialPublicationEvaluationFailure,
@@ -110,6 +117,20 @@ import { ProviderProductBatteryStructuredSpecSourceForm } from "./provider-produ
 import {
   loadInitialBatteryPublicationEvaluation,
 } from "./provider-product-battery-publication";
+import { ProviderProductFpvCameraPublicationForm } from "./provider-product-fpv-camera-publication-form";
+import { ProviderProductFpvCameraStructuredSpecSourceForm } from "./provider-product-fpv-camera-structured-spec-source-form";
+import {
+  loadInitialFpvCameraPublicationEvaluation,
+} from "./provider-product-fpv-camera-publication";
+import { saveProviderProductVideoTransmitterStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-video-transmitter-structured-spec-source-action";
+import { buildFieldDefinitions } from "@/server/generic-component-publication/generic-component-publication-config";
+import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-transmitter-config";
+import { GenericStructuredSpecSourceForm } from "./generic-structured-spec-source-form";
+import { GenericComponentPublicationForm } from "./generic-component-publication-form";
+import {
+  loadInitialGenericPublicationEvaluation,
+  resolveGenericStructuredSpecDraftFromEvaluation,
+} from "./generic-component-publication-initial-evaluation";
 import { ProviderProductEscPublicationForm } from "./provider-product-esc-publication-form";
 import { ProviderProductEscStructuredSpecSourceForm } from "./provider-product-esc-structured-spec-source-form";
 import {
@@ -170,6 +191,38 @@ function resolveBatteryStructuredSpecDraftFromEvaluation(
     battery_weight_grams: draftFieldValue(
       specifications.battery_weight_grams,
     ),
+  });
+
+  return parsed.success ? parsed.data : null;
+}
+
+function resolveFpvCameraStructuredSpecDraftFromEvaluation(
+  evaluation: Awaited<
+    ReturnType<typeof loadInitialFpvCameraPublicationEvaluation>
+  >["evaluation"],
+): FpvCameraSpecifications | null {
+  const specifications = evaluation.draft.specifications;
+  const parsed = safeParseFpvCameraSpecifications({
+    camera_type: draftFieldValue(specifications.camera_type) ?? null,
+    video_system: draftFieldValue(specifications.video_system),
+    sensor_type: draftFieldValue(specifications.sensor_type) ?? null,
+    aspect_ratio: draftFieldValue(specifications.aspect_ratio),
+    video_resolution: draftFieldValue(specifications.video_resolution),
+    frame_rate_fps: draftFieldValue(specifications.frame_rate_fps) ?? null,
+    field_of_view_degrees:
+      draftFieldValue(specifications.field_of_view_degrees) ?? null,
+    min_input_voltage_volts: draftFieldValue(
+      specifications.min_input_voltage_volts,
+    ),
+    max_input_voltage_volts: draftFieldValue(
+      specifications.max_input_voltage_volts,
+    ),
+    camera_format: draftFieldValue(specifications.camera_format) ?? null,
+    camera_width_mm: draftFieldValue(specifications.camera_width_mm) ?? null,
+    low_light_supported:
+      draftFieldValue(specifications.low_light_supported) ?? null,
+    camera_weight_grams:
+      draftFieldValue(specifications.camera_weight_grams) ?? null,
   });
 
   return parsed.success ? parsed.data : null;
@@ -804,6 +857,227 @@ export default async function ProviderPublicationDraftPage({
               initialState={
                 PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE
               }
+              initialEvaluation={evaluation}
+              marketOffer={publicationMarketOffer}
+              structuredSourceRevision={
+                existingStructuredSource?.revision ?? null
+              }
+            />
+          </section>
+        </main>
+      );
+    }
+    case "generic-fpv-camera": {
+      if (!publicationEnabled) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Publication fournisseur désactivée."
+          />
+        );
+      }
+
+      const evaluationService =
+        createPostgresProviderProductComponentPublicationEvaluationService({
+          config: { databaseUrl: runtime.databaseUrl },
+          sql: runtime.sql,
+        });
+      const initialEvaluation =
+        await loadInitialFpvCameraPublicationEvaluation({
+          providerProductId,
+          evaluationService,
+        }).catch((error) => {
+          const failure =
+            resolveFpvCameraInitialPublicationEvaluationFailure(error);
+
+          if (failure === "not-found") {
+            notFound();
+          }
+
+          return null;
+        });
+
+      if (!initialEvaluation) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Le brouillon caméra FPV est temporairement indisponible."
+          />
+        );
+      }
+
+      const existingStructuredSource =
+        await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "fpv-camera",
+        );
+      const { evaluation } = initialEvaluation;
+      const structuredSpecInitialDraft =
+        existingStructuredSource?.specs ??
+        resolveFpvCameraStructuredSpecDraftFromEvaluation(evaluation);
+      const action =
+        submitProviderProductComponentPublicationAction.bind(
+          null,
+          "fpv-camera",
+          providerProductId,
+        );
+      return (
+        <main className="min-h-screen px-6 py-10 sm:px-10">
+          <section className="mx-auto flex max-w-6xl flex-col gap-8">
+            <header className="max-w-4xl">
+              <Link
+                href={`/review/${providerProductId}`}
+                className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+              >
+                Retour à la fiche review
+              </Link>
+              <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
+                Publication non enregistrée
+              </p>
+              <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+                Préparer la publication caméra FPV
+              </h1>
+              <p className="mt-4 text-base leading-7 text-zinc-700">
+                Les données techniques de référence sont la source unique des
+                spécifications publiées. L’aperçu ne permet de modifier que
+                l’identité publique et les confirmations de publication.
+              </p>
+            </header>
+
+            <ProviderProductFpvCameraStructuredSpecSourceForm
+              action={saveProviderProductFpvCameraStructuredSpecSourceAction}
+              providerProductId={providerProductId}
+              initialDraft={structuredSpecInitialDraft}
+            />
+            {existingStructuredSource ? (
+              <p className="text-xs text-zinc-500">
+                Source privée de la caméra FPV, révision{" "}
+                {existingStructuredSource.revision}, mise à jour le{" "}
+                {existingStructuredSource.updatedAt.toISOString()}.
+              </p>
+            ) : null}
+            <ProviderProductFpvCameraPublicationForm
+              key={`fpv-camera-${providerProductId}-${existingStructuredSource?.revision ?? "none"}`}
+              action={action}
+              initialState={
+                PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE
+              }
+              initialEvaluation={evaluation}
+              marketOffer={publicationMarketOffer}
+              structuredSourceRevision={
+                existingStructuredSource?.revision ?? null
+              }
+            />
+          </section>
+        </main>
+      );
+    }
+    case "generic-video-transmitter": {
+      if (!publicationEnabled) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Publication fournisseur désactivée."
+          />
+        );
+      }
+
+      const evaluationService =
+        createPostgresProviderProductComponentPublicationEvaluationService({
+          config: { databaseUrl: runtime.databaseUrl },
+          sql: runtime.sql,
+        });
+      const initialEvaluation = await loadInitialGenericPublicationEvaluation({
+        category: "video-transmitter",
+        providerProductId,
+        evaluationService,
+      }).catch((error) => {
+        const failure = resolveGenericInitialPublicationEvaluationFailure(error);
+
+        if (failure === "not-found") {
+          notFound();
+        }
+
+        return null;
+      });
+
+      if (!initialEvaluation) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Le brouillon émetteur vidéo est temporairement indisponible."
+          />
+        );
+      }
+
+      const existingStructuredSource =
+        await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "video-transmitter",
+        );
+      const { evaluation } = initialEvaluation;
+      const videoTransmitterFields = buildFieldDefinitions(
+        VIDEO_TRANSMITTER_PUBLICATION_CONFIG,
+      );
+      const structuredSpecInitialDraft =
+        existingStructuredSource?.specs ??
+        resolveGenericStructuredSpecDraftFromEvaluation(
+          VIDEO_TRANSMITTER_PUBLICATION_CONFIG,
+          evaluation,
+        );
+      const action = submitProviderProductComponentPublicationAction.bind(
+        null,
+        "video-transmitter",
+        providerProductId,
+      );
+      return (
+        <main className="min-h-screen px-6 py-10 sm:px-10">
+          <section className="mx-auto flex max-w-6xl flex-col gap-8">
+            <header className="max-w-4xl">
+              <Link
+                href={`/review/${providerProductId}`}
+                className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+              >
+                Retour à la fiche review
+              </Link>
+              <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
+                Publication non enregistrée
+              </p>
+              <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+                Préparer la publication émetteur vidéo
+              </h1>
+              <p className="mt-4 text-base leading-7 text-zinc-700">
+                Les données techniques de référence sont la source unique des
+                spécifications publiées. L’aperçu ne permet de modifier que
+                l’identité publique et les confirmations de publication.
+              </p>
+            </header>
+
+            <GenericStructuredSpecSourceForm
+              action={saveProviderProductVideoTransmitterStructuredSpecSourceAction}
+              providerProductId={providerProductId}
+              categoryDisplayName={
+                VIDEO_TRANSMITTER_PUBLICATION_CONFIG.categoryDisplayName
+              }
+              fields={videoTransmitterFields}
+              initialDraft={structuredSpecInitialDraft}
+            />
+            {existingStructuredSource ? (
+              <p className="text-xs text-zinc-500">
+                Source privée de l’émetteur vidéo, révision{" "}
+                {existingStructuredSource.revision}, mise à jour le{" "}
+                {existingStructuredSource.updatedAt.toISOString()}.
+              </p>
+            ) : null}
+            <GenericComponentPublicationForm
+              key={`video-transmitter-${providerProductId}-${existingStructuredSource?.revision ?? "none"}`}
+              category="video-transmitter"
+              categoryDisplayName={
+                VIDEO_TRANSMITTER_PUBLICATION_CONFIG.categoryDisplayName
+              }
+              fields={videoTransmitterFields}
+              action={action}
+              initialState={PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE}
               initialEvaluation={evaluation}
               marketOffer={publicationMarketOffer}
               structuredSourceRevision={

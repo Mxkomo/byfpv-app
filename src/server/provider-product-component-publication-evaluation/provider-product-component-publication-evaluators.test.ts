@@ -5,10 +5,14 @@ import {
 } from "../battery-publication";
 import type { EscPublicationSource } from "../esc-publication";
 import type { FlightControllerPublicationSource } from "../flight-controller-publication";
+import type { FpvCameraPublicationSource } from "../fpv-camera-publication";
 import type {
   BatteryPublicationQualityAcknowledgement,
   BatteryPublicationQualityAssessment,
 } from "../battery-publication-quality";
+import type {
+  FpvCameraPublicationQualityAssessment,
+} from "../fpv-camera-publication-quality";
 import type {
   EscPublicationQualityAcknowledgement,
   EscPublicationQualityAssessment,
@@ -39,6 +43,7 @@ import type {
   BatteryProviderProductPublicationDraft,
   EscProviderProductPublicationDraft,
   FlightControllerProviderProductPublicationDraft,
+  FpvCameraProviderProductPublicationDraft,
   FrameProviderProductPublicationDraft,
   PropellerProviderProductPublicationDraft,
   PropellerPublicationReadinessDraftSource,
@@ -46,6 +51,8 @@ import type {
 import type {
   MotorProviderProductPublicationDraft,
 } from "../provider-publication-readiness/motor-publication-draft";
+import type { GenericPublicationSource } from "../generic-component-publication";
+import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
 import {
   createProviderProductComponentPublicationEvaluators,
   createPostgresProviderProductComponentPublicationEvaluationService,
@@ -102,6 +109,53 @@ function batteryDraft(): BatteryProviderProductPublicationDraft {
         "identity.brand",
         "identity.slug",
         "specifications.continuous_discharge_c",
+      ],
+      fieldsRequiringHumanConfirmation: [],
+      lowConfidenceFields: [],
+      variantSensitiveFields: [],
+      blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
+}
+
+function fpvCameraDraft(): FpvCameraProviderProductPublicationDraft {
+  return {
+    providerProductId: "provider-fpv-camera",
+    category: "fpv-camera",
+    reviewedCategory: "fpv-camera",
+    identity: {
+      brand: missingField(),
+      model: missingField(),
+      slug: missingField(),
+      description: missingField(),
+      imageUrl: missingField(),
+    },
+    specifications: {
+      camera_type: missingField(),
+      video_system: missingField(),
+      sensor_type: missingField(),
+      aspect_ratio: missingField(),
+      video_resolution: missingField(),
+      frame_rate_fps: missingField(),
+      field_of_view_degrees: missingField(),
+      min_input_voltage_volts: missingField(),
+      max_input_voltage_volts: missingField(),
+      camera_format: missingField(),
+      camera_width_mm: missingField(),
+      low_light_supported: missingField(),
+      camera_weight_grams: missingField(),
+    },
+    price: {
+      priceCents: null,
+      source: "market-offer-not-global-price",
+    },
+    readiness: {
+      status: "incomplete",
+      missingFields: [
+        "identity.brand",
+        "identity.slug",
+        "specifications.video_system",
       ],
       fieldsRequiringHumanConfirmation: [],
       lowConfidenceFields: [],
@@ -308,6 +362,17 @@ function escQuality(): EscPublicationQualityAssessment {
   };
 }
 
+function fpvCameraQuality(): FpvCameraPublicationQualityAssessment {
+  return {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
 function flightControllerQuality(): FlightControllerPublicationQualityAssessment {
   return {
     blockers: [], warnings: [], acknowledgedWarnings: [],
@@ -395,6 +460,63 @@ function batterySource(): BatteryPublicationSource {
           value: 1300,
           confidence: "high",
           evidence: "1300mAh",
+        },
+      },
+    },
+  };
+}
+
+function fpvCameraSource(): FpvCameraPublicationSource {
+  return {
+    providerProduct: {
+      id: "provider-fpv-camera",
+      reviewStatus: "approved",
+      reviewedCategory: "fpv-camera",
+      title: "Foxeer Razer Mini V3 1200TVL FPV camera",
+      imageUrl: "https://example.test/fpv-camera.jpg",
+      classification: {
+        category: "fpv-camera",
+        confidence: "high",
+      },
+    },
+    extraction: {
+      extractorVersion: "extractor-v2",
+      category: "fpv-camera",
+      specifications: {
+        videoSystemText: {
+          value: "NTSC/PAL",
+          confidence: "high",
+          evidence: "NTSC/PAL",
+        },
+      },
+    },
+  };
+}
+
+function videoTransmitterSource(): GenericPublicationSource<
+  "video-transmitter",
+  VideoTransmitterSpecifications
+> {
+  return {
+    providerProduct: {
+      id: "provider-video-transmitter",
+      reviewStatus: "approved",
+      reviewedCategory: "video-transmitter",
+      title: "Rush Tank Solo 5.8GHz VTX",
+      imageUrl: "https://example.test/video-transmitter.jpg",
+      classification: {
+        category: "video-transmitter",
+        confidence: "high",
+      },
+    },
+    extraction: {
+      extractorVersion: "extractor-v2",
+      category: "video-transmitter",
+      specifications: {
+        videoSystemText: {
+          value: "Analog",
+          confidence: "high",
+          evidence: "Analog",
         },
       },
     },
@@ -683,6 +805,8 @@ function propellerRequest(
 function createHarness() {
   const sources = {
     battery: batterySource(),
+    fpvCamera: fpvCameraSource(),
+    videoTransmitter: videoTransmitterSource(),
     esc: escSource(),
     flightController: flightControllerSource(),
     frame: frameSource(),
@@ -691,6 +815,7 @@ function createHarness() {
   };
   const drafts = {
     battery: batteryDraft(),
+    fpvCamera: fpvCameraDraft(),
     esc: escDraft(),
     flightController: flightControllerDraft(),
     frame: frameDraft(),
@@ -699,6 +824,7 @@ function createHarness() {
   };
   const qualities = {
     battery: batteryQuality(),
+    fpvCamera: fpvCameraQuality(),
     esc: escQuality(),
     flightController: flightControllerQuality(),
     frame: frameQuality(),
@@ -711,6 +837,12 @@ function createHarness() {
     batteryAdapt: vi.fn(),
     batteryPrepare: vi.fn(),
     batteryQuality: vi.fn(),
+    fpvCameraLoad: vi.fn(),
+    fpvCameraNarrow: vi.fn(),
+    fpvCameraAdapt: vi.fn(),
+    fpvCameraPrepare: vi.fn(),
+    fpvCameraQuality: vi.fn(),
+    videoTransmitterLoad: vi.fn(),
     escLoad: vi.fn(),
     escNarrow: vi.fn(),
     escAdapt: vi.fn(),
@@ -749,6 +881,14 @@ function createHarness() {
     title: "Tattu R-Line 4S 1300mAh LiPo battery",
     imageUrl: "https://example.test/battery.jpg",
     classification: sources.battery.providerProduct.classification,
+  } as const;
+  const fpvCameraProviderProduct = {
+    providerProductId: "provider-fpv-camera",
+    reviewStatus: "approved",
+    reviewedCategory: "fpv-camera",
+    title: "Foxeer Razer Mini V3 1200TVL FPV camera",
+    imageUrl: "https://example.test/fpv-camera.jpg",
+    classification: sources.fpvCamera.providerProduct.classification,
   } as const;
   const escProviderProduct = {
     providerProductId: "provider-esc",
@@ -806,6 +946,44 @@ function createHarness() {
       evaluateQuality(input) {
         calls.batteryQuality(input);
         return qualities.battery;
+      },
+    },
+    "fpv-camera": {
+      async loadSource(input) {
+        calls.fpvCameraLoad(input);
+        return sources.fpvCamera;
+      },
+      narrowExtraction(extraction) {
+        calls.fpvCameraNarrow(extraction);
+        const narrowed = sources.fpvCamera.extraction;
+
+        if (!narrowed) {
+          return null;
+        }
+
+        if (narrowed.category !== "fpv-camera") {
+          throw new Error("invalid fpv camera test fixture");
+        }
+
+        return narrowed;
+      },
+      toDraftProviderProduct(input) {
+        calls.fpvCameraAdapt(input);
+        return fpvCameraProviderProduct;
+      },
+      prepareDraft(input) {
+        calls.fpvCameraPrepare(input);
+        return drafts.fpvCamera;
+      },
+      evaluateQuality(input) {
+        calls.fpvCameraQuality(input);
+        return qualities.fpvCamera;
+      },
+    },
+    "video-transmitter": {
+      async loadSource(input) {
+        calls.videoTransmitterLoad(input);
+        return sources.videoTransmitter;
       },
     },
     esc: {
@@ -959,6 +1137,8 @@ describe("provider product component publication evaluator contracts", () => {
 
     expect(Object.keys(evaluators)).toEqual([
       "battery",
+      "fpv-camera",
+      "video-transmitter",
       "esc",
       "flight-controller",
       "frame",

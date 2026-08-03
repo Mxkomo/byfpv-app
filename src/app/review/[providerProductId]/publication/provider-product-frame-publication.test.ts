@@ -71,6 +71,12 @@ function service() {
           "flight-controller": async () => {
             throw new Error("Unexpected Flight Controller evaluation.");
           },
+          "fpv-camera": async () => {
+            throw new Error("Unexpected FPV camera evaluation.");
+          },
+          "video-transmitter": async () => {
+            throw new Error("Unexpected video transmitter evaluation.");
+          },
           frame: evaluateFrame,
           motor,
           propeller,

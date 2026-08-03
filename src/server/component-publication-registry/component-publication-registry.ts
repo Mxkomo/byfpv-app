@@ -17,6 +17,12 @@ import { VideoTransmitterSpecificationsSchema } from "../../features/catalog/vid
 import {
   publishBatteryProviderProduct,
 } from "../battery-publication/battery-publication";
+import {
+  publishFpvCameraProviderProduct,
+} from "../fpv-camera-publication/fpv-camera-publication";
+import {
+  publishVideoTransmitterProviderProduct,
+} from "../generic-component-publication-configs/video-transmitter-publication";
 import { publishEscProviderProduct } from "../esc-publication/esc-publication";
 import { publishFlightControllerProviderProduct } from "../flight-controller-publication/flight-controller-publication";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
@@ -74,10 +80,10 @@ export const COMPONENT_PUBLICATION_CATEGORY_REGISTRY: Readonly<ComponentPublicat
       reason: "publication-not-implemented",
     },
     "video-transmitter": {
-      status: "unavailable",
+      status: "available",
       category: "video-transmitter",
       specificationsSchema: VideoTransmitterSpecificationsSchema,
-      reason: "publication-not-implemented",
+      publish: publishVideoTransmitterProviderProduct,
     },
     "gps-module": {
       status: "unavailable",
@@ -92,10 +98,10 @@ export const COMPONENT_PUBLICATION_CATEGORY_REGISTRY: Readonly<ComponentPublicat
       reason: "publication-not-implemented",
     },
     "fpv-camera": {
-      status: "unavailable",
+      status: "available",
       category: "fpv-camera",
       specificationsSchema: FpvCameraSpecificationsSchema,
-      reason: "publication-not-implemented",
+      publish: publishFpvCameraProviderProduct,
     },
     "video-antenna": {
       status: "unavailable",

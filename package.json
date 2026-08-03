@@ -26,6 +26,7 @@
     "provider-product:import-aliexpress-fc-esc-stacks": "node --conditions=react-server --import tsx scripts/aliexpress-import-fc-esc-stacks.ts",
     "provider-product:import-aliexpress-propellers": "node --conditions=react-server --import tsx scripts/aliexpress-import-propellers.ts",
     "provider-product:import-aliexpress-batteries": "node --conditions=react-server --import tsx scripts/aliexpress-import-batteries.ts",
+    "provider-product:import-aliexpress-fpv-cameras": "node --conditions=react-server --import tsx scripts/aliexpress-import-fpv-cameras.ts",
     "provider-product:resolve-variants": "node --conditions=react-server --import tsx scripts/resolve-provider-product-variants.ts",
     "public-component:repair-slug": "node --conditions=react-server --import tsx scripts/repair-public-component-slug.ts",
     "provider-product-review:smoke": "vitest run --config vitest.provider-product-review-smoke.config.ts",

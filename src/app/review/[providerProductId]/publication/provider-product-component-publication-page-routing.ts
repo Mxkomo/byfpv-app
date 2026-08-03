@@ -9,6 +9,10 @@ export function resolveProviderProductPublicationPageCategory(
   switch (reviewedCategory) {
     case "battery":
       return "battery";
+    case "fpv-camera":
+      return "fpv-camera";
+    case "video-transmitter":
+      return "video-transmitter";
     case "esc":
       return "esc";
     case "flight-controller":
@@ -27,6 +31,8 @@ export function resolveProviderProductPublicationPageCategory(
 export type ProviderProductPublicationPageRoute =
   | "fc-esc-stack"
   | "generic-battery"
+  | "generic-fpv-camera"
+  | "generic-video-transmitter"
   | "generic-esc"
   | "generic-flight-controller"
   | "generic-frame"
@@ -43,6 +49,10 @@ export function resolveProviderProductPublicationPageRoute(
   switch (resolveProviderProductPublicationPageCategory(reviewedCategory)) {
     case "battery":
       return "generic-battery";
+    case "fpv-camera":
+      return "generic-fpv-camera";
+    case "video-transmitter":
+      return "generic-video-transmitter";
     case "esc":
       return "generic-esc";
     case "flight-controller":

@@ -4,9 +4,11 @@ import type {
   ExtractedSpecValue,
   FcEscStackSpecs,
   FlightControllerSpecs,
+  FpvCameraSpecs,
   FrameSpecs,
   MotorSpecs,
   PropellerSpecs,
+  VideoTransmitterSpecs,
 } from "../product-spec-extraction/product-spec-types";
 import type {
   ProviderProductStructuredSpecSourceCategory,
@@ -31,6 +33,8 @@ export type ProviderProductStructuredSpecExtractionMap = Readonly<{
   frame: FrameSpecs;
   battery: BatterySpecs;
   propeller: PropellerSpecs;
+  "fpv-camera": FpvCameraSpecs;
+  "video-transmitter": VideoTransmitterSpecs;
 }>;
 
 export type ProviderProductStructuredSpecExtraction<
@@ -68,8 +72,17 @@ export function structuredSourceToExtractionSpecs<
         chemistryText: confirmed(specs.chemistry),
         cellCount: confirmed(specs.cell_count),
         capacityMah: confirmed(specs.capacity_mah),
-        continuousDischargeC: confirmed(specs.continuous_discharge_c),
-        burstDischargeC: confirmed(specs.burst_discharge_c),
+        // Null ("non communiqué") n'est pas représentable par
+        // ExtractedNumberSpecSchema (value: number) : on omet la clé plutôt
+        // que de forcer une valeur invalide. Ces champs ne sont de toute
+        // façon jamais lus depuis l'extraction (voir buildSpecifications
+        // dans battery-publication-draft.ts).
+        continuousDischargeC: confirmedWhenDefined(
+          specs.continuous_discharge_c ?? undefined,
+        ),
+        burstDischargeC: confirmedWhenDefined(
+          specs.burst_discharge_c ?? undefined,
+        ),
         connectorType: confirmed(specs.connector_type),
         batteryWeightGrams: confirmed(specs.battery_weight_grams),
       } as ProviderProductStructuredSpecExtraction<TCategory>;
@@ -140,5 +153,63 @@ export function structuredSourceToExtractionSpecs<
     }
     case "fc-esc-stack":
       return draft as ProviderProductStructuredSpecExtraction<TCategory>;
+    case "fpv-camera": {
+      const specs = draft as ProviderProductStructuredSpecSourceDraft<"fpv-camera">;
+      return {
+        videoSystemText: confirmed(specs.video_system),
+        cameraType: confirmedWhenDefined(specs.camera_type ?? undefined),
+        // Nullable en catalogue (voir docs/fpv-camera-import-blocked-missing-specs.md) :
+        // idem camera_type — on omet la clé plutôt que de forcer une valeur
+        // invalide.
+        sensorType: confirmedWhenDefined(specs.sensor_type ?? undefined),
+        aspectRatio: confirmed(specs.aspect_ratio),
+        videoResolution: confirmed(specs.video_resolution),
+        // Nullable en catalogue (voir docs/fpv-camera-import-blocked-missing-specs.md) :
+        // non représentable par un schéma d'extraction (value: number), on
+        // omet la clé plutôt que de forcer une valeur invalide.
+        frameRateFps: confirmedWhenDefined(specs.frame_rate_fps ?? undefined),
+        fieldOfViewDegrees: confirmedWhenDefined(
+          specs.field_of_view_degrees ?? undefined,
+        ),
+        minInputVoltageVolts: confirmed(specs.min_input_voltage_volts),
+        maxInputVoltageVolts: confirmed(specs.max_input_voltage_volts),
+        // Nullable en catalogue (voir docs/fpv-camera-import-blocked-missing-specs.md) :
+        // idem camera_type — on omet la clé plutôt que de forcer une valeur
+        // invalide.
+        cameraFormat: confirmedWhenDefined(specs.camera_format ?? undefined),
+        cameraWidthMm: confirmedWhenDefined(specs.camera_width_mm ?? undefined),
+        lowLightSupported: confirmedWhenDefined(
+          specs.low_light_supported ?? undefined,
+        ),
+        cameraWeightGrams: confirmedWhenDefined(
+          specs.camera_weight_grams ?? undefined,
+        ),
+      } as ProviderProductStructuredSpecExtraction<TCategory>;
+    }
+    case "video-transmitter": {
+      const specs = draft as ProviderProductStructuredSpecSourceDraft<"video-transmitter">;
+      return {
+        transmitterType: confirmed(specs.transmitter_type),
+        videoSystemText: confirmed(specs.video_system),
+        frequencyBandText: confirmed(specs.frequency_band),
+        channelCount: confirmed(specs.channel_count),
+        minBatteryCells: confirmed(specs.min_battery_cells),
+        maxBatteryCells: confirmed(specs.max_battery_cells),
+        outputPowerMw: confirmed(specs.max_output_power_mw),
+        fcConnection: confirmed(specs.fc_connection),
+        uartCountRequired: confirmed(specs.uart_count_required),
+        antennaConnectorText: confirmed(specs.antenna_connector),
+        // Nullable en catalogue (voir video-transmitter-specifications.ts) :
+        // fonctionnalités additionnelles souvent absentes des fiches produit,
+        // on omet la clé plutôt que de forcer une valeur invalide.
+        pitModeSupported: confirmedWhenDefined(
+          specs.pit_mode_supported ?? undefined,
+        ),
+        microphoneSupported: confirmedWhenDefined(
+          specs.microphone_supported ?? undefined,
+        ),
+        vtxWeightGrams: confirmed(specs.vtx_weight_grams),
+      } as ProviderProductStructuredSpecExtraction<TCategory>;
+    }
   }
 }

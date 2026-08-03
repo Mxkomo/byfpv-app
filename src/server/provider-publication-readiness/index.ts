@@ -45,6 +45,14 @@ export {
   type PrepareBatteryPublicationDraftInput,
 } from "./battery-publication-draft";
 export {
+  prepareFpvCameraPublicationDraft,
+  validateReadyFpvCameraDraftSpecifications,
+  type FpvCameraProviderProductPublicationDraft,
+  type FpvCameraPublicationDraftOverrides,
+  type FpvCameraPublicationSpecificationOverrides,
+  type PrepareFpvCameraPublicationDraftInput,
+} from "./fpv-camera-publication-draft";
+export {
   prepareEscPublicationDraft,
   validateReadyEscDraftSpecifications,
   type EscProviderProductPublicationDraft,

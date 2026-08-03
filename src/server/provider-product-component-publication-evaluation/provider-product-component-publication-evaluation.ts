@@ -25,6 +25,10 @@ export function createProviderProductComponentPublicationEvaluationService(
     switch (request.category) {
       case "battery":
         return dependencies.evaluators.battery(request);
+      case "fpv-camera":
+        return dependencies.evaluators["fpv-camera"](request);
+      case "video-transmitter":
+        return dependencies.evaluators["video-transmitter"](request);
       case "esc":
         return dependencies.evaluators.esc(request);
       case "flight-controller":

@@ -218,6 +218,42 @@ export async function executeProviderProductComponentPublicationAction({
             revalidationPaths: [],
           };
         }
+        case "fpv-camera": {
+          const evaluation = await evaluationService.evaluate({
+            category: "fpv-camera",
+            parsedForm,
+          });
+          return {
+            state: {
+              kind: "validated-preview",
+              category: "fpv-camera",
+              parsedForm,
+              evaluation,
+              ...(structuredSourceHydration
+                ? { structuredSourceRevision: structuredSourceHydration.revision }
+                : {}),
+            },
+            revalidationPaths: [],
+          };
+        }
+        case "video-transmitter": {
+          const evaluation = await evaluationService.evaluate({
+            category: "video-transmitter",
+            parsedForm,
+          });
+          return {
+            state: {
+              kind: "validated-preview",
+              category: "video-transmitter",
+              parsedForm,
+              evaluation,
+              ...(structuredSourceHydration
+                ? { structuredSourceRevision: structuredSourceHydration.revision }
+                : {}),
+            },
+            revalidationPaths: [],
+          };
+        }
         case "esc": {
           const evaluation = await evaluationService.evaluate({
             category: "esc",
@@ -380,6 +416,84 @@ export async function executeProviderProductComponentPublicationAction({
           revalidationPaths:
             createProviderProductComponentPublicationRevalidationPaths({
               category: "battery",
+              providerProductId:
+                parsedForm.executionArguments.input.providerProductId,
+              result,
+            }),
+        };
+      }
+      case "fpv-camera": {
+        const evaluation = await evaluationService.evaluate({
+          category: "fpv-camera",
+          parsedForm,
+        });
+
+        if (!evaluation.quality.canProceedToPublicationValidation) {
+          return {
+            state: {
+              kind: "error",
+              category: "fpv-camera",
+              code: "publication-failed",
+              message:
+                "La validation du brouillon caméra FPV ne permet pas la publication.",
+              issues: [],
+            },
+            revalidationPaths: [],
+          };
+        }
+
+        const result = await lifecycleService.executePublication({
+          category: "fpv-camera",
+          executionArguments: publicationExecutionArguments(
+            parsedForm,
+            structuredSourceHydration?.revision,
+          ),
+        });
+
+        return {
+          state: { kind: "published", category: "fpv-camera", result },
+          revalidationPaths:
+            createProviderProductComponentPublicationRevalidationPaths({
+              category: "fpv-camera",
+              providerProductId:
+                parsedForm.executionArguments.input.providerProductId,
+              result,
+            }),
+        };
+      }
+      case "video-transmitter": {
+        const evaluation = await evaluationService.evaluate({
+          category: "video-transmitter",
+          parsedForm,
+        });
+
+        if (!evaluation.quality.canProceedToPublicationValidation) {
+          return {
+            state: {
+              kind: "error",
+              category: "video-transmitter",
+              code: "publication-failed",
+              message:
+                "La validation du brouillon émetteur vidéo ne permet pas la publication.",
+              issues: [],
+            },
+            revalidationPaths: [],
+          };
+        }
+
+        const result = await lifecycleService.executePublication({
+          category: "video-transmitter",
+          executionArguments: publicationExecutionArguments(
+            parsedForm,
+            structuredSourceHydration?.revision,
+          ),
+        });
+
+        return {
+          state: { kind: "published", category: "video-transmitter", result },
+          revalidationPaths:
+            createProviderProductComponentPublicationRevalidationPaths({
+              category: "video-transmitter",
               providerProductId:
                 parsedForm.executionArguments.input.providerProductId,
               result,

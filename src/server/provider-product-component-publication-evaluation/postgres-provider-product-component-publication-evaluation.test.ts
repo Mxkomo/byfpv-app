@@ -31,6 +31,11 @@ const moduleMocks = vi.hoisted(() => ({
   narrowBatteryExtraction: vi.fn(),
   toBatteryDraftProviderProduct: vi.fn(),
   evaluateBatteryQuality: vi.fn(),
+  createFpvCameraReadModel: vi.fn(),
+  loadFpvCameraSource: vi.fn(),
+  narrowFpvCameraExtraction: vi.fn(),
+  toFpvCameraDraftProviderProduct: vi.fn(),
+  evaluateFpvCameraQuality: vi.fn(),
   createEscReadModel: vi.fn(),
   loadEscSource: vi.fn(),
   narrowEscExtraction: vi.fn(),
@@ -52,6 +57,7 @@ const moduleMocks = vi.hoisted(() => ({
   toMotorDraftProviderProduct: vi.fn(),
   evaluateMotorQuality: vi.fn(),
   prepareBatteryDraft: vi.fn(),
+  prepareFpvCameraDraft: vi.fn(),
   prepareEscDraft: vi.fn(),
   prepareFlightControllerDraft: vi.fn(),
   prepareFrameDraft: vi.fn(),
@@ -86,6 +92,21 @@ vi.mock("../battery-publication/battery-publication-source", () => ({
 vi.mock("../battery-publication-quality", () => ({
   evaluateBatteryPublicationQuality:
     moduleMocks.evaluateBatteryQuality,
+}));
+
+vi.mock("../fpv-camera-publication/fpv-camera-publication-source", () => ({
+  createPostgresFpvCameraPublicationSourceReadModel:
+    moduleMocks.createFpvCameraReadModel,
+  loadFpvCameraPublicationSource: moduleMocks.loadFpvCameraSource,
+  narrowFpvCameraPublicationExtraction:
+    moduleMocks.narrowFpvCameraExtraction,
+  toFpvCameraPublicationDraftProviderProduct:
+    moduleMocks.toFpvCameraDraftProviderProduct,
+}));
+
+vi.mock("../fpv-camera-publication-quality", () => ({
+  evaluateFpvCameraPublicationQuality:
+    moduleMocks.evaluateFpvCameraQuality,
 }));
 
 vi.mock("../esc-publication", () => ({
@@ -151,6 +172,7 @@ vi.mock("../provider-publication-readiness", () => ({
   loadPropellerPublicationReadinessDraftWithSource:
     moduleMocks.loadPropellerDraftWithSource,
   prepareBatteryPublicationDraft: moduleMocks.prepareBatteryDraft,
+  prepareFpvCameraPublicationDraft: moduleMocks.prepareFpvCameraDraft,
   prepareEscPublicationDraft: moduleMocks.prepareEscDraft,
   prepareFlightControllerPublicationDraft:
     moduleMocks.prepareFlightControllerDraft,
@@ -237,6 +259,12 @@ const evaluators:
   Object.freeze({
     battery: vi.fn(async () => {
       throw new Error("battery evaluator sentinel");
+    }),
+    "fpv-camera": vi.fn(async () => {
+      throw new Error("fpv camera evaluator sentinel");
+    }),
+    "video-transmitter": vi.fn(async () => {
+      throw new Error("video transmitter evaluator sentinel");
     }),
     esc: vi.fn(async () => {
       throw new Error("esc evaluator sentinel");

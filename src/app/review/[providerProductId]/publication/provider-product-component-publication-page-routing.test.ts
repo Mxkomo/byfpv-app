@@ -137,6 +137,16 @@ function createInitialMotorEvaluationService() {
     async () => {
       throw new Error("Unexpected Flight Controller evaluation.");
     };
+  const fpvCamera:
+    ProviderProductComponentPublicationEvaluator<"fpv-camera"> =
+    async () => {
+      throw new Error("Unexpected FPV camera evaluation.");
+    };
+  const videoTransmitter:
+    ProviderProductComponentPublicationEvaluator<"video-transmitter"> =
+    async () => {
+      throw new Error("Unexpected video transmitter evaluation.");
+    };
 
   return {
     evaluate: motor,
@@ -146,6 +156,8 @@ function createInitialMotorEvaluationService() {
           battery,
           esc,
           "flight-controller": flightController,
+          "fpv-camera": fpvCamera,
+          "video-transmitter": videoTransmitter,
           frame,
           motor,
           propeller,

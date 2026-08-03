@@ -10,6 +10,14 @@ import {
   createPostgresBatteryPublicationWithdrawalTransactionRepository,
 } from "../battery-publication-withdrawal";
 import {
+  createPostgresFpvCameraPublicationRepository,
+  createPostgresFpvCameraPublicationTransactionRepository,
+} from "../fpv-camera-publication";
+import {
+  createPostgresVideoTransmitterPublicationRepository,
+  createPostgresVideoTransmitterPublicationTransactionRepository,
+} from "../generic-component-publication-configs/postgres-video-transmitter-publication-repository";
+import {
   createPostgresEscPublicationRepository,
   createPostgresEscPublicationTransactionRepository,
 } from "../esc-publication";
@@ -82,6 +90,14 @@ export function createPostgresProviderProductComponentLifecycleService({
   const dependencies = {
     publicationRepositories: {
       battery: createPostgresBatteryPublicationRepository({ config, sql }),
+      "fpv-camera": createPostgresFpvCameraPublicationRepository({
+        config,
+        sql,
+      }),
+      "video-transmitter": createPostgresVideoTransmitterPublicationRepository({
+        config,
+        sql,
+      }),
       esc: createPostgresEscPublicationRepository({ config, sql }),
       "flight-controller":
         createPostgresFlightControllerPublicationRepository({ config, sql }),
@@ -127,6 +143,13 @@ export function createPostgresProviderProductComponentLifecycleTransactionServic
       battery: createPostgresBatteryPublicationTransactionRepository({
         transaction,
       }),
+      "fpv-camera": createPostgresFpvCameraPublicationTransactionRepository({
+        transaction,
+      }),
+      "video-transmitter":
+        createPostgresVideoTransmitterPublicationTransactionRepository({
+          transaction,
+        }),
       esc: createPostgresEscPublicationTransactionRepository({ transaction }),
       "flight-controller":
         createPostgresFlightControllerPublicationTransactionRepository({

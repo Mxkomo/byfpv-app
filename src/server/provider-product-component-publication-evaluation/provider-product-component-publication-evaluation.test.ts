@@ -7,6 +7,7 @@ import type {
 } from "../battery-publication-quality";
 import type { EscPublicationQualityAssessment } from "../esc-publication-quality";
 import type { FlightControllerPublicationQualityAssessment } from "../flight-controller-publication-quality";
+import type { FpvCameraPublicationQualityAssessment } from "../fpv-camera-publication-quality";
 import type {
   FramePublicationQualityAcknowledgement,
   FramePublicationQualityAssessment,
@@ -28,12 +29,18 @@ import {
   type EscProviderProductPublicationDraft,
   prepareFlightControllerPublicationDraft,
   type FlightControllerProviderProductPublicationDraft,
+  type FpvCameraProviderProductPublicationDraft,
   type FrameProviderProductPublicationDraft,
   type PropellerProviderProductPublicationDraft,
 } from "../provider-publication-readiness";
 import type {
   MotorProviderProductPublicationDraft,
 } from "../provider-publication-readiness/motor-publication-draft";
+import type {
+  GenericProviderProductPublicationDraft,
+  GenericPublicationQualityAssessment,
+} from "../generic-component-publication";
+import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
 import {
   createProviderProductComponentPublicationEvaluationService,
 } from "./provider-product-component-publication-evaluation";
@@ -235,6 +242,95 @@ function batteryDraft(): BatteryProviderProductPublicationDraft {
   };
 }
 
+function fpvCameraDraft(): FpvCameraProviderProductPublicationDraft {
+  return {
+    providerProductId: "provider-fpv-camera",
+    category: "fpv-camera",
+    reviewedCategory: "fpv-camera",
+    identity: {
+      brand: missingField(),
+      model: missingField(),
+      slug: missingField(),
+      description: missingField(),
+      imageUrl: missingField(),
+    },
+    specifications: {
+      camera_type: missingField(),
+      video_system: missingField(),
+      sensor_type: missingField(),
+      aspect_ratio: missingField(),
+      video_resolution: missingField(),
+      frame_rate_fps: missingField(),
+      field_of_view_degrees: missingField(),
+      min_input_voltage_volts: missingField(),
+      max_input_voltage_volts: missingField(),
+      camera_format: missingField(),
+      camera_width_mm: missingField(),
+      low_light_supported: missingField(),
+      camera_weight_grams: missingField(),
+    },
+    price: {
+      priceCents: null,
+      source: "market-offer-not-global-price",
+    },
+    readiness: {
+      status: "incomplete",
+      missingFields: [],
+      fieldsRequiringHumanConfirmation: [],
+      lowConfidenceFields: [],
+      variantSensitiveFields: [],
+      blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
+}
+
+function videoTransmitterDraft(): GenericProviderProductPublicationDraft<
+  "video-transmitter",
+  VideoTransmitterSpecifications
+> {
+  return {
+    providerProductId: "provider-video-transmitter",
+    category: "video-transmitter",
+    reviewedCategory: "video-transmitter",
+    identity: {
+      brand: missingField(),
+      model: missingField(),
+      slug: missingField(),
+      description: missingField(),
+      imageUrl: missingField(),
+    },
+    specifications: {
+      transmitter_type: missingField(),
+      video_system: missingField(),
+      frequency_band: missingField(),
+      channel_count: missingField(),
+      min_battery_cells: missingField(),
+      max_battery_cells: missingField(),
+      max_output_power_mw: missingField(),
+      fc_connection: missingField(),
+      uart_count_required: missingField(),
+      antenna_connector: missingField(),
+      pit_mode_supported: missingField(),
+      microphone_supported: missingField(),
+      vtx_weight_grams: missingField(),
+    },
+    price: {
+      priceCents: null,
+      source: "market-offer-not-global-price",
+    },
+    readiness: {
+      status: "incomplete",
+      missingFields: [],
+      fieldsRequiringHumanConfirmation: [],
+      lowConfidenceFields: [],
+      variantSensitiveFields: [],
+      blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
+}
+
 function escDraft(): EscProviderProductPublicationDraft {
   return {
     providerProductId: "provider-esc",
@@ -370,6 +466,28 @@ function batteryQuality(): BatteryPublicationQualityAssessment {
   };
 }
 
+function fpvCameraQuality(): FpvCameraPublicationQualityAssessment {
+  return {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
+function videoTransmitterQuality(): GenericPublicationQualityAssessment {
+  return {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
 function escQuality(): EscPublicationQualityAssessment {
   return {
     blockers: [],
@@ -422,6 +540,22 @@ function batteryResult(): ProviderProductComponentPublicationEvaluationResultFor
   };
 }
 
+function fpvCameraResult(): ProviderProductComponentPublicationEvaluationResultFor<"fpv-camera"> {
+  return {
+    category: "fpv-camera",
+    draft: fpvCameraDraft(),
+    quality: fpvCameraQuality(),
+  };
+}
+
+function videoTransmitterResult(): ProviderProductComponentPublicationEvaluationResultFor<"video-transmitter"> {
+  return {
+    category: "video-transmitter",
+    draft: videoTransmitterDraft(),
+    quality: videoTransmitterQuality(),
+  };
+}
+
 function escResult(): ProviderProductComponentPublicationEvaluationResultFor<"esc"> {
   return { category: "esc", draft: escDraft(), quality: escQuality() };
 }
@@ -466,6 +600,8 @@ function propellerResult(): ProviderProductComponentPublicationEvaluationResultF
 function harness() {
   const results = {
     battery: batteryResult(),
+    fpvCamera: fpvCameraResult(),
+    videoTransmitter: videoTransmitterResult(),
     esc: escResult(),
     flightController: flightControllerResult(),
     frame: frameResult(),
@@ -480,6 +616,24 @@ function harness() {
       ) => {
         void request;
         return results.battery;
+      },
+    ),
+    "fpv-camera": vi.fn(
+      async (
+        request:
+          ProviderProductComponentPublicationEvaluationRequestFor<"fpv-camera">,
+      ) => {
+        void request;
+        return results.fpvCamera;
+      },
+    ),
+    "video-transmitter": vi.fn(
+      async (
+        request:
+          ProviderProductComponentPublicationEvaluationRequestFor<"video-transmitter">,
+      ) => {
+        void request;
+        return results.videoTransmitter;
       },
     ),
     esc: vi.fn(
@@ -547,6 +701,8 @@ describe("provider product component publication evaluation types", () => {
       | "motor"
       | "propeller"
       | "battery"
+      | "fpv-camera"
+      | "video-transmitter"
       | "esc"
       | "flight-controller"
     >();

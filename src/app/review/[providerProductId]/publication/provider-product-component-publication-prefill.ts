@@ -6,6 +6,7 @@ import type {
   DraftField,
   EscProviderProductPublicationDraft,
   FlightControllerProviderProductPublicationDraft,
+  FpvCameraProviderProductPublicationDraft,
   FrameProviderProductPublicationDraft,
   PropellerProviderProductPublicationDraft,
 } from "../../../../server/provider-publication-readiness";
@@ -81,6 +82,27 @@ export type BatteryPublicationPrefillValues = Readonly<{
   burst_discharge_c: string;
   connector_type: string;
   battery_weight_grams: string;
+}>;
+
+export type FpvCameraPublicationPrefillValues = Readonly<{
+  brand: string;
+  model: string;
+  slug: string;
+  description: string;
+  imageUrl: string;
+  camera_type: string;
+  video_system: string;
+  sensor_type: string;
+  aspect_ratio: string;
+  video_resolution: string;
+  frame_rate_fps: string;
+  field_of_view_degrees: string;
+  min_input_voltage_volts: string;
+  max_input_voltage_volts: string;
+  camera_format: string;
+  camera_width_mm: string;
+  low_light_supported: string;
+  camera_weight_grams: string;
 }>;
 
 export type EscPublicationPrefillValues = Readonly<{
@@ -280,11 +302,13 @@ export function createBatteryPublicationParsedFormPrefill(
         ? ""
         : String(specifications.capacity_mah),
     continuous_discharge_c:
-      specifications?.continuous_discharge_c === undefined
+      specifications?.continuous_discharge_c === undefined ||
+      specifications.continuous_discharge_c === null
         ? ""
         : String(specifications.continuous_discharge_c),
     burst_discharge_c:
-      specifications?.burst_discharge_c === undefined
+      specifications?.burst_discharge_c === undefined ||
+      specifications.burst_discharge_c === null
         ? ""
         : String(specifications.burst_discharge_c),
     connector_type: specifications?.connector_type ?? "",
@@ -292,6 +316,106 @@ export function createBatteryPublicationParsedFormPrefill(
       specifications?.battery_weight_grams === undefined
         ? ""
         : String(specifications.battery_weight_grams),
+  };
+}
+
+export function createFpvCameraPublicationDraftPrefill(
+  draft: FpvCameraProviderProductPublicationDraft,
+): FpvCameraPublicationPrefillValues {
+  return {
+    brand: draftFieldInitialValue(draft.identity.brand),
+    model: draftFieldInitialValue(draft.identity.model),
+    slug: createPublicationSlugSuggestion(draft.identity),
+    description: draftFieldInitialValue(draft.identity.description),
+    imageUrl: draftFieldInitialValue(draft.identity.imageUrl),
+    camera_type: draftFieldInitialValue(draft.specifications.camera_type),
+    video_system: draftFieldInitialValue(draft.specifications.video_system),
+    sensor_type: draftFieldInitialValue(draft.specifications.sensor_type),
+    aspect_ratio: draftFieldInitialValue(draft.specifications.aspect_ratio),
+    video_resolution: draftFieldInitialValue(
+      draft.specifications.video_resolution,
+    ),
+    frame_rate_fps: draftFieldInitialValue(
+      draft.specifications.frame_rate_fps,
+    ),
+    field_of_view_degrees: draftFieldInitialValue(
+      draft.specifications.field_of_view_degrees,
+    ),
+    min_input_voltage_volts: draftFieldInitialValue(
+      draft.specifications.min_input_voltage_volts,
+    ),
+    max_input_voltage_volts: draftFieldInitialValue(
+      draft.specifications.max_input_voltage_volts,
+    ),
+    camera_format: draftFieldInitialValue(draft.specifications.camera_format),
+    camera_width_mm: draftFieldInitialValue(
+      draft.specifications.camera_width_mm,
+    ),
+    low_light_supported: draftFieldInitialValue(
+      draft.specifications.low_light_supported,
+    ),
+    camera_weight_grams: draftFieldInitialValue(
+      draft.specifications.camera_weight_grams,
+    ),
+  };
+}
+
+export function createFpvCameraPublicationParsedFormPrefill(
+  parsedForm:
+    ParsedProviderProductComponentPublicationFormFor<"fpv-camera">,
+): FpvCameraPublicationPrefillValues {
+  const overrides = parsedForm.executionArguments.input.overrides;
+  const specifications = overrides.specifications;
+
+  return {
+    brand: overrides.brand ?? "",
+    model: overrides.model ?? "",
+    slug: overrides.slug ?? "",
+    description: overrides.description ?? "",
+    imageUrl: overrides.imageUrl ?? "",
+    camera_type:
+      specifications?.camera_type === undefined ||
+      specifications.camera_type === null
+        ? ""
+        : specifications.camera_type,
+    video_system: specifications?.video_system ?? "",
+    sensor_type: specifications?.sensor_type ?? "",
+    aspect_ratio: specifications?.aspect_ratio ?? "",
+    video_resolution: specifications?.video_resolution ?? "",
+    frame_rate_fps:
+      specifications?.frame_rate_fps === undefined ||
+      specifications.frame_rate_fps === null
+        ? ""
+        : String(specifications.frame_rate_fps),
+    field_of_view_degrees:
+      specifications?.field_of_view_degrees === undefined ||
+      specifications.field_of_view_degrees === null
+        ? ""
+        : String(specifications.field_of_view_degrees),
+    min_input_voltage_volts:
+      specifications?.min_input_voltage_volts === undefined
+        ? ""
+        : String(specifications.min_input_voltage_volts),
+    max_input_voltage_volts:
+      specifications?.max_input_voltage_volts === undefined
+        ? ""
+        : String(specifications.max_input_voltage_volts),
+    camera_format: specifications?.camera_format ?? "",
+    camera_width_mm:
+      specifications?.camera_width_mm === undefined ||
+      specifications.camera_width_mm === null
+        ? ""
+        : String(specifications.camera_width_mm),
+    low_light_supported:
+      specifications?.low_light_supported === undefined ||
+      specifications.low_light_supported === null
+        ? ""
+        : String(specifications.low_light_supported),
+    camera_weight_grams:
+      specifications?.camera_weight_grams === undefined ||
+      specifications.camera_weight_grams === null
+        ? ""
+        : String(specifications.camera_weight_grams),
   };
 }
 

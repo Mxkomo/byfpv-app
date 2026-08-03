@@ -18,7 +18,6 @@ import {
   parsePropellerPublicationExtractionSpecifications,
 } from "../propeller-publication/postgres-propeller-publication-mappers";
 import type {
-  ProviderProductStructuredSpecSourceCategory,
   ProviderProductStructuredSpecSourceDraft,
 } from "./provider-product-structured-spec-source-types";
 import {
@@ -223,12 +222,8 @@ describe("structured source to historical extraction contracts", () => {
   });
 
   it.each(
-    Object.keys(readers) as ProviderProductStructuredSpecSourceCategory[],
+    Object.keys(readers) as Array<keyof typeof readers>,
   )("keeps the %s PostgreSQL extraction schema strict", (category) => {
-    if (category === "fc-esc-stack") {
-      return;
-    }
-
     expect(() =>
       readers[category]({
         ...expected[category],

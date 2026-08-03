@@ -2,8 +2,10 @@ import type { ProviderProductStructuredSpecExtraction } from "./provider-product
 import type { BatterySpecifications } from "../../features/catalog/battery-specifications";
 import type { EscSpecifications } from "../../features/catalog/esc-specifications";
 import type { FlightControllerSpecifications } from "../../features/catalog/flight-controller-specifications";
+import type { FpvCameraSpecifications } from "../../features/catalog/fpv-camera-specifications";
 import type { FrameSpecifications } from "../../features/catalog/frame-specifications";
 import type { PropellerSpecifications } from "../../features/catalog/propeller-specifications";
+import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
 import type { MotorStructuredSpecSourceDraft } from "./provider-product-structured-spec-source-schema";
 
 export const STRUCTURED_SPEC_SOURCE_VERSIONS = Object.freeze({
@@ -14,6 +16,8 @@ export const STRUCTURED_SPEC_SOURCE_VERSIONS = Object.freeze({
   frame: "frame-draft-v1",
   battery: "battery-draft-v1",
   propeller: "propeller-draft-v1",
+  "fpv-camera": "fpv-camera-draft-v1",
+  "video-transmitter": "video-transmitter-draft-v1",
 } as const);
 
 export type ProviderProductStructuredSpecSourceCategory =
@@ -54,6 +58,8 @@ export type ProviderProductStructuredSpecSourceDraftMap = Readonly<{
   frame: FrameSpecifications;
   battery: BatterySpecifications;
   propeller: PropellerSpecifications;
+  "fpv-camera": FpvCameraSpecifications;
+  "video-transmitter": VideoTransmitterSpecifications;
 }>;
 
 export type ProviderProductStructuredSpecSourceDraft<
