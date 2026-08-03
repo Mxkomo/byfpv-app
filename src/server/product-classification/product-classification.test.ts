@@ -186,6 +186,70 @@ describe("FPV product classification categories", () => {
   });
 });
 
+describe("FPV product classification bilingue (ordre des mots FR/EN)", () => {
+  it("classe une caméra FPV en anglais et en français (ordre inversé)", () => {
+    expectCategory("Runcam Nano 3 FPV camera analog 1200TVL", "fpv-camera");
+    expectCategory(
+      "Caméra FPV RunCam Split 4 enregistrement Nano HD pour drone",
+      "fpv-camera",
+    );
+    expectCategory(
+      "1/3 pièces CADDX Ratel 2 V2 FPV caméra Ratel2 objectif Micro caméra commutable pour Drone",
+      "fpv-camera",
+    );
+  });
+
+  it("classe une hélice en anglais et en français", () => {
+    expectCategory("Gemfan 5 inch tri-blade propellers set", "propeller");
+    expectCategory("Hélice 5 pouces tripale carbone pour drone FPV", "propeller");
+  });
+
+  it("classe une batterie en anglais et en français", () => {
+    expectCategory("6S 1300mah lipo battery XT60", "battery");
+    expectCategory(
+      "Batterie LiPo 6S 1300mAh 120C XT60 pour drone de course FPV",
+      "battery",
+    );
+  });
+
+  it("classe un moteur en anglais et en français", () => {
+    expectCategory("2207 brushless motor 1750KV", "motor");
+    expectCategory("Moteur brushless 2207 1750KV pour drone FPV Freestyle", "motor");
+  });
+
+  it("classe un contrôleur de vol en anglais et en français", () => {
+    expectCategory("F722 FC flight controller", "flight-controller");
+    expectCategory(
+      "Contrôleur de vol F722 avec OSD et blackbox pour drone FPV",
+      "flight-controller",
+    );
+  });
+
+  it("classe un récepteur radio en anglais et en français", () => {
+    expectCategory("ELRS 2.4G radio receiver nano RX", "radio-receiver");
+    expectCategory(
+      "Récepteur radio ELRS 2.4G Nano RX pour drone de course FPV",
+      "radio-receiver",
+    );
+  });
+
+  it("classe un émetteur vidéo en anglais et en français", () => {
+    expectCategory("5.8GHz 200mW video transmitter VTX", "video-transmitter");
+    expectCategory(
+      "Émetteur vidéo 5.8GHz 200mW VTX pour drone de course FPV",
+      "video-transmitter",
+    );
+  });
+
+  it("classe une antenne vidéo en anglais et en français", () => {
+    expectCategory("5.8GHz RHCP FPV antenna", "video-antenna");
+    expectCategory(
+      "Antenne FPV 5.8GHz RHCP pour drone de course FPV",
+      "video-antenna",
+    );
+  });
+});
+
 describe("FPV product classification ambiguities and conflicts", () => {
   it("ne classe pas le cas Nazgul frame avec moteurs comme moteur", () => {
     const result = classifyFpvProduct(
