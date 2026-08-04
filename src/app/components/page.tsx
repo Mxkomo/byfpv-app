@@ -803,8 +803,10 @@ function VideoTransmitterCard({
           <div>
             <dt className="font-medium text-zinc-500">Batterie</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.min_battery_cells}S-
-              {specifications.max_battery_cells}S
+              {specifications.min_battery_cells === null ||
+              specifications.max_battery_cells === null
+                ? "Non communiqué"
+                : `${specifications.min_battery_cells}S-${specifications.max_battery_cells}S`}
             </dd>
           </div>
           <div>
@@ -816,19 +818,19 @@ function VideoTransmitterCard({
           <div>
             <dt className="font-medium text-zinc-500">Connexion FC</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.fc_connection}
+              {formatNullableText(specifications.fc_connection)}
             </dd>
           </div>
           <div>
             <dt className="font-medium text-zinc-500">UART requis</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.uart_count_required}
+              {formatNullableNumber(specifications.uart_count_required)}
             </dd>
           </div>
           <div>
             <dt className="font-medium text-zinc-500">Connecteur antenne</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.antenna_connector}
+              {formatNullableText(specifications.antenna_connector)}
             </dd>
           </div>
           <div>
@@ -846,7 +848,7 @@ function VideoTransmitterCard({
           <div>
             <dt className="font-medium text-zinc-500">Poids VTX</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.vtx_weight_grams} g
+              {formatNullableUnit(specifications.vtx_weight_grams, "g")}
             </dd>
           </div>
         </dl>

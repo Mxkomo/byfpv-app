@@ -142,6 +142,15 @@ function formatCellRange(minCellCount: number, maxCellCount: number) {
   return `${minCellCount}–${maxCellCount}S`;
 }
 
+function formatNullableCellRange(
+  minCellCount: number | null,
+  maxCellCount: number | null,
+) {
+  return minCellCount === null || maxCellCount === null
+    ? "non communiqué"
+    : formatCellRange(minCellCount, maxCellCount);
+}
+
 function formatVoltageRange(minVolts: number, maxVolts: number) {
   return `${minVolts}–${maxVolts} V`;
 }
@@ -740,18 +749,26 @@ function getVideoTransmitterOptions({
       secondaryDetails: [
         {
           label: "Plage batterie",
-          value: formatCellRange(
+          value: formatNullableCellRange(
             option.videoTransmitter.specifications.min_battery_cells,
             option.videoTransmitter.specifications.max_battery_cells,
           ),
         },
         {
           label: "UART requis",
-          value: String(option.videoTransmitter.specifications.uart_count_required),
+          value:
+            option.videoTransmitter.specifications.uart_count_required ===
+            null
+              ? "non communiqué"
+              : String(
+                  option.videoTransmitter.specifications.uart_count_required,
+                ),
         },
         {
           label: "Connecteur antenne",
-          value: option.videoTransmitter.specifications.antenna_connector,
+          value:
+            option.videoTransmitter.specifications.antenna_connector ??
+            "non communiqué",
         },
       ],
     }),

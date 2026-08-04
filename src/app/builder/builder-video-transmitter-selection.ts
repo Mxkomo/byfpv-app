@@ -43,6 +43,15 @@ function formatCellRange(minCellCount: number, maxCellCount: number) {
   return `${formatCellCount(minCellCount)}-${formatCellCount(maxCellCount)}`;
 }
 
+function formatNullableCellRange(
+  minCellCount: number | null,
+  maxCellCount: number | null,
+) {
+  return minCellCount === null || maxCellCount === null
+    ? "Non communiqué"
+    : formatCellRange(minCellCount, maxCellCount);
+}
+
 export function getCompatibleVideoTransmitters({
   selectedBattery,
   selectedFlightController,
@@ -194,15 +203,18 @@ export function getVideoTransmitterSummaryValues(
     videoSystem: videoTransmitter.specifications.video_system,
     frequency: videoTransmitter.specifications.frequency_band,
     channels: String(videoTransmitter.specifications.channel_count),
-    batteryRange: formatCellRange(
+    batteryRange: formatNullableCellRange(
       videoTransmitter.specifications.min_battery_cells,
       videoTransmitter.specifications.max_battery_cells,
     ),
     maxPower: `${videoTransmitter.specifications.max_output_power_mw} mW`,
-    fcConnection: videoTransmitter.specifications.fc_connection,
-    uartRequired: String(
-      videoTransmitter.specifications.uart_count_required,
-    ),
-    antennaConnector: videoTransmitter.specifications.antenna_connector,
+    fcConnection:
+      videoTransmitter.specifications.fc_connection ?? "Non communiqué",
+    uartRequired:
+      videoTransmitter.specifications.uart_count_required === null
+        ? "Non communiqué"
+        : String(videoTransmitter.specifications.uart_count_required),
+    antennaConnector:
+      videoTransmitter.specifications.antenna_connector ?? "Non communiqué",
   };
 }

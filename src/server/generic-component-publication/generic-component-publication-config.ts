@@ -65,9 +65,12 @@ function unwrapNullable(schema: z.ZodTypeAny): {
   inner: z.ZodTypeAny;
   nullable: boolean;
 } {
-  const def = (schema as unknown as { _def?: { typeName?: string; innerType?: z.ZodTypeAny } })._def;
+  // Zod v4 exposes the runtime type tag as `def.type` (e.g. "nullable",
+  // "number", "boolean") — not v3's `_def.typeName` (e.g. "ZodNullable").
+  const def = (schema as unknown as { def?: { type?: string; innerType?: z.ZodTypeAny } })
+    .def;
 
-  if (def?.typeName === "ZodNullable" && def.innerType) {
+  if (def?.type === "nullable" && def.innerType) {
     return { inner: def.innerType, nullable: true };
   }
 
@@ -84,14 +87,13 @@ export function describeCatalogField(schema: z.ZodTypeAny): {
   nullable: boolean;
 } {
   const { inner, nullable } = unwrapNullable(schema);
-  const typeName = (inner as unknown as { _def?: { typeName?: string } })._def
-    ?.typeName;
+  const typeName = (inner as unknown as { def?: { type?: string } }).def?.type;
 
-  if (typeName === "ZodNumber") {
+  if (typeName === "number") {
     return { inputType: "number", nullable };
   }
 
-  if (typeName === "ZodBoolean") {
+  if (typeName === "boolean") {
     return { inputType: "boolean", nullable };
   }
 

@@ -182,6 +182,15 @@ function formatCellRange(minCellCount: number, maxCellCount: number) {
   return `${formatCellCount(minCellCount)}-${formatCellCount(maxCellCount)}`;
 }
 
+function formatNullableCellRange(
+  minCellCount: number | null,
+  maxCellCount: number | null,
+) {
+  return minCellCount === null || maxCellCount === null
+    ? "non communiqué"
+    : formatCellRange(minCellCount, maxCellCount);
+}
+
 function formatEscDetails(esc: CatalogEsc) {
   const specifications = esc.specifications;
 
@@ -198,6 +207,10 @@ function formatNullableText(value: string | null) {
 
 function formatNullableNumber(value: number | null) {
   return value === null ? "non communiqué" : String(value);
+}
+
+function formatNullableUnit(value: number | null, unit: string) {
+  return value === null ? "non communiqué" : `${value} ${unit}`;
 }
 
 function formatVoltageRange(minVolts: number, maxVolts: number) {
@@ -223,7 +236,7 @@ function formatVideoTransmitterDetails(
 ) {
   const specifications = videoTransmitter.specifications;
 
-  return `${specifications.transmitter_type} · ${specifications.video_system} · ${specifications.frequency_band} · ${specifications.channel_count} canaux · ${formatCellRange(specifications.min_battery_cells, specifications.max_battery_cells)} · ${specifications.max_output_power_mw} mW · ${specifications.fc_connection} · ${specifications.uart_count_required} UART requis · ${specifications.antenna_connector} · Mode pit ${formatBoolean(specifications.pit_mode_supported)} · Microphone ${formatBoolean(specifications.microphone_supported)} · ${specifications.vtx_weight_grams} g`;
+  return `${specifications.transmitter_type} · ${specifications.video_system} · ${specifications.frequency_band} · ${specifications.channel_count} canaux · ${formatNullableCellRange(specifications.min_battery_cells, specifications.max_battery_cells)} · ${specifications.max_output_power_mw} mW · ${formatNullableText(specifications.fc_connection)} · ${formatNullableNumber(specifications.uart_count_required)} UART requis · ${formatNullableText(specifications.antenna_connector)} · Mode pit ${formatBoolean(specifications.pit_mode_supported)} · Microphone ${formatBoolean(specifications.microphone_supported)} · ${formatNullableUnit(specifications.vtx_weight_grams, "g")}`;
 }
 
 function formatGpsModuleDetails(gpsModule: CatalogGpsModule) {
