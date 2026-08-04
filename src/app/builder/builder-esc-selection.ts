@@ -5,6 +5,10 @@ import {
   type BatteryEscCompatibilityResult,
 } from "../../features/compatibility/battery-esc-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
+import {
+  classifyCompatibilityResult,
+  type CompatibilityStatus,
+} from "./builder-compatibility-status";
 
 export const SELECT_BATTERY_BEFORE_ESC_MESSAGE =
   "Sélectionne d’abord une batterie pour afficher les ESC compatibles.";
@@ -23,6 +27,7 @@ type EscStepState = {
 export type EscBuilderOption = {
   esc: CatalogEsc;
   compatibility: BatteryEscCompatibilityResult;
+  compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
 };
@@ -61,11 +66,13 @@ export function getEscBuilderOptions(
       battery.specifications,
       esc.specifications,
     );
-    const isCompatible = compatibility.compatible;
+    const compatibilityStatus = classifyCompatibilityResult(compatibility);
+    const isCompatible = compatibilityStatus !== "incompatible";
 
     return {
       esc,
       compatibility,
+      compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
     };

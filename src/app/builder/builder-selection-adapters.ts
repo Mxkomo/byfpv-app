@@ -19,6 +19,11 @@ import { checkFrameMotorCompatibility } from "../../features/compatibility/frame
 import { checkFramePropellerCompatibility } from "../../features/compatibility/frame-propeller-compatibility";
 import { checkMotorPropellerCompatibility } from "../../features/compatibility/motor-propeller-compatibility";
 import {
+  aggregateCompatibilityStatuses,
+  classifyCompatibilityResult,
+  type CompatibilityStatus,
+} from "./builder-compatibility-status";
+import {
   getBatteryStepState,
   updateSelectionAfterFrameChange,
   updateSelectionAfterMotorChange,
@@ -99,6 +104,7 @@ export type BuilderElectronicsContext = Readonly<{
 
 export type SelectionPageOption = {
   component: BuilderCatalogComponent;
+  compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
   isSelected: boolean;
@@ -194,7 +200,7 @@ function compatibleMessages(messages: string[]) {
 
 function optionForComponent({
   component,
-  isCompatible,
+  compatibilityStatus,
   isSelected,
   compatibilityMessages,
   incompatibilityMessages,
@@ -202,15 +208,18 @@ function optionForComponent({
   secondaryDetails,
 }: {
   component: BuilderCatalogComponent;
-  isCompatible: boolean;
+  compatibilityStatus: CompatibilityStatus;
   isSelected: boolean;
   compatibilityMessages: string[];
   incompatibilityMessages: string[];
   primaryDetails: { label: string; value: string }[];
   secondaryDetails: { label: string; value: string }[];
 }): SelectionPageOption {
+  const isCompatible = compatibilityStatus !== "incompatible";
+
   return {
     component,
+    compatibilityStatus,
     isCompatible,
     isDisabled: !isCompatible,
     isSelected,
@@ -233,7 +242,7 @@ function getDisabledPrerequisiteOptions({
   return getCatalogComponentForRoute(slug, catalogs).map((component) =>
     optionForComponent({
       component,
-      isCompatible: false,
+      compatibilityStatus: "incompatible",
       isSelected: false,
       compatibilityMessages: [],
       incompatibilityMessages: [message],
@@ -420,12 +429,13 @@ export function getPropellerSelectionOptions({
       selectedFrame.specifications,
       propeller.specifications,
     );
+    const compatibilityStatus = classifyCompatibilityResult(compatibility);
+    const isCompatible = compatibilityStatus !== "incompatible";
 
     return optionForComponent({
       component: propeller,
-      isCompatible: compatibility.compatible,
-      isSelected:
-        compatibility.compatible && propeller.id === selectedPropellerId,
+      compatibilityStatus,
+      isSelected: isCompatible && propeller.id === selectedPropellerId,
       compatibilityMessages: [compatibility.message],
       incompatibilityMessages: compatibility.compatible
         ? []
@@ -492,8 +502,11 @@ export function getMotorSelectionOptions({
       motor.specifications,
       selectedPropeller.specifications,
     );
-    const isCompatible =
-      frameCompatibility.compatible && propellerCompatibility.compatible;
+    const compatibilityStatus = aggregateCompatibilityStatuses([
+      classifyCompatibilityResult(frameCompatibility),
+      classifyCompatibilityResult(propellerCompatibility),
+    ]);
+    const isCompatible = compatibilityStatus !== "incompatible";
     const incompatibilityMessages = [
       frameCompatibility.compatible ? null : frameCompatibility.message,
       propellerCompatibility.compatible ? null : propellerCompatibility.message,
@@ -501,7 +514,7 @@ export function getMotorSelectionOptions({
 
     return optionForComponent({
       component: motor,
-      isCompatible,
+      compatibilityStatus,
       isSelected: isCompatible && motor.id === selectedMotorId,
       compatibilityMessages: [
         frameCompatibility.message,
@@ -546,12 +559,13 @@ function getBatteryOptions(
   }).batteryOptions.map((option) =>
     optionForComponent({
       component: option.battery,
-      isCompatible: option.isCompatible,
+      compatibilityStatus: option.compatibilityStatus,
       isSelected: option.isCompatible && option.battery.id === selectedBatteryId,
       compatibilityMessages: [option.compatibility.message],
-      incompatibilityMessages: option.isCompatible
-        ? []
-        : [option.compatibility.message],
+      incompatibilityMessages:
+        option.compatibilityStatus === "compatible"
+          ? []
+          : [option.compatibility.message],
       primaryDetails: [
         { label: "Cellules", value: `${option.battery.specifications.cell_count}S` },
         {
@@ -589,12 +603,13 @@ function getEscOptions(
   }).escOptions.map((option) =>
     optionForComponent({
       component: option.esc,
-      isCompatible: option.isCompatible,
+      compatibilityStatus: option.compatibilityStatus,
       isSelected: option.isCompatible && option.esc.id === selectedEscId,
       compatibilityMessages: [option.compatibility.message],
-      incompatibilityMessages: option.isCompatible
-        ? []
-        : [option.compatibility.message],
+      incompatibilityMessages:
+        option.compatibilityStatus === "compatible"
+          ? []
+          : [option.compatibility.message],
       primaryDetails: [
         { label: "Type", value: option.esc.specifications.esc_type },
         {
@@ -637,7 +652,7 @@ function getFlightControllerOptions({
   }).flightControllerOptions.map((option) =>
     optionForComponent({
       component: option.flightController,
-      isCompatible: option.isCompatible,
+      compatibilityStatus: option.compatibilityStatus,
       isSelected:
         option.isCompatible &&
         option.flightController.id === selectedFlightControllerId,
@@ -684,13 +699,14 @@ function getRadioReceiverOptions(
   }).radioReceiverOptions.map((option) =>
     optionForComponent({
       component: option.radioReceiver,
-      isCompatible: option.isCompatible,
+      compatibilityStatus: option.compatibilityStatus,
       isSelected:
         option.isCompatible && option.radioReceiver.id === selectedRadioReceiverId,
       compatibilityMessages: [option.compatibility.message],
-      incompatibilityMessages: option.isCompatible
-        ? []
-        : [option.compatibility.message],
+      incompatibilityMessages:
+        option.compatibilityStatus === "compatible"
+          ? []
+          : [option.compatibility.message],
       primaryDetails: [
         { label: "Protocole", value: option.radioReceiver.specifications.radio_protocol },
         { label: "Fréquence", value: option.radioReceiver.specifications.frequency_band },
@@ -741,7 +757,7 @@ function getVideoTransmitterOptions({
   }).videoTransmitterOptions.map((option) =>
     optionForComponent({
       component: option.videoTransmitter,
-      isCompatible: option.isCompatible,
+      compatibilityStatus: option.compatibilityStatus,
       isSelected:
         option.isCompatible &&
         option.videoTransmitter.id === selectedVideoTransmitterId,
@@ -809,7 +825,7 @@ function getGpsOptions({
   }).gpsModuleOptions.map((option) =>
     optionForComponent({
       component: option.gpsModule,
-      isCompatible: option.isCompatible,
+      compatibilityStatus: option.compatibilityStatus,
       isSelected: option.isCompatible && option.gpsModule.id === selectedGpsModuleId,
       compatibilityMessages: [option.compatibility.message],
       incompatibilityMessages: option.incompatibilityMessages,
@@ -848,7 +864,7 @@ function getBuzzerOptions(
   }).buzzerOptions.map((option) =>
     optionForComponent({
       component: option.buzzer,
-      isCompatible: option.isCompatible,
+      compatibilityStatus: option.compatibilityStatus,
       isSelected: option.isCompatible && option.buzzer.id === selectedBuzzerId,
       compatibilityMessages: [option.compatibility.message],
       incompatibilityMessages: option.incompatibilityMessages,
@@ -887,7 +903,7 @@ function getFpvCameraOptions(
   }).fpvCameraOptions.map((option) =>
     optionForComponent({
       component: option.fpvCamera,
-      isCompatible: option.isCompatible,
+      compatibilityStatus: option.compatibilityStatus,
       isSelected:
         option.isCompatible && option.fpvCamera.id === selectedFpvCameraId,
       compatibilityMessages: [option.compatibility.message],
@@ -939,7 +955,7 @@ function getVideoAntennaOptions(
   }).videoAntennaOptions.map((option) =>
     optionForComponent({
       component: option.videoAntenna,
-      isCompatible: option.isCompatible,
+      compatibilityStatus: option.compatibilityStatus,
       isSelected:
         option.isCompatible &&
         option.videoAntenna.id === selectedVideoAntennaId,
@@ -1260,7 +1276,7 @@ export function getSelectionPageState({
         return catalogs.frames.map((frame) =>
           optionForComponent({
             component: frame,
-            isCompatible: true,
+            compatibilityStatus: "compatible",
             isSelected: frame.id === selection.frameId,
             compatibilityMessages: ["Compatible"],
             incompatibilityMessages: [],

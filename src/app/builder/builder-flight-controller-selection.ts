@@ -10,6 +10,11 @@ import {
   type EscFlightControllerCompatibilityResult,
 } from "../../features/compatibility/esc-flight-controller-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
+import {
+  aggregateCompatibilityStatuses,
+  classifyCompatibilityResult,
+  type CompatibilityStatus,
+} from "./builder-compatibility-status";
 import { selectStandaloneEsc } from "./builder-fc-esc-stack-selection";
 
 export const SELECT_BATTERY_BEFORE_FLIGHT_CONTROLLER_MESSAGE =
@@ -33,6 +38,7 @@ export type FlightControllerBuilderOption = {
   flightController: CatalogFlightController;
   batteryCompatibility: BatteryFlightControllerCompatibilityResult;
   escCompatibility: EscFlightControllerCompatibilityResult;
+  compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
   incompatibilityMessages: string[];
@@ -91,7 +97,11 @@ export function getFlightControllerBuilderOptions({
       selectedEsc.specifications,
       flightController.specifications,
     );
-    const isCompatible = batteryResult.compatible && escResult.compatible;
+    const compatibilityStatus = aggregateCompatibilityStatuses([
+      classifyCompatibilityResult(batteryResult),
+      classifyCompatibilityResult(escResult),
+    ]);
+    const isCompatible = compatibilityStatus !== "incompatible";
     const incompatibilityMessages = [
       batteryResult.compatible ? null : batteryResult.message,
       escResult.compatible ? null : escResult.message,
@@ -101,6 +111,7 @@ export function getFlightControllerBuilderOptions({
       flightController,
       batteryCompatibility: batteryResult,
       escCompatibility: escResult,
+      compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
       incompatibilityMessages,

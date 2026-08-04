@@ -5,6 +5,10 @@ import {
   type FlightControllerRadioReceiverCompatibilityResult,
 } from "../../features/compatibility/flight-controller-radio-receiver-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
+import {
+  classifyCompatibilityResult,
+  type CompatibilityStatus,
+} from "./builder-compatibility-status";
 import { selectStandaloneFlightController } from "./builder-fc-esc-stack-selection";
 
 export const SELECT_FLIGHT_CONTROLLER_BEFORE_RADIO_RECEIVER_MESSAGE =
@@ -24,6 +28,7 @@ type RadioReceiverStepState = {
 export type RadioReceiverBuilderOption = {
   radioReceiver: CatalogRadioReceiver;
   compatibility: FlightControllerRadioReceiverCompatibilityResult;
+  compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
 };
@@ -58,11 +63,13 @@ export function getRadioReceiverBuilderOptions(
         flightController.specifications,
         radioReceiver.specifications,
       );
-    const isCompatible = compatibility.compatible;
+    const compatibilityStatus = classifyCompatibilityResult(compatibility);
+    const isCompatible = compatibilityStatus !== "incompatible";
 
     return {
       radioReceiver,
       compatibility,
+      compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
     };

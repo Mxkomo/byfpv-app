@@ -5,6 +5,7 @@ import {
   type VideoTransmitterFpvCameraCompatibilityResult,
 } from "../../features/compatibility/video-transmitter-fpv-camera-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
+import { classifyCompatibilityResult, type CompatibilityStatus } from "./builder-compatibility-status";
 
 export const SELECT_VIDEO_TRANSMITTER_BEFORE_FPV_CAMERA_MESSAGE =
   "Sélectionne d’abord un émetteur vidéo pour afficher les caméras FPV compatibles.";
@@ -23,6 +24,7 @@ type FpvCameraStepState = {
 export type FpvCameraBuilderOption = {
   fpvCamera: CatalogFpvCamera;
   compatibility: VideoTransmitterFpvCameraCompatibilityResult;
+  compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
   incompatibilityMessages: string[];
@@ -54,14 +56,17 @@ export function getFpvCameraBuilderOptions(
       videoTransmitter.specifications,
       fpvCamera.specifications,
     );
-    const isCompatible = compatibility.compatible;
+    const compatibilityStatus = classifyCompatibilityResult(compatibility);
+    const isCompatible = compatibilityStatus !== "incompatible";
 
     return {
       fpvCamera,
       compatibility,
+      compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
-      incompatibilityMessages: isCompatible ? [] : [compatibility.message],
+      incompatibilityMessages:
+        compatibilityStatus === "compatible" ? [] : [compatibility.message],
     };
   });
 }

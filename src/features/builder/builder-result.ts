@@ -30,6 +30,11 @@ import { checkMotorPropellerCompatibility } from "../compatibility/motor-propell
 import { checkVideoTransmitterFpvCameraCompatibility } from "../compatibility/video-transmitter-fpv-camera-compatibility";
 import { checkVideoTransmitterVideoAntennaCompatibility } from "../compatibility/video-transmitter-video-antenna-compatibility";
 import {
+  classifyCompatibilityResult,
+  collectCompatibilityMessages,
+  type CompatibilityStatus,
+} from "../../app/builder/builder-compatibility-status";
+import {
   getExactBuilderPublicMarketOfferPriceCents,
   type BuilderPublicMarketOffer,
 } from "./builder-public-market-offer";
@@ -50,7 +55,11 @@ export type BuilderResultCatalogs = {
   fcEscStacks: CatalogFcEscStack[];
 };
 
-export type BuilderResultStatus = "incomplete" | "compatible" | "incompatible";
+export type BuilderResultStatus =
+  | "incomplete"
+  | "compatible"
+  | "missing-data"
+  | "incompatible";
 
 export type BuilderResultComponentSlug =
   | "frame"
@@ -84,6 +93,7 @@ export type BuilderResultCompatibilityCheck = {
   id: string;
   label: string;
   compatible: boolean;
+  compatibilityStatus: CompatibilityStatus;
   reasons: string[];
 };
 
@@ -522,31 +532,19 @@ function getWeightSummary(
   };
 }
 
-function getReasons(result: { compatible: boolean; message: string }) {
-  if (result.compatible) {
-    return [];
-  }
-
-  if (
-    "incompatibilityMessages" in result &&
-    Array.isArray(result.incompatibilityMessages)
-  ) {
-    return result.incompatibilityMessages;
-  }
-
-  return [result.message];
-}
-
 function buildCheck(
   id: string,
   label: string,
-  result: { compatible: boolean; message: string },
+  result: { compatible: boolean; message: string; verdict?: string; incompatibilityMessages?: readonly string[] },
 ): BuilderResultCompatibilityCheck {
+  const compatibilityStatus = classifyCompatibilityResult(result);
+
   return {
     id,
     label,
     compatible: result.compatible,
-    reasons: getReasons(result),
+    compatibilityStatus,
+    reasons: collectCompatibilityMessages(result, compatibilityStatus),
   };
 }
 
@@ -727,10 +725,21 @@ export function getBuilderResult(
   }
 
   const compatibilityChecks = getCompatibilityChecks(resolvedComponents);
-  const isCompatible = compatibilityChecks.every((check) => check.compatible);
+  const overallStatus =
+    compatibilityChecks.length === 0
+      ? "compatible"
+      : compatibilityChecks.some(
+            (check) => check.compatibilityStatus === "incompatible",
+          )
+        ? "incompatible"
+        : compatibilityChecks.some(
+              (check) => check.compatibilityStatus === "missing-data",
+            )
+          ? "missing-data"
+          : "compatible";
 
   return {
-    status: isCompatible ? "compatible" : "incompatible",
+    status: overallStatus,
     missingComponents: [],
     resolvedComponents,
     lines,

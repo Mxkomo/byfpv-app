@@ -4,6 +4,10 @@ import {
   checkMotorBatteryCompatibility,
   type MotorBatteryCompatibilityResult,
 } from "../../features/compatibility/motor-battery-compatibility";
+import {
+  classifyCompatibilityResult,
+  type CompatibilityStatus,
+} from "./builder-compatibility-status";
 
 export const BUILDER_SELECTION_STEPS = [
   "Frame",
@@ -122,6 +126,7 @@ type BatteryStepState = {
 export type BatteryBuilderOption = {
   battery: CatalogBattery;
   compatibility: MotorBatteryCompatibilityResult;
+  compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
 };
@@ -152,11 +157,13 @@ export function getBatteryBuilderOptions(
       motor.specifications,
       battery.specifications,
     );
-    const isCompatible = compatibility.compatible;
+    const compatibilityStatus = classifyCompatibilityResult(compatibility);
+    const isCompatible = compatibilityStatus !== "incompatible";
 
     return {
       battery,
       compatibility,
+      compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
     };

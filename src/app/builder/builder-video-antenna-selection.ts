@@ -5,6 +5,11 @@ import {
   type VideoTransmitterVideoAntennaCompatibilityResult,
 } from "../../features/compatibility/video-transmitter-video-antenna-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
+import {
+  classifyCompatibilityResult,
+  collectCompatibilityMessages,
+  type CompatibilityStatus,
+} from "./builder-compatibility-status";
 
 export const SELECT_VIDEO_TRANSMITTER_BEFORE_VIDEO_ANTENNA_MESSAGE =
   "Sélectionne d’abord un émetteur vidéo pour afficher les antennes vidéo compatibles.";
@@ -23,6 +28,7 @@ type VideoAntennaStepState = {
 export type VideoAntennaBuilderOption = {
   videoAntenna: CatalogVideoAntenna;
   compatibility: VideoTransmitterVideoAntennaCompatibilityResult;
+  compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
   incompatibilityMessages: string[];
@@ -41,14 +47,19 @@ export function getVideoAntennaBuilderOptions(
       videoTransmitter.specifications,
       videoAntenna.specifications,
     );
-    const isCompatible = compatibility.compatible;
+    const compatibilityStatus = classifyCompatibilityResult(compatibility);
+    const isCompatible = compatibilityStatus !== "incompatible";
 
     return {
       videoAntenna,
       compatibility,
+      compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
-      incompatibilityMessages: compatibility.incompatibilityMessages,
+      incompatibilityMessages: collectCompatibilityMessages(
+        compatibility,
+        compatibilityStatus,
+      ),
     };
   });
 }

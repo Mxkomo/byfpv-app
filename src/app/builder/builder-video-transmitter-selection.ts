@@ -11,6 +11,11 @@ import {
   type FlightControllerRadioReceiverVideoTransmitterCompatibilityResult,
 } from "../../features/compatibility/flight-controller-radio-receiver-video-transmitter-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
+import {
+  aggregateCompatibilityStatuses,
+  classifyCompatibilityResult,
+  type CompatibilityStatus,
+} from "./builder-compatibility-status";
 
 export const SELECT_DEPENDENCIES_BEFORE_VIDEO_TRANSMITTER_MESSAGE =
   "Sélectionne d’abord une batterie, un contrôleur de vol et un récepteur radio pour afficher les émetteurs vidéo compatibles.";
@@ -30,6 +35,7 @@ export type VideoTransmitterBuilderOption = {
   videoTransmitter: CatalogVideoTransmitter;
   batteryCompatibility: BatteryVideoTransmitterCompatibilityResult;
   uartBudgetCompatibility: FlightControllerRadioReceiverVideoTransmitterCompatibilityResult;
+  compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
   incompatibilityMessages: string[];
@@ -99,8 +105,11 @@ export function getVideoTransmitterBuilderOptions({
         selectedRadioReceiver.specifications,
         videoTransmitter.specifications,
       );
-    const isCompatible =
-      batteryCompatibility.compatible && uartBudgetCompatibility.compatible;
+    const compatibilityStatus = aggregateCompatibilityStatuses([
+      classifyCompatibilityResult(batteryCompatibility),
+      classifyCompatibilityResult(uartBudgetCompatibility),
+    ]);
+    const isCompatible = compatibilityStatus !== "incompatible";
     const incompatibilityMessages = [
       batteryCompatibility.compatible ? null : batteryCompatibility.message,
       uartBudgetCompatibility.compatible
@@ -112,6 +121,7 @@ export function getVideoTransmitterBuilderOptions({
       videoTransmitter,
       batteryCompatibility,
       uartBudgetCompatibility,
+      compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
       incompatibilityMessages,

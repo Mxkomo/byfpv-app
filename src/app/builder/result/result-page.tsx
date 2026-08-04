@@ -233,7 +233,9 @@ export function BuilderResultPage({
       ? "Configuration incomplète"
       : result.status === "compatible"
         ? "Compatible"
-        : "Incompatible";
+        : result.status === "missing-data"
+          ? "Compatibilité partielle — données manquantes"
+          : "Incompatible";
 
   const handleCopyShareLink = async () => {
     if (!sharePath) {
@@ -504,8 +506,20 @@ export function BuilderResultPage({
                     <h3 className="break-words text-lg font-bold tracking-normal text-zinc-950">
                       {check.label}
                     </h3>
-                    <p className="mt-2 text-sm font-semibold text-zinc-800">
-                      {check.compatible ? "Compatible" : "Incompatible"}
+                    <p
+                      className={`mt-2 inline-flex rounded-md px-2 py-1 text-sm font-semibold ${
+                        check.compatibilityStatus === "compatible"
+                          ? "bg-emerald-50 text-emerald-900"
+                          : check.compatibilityStatus === "missing-data"
+                            ? "bg-amber-50 text-amber-900"
+                            : "bg-red-50 text-red-900"
+                      }`}
+                    >
+                      {check.compatibilityStatus === "compatible"
+                        ? "Compatible"
+                        : check.compatibilityStatus === "missing-data"
+                          ? "Compatibilité partielle — données manquantes"
+                          : "Incompatible"}
                     </p>
                     {check.reasons.length > 0 ? (
                       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-zinc-700">

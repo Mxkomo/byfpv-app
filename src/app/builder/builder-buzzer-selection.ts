@@ -5,6 +5,11 @@ import {
   type BatteryBuzzerCompatibilityResult,
 } from "../../features/compatibility/battery-buzzer-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
+import {
+  classifyCompatibilityResult,
+  collectCompatibilityMessages,
+  type CompatibilityStatus,
+} from "./builder-compatibility-status";
 
 export const SELECT_BATTERY_BEFORE_BUZZER_MESSAGE =
   "Sélectionne d’abord une batterie pour afficher les buzzers compatibles.";
@@ -15,6 +20,7 @@ export const NO_COMPATIBLE_BUZZER_MESSAGE =
 export type BuzzerBuilderOption = {
   buzzer: CatalogBuzzer;
   compatibility: BatteryBuzzerCompatibilityResult;
+  compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
   incompatibilityMessages: string[];
@@ -50,14 +56,19 @@ export function getBuzzerBuilderOptions(
       selectedBattery.specifications,
       buzzer.specifications,
     );
-    const isCompatible = compatibility.compatible;
+    const compatibilityStatus = classifyCompatibilityResult(compatibility);
+    const isCompatible = compatibilityStatus !== "incompatible";
 
     return {
       buzzer,
       compatibility,
+      compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
-      incompatibilityMessages: compatibility.incompatibilityMessages,
+      incompatibilityMessages: collectCompatibilityMessages(
+        compatibility,
+        compatibilityStatus,
+      ),
     };
   });
 }
