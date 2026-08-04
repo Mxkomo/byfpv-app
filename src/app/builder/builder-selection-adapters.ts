@@ -268,7 +268,13 @@ function getFallbackPrimaryDetails(
           label: "Diamètre",
           value: `${propeller.specifications.diameter_inches} pouces`,
         },
-        { label: "Pas", value: `${propeller.specifications.pitch_inches} pouces` },
+        {
+          label: "Pas",
+          value:
+            propeller.specifications.pitch_inches === null
+              ? "Non communiqué"
+              : `${propeller.specifications.pitch_inches} pouces`,
+        },
         { label: "Pales", value: String(propeller.specifications.blade_count) },
       ];
     }
@@ -431,7 +437,10 @@ export function getPropellerSelectionOptions({
         },
         {
           label: "Pas",
-          value: `${propeller.specifications.pitch_inches} pouces`,
+          value:
+            propeller.specifications.pitch_inches === null
+              ? "Non communiqué"
+              : `${propeller.specifications.pitch_inches} pouces`,
         },
         {
           label: "Pales",
@@ -445,7 +454,10 @@ export function getPropellerSelectionOptions({
         },
         {
           label: "Trou d’axe",
-          value: `${propeller.specifications.shaft_hole_mm} mm`,
+          value:
+            propeller.specifications.shaft_hole_mm === null
+              ? "Non communiqué"
+              : `${propeller.specifications.shaft_hole_mm} mm`,
         },
         {
           label: "Matériau",

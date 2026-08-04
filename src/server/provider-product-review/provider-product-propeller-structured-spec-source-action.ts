@@ -44,6 +44,11 @@ function formNullableText(formData: FormData, name: string) {
   return value === "" ? null : value;
 }
 
+function formNullableNumber(formData: FormData, name: string) {
+  const value = formText(formData, name);
+  return value === "" ? null : Number(value.replace(",", "."));
+}
+
 function failure(
   code: Extract<
     SaveProviderProductPropellerStructuredSpecSourceActionResult,
@@ -78,13 +83,13 @@ export async function saveProviderProductPropellerStructuredSpecSourceAction(
   const providerProductId = formText(formData, "providerProductId");
   const parsed = PropellerSpecificationsSchema.safeParse({
     diameter_inches: formNumber(formData, "diameter_inches"),
-    pitch_inches: formNumber(formData, "pitch_inches"),
+    pitch_inches: formNullableNumber(formData, "pitch_inches"),
     blade_count: formNumber(formData, "blade_count"),
-    shaft_hole_mm: formNumber(formData, "shaft_hole_mm"),
-    hub_thickness_mm: formNumber(formData, "hub_thickness_mm"),
+    shaft_hole_mm: formNullableNumber(formData, "shaft_hole_mm"),
+    hub_thickness_mm: formNullableNumber(formData, "hub_thickness_mm"),
     material: formText(formData, "material"),
     mount_type: formNullableText(formData, "mount_type"),
-    propeller_weight_grams: formNumber(
+    propeller_weight_grams: formNullableNumber(
       formData,
       "propeller_weight_grams",
     ),

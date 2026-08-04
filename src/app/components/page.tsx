@@ -334,7 +334,7 @@ function PropellerCard({ propeller }: { propeller: CatalogPropeller }) {
           <div>
             <dt className="font-medium text-zinc-500">Pas</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.pitch_inches} pouces
+              {formatNullableUnit(specifications.pitch_inches, "pouces")}
             </dd>
           </div>
           <div>
@@ -346,13 +346,13 @@ function PropellerCard({ propeller }: { propeller: CatalogPropeller }) {
           <div>
             <dt className="font-medium text-zinc-500">Trou d’axe</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.shaft_hole_mm} mm
+              {formatNullableUnit(specifications.shaft_hole_mm, "mm")}
             </dd>
           </div>
           <div>
             <dt className="font-medium text-zinc-500">Moyeu</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.hub_thickness_mm} mm
+              {formatNullableUnit(specifications.hub_thickness_mm, "mm")}
             </dd>
           </div>
           <div>

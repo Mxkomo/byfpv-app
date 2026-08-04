@@ -1160,7 +1160,7 @@ function PropellerSummary({ propeller }: { propeller: CatalogPropeller }) {
         <div>
           <dt className="font-medium text-zinc-500">Pas</dt>
           <dd className="mt-1 font-semibold text-zinc-950">
-            {specifications.pitch_inches} pouces
+            {formatNullableUnit(specifications.pitch_inches, "pouces")}
           </dd>
         </div>
         <div className="sm:col-span-2">

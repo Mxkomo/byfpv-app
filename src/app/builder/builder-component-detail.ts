@@ -192,13 +192,31 @@ export function getBuilderComponentSpecificationRows(
 
       return rows([
         row("diameter", "Diamètre", `${spec.diameter_inches}″`),
-        row("pitch", "Pas", `${spec.pitch_inches}″`),
+        row(
+          "pitch",
+          "Pas",
+          spec.pitch_inches === null ? null : `${spec.pitch_inches}″`,
+        ),
         row("blade-count", "Nombre de pales", spec.blade_count),
-        row("shaft-hole", "Trou d’axe", `${spec.shaft_hole_mm} mm`),
-        row("hub-thickness", "Épaisseur du moyeu", `${spec.hub_thickness_mm} mm`),
+        row(
+          "shaft-hole",
+          "Trou d’axe",
+          spec.shaft_hole_mm === null ? null : `${spec.shaft_hole_mm} mm`,
+        ),
+        row(
+          "hub-thickness",
+          "Épaisseur du moyeu",
+          spec.hub_thickness_mm === null ? null : `${spec.hub_thickness_mm} mm`,
+        ),
         row("material", "Matériau", spec.material),
         row("mount-type", "Type de montage", spec.mount_type),
-        row("weight", "Poids", `${spec.propeller_weight_grams} g`),
+        row(
+          "weight",
+          "Poids",
+          spec.propeller_weight_grams === null
+            ? null
+            : `${spec.propeller_weight_grams} g`,
+        ),
       ]);
     }
     case "motor": {

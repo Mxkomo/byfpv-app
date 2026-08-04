@@ -52,17 +52,27 @@ export function structuredSourceToExtractionSpecs<
       const specs = draft as ProviderProductStructuredSpecSourceDraft<"propeller">;
       return {
         diameterIn: confirmed(specs.diameter_inches),
-        pitchIn: confirmed(specs.pitch_inches),
+        // Nullable en catalogue (voir
+        // docs/propeller-import-blocked-missing-specs.md) : idem mount_type
+        // ci-dessous, on omet la clé plutôt que de forcer une valeur
+        // invalide.
+        pitchIn: confirmedWhenDefined(specs.pitch_inches ?? undefined),
         bladeCount: confirmed(specs.blade_count),
-        shaftHoleMm: confirmed(specs.shaft_hole_mm),
-        hubThicknessMm: confirmed(specs.hub_thickness_mm),
+        // Nullable, même raison que pitch_inches ci-dessus.
+        shaftHoleMm: confirmedWhenDefined(specs.shaft_hole_mm ?? undefined),
+        hubThicknessMm: confirmedWhenDefined(
+          specs.hub_thickness_mm ?? undefined,
+        ),
         material: confirmed(specs.material),
         // Nullable en catalogue (voir
         // docs/propeller-import-blocked-missing-specs.md) : on omet la clé
         // plutôt que de forcer une valeur invalide (ExtractedSpecValue<T> ne
         // doit jamais contenir null).
         mountType: confirmedWhenDefined(specs.mount_type ?? undefined),
-        propellerWeightGrams: confirmed(specs.propeller_weight_grams),
+        // Nullable, même raison que shaft_hole_mm ci-dessus.
+        propellerWeightGrams: confirmedWhenDefined(
+          specs.propeller_weight_grams ?? undefined,
+        ),
       } as ProviderProductStructuredSpecExtraction<TCategory>;
     }
     case "battery": {

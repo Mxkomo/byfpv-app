@@ -731,7 +731,8 @@ export function createPropellerPublicationParsedFormPrefill(
         ? ""
         : String(specifications.diameter_inches),
     pitch_inches:
-      specifications?.pitch_inches === undefined
+      specifications?.pitch_inches === undefined ||
+      specifications.pitch_inches === null
         ? ""
         : String(specifications.pitch_inches),
     blade_count:
@@ -739,15 +740,18 @@ export function createPropellerPublicationParsedFormPrefill(
         ? ""
         : String(specifications.blade_count),
     shaft_hole_mm:
-      specifications?.shaft_hole_mm === undefined
+      specifications?.shaft_hole_mm === undefined ||
+      specifications.shaft_hole_mm === null
         ? ""
         : String(specifications.shaft_hole_mm),
     hub_thickness_mm:
-      specifications?.hub_thickness_mm === undefined
+      specifications?.hub_thickness_mm === undefined ||
+      specifications.hub_thickness_mm === null
         ? ""
         : String(specifications.hub_thickness_mm),
     propeller_weight_grams:
-      specifications?.propeller_weight_grams === undefined
+      specifications?.propeller_weight_grams === undefined ||
+      specifications.propeller_weight_grams === null
         ? ""
         : String(specifications.propeller_weight_grams),
     material: specifications?.material ?? "",

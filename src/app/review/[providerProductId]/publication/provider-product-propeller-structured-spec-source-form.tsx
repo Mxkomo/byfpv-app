@@ -49,6 +49,8 @@ const FIELDS: readonly PropellerStructuredSpecField[] = [
     type: "number",
     min: "0.01",
     step: "any",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
   {
     name: "blade_count",
@@ -63,6 +65,8 @@ const FIELDS: readonly PropellerStructuredSpecField[] = [
     type: "number",
     min: "0.01",
     step: "any",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
   {
     name: "hub_thickness_mm",
@@ -70,6 +74,8 @@ const FIELDS: readonly PropellerStructuredSpecField[] = [
     type: "number",
     min: "0.01",
     step: "any",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
   {
     name: "material",
@@ -90,6 +96,8 @@ const FIELDS: readonly PropellerStructuredSpecField[] = [
     type: "number",
     min: "0.01",
     step: "any",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
 ];
 

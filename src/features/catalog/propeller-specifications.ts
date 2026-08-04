@@ -27,10 +27,20 @@ const nonEmptyText = (fieldName: string) =>
 export const PropellerSpecificationsSchema = z
   .object({
     diameter_inches: positiveNumber("diameter_inches"),
-    pitch_inches: positiveNumber("pitch_inches"),
+    // Nullable : aucune source AliExpress fiable trouvée pour ce champ (voir
+    // docs/propeller-import-blocked-missing-specs.md). Non consommé par une
+    // vérification de compatibilité (seul checkMotorPropellerCompatibility
+    // existe côté hélice et ne lit que mount_type ; checkFramePropeller
+    // Compatibility ne lit que diameter_inches) — affichage uniquement.
+    pitch_inches: positiveNumber("pitch_inches").nullable(),
     blade_count: positiveInteger("blade_count"),
-    shaft_hole_mm: positiveNumber("shaft_hole_mm"),
-    hub_thickness_mm: positiveNumber("hub_thickness_mm"),
+    // Nullable, même raison que pitch_inches ci-dessus. Le tableau "Détails"
+    // AliExpress ne propose structurellement pas ce champ pour cette
+    // catégorie (constaté sur le Gemfan Windancer T5043C, 3 annonces
+    // vendeur distinctes) — affichage uniquement.
+    shaft_hole_mm: positiveNumber("shaft_hole_mm").nullable(),
+    // Nullable, même raison que pitch_inches ci-dessus — affichage uniquement.
+    hub_thickness_mm: positiveNumber("hub_thickness_mm").nullable(),
     material: nonEmptyText("material"),
     // Nullable : aucune source AliExpress fiable trouvée pour ce champ (voir
     // docs/propeller-import-blocked-missing-specs.md). Consommé par
@@ -39,7 +49,8 @@ export const PropellerSpecificationsSchema = z
     // compatible/incompatible (voir Priorité 5,
     // src/features/compatibility/compatibility-verdict.ts).
     mount_type: nonEmptyText("mount_type").nullable(),
-    propeller_weight_grams: positiveNumber("propeller_weight_grams"),
+    // Nullable, même raison que shaft_hole_mm ci-dessus — affichage uniquement.
+    propeller_weight_grams: positiveNumber("propeller_weight_grams").nullable(),
   })
   .strict();
 
