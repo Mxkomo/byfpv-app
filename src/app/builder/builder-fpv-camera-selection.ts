@@ -123,18 +123,35 @@ export function getFpvCameraSummaryValues(fpvCamera: CatalogFpvCamera) {
   return {
     model: fpvCamera.model,
     videoSystem: fpvCamera.specifications.video_system,
-    sensor: fpvCamera.specifications.sensor_type,
+    sensor: fpvCamera.specifications.sensor_type ?? "Non communiqué",
     aspectRatio: fpvCamera.specifications.aspect_ratio,
     resolution: fpvCamera.specifications.video_resolution,
-    frameRate: `${fpvCamera.specifications.frame_rate_fps} fps`,
-    fieldOfView: `${fpvCamera.specifications.field_of_view_degrees}°`,
+    frameRate:
+      fpvCamera.specifications.frame_rate_fps === null
+        ? "Non communiqué"
+        : `${fpvCamera.specifications.frame_rate_fps} fps`,
+    fieldOfView:
+      fpvCamera.specifications.field_of_view_degrees === null
+        ? "Non communiqué"
+        : `${fpvCamera.specifications.field_of_view_degrees}°`,
     voltageRange: formatVoltageRange(
       fpvCamera.specifications.min_input_voltage_volts,
       fpvCamera.specifications.max_input_voltage_volts,
     ),
-    format: fpvCamera.specifications.camera_format,
-    width: `${fpvCamera.specifications.camera_width_mm} mm`,
-    lowLight: fpvCamera.specifications.low_light_supported ? "Oui" : "Non",
-    weight: `${fpvCamera.specifications.camera_weight_grams} g`,
+    format: fpvCamera.specifications.camera_format ?? "Non communiqué",
+    width:
+      fpvCamera.specifications.camera_width_mm === null
+        ? "Non communiqué"
+        : `${fpvCamera.specifications.camera_width_mm} mm`,
+    lowLight:
+      fpvCamera.specifications.low_light_supported === null
+        ? "Non communiqué"
+        : fpvCamera.specifications.low_light_supported
+          ? "Oui"
+          : "Non",
+    weight:
+      fpvCamera.specifications.camera_weight_grams === null
+        ? "Non communiqué"
+        : `${fpvCamera.specifications.camera_weight_grams} g`,
   };
 }

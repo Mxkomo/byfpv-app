@@ -9,6 +9,24 @@ import {
   evaluateBatteryPublicationQuality,
 } from "../battery-publication-quality";
 import {
+  createPostgresFpvCameraPublicationSourceReadModel,
+  loadFpvCameraPublicationSource,
+  narrowFpvCameraPublicationExtraction,
+  toFpvCameraPublicationDraftProviderProduct,
+} from "../fpv-camera-publication/fpv-camera-publication-source";
+import {
+  evaluateFpvCameraPublicationQuality,
+} from "../fpv-camera-publication-quality";
+import {
+  createPostgresGenericPublicationSourceReadModel,
+  loadGenericPublicationSource,
+} from "../generic-component-publication/generic-component-publication-source";
+import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-transmitter-config";
+import {
+  createGenericPublicationPostgresErrors,
+  createGenericPublicationPostgresMessages,
+} from "../generic-component-publication/postgres-generic-component-publication-mappers";
+import {
   createPostgresEscPublicationSourceReadModel,
   loadEscPublicationSource,
   narrowEscPublicationExtraction,
@@ -49,6 +67,7 @@ import {
   prepareEscPublicationDraft,
   prepareFlightControllerPublicationDraft,
   prepareFramePublicationDraft,
+  prepareFpvCameraPublicationDraft,
 } from "../provider-publication-readiness";
 import {
   prepareMotorPublicationDraft,
@@ -81,6 +100,16 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
 }: CreatePostgresProviderProductComponentPublicationEvaluationServiceOptions): ProviderProductComponentPublicationEvaluationService {
   const batteryReadModel =
     createPostgresBatteryPublicationSourceReadModel({ sql });
+  const fpvCameraReadModel =
+    createPostgresFpvCameraPublicationSourceReadModel({ sql });
+  const videoTransmitterReadModel = createPostgresGenericPublicationSourceReadModel(
+    VIDEO_TRANSMITTER_PUBLICATION_CONFIG,
+    {
+      sql,
+      errors: createGenericPublicationPostgresErrors(VIDEO_TRANSMITTER_PUBLICATION_CONFIG),
+      messages: createGenericPublicationPostgresMessages(VIDEO_TRANSMITTER_PUBLICATION_CONFIG),
+    },
+  );
   const escReadModel = createPostgresEscPublicationSourceReadModel({ sql });
   const flightControllerReadModel =
     createPostgresFlightControllerPublicationSourceReadModel({ sql });
@@ -107,6 +136,27 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
           toBatteryPublicationDraftProviderProduct,
         prepareDraft: prepareBatteryPublicationDraft,
         evaluateQuality: evaluateBatteryPublicationQuality,
+      },
+      "fpv-camera": {
+        loadSource({ providerProductId }) {
+          return loadFpvCameraPublicationSource({
+            reader: fpvCameraReadModel,
+            providerProductId,
+          });
+        },
+        narrowExtraction: narrowFpvCameraPublicationExtraction,
+        toDraftProviderProduct:
+          toFpvCameraPublicationDraftProviderProduct,
+        prepareDraft: prepareFpvCameraPublicationDraft,
+        evaluateQuality: evaluateFpvCameraPublicationQuality,
+      },
+      "video-transmitter": {
+        loadSource({ providerProductId }) {
+          return loadGenericPublicationSource(VIDEO_TRANSMITTER_PUBLICATION_CONFIG, {
+            reader: videoTransmitterReadModel,
+            providerProductId,
+          });
+        },
       },
       esc: {
         loadSource({ providerProductId }) {

@@ -1,30 +1,36 @@
 import type { MotorSpecifications } from "@/features/catalog/motor-specifications";
 import type { PropellerSpecifications } from "@/features/catalog/propeller-specifications";
+import { findMissingCompatibilityFields } from "./compatibility-missing-data";
+import type { CompatibilityCheckOutcome } from "./compatibility-verdict";
 
 export const MOTOR_PROPELLER_COMPATIBILITY_CODES = {
   fitsMotor: "PROPELLER_MOUNT_TYPE_FITS_MOTOR",
   doesNotFitMotor: "PROPELLER_MOUNT_TYPE_DOES_NOT_FIT_MOTOR",
+  missingData: "MOTOR_PROPELLER_COMPATIBILITY_MISSING_DATA",
 } as const;
 
 type MotorPropellerCompatibilityCode =
   (typeof MOTOR_PROPELLER_COMPATIBILITY_CODES)[keyof typeof MOTOR_PROPELLER_COMPATIBILITY_CODES];
 
-type MotorPropellerCompatibilityBase = {
+/** `mount_type` has no reliable source on any AliExpress propeller listing
+ * checked (see docs/propeller-import-blocked-missing-specs.md) — widened
+ * independently of the catalog schema, which still requires it today. See
+ * Priority 5 design in compatibility-verdict.ts. */
+type PropellerWithNullableMountType = Omit<
+  PropellerSpecifications,
+  "mount_type"
+> & {
+  mount_type: string | null;
+};
+
+type MotorPropellerCompatibilityContext = {
   code: MotorPropellerCompatibilityCode;
-  message: string;
   motorPropellerMountType: string;
-  propellerMountType: string;
+  propellerMountType: string | null;
 };
 
 export type MotorPropellerCompatibilityResult =
-  | (MotorPropellerCompatibilityBase & {
-      compatible: true;
-      code: typeof MOTOR_PROPELLER_COMPATIBILITY_CODES.fitsMotor;
-    })
-  | (MotorPropellerCompatibilityBase & {
-      compatible: false;
-      code: typeof MOTOR_PROPELLER_COMPATIBILITY_CODES.doesNotFitMotor;
-    });
+  CompatibilityCheckOutcome<MotorPropellerCompatibilityContext>;
 
 // Vérifie uniquement l'égalité exacte entre les types de montage moteur et hélice.
 // Le diamètre d'hélice, la frame, le KV, la batterie, le stator, le poids moteur,
@@ -33,13 +39,36 @@ export type MotorPropellerCompatibilityResult =
 // Les entrées doivent déjà avoir été validées avec les schémas Zod du catalogue.
 export function checkMotorPropellerCompatibility(
   motor: MotorSpecifications,
-  propeller: PropellerSpecifications,
+  propeller: PropellerWithNullableMountType,
 ): MotorPropellerCompatibilityResult {
   const motorPropellerMountType = motor.propeller_mount_type;
   const propellerMountType = propeller.mount_type;
 
+  const missingFields = findMissingCompatibilityFields([
+    {
+      component: "propeller",
+      field: "mount_type",
+      value: propellerMountType,
+    },
+  ]);
+
+  if (missingFields.length > 0) {
+    return {
+      verdict: "missing-data",
+      compatible: false,
+      code: MOTOR_PROPELLER_COMPATIBILITY_CODES.missingData,
+      message:
+        "Le type de montage de l'hélice n'est pas renseigné : la " +
+        "compatibilité avec le moteur ne peut pas être vérifiée.",
+      missingFields,
+      motorPropellerMountType,
+      propellerMountType,
+    };
+  }
+
   if (motorPropellerMountType === propellerMountType) {
     return {
+      verdict: "compatible",
       compatible: true,
       code: MOTOR_PROPELLER_COMPATIBILITY_CODES.fitsMotor,
       message: `Le montage moteur ${motorPropellerMountType} est compatible avec le montage hélice ${propellerMountType}.`,
@@ -49,9 +78,13 @@ export function checkMotorPropellerCompatibility(
   }
 
   return {
+    verdict: "incompatible",
     compatible: false,
     code: MOTOR_PROPELLER_COMPATIBILITY_CODES.doesNotFitMotor,
     message: `Le moteur attend le montage ${motorPropellerMountType}, mais l'hélice fournit le montage ${propellerMountType}. Les deux types ne correspondent pas.`,
+    incompatibilityMessages: [
+      `Le moteur attend le montage ${motorPropellerMountType}, mais l'hélice fournit le montage ${propellerMountType}. Les deux types ne correspondent pas.`,
+    ],
     motorPropellerMountType,
     propellerMountType,
   };

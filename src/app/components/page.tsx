@@ -53,8 +53,20 @@ function formatCount(count: number, singular: string, plural: string) {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-function formatBoolean(value: boolean) {
-  return value ? "Oui" : "Non";
+function formatBoolean(value: boolean | null) {
+  return value === null ? "Non communiqué" : value ? "Oui" : "Non";
+}
+
+function formatNullableText(value: string | null) {
+  return value ?? "Non communiqué";
+}
+
+function formatNullableUnit(value: number | null, unit: string) {
+  return value === null ? "Non communiqué" : `${value} ${unit}`;
+}
+
+function formatNullableNumber(value: number | null) {
+  return value === null ? "Non communiqué" : String(value);
 }
 
 function formatVoltageRange(minVolts: number, maxVolts: number) {
@@ -63,6 +75,10 @@ function formatVoltageRange(minVolts: number, maxVolts: number) {
 
 function formatGpsVoltageRange(minVolts: number, maxVolts: number) {
   return `${minVolts}–${maxVolts} V`;
+}
+
+function formatDischargeRate(value: number | null) {
+  return value === null ? "Non communiqué" : `${value}C`;
 }
 
 function formatBatteryCellRange(minCells: number, maxCells: number) {
@@ -404,13 +420,13 @@ function BatteryCard({ battery }: { battery: CatalogBattery }) {
           <div>
             <dt className="font-medium text-zinc-500">Décharge continue</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.continuous_discharge_c}C
+              {formatDischargeRate(specifications.continuous_discharge_c)}
             </dd>
           </div>
           <div>
             <dt className="font-medium text-zinc-500">Décharge burst</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.burst_discharge_c}C
+              {formatDischargeRate(specifications.burst_discharge_c)}
             </dd>
           </div>
           <div>
@@ -694,7 +710,7 @@ function RadioReceiverCard({
           <div>
             <dt className="font-medium text-zinc-500">Diversité</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.diversity_type}
+              {formatNullableText(specifications.diversity_type)}
             </dd>
           </div>
           <div>
@@ -1084,7 +1100,7 @@ function FpvCameraCard({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
           <div>
             <dt className="font-medium text-zinc-500">Type</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.camera_type}
+              {formatNullableText(specifications.camera_type)}
             </dd>
           </div>
           <div>
@@ -1096,7 +1112,7 @@ function FpvCameraCard({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
           <div>
             <dt className="font-medium text-zinc-500">Capteur</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.sensor_type}
+              {formatNullableText(specifications.sensor_type)}
             </dd>
           </div>
           <div>
@@ -1114,13 +1130,15 @@ function FpvCameraCard({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
           <div>
             <dt className="font-medium text-zinc-500">Images par seconde</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.frame_rate_fps} fps
+              {formatNullableUnit(specifications.frame_rate_fps, "fps")}
             </dd>
           </div>
           <div>
             <dt className="font-medium text-zinc-500">Champ de vision</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.field_of_view_degrees}°
+              {specifications.field_of_view_degrees === null
+                ? "Non communiqué"
+                : `${specifications.field_of_view_degrees}°`}
             </dd>
           </div>
           <div>
@@ -1135,13 +1153,13 @@ function FpvCameraCard({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
           <div>
             <dt className="font-medium text-zinc-500">Format</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.camera_format}
+              {formatNullableText(specifications.camera_format)}
             </dd>
           </div>
           <div>
             <dt className="font-medium text-zinc-500">Largeur</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.camera_width_mm} mm
+              {formatNullableUnit(specifications.camera_width_mm, "mm")}
             </dd>
           </div>
           <div>
@@ -1153,7 +1171,7 @@ function FpvCameraCard({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
           <div>
             <dt className="font-medium text-zinc-500">Poids caméra</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.camera_weight_grams} g
+              {formatNullableUnit(specifications.camera_weight_grams, "g")}
             </dd>
           </div>
         </dl>
@@ -1225,13 +1243,13 @@ function VideoAntennaCard({
           <div>
             <dt className="font-medium text-zinc-500">Impédance</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.impedance_ohms} Ω
+              {formatNullableUnit(specifications.impedance_ohms, "Ω")}
             </dd>
           </div>
           <div>
             <dt className="font-medium text-zinc-500">VSWR</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.vswr}
+              {formatNullableNumber(specifications.vswr)}
             </dd>
           </div>
           <div>

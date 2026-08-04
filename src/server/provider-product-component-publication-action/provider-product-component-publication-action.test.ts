@@ -34,12 +34,15 @@ import {
   prepareBatteryPublicationDraft,
   prepareEscPublicationDraft,
   prepareFlightControllerPublicationDraft,
+  prepareFpvCameraPublicationDraft,
   prepareFramePublicationDraft,
   preparePropellerPublicationDraft,
 } from "../provider-publication-readiness";
 import {
   prepareMotorPublicationDraft,
 } from "../provider-publication-readiness/motor-publication-draft";
+import { prepareGenericPublicationDraft } from "../generic-component-publication/generic-component-publication-draft";
+import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-transmitter-config";
 import type {
   submitProviderProductComponentPublicationAction,
 } from "../../app/review/[providerProductId]/publication/provider-product-component-publication-action";
@@ -114,6 +117,74 @@ const batteryParsed = {
     },
   },
 } satisfies ParsedProviderProductComponentPublicationFormFor<"battery">;
+
+const fpvCameraParsed = {
+  category: "fpv-camera",
+  intent: "publish",
+  confirmed: true,
+  executionArguments: {
+    input: {
+      providerProductId: "provider-product-fpv-camera",
+      overrides: {
+        brand: "Foxeer",
+        model: "Razer Mini V3",
+        slug: "client-fpv-camera-slug",
+        description: null,
+        imageUrl: null,
+        specifications: {
+          camera_type: null,
+          video_system: "NTSC/PAL",
+          sensor_type: "1/3\" CMOS",
+          aspect_ratio: "4:3",
+          video_resolution: "1200TVL",
+          frame_rate_fps: null,
+          field_of_view_degrees: null,
+          min_input_voltage_volts: 5,
+          max_input_voltage_volts: 36,
+          camera_format: "nano",
+          camera_width_mm: 14,
+          low_light_supported: null,
+          camera_weight_grams: null,
+        },
+      },
+      acknowledgedQualityWarnings: [],
+    },
+  },
+} satisfies ParsedProviderProductComponentPublicationFormFor<"fpv-camera">;
+
+const videoTransmitterParsed = {
+  category: "video-transmitter",
+  intent: "publish",
+  confirmed: true,
+  executionArguments: {
+    input: {
+      providerProductId: "provider-product-video-transmitter",
+      overrides: {
+        brand: "Rush",
+        model: "Tank Solo",
+        slug: "client-video-transmitter-slug",
+        description: null,
+        imageUrl: null,
+        specifications: {
+          transmitter_type: "Analog",
+          video_system: "Analog",
+          frequency_band: "5.8GHz",
+          channel_count: 40,
+          min_battery_cells: 2,
+          max_battery_cells: 6,
+          max_output_power_mw: 800,
+          fc_connection: "UART",
+          uart_count_required: 1,
+          antenna_connector: "MMCX",
+          pit_mode_supported: null,
+          microphone_supported: null,
+          vtx_weight_grams: 5.2,
+        },
+      },
+      acknowledgedQualityWarnings: [],
+    },
+  },
+} satisfies ParsedProviderProductComponentPublicationFormFor<"video-transmitter">;
 
 const escParsed = {
   category: "esc",
@@ -343,6 +414,60 @@ const batteryEvaluation = {
   },
 } satisfies ProviderProductComponentPublicationEvaluationResultFor<"battery">;
 
+const fpvCameraEvaluation = {
+  category: "fpv-camera",
+  draft: prepareFpvCameraPublicationDraft({
+    providerProduct: {
+      providerProductId: "provider-product-fpv-camera",
+      reviewStatus: "approved",
+      reviewedCategory: "fpv-camera",
+      title: "Foxeer Razer Mini V3 1200TVL FPV Camera",
+      imageUrl: null,
+      classification: {
+        category: "fpv-camera",
+        confidence: "high",
+      },
+    },
+    extraction: null,
+    overrides: fpvCameraParsed.executionArguments.input.overrides,
+  }),
+  quality: {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: true,
+  },
+} satisfies ProviderProductComponentPublicationEvaluationResultFor<"fpv-camera">;
+
+const videoTransmitterEvaluation = {
+  category: "video-transmitter",
+  draft: prepareGenericPublicationDraft(VIDEO_TRANSMITTER_PUBLICATION_CONFIG, {
+    providerProduct: {
+      providerProductId: "provider-product-video-transmitter",
+      reviewStatus: "approved",
+      reviewedCategory: "video-transmitter",
+      title: "Rush Tank Solo 5.8GHz VTX",
+      imageUrl: null,
+      classification: {
+        category: "video-transmitter",
+        confidence: "high",
+      },
+    },
+    extraction: null,
+    overrides: videoTransmitterParsed.executionArguments.input.overrides,
+  }),
+  quality: {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: true,
+  },
+} satisfies ProviderProductComponentPublicationEvaluationResultFor<"video-transmitter">;
+
 const escEvaluation = {
   category: "esc",
   draft: prepareEscPublicationDraft({
@@ -446,6 +571,8 @@ function createEvaluationService(): {
 } {
   const evaluators = {
     battery: vi.fn(async () => batteryEvaluation),
+    "fpv-camera": vi.fn(async () => fpvCameraEvaluation),
+    "video-transmitter": vi.fn(async () => videoTransmitterEvaluation),
     esc: vi.fn(async () => escEvaluation),
     "flight-controller": vi.fn(async () => flightControllerEvaluation),
     frame: vi.fn(async () => frameEvaluation),
@@ -512,6 +639,8 @@ describe("types and states", () => {
       | "motor"
       | "propeller"
       | "battery"
+      | "fpv-camera"
+      | "video-transmitter"
       | "esc"
       | "flight-controller"
     >();

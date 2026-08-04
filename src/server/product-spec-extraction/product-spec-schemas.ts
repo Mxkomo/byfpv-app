@@ -111,3 +111,25 @@ export const PropellerExtractionSpecsSchema = z
     propellerWeightGrams: ExtractedNumberSpecSchema.optional(),
   })
   .strict();
+
+export const FpvCameraExtractionSpecsSchema = z
+  .object({
+    videoSystem: extracted(
+      z.enum(["analog", "dji", "walksnail", "hdzero"]),
+    ).optional(),
+    videoSystemText: ExtractedStringSpecSchema.optional(),
+    formFactor: extracted(z.enum(["nano", "micro", "mini"])).optional(),
+    cameraType: ExtractedStringSpecSchema.optional(),
+    sensorType: ExtractedStringSpecSchema.optional(),
+    aspectRatio: ExtractedStringSpecSchema.optional(),
+    videoResolution: ExtractedStringSpecSchema.optional(),
+    frameRateFps: ExtractedNumberSpecSchema.optional(),
+    fieldOfViewDegrees: ExtractedNumberSpecSchema.optional(),
+    minInputVoltageVolts: ExtractedNumberSpecSchema.optional(),
+    maxInputVoltageVolts: ExtractedNumberSpecSchema.optional(),
+    cameraFormat: ExtractedStringSpecSchema.optional(),
+    cameraWidthMm: ExtractedNumberSpecSchema.optional(),
+    lowLightSupported: extracted(z.boolean()).optional(),
+    cameraWeightGrams: ExtractedNumberSpecSchema.optional(),
+  })
+  .strict();

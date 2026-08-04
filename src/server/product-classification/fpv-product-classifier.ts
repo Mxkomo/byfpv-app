@@ -169,6 +169,8 @@ const CATEGORY_RULES: readonly CategoryRule[] = [
         "propellers",
         "props",
         "prop",
+        "hélice",
+        "hélices",
       ]),
       signal("propeller.blade", 25, "blade", [
         "tri blade",
@@ -182,7 +184,12 @@ const CATEGORY_RULES: readonly CategoryRule[] = [
   {
     category: "motor",
     signals: [
-      signal("motor.strong", 50, "motor", ["brushless motor", "motor"]),
+      signal("motor.strong", 50, "motor", [
+        "brushless motor",
+        "motor",
+        "moteur brushless",
+        "moteur",
+      ]),
       signal("motor.size", 30, "motor size", undefined, [
         /\b(?:2207|2306|2004|1404|1806|2806)\b/,
       ]),
@@ -203,7 +210,12 @@ const CATEGORY_RULES: readonly CategoryRule[] = [
   {
     category: "battery",
     signals: [
-      signal("battery.strong", 50, "battery", ["battery", "lipo", "lihv"]),
+      signal("battery.strong", 50, "battery", [
+        "battery",
+        "lipo",
+        "lihv",
+        "batterie",
+      ]),
       signal("battery.capacity", 30, "mAh", undefined, [/\b\d{3,5}\s*mah\b/]),
       signal("battery.cells", 20, "cell count", undefined, [/\b[2-8]s\b/]),
       signal("battery.compat_exclusion", -25, "compatibility mention", [
@@ -227,6 +239,7 @@ const CATEGORY_RULES: readonly CategoryRule[] = [
       signal("flight_controller.strong", 55, "flight controller", [
         "flight controller",
         "fc",
+        "contrôleur de vol",
       ]),
       signal("flight_controller.mcu", 35, "controller MCU", undefined, [
         /\b(?:f405|f411|f722|h743)\b/,
@@ -249,6 +262,8 @@ const CATEGORY_RULES: readonly CategoryRule[] = [
         "radio receiver",
         "receiver",
         "rx",
+        "récepteur radio",
+        "récepteur",
       ]),
       signal("radio_receiver.protocol", 35, "receiver protocol", [
         "elrs receiver",
@@ -264,6 +279,7 @@ const CATEGORY_RULES: readonly CategoryRule[] = [
       signal("video_transmitter.strong", 60, "video transmitter", [
         "video transmitter",
         "vtx",
+        "émetteur vidéo",
       ]),
       signal("video_transmitter.frequency", 30, "5.8GHz transmitter", [
         "5.8ghz transmitter",
@@ -295,12 +311,18 @@ const CATEGORY_RULES: readonly CategoryRule[] = [
   {
     category: "fpv-camera",
     signals: [
-      signal("fpv_camera.strong", 60, "FPV camera", ["fpv camera"]),
+      signal("fpv_camera.strong", 60, "FPV camera", [
+        "fpv camera",
+        "fpv caméra",
+        "caméra fpv",
+      ]),
       signal("fpv_camera.form_factor", 30, "nano camera", [
         "nano camera",
         "micro camera",
+        "caméra nano",
+        "caméra micro",
       ]),
-      signal("fpv_camera.camera", 20, "camera", ["camera"]),
+      signal("fpv_camera.camera", 20, "camera", ["camera", "caméra"]),
       signal("fpv_camera.action_exclusion", -65, "action camera", [
         "action camera",
         "gopro",
@@ -315,9 +337,12 @@ const CATEGORY_RULES: readonly CategoryRule[] = [
         "fpv antenna",
         "5.8ghz antenna",
         "5 8ghz antenna",
+        "antenne fpv",
+        "antenne 5.8ghz",
+        "antenne 5 8ghz",
       ]),
       signal("video_antenna.polarization", 40, "polarization", ["rhcp", "lhcp"]),
-      signal("video_antenna.generic", 10, "antenna", ["antenna"]),
+      signal("video_antenna.generic", 10, "antenna", ["antenna", "antenne"]),
     ],
   },
 ];

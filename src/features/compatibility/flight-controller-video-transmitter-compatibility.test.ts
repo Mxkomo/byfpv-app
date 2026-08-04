@@ -286,4 +286,59 @@ describe("checkFlightControllerVideoTransmitterCompatibility", () => {
       code: FLIGHT_CONTROLLER_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.insufficientForVideoTransmitter,
     });
   });
+
+  describe("donnée manquante", () => {
+    it("retourne missing-data quand l'UART du FC est null", () => {
+      const result = checkFlightControllerVideoTransmitterCompatibility(
+        { ...createFlightControllerSpecifications(), uart_count: null },
+        createVideoTransmitterSpecifications(),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      expect(result.code).toBe(
+        FLIGHT_CONTROLLER_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.missingData,
+      );
+      if (result.verdict === "missing-data") {
+        expect(result.missingFields).toEqual([
+          { component: "flightController", field: "uart_count" },
+        ]);
+      }
+    });
+
+    it("retourne missing-data quand l'UART requis par le VTX est null", () => {
+      const result = checkFlightControllerVideoTransmitterCompatibility(
+        createFlightControllerSpecifications(),
+        {
+          ...createVideoTransmitterSpecifications(),
+          uart_count_required: null,
+        },
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      if (result.verdict === "missing-data") {
+        expect(result.missingFields).toEqual([
+          { component: "videoTransmitter", field: "uart_count_required" },
+        ]);
+      }
+    });
+
+    it("liste les deux champs quand les deux côtés sont null", () => {
+      const result = checkFlightControllerVideoTransmitterCompatibility(
+        { ...createFlightControllerSpecifications(), uart_count: null },
+        {
+          ...createVideoTransmitterSpecifications(),
+          uart_count_required: null,
+        },
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      if (result.verdict === "missing-data") {
+        expect(result.missingFields).toEqual([
+          { component: "flightController", field: "uart_count" },
+          { component: "videoTransmitter", field: "uart_count_required" },
+        ]);
+      }
+    });
+  });
 });

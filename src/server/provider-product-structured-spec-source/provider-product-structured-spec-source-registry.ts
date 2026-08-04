@@ -2,8 +2,10 @@ import type { z } from "zod";
 import { BatterySpecificationsSchema } from "../../features/catalog/battery-specifications";
 import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
 import { FlightControllerSpecificationsSchema } from "../../features/catalog/flight-controller-specifications";
+import { FpvCameraSpecificationsSchema } from "../../features/catalog/fpv-camera-specifications";
 import { FrameSpecificationsSchema } from "../../features/catalog/frame-specifications";
 import { PropellerSpecificationsSchema } from "../../features/catalog/propeller-specifications";
+import { VideoTransmitterSpecificationsSchema } from "../../features/catalog/video-transmitter-specifications";
 import {
   structuredSourceToExtractionSpecs,
   type ProviderProductStructuredSpecExtraction,
@@ -72,6 +74,18 @@ const definitions = {
     sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS.propeller,
     schema: PropellerSpecificationsSchema,
     toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("propeller", draft),
+  },
+  "fpv-camera": {
+    category: "fpv-camera",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS["fpv-camera"],
+    schema: FpvCameraSpecificationsSchema,
+    toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("fpv-camera", draft),
+  },
+  "video-transmitter": {
+    category: "video-transmitter",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS["video-transmitter"],
+    schema: VideoTransmitterSpecificationsSchema,
+    toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("video-transmitter", draft),
   },
 } satisfies {
   [TCategory in ProviderProductStructuredSpecSourceCategory]:

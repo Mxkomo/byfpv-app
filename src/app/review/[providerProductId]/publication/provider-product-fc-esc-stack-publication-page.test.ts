@@ -118,6 +118,46 @@ vi.mock(
 );
 
 vi.mock(
+  "@/server/provider-product-review/provider-product-fpv-camera-structured-spec-source-action",
+  () => ({
+    saveProviderProductFpvCameraStructuredSpecSourceAction: vi.fn(),
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
+  "@/server/provider-product-review/provider-product-video-transmitter-structured-spec-source-action",
+  () => ({
+    saveProviderProductVideoTransmitterStructuredSpecSourceAction: vi.fn(),
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
+  "@/server/generic-component-publication/generic-component-publication-config",
+  () => ({
+    buildFieldDefinitions: vi.fn(() => []),
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
+  "@/server/generic-component-publication-configs/video-transmitter-config",
+  () => ({
+    VIDEO_TRANSMITTER_PUBLICATION_CONFIG: {
+      category: "video-transmitter",
+      categoryDisplayName: "émetteur vidéo",
+      specificationFields: [],
+    },
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
   "@/server/provider-product-review/provider-product-frame-structured-spec-source-action",
   () => ({
     saveProviderProductFrameStructuredSpecSourceAction: vi.fn(),
@@ -212,6 +252,30 @@ vi.mock(
         "div",
         { "data-testid": "structured-battery-source-form" },
         "structured-battery-source-form",
+      ),
+  }),
+);
+
+vi.mock(
+  "./provider-product-fpv-camera-structured-spec-source-form",
+  () => ({
+    ProviderProductFpvCameraStructuredSpecSourceForm: () =>
+      createElement(
+        "div",
+        { "data-testid": "structured-fpv-camera-source-form" },
+        "structured-fpv-camera-source-form",
+      ),
+  }),
+);
+
+vi.mock(
+  "./generic-structured-spec-source-form",
+  () => ({
+    GenericStructuredSpecSourceForm: () =>
+      createElement(
+        "div",
+        { "data-testid": "structured-video-transmitter-source-form" },
+        "structured-video-transmitter-source-form",
       ),
   }),
 );
@@ -319,6 +383,7 @@ vi.mock(
   "./provider-product-component-publication-initial-evaluation-error",
   () => ({
     resolveBatteryInitialPublicationEvaluationFailure: vi.fn(),
+    resolveFpvCameraInitialPublicationEvaluationFailure: vi.fn(),
     resolveEscInitialPublicationEvaluationFailure: vi.fn(),
     resolveFlightControllerInitialPublicationEvaluationFailure: vi.fn(),
     resolveFrameInitialPublicationEvaluationFailure: vi.fn(),
@@ -352,6 +417,19 @@ vi.mock("./provider-product-battery-publication-form", () => ({
 }));
 vi.mock("./provider-product-battery-publication", () => ({
   loadInitialBatteryPublicationEvaluation: vi.fn(),
+}));
+vi.mock("./provider-product-fpv-camera-publication-form", () => ({
+  ProviderProductFpvCameraPublicationForm: () => createElement("div"),
+}));
+vi.mock("./provider-product-fpv-camera-publication", () => ({
+  loadInitialFpvCameraPublicationEvaluation: vi.fn(),
+}));
+vi.mock("./generic-component-publication-form", () => ({
+  GenericComponentPublicationForm: () => createElement("div"),
+}));
+vi.mock("./generic-component-publication-initial-evaluation", () => ({
+  loadInitialGenericPublicationEvaluation: vi.fn(),
+  resolveGenericStructuredSpecDraftFromEvaluation: vi.fn(() => null),
 }));
 vi.mock("./provider-product-esc-publication-form", () => ({
   ProviderProductEscPublicationForm: () => createElement("div"),

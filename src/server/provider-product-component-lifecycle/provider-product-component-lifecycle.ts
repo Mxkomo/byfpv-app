@@ -43,6 +43,23 @@ export function createProviderProductComponentLifecycleService(
             repository: dependencies.publicationRepositories.battery,
           },
         });
+      case "fpv-camera":
+        return publishRegisteredProviderProduct({
+          category: "fpv-camera",
+          publicationArguments: {
+            ...request.executionArguments,
+            repository: dependencies.publicationRepositories["fpv-camera"],
+          },
+        });
+      case "video-transmitter":
+        return publishRegisteredProviderProduct({
+          category: "video-transmitter",
+          publicationArguments: {
+            ...request.executionArguments,
+            repository:
+              dependencies.publicationRepositories["video-transmitter"],
+          },
+        });
       case "esc":
         return publishRegisteredProviderProduct({
           category: "esc",

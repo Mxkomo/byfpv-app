@@ -40,8 +40,12 @@ export const VideoTransmitterSpecificationsSchema = z
     fc_connection: nonEmptyText("fc_connection"),
     uart_count_required: positiveInteger("uart_count_required"),
     antenna_connector: nonEmptyText("antenna_connector"),
-    pit_mode_supported: booleanValue("pit_mode_supported"),
-    microphone_supported: booleanValue("microphone_supported"),
+    // Nullable : fonctionnalités additionnelles souvent absentes des fiches
+    // produit (ni confirmées ni infirmées explicitement) — aucune valeur
+    // inventée plutôt que de bloquer l'import. Non consommés par une
+    // vérification de compatibilité (voir src/features/compatibility/).
+    pit_mode_supported: booleanValue("pit_mode_supported").nullable(),
+    microphone_supported: booleanValue("microphone_supported").nullable(),
     vtx_weight_grams: positiveNumber("vtx_weight_grams"),
   })
   .strict()

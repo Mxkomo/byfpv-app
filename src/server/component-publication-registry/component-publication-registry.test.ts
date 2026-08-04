@@ -36,6 +36,18 @@ import type {
   PublishFlightControllerProviderProductResult,
 } from "../flight-controller-publication";
 import { publishFlightControllerProviderProduct } from "../flight-controller-publication/flight-controller-publication";
+import type {
+  FpvCameraPublicationRepository,
+  PublishFpvCameraProviderProductInput,
+  PublishFpvCameraProviderProductResult,
+} from "../fpv-camera-publication";
+import { publishFpvCameraProviderProduct } from "../fpv-camera-publication/fpv-camera-publication";
+import type {
+  PublishVideoTransmitterProviderProductInput,
+  PublishVideoTransmitterProviderProductResult,
+  VideoTransmitterPublicationRepository,
+} from "../generic-component-publication-configs/video-transmitter-publication";
+import { publishVideoTransmitterProviderProduct } from "../generic-component-publication-configs/video-transmitter-publication";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import type {
   FramePublicationRepository,
@@ -70,6 +82,8 @@ import type {
 
 const publisherMocks = vi.hoisted(() => ({
   battery: vi.fn(),
+  fpvCamera: vi.fn(),
+  videoTransmitter: vi.fn(),
   esc: vi.fn(),
   flightController: vi.fn(),
   frame: vi.fn(),
@@ -79,6 +93,12 @@ const publisherMocks = vi.hoisted(() => ({
 
 vi.mock("../battery-publication/battery-publication", () => ({
   publishBatteryProviderProduct: publisherMocks.battery,
+}));
+vi.mock("../fpv-camera-publication/fpv-camera-publication", () => ({
+  publishFpvCameraProviderProduct: publisherMocks.fpvCamera,
+}));
+vi.mock("../generic-component-publication-configs/video-transmitter-publication", () => ({
+  publishVideoTransmitterProviderProduct: publisherMocks.videoTransmitter,
 }));
 vi.mock("../esc-publication/esc-publication", () => ({
   publishEscProviderProduct: publisherMocks.esc,
@@ -103,14 +123,14 @@ const availableCategories = [
   "battery",
   "esc",
   "flight-controller",
+  "video-transmitter",
+  "fpv-camera",
 ] as const satisfies readonly AvailableComponentPublicationCategory[];
 
 const unavailableCategories = [
   "radio-receiver",
-  "video-transmitter",
   "gps-module",
   "buzzer",
-  "fpv-camera",
   "video-antenna",
 ] as const satisfies readonly UnavailableComponentPublicationCategory[];
 
@@ -148,7 +168,7 @@ describe("component publication category registry structure", () => {
     expect(Object.isFrozen(COMPONENT_PUBLICATION_CATEGORY_REGISTRY)).toBe(true);
   });
 
-  it("marks exactly propeller, motor, frame, battery, and esc as available", () => {
+  it("marks exactly propeller, motor, frame, battery, esc, flight-controller, fpv-camera, and video-transmitter as available", () => {
     const actual = BUILDER_COMPONENT_ROUTE_SLUGS.filter(
       (category) =>
         COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category].status ===
@@ -158,7 +178,7 @@ describe("component publication category registry structure", () => {
     expect(actual).toEqual(availableCategories);
   });
 
-  it("marks exactly the other seven canonical categories as unavailable", () => {
+  it("marks exactly the other four canonical categories as unavailable", () => {
     const actual = BUILDER_COMPONENT_ROUTE_SLUGS.filter(
       (category) =>
         COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category].status ===
@@ -209,6 +229,28 @@ describe("available component publication contracts", () => {
     expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishBatteryProviderProductInput>();
     expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishBatteryProviderProductResult>();
     expectTypeOf<Contract["repository"]>().toEqualTypeOf<BatteryPublicationRepository>();
+  });
+
+  it("references the exact fpv-camera publisher and correlated contracts", () => {
+    type Contract = AvailableComponentPublicationContracts["fpv-camera"];
+
+    expect(COMPONENT_PUBLICATION_CATEGORY_REGISTRY["fpv-camera"].publish).toBe(
+      publishFpvCameraProviderProduct,
+    );
+    expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishFpvCameraProviderProductInput>();
+    expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishFpvCameraProviderProductResult>();
+    expectTypeOf<Contract["repository"]>().toEqualTypeOf<FpvCameraPublicationRepository>();
+  });
+
+  it("references the exact video-transmitter publisher and correlated contracts", () => {
+    type Contract = AvailableComponentPublicationContracts["video-transmitter"];
+
+    expect(
+      COMPONENT_PUBLICATION_CATEGORY_REGISTRY["video-transmitter"].publish,
+    ).toBe(publishVideoTransmitterProviderProduct);
+    expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishVideoTransmitterProviderProductInput>();
+    expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishVideoTransmitterProviderProductResult>();
+    expectTypeOf<Contract["repository"]>().toEqualTypeOf<VideoTransmitterPublicationRepository>();
   });
 
   it("references the exact esc publisher and correlated contracts", () => {
@@ -406,6 +448,8 @@ describe("component publication category availability", () => {
 
     expect(publisherMocks.frame).not.toHaveBeenCalled();
     expect(publisherMocks.battery).not.toHaveBeenCalled();
+    expect(publisherMocks.fpvCamera).not.toHaveBeenCalled();
+    expect(publisherMocks.videoTransmitter).not.toHaveBeenCalled();
     expect(publisherMocks.esc).not.toHaveBeenCalled();
     expect(publisherMocks.motor).not.toHaveBeenCalled();
     expect(publisherMocks.propeller).not.toHaveBeenCalled();

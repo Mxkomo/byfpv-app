@@ -31,6 +31,11 @@ type BatteryStructuredSpecField = Readonly<{
   min?: string;
   step?: string;
   placeholder?: string;
+  /** Faux uniquement pour les champs sans donnée source fiable connue
+   * (voir docs/battery-import-blocked-missing-specs.md) : laisser vide
+   * enregistre explicitement "non communiqué" plutôt qu'une valeur
+   * inventée. */
+  required?: boolean;
 }>;
 
 const FIELDS: readonly BatteryStructuredSpecField[] = [
@@ -60,6 +65,8 @@ const FIELDS: readonly BatteryStructuredSpecField[] = [
     type: "number",
     min: "0.01",
     step: "any",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
   {
     name: "burst_discharge_c",
@@ -67,6 +74,8 @@ const FIELDS: readonly BatteryStructuredSpecField[] = [
     type: "number",
     min: "0.01",
     step: "any",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
   {
     name: "connector_type",
@@ -87,7 +96,8 @@ function fieldDefaultValue(
   field: BatteryStructuredSpecField,
   initialDraft: BatterySpecifications | null,
 ) {
-  return initialDraft ? initialDraft[field.name] : "";
+  const value = initialDraft ? initialDraft[field.name] : "";
+  return value ?? "";
 }
 
 function SubmitButton() {
@@ -182,7 +192,7 @@ export function ProviderProductBatteryStructuredSpecSourceForm({
               step={field.step}
               placeholder={field.placeholder}
               defaultValue={fieldDefaultValue(field, initialDraft)}
-              required
+              required={field.required ?? true}
               className="mt-2 min-h-10 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300"
             />
           </div>

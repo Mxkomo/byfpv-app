@@ -5,6 +5,14 @@ import type {
   BatteryPublicationQualityAssessment,
 } from "../battery-publication-quality";
 import type {
+  FpvCameraPublicationQualityAssessment,
+} from "../fpv-camera-publication-quality";
+import type {
+  GenericProviderProductPublicationDraft,
+  GenericPublicationQualityAssessment,
+} from "../generic-component-publication";
+import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
+import type {
   FramePublicationQualityAssessment,
 } from "../frame-publication-quality";
 import type { EscPublicationQualityAssessment } from "../esc-publication-quality";
@@ -23,6 +31,7 @@ import type {
   BatteryProviderProductPublicationDraft,
   EscProviderProductPublicationDraft,
   FlightControllerProviderProductPublicationDraft,
+  FpvCameraProviderProductPublicationDraft,
   FrameProviderProductPublicationDraft,
   PropellerProviderProductPublicationDraft,
 } from "../provider-publication-readiness";
@@ -34,6 +43,17 @@ type ProviderProductComponentPublicationEvaluationContracts = {
   battery: {
     draft: BatteryProviderProductPublicationDraft;
     quality: BatteryPublicationQualityAssessment;
+  };
+  "fpv-camera": {
+    draft: FpvCameraProviderProductPublicationDraft;
+    quality: FpvCameraPublicationQualityAssessment;
+  };
+  "video-transmitter": {
+    draft: GenericProviderProductPublicationDraft<
+      "video-transmitter",
+      VideoTransmitterSpecifications
+    >;
+    quality: GenericPublicationQualityAssessment;
   };
   esc: {
     draft: EscProviderProductPublicationDraft;

@@ -32,6 +32,30 @@ function presentPublishedState(
         ),
         result: state.result,
       };
+    case "fpv-camera":
+      return {
+        kind: "published",
+        category: "fpv-camera",
+        title: PUBLISHED_TITLE,
+        message: PUBLISHED_MESSAGE,
+        publicHref: createBuilderComponentDetailPath(
+          "fpv-camera",
+          state.result.slug,
+        ),
+        result: state.result,
+      };
+    case "video-transmitter":
+      return {
+        kind: "published",
+        category: "video-transmitter",
+        title: PUBLISHED_TITLE,
+        message: PUBLISHED_MESSAGE,
+        publicHref: createBuilderComponentDetailPath(
+          "video-transmitter",
+          state.result.slug,
+        ),
+        result: state.result,
+      };
     case "esc":
       return {
         kind: "published",
@@ -106,6 +130,22 @@ export function presentProviderProductComponentPublicationActionState(
           return {
             kind: "preview",
             category: "battery",
+            title: PREVIEW_TITLE,
+            message: PREVIEW_MESSAGE,
+            parsedForm: state.parsedForm,
+          };
+        case "fpv-camera":
+          return {
+            kind: "preview",
+            category: "fpv-camera",
+            title: PREVIEW_TITLE,
+            message: PREVIEW_MESSAGE,
+            parsedForm: state.parsedForm,
+          };
+        case "video-transmitter":
+          return {
+            kind: "preview",
+            category: "video-transmitter",
             title: PREVIEW_TITLE,
             message: PREVIEW_MESSAGE,
             parsedForm: state.parsedForm,

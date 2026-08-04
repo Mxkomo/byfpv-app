@@ -28,16 +28,24 @@ export const BatterySpecificationsSchema = z
     chemistry: nonEmptyText("chemistry"),
     cell_count: positiveInteger("cell_count"),
     capacity_mah: positiveInteger("capacity_mah"),
-    continuous_discharge_c: positiveNumber("continuous_discharge_c"),
-    burst_discharge_c: positiveNumber("burst_discharge_c"),
+    // Aucun vendeur AliExpress observé ne distingue de façon fiable le
+    // régime continu du régime de pointe (un seul "XC" ambigu est donné) ;
+    // ni l'un ni l'autre n'est consommé par une vérification de
+    // compatibilité (affichage uniquement) — voir
+    // docs/battery-import-blocked-missing-specs.md. Nullable plutôt que de
+    // forcer une valeur inventée.
+    continuous_discharge_c: positiveNumber("continuous_discharge_c").nullable(),
+    burst_discharge_c: positiveNumber("burst_discharge_c").nullable(),
     connector_type: nonEmptyText("connector_type"),
     battery_weight_grams: positiveNumber("battery_weight_grams"),
   })
   .strict()
   .refine(
     (specifications) =>
+      specifications.continuous_discharge_c === null ||
+      specifications.burst_discharge_c === null ||
       specifications.burst_discharge_c >=
-      specifications.continuous_discharge_c,
+        specifications.continuous_discharge_c,
     {
       message:
         "burst_discharge_c doit être supérieur ou égal à continuous_discharge_c.",

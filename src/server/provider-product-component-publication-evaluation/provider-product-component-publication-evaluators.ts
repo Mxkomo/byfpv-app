@@ -7,6 +7,25 @@ import type {
   evaluateBatteryPublicationQuality,
 } from "../battery-publication-quality";
 import type {
+  loadFpvCameraPublicationSource,
+  narrowFpvCameraPublicationExtraction,
+  toFpvCameraPublicationDraftProviderProduct,
+} from "../fpv-camera-publication";
+import type {
+  evaluateFpvCameraPublicationQuality,
+} from "../fpv-camera-publication-quality";
+import type {
+  GenericPublicationSource,
+} from "../generic-component-publication";
+import { evaluateGenericPublicationQuality } from "../generic-component-publication/generic-component-publication-quality";
+import { prepareGenericPublicationDraft } from "../generic-component-publication/generic-component-publication-draft";
+import {
+  narrowGenericPublicationExtraction,
+  toGenericPublicationDraftProviderProduct,
+} from "../generic-component-publication/generic-component-publication-source";
+import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-transmitter-config";
+import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
+import type {
   loadEscPublicationSource,
   narrowEscPublicationExtraction,
   toEscPublicationDraftProviderProduct,
@@ -40,6 +59,7 @@ import type {
   prepareEscPublicationDraft,
   prepareFlightControllerPublicationDraft,
   prepareFramePublicationDraft,
+  prepareFpvCameraPublicationDraft,
 } from "../provider-publication-readiness";
 import type {
   prepareMotorPublicationDraft,
@@ -74,6 +94,13 @@ type EscLoadSource = (
   input: Pick<Parameters<typeof loadEscPublicationSource>[0], "providerProductId">,
 ) => ReturnType<typeof loadEscPublicationSource>;
 
+type FpvCameraLoadSource = (
+  input: Pick<
+    Parameters<typeof loadFpvCameraPublicationSource>[0],
+    "providerProductId"
+  >,
+) => ReturnType<typeof loadFpvCameraPublicationSource>;
+
 type FlightControllerLoadSource = (
   input: Pick<
     Parameters<typeof loadFlightControllerPublicationSource>[0],
@@ -87,6 +114,12 @@ type MotorLoadSource = (
     "providerProductId"
   >,
 ) => ReturnType<typeof loadMotorPublicationSource>;
+
+type VideoTransmitterLoadSource = (
+  input: Readonly<{ providerProductId: string }>,
+) => Promise<
+  GenericPublicationSource<"video-transmitter", VideoTransmitterSpecifications>
+>;
 
 type PropellerLoadDraftWithSource = (
   input: Omit<
@@ -115,6 +148,17 @@ export type ProviderProductComponentPublicationEvaluatorDependencies =
       toDraftProviderProduct: typeof toEscPublicationDraftProviderProduct;
       prepareDraft: typeof prepareEscPublicationDraft;
       evaluateQuality: typeof evaluateEscPublicationQuality;
+    }>;
+    "fpv-camera": Readonly<{
+      loadSource: FpvCameraLoadSource;
+      narrowExtraction: typeof narrowFpvCameraPublicationExtraction;
+      toDraftProviderProduct:
+        typeof toFpvCameraPublicationDraftProviderProduct;
+      prepareDraft: typeof prepareFpvCameraPublicationDraft;
+      evaluateQuality: typeof evaluateFpvCameraPublicationQuality;
+    }>;
+    "video-transmitter": Readonly<{
+      loadSource: VideoTransmitterLoadSource;
     }>;
     "flight-controller": Readonly<{
       loadSource: FlightControllerLoadSource;
@@ -178,6 +222,73 @@ export function createProviderProductComponentPublicationEvaluators(
       });
 
       return { category: "battery", draft, quality };
+    };
+
+  const fpvCamera: ProviderProductComponentPublicationEvaluator<"fpv-camera"> =
+    async (request) => {
+      const input =
+        request.parsedForm.executionArguments.input;
+      const source = await dependencies["fpv-camera"].loadSource({
+        providerProductId: input.providerProductId,
+      });
+      const extraction =
+        dependencies["fpv-camera"].narrowExtraction(source.extraction);
+      const providerProduct =
+        dependencies["fpv-camera"].toDraftProviderProduct({
+          providerProduct: source.providerProduct,
+          providerProductId: input.providerProductId,
+        });
+      const draft = dependencies["fpv-camera"].prepareDraft({
+        providerProduct,
+        extraction,
+        overrides: input.overrides,
+      });
+      const quality = dependencies["fpv-camera"].evaluateQuality({
+        providerTitle: source.providerProduct.title,
+        classification: source.providerProduct.classification,
+        draft,
+        extraction,
+        acknowledgedWarnings:
+          input.acknowledgedQualityWarnings,
+      });
+
+      return { category: "fpv-camera", draft, quality };
+    };
+
+  const videoTransmitter:
+    ProviderProductComponentPublicationEvaluator<"video-transmitter"> =
+    async (request) => {
+      const input = request.parsedForm.executionArguments.input;
+      const source = await dependencies["video-transmitter"].loadSource({
+        providerProductId: input.providerProductId,
+      });
+      const extraction = narrowGenericPublicationExtraction(
+        VIDEO_TRANSMITTER_PUBLICATION_CONFIG,
+        source.extraction,
+      );
+      const providerProduct = toGenericPublicationDraftProviderProduct(
+        VIDEO_TRANSMITTER_PUBLICATION_CONFIG,
+        {
+          providerProduct: source.providerProduct,
+          providerProductId: input.providerProductId,
+        },
+      );
+      const draft = prepareGenericPublicationDraft(
+        VIDEO_TRANSMITTER_PUBLICATION_CONFIG,
+        { providerProduct, extraction, overrides: input.overrides },
+      );
+      const quality = evaluateGenericPublicationQuality(
+        VIDEO_TRANSMITTER_PUBLICATION_CONFIG,
+        {
+          providerTitle: source.providerProduct.title,
+          classification: source.providerProduct.classification,
+          draft,
+          extraction,
+          acknowledgedWarnings: input.acknowledgedQualityWarnings,
+        },
+      );
+
+      return { category: "video-transmitter", draft, quality };
     };
 
   const esc: ProviderProductComponentPublicationEvaluator<"esc"> =
@@ -342,6 +453,8 @@ export function createProviderProductComponentPublicationEvaluators(
 
   return Object.freeze({
     battery,
+    "fpv-camera": fpvCamera,
+    "video-transmitter": videoTransmitter,
     esc,
     "flight-controller": flightController,
     frame,

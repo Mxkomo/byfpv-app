@@ -29,6 +29,10 @@ const factoryMocks = vi.hoisted(() => ({
   createLifecycleService: vi.fn(),
   batteryPublication: vi.fn(),
   batteryPublicationTransaction: vi.fn(),
+  fpvCameraPublication: vi.fn(),
+  fpvCameraPublicationTransaction: vi.fn(),
+  videoTransmitterPublication: vi.fn(),
+  videoTransmitterPublicationTransaction: vi.fn(),
   escPublication: vi.fn(),
   escPublicationTransaction: vi.fn(),
   flightControllerPublication: vi.fn(),
@@ -75,6 +79,20 @@ vi.mock("../battery-publication", () => ({
     factoryMocks.batteryPublication,
   createPostgresBatteryPublicationTransactionRepository:
     factoryMocks.batteryPublicationTransaction,
+}));
+
+vi.mock("../fpv-camera-publication", () => ({
+  createPostgresFpvCameraPublicationRepository:
+    factoryMocks.fpvCameraPublication,
+  createPostgresFpvCameraPublicationTransactionRepository:
+    factoryMocks.fpvCameraPublicationTransaction,
+}));
+
+vi.mock("../generic-component-publication-configs/postgres-video-transmitter-publication-repository", () => ({
+  createPostgresVideoTransmitterPublicationRepository:
+    factoryMocks.videoTransmitterPublication,
+  createPostgresVideoTransmitterPublicationTransactionRepository:
+    factoryMocks.videoTransmitterPublicationTransaction,
 }));
 
 vi.mock("../battery-publication-withdrawal", () => ({
@@ -213,6 +231,8 @@ function repositoryDouble(name: string) {
 
 const repositories = {
   batteryPublication: repositoryDouble("battery-publication"),
+  fpvCameraPublication: repositoryDouble("fpv-camera-publication"),
+  videoTransmitterPublication: repositoryDouble("video-transmitter-publication"),
   escPublication: repositoryDouble("esc-publication"),
   flightControllerPublication: repositoryDouble(
     "flight-controller-publication",
@@ -230,6 +250,12 @@ const repositories = {
   propellerWithdrawal: repositoryDouble("propeller-withdrawal"),
   batteryPublicationTransaction: repositoryDouble(
     "battery-publication-transaction",
+  ),
+  fpvCameraPublicationTransaction: repositoryDouble(
+    "fpv-camera-publication-transaction",
+  ),
+  videoTransmitterPublicationTransaction: repositoryDouble(
+    "video-transmitter-publication-transaction",
   ),
   escPublicationTransaction: repositoryDouble("esc-publication-transaction"),
   flightControllerPublicationTransaction: repositoryDouble(
@@ -288,6 +314,12 @@ function configureFactoryReturns() {
   factoryMocks.batteryPublication.mockReturnValue(
     repositories.batteryPublication,
   );
+  factoryMocks.fpvCameraPublication.mockReturnValue(
+    repositories.fpvCameraPublication,
+  );
+  factoryMocks.videoTransmitterPublication.mockReturnValue(
+    repositories.videoTransmitterPublication,
+  );
   factoryMocks.escPublication.mockReturnValue(repositories.escPublication);
   factoryMocks.flightControllerPublication.mockReturnValue(
     repositories.flightControllerPublication,
@@ -324,6 +356,12 @@ function configureFactoryReturns() {
   );
   factoryMocks.batteryPublicationTransaction.mockReturnValue(
     repositories.batteryPublicationTransaction,
+  );
+  factoryMocks.fpvCameraPublicationTransaction.mockReturnValue(
+    repositories.fpvCameraPublicationTransaction,
+  );
+  factoryMocks.videoTransmitterPublicationTransaction.mockReturnValue(
+    repositories.videoTransmitterPublicationTransaction,
   );
   factoryMocks.escPublicationTransaction.mockReturnValue(
     repositories.escPublicationTransaction,
@@ -526,6 +564,8 @@ describe("autonomous postgres lifecycle construction", () => {
 
     for (const factory of [
       factoryMocks.batteryPublication,
+      factoryMocks.fpvCameraPublication,
+      factoryMocks.videoTransmitterPublication,
       factoryMocks.escPublication,
       factoryMocks.flightControllerPublication,
       factoryMocks.framePublication,
@@ -548,6 +588,8 @@ describe("autonomous postgres lifecycle construction", () => {
     expect(factoryMocks.createLifecycleService).toHaveBeenCalledWith({
       publicationRepositories: {
         battery: repositories.batteryPublication,
+        "fpv-camera": repositories.fpvCameraPublication,
+        "video-transmitter": repositories.videoTransmitterPublication,
         esc: repositories.escPublication,
         "flight-controller": repositories.flightControllerPublication,
         frame: repositories.framePublication,
@@ -666,6 +708,8 @@ describe("transaction-bound postgres lifecycle construction", () => {
 
     for (const factory of [
       factoryMocks.batteryPublicationTransaction,
+      factoryMocks.fpvCameraPublicationTransaction,
+      factoryMocks.videoTransmitterPublicationTransaction,
       factoryMocks.escPublicationTransaction,
       factoryMocks.flightControllerPublicationTransaction,
       factoryMocks.framePublicationTransaction,
@@ -691,6 +735,9 @@ describe("transaction-bound postgres lifecycle construction", () => {
     expect(factoryMocks.createLifecycleService).toHaveBeenCalledWith({
       publicationRepositories: {
         battery: repositories.batteryPublicationTransaction,
+        "fpv-camera": repositories.fpvCameraPublicationTransaction,
+        "video-transmitter":
+          repositories.videoTransmitterPublicationTransaction,
         esc: repositories.escPublicationTransaction,
         "flight-controller":
           repositories.flightControllerPublicationTransaction,
@@ -727,6 +774,8 @@ describe("postgres lifecycle construction effects and mode separation", () => {
 
     for (const factory of [
       factoryMocks.batteryPublicationTransaction,
+      factoryMocks.fpvCameraPublicationTransaction,
+      factoryMocks.videoTransmitterPublicationTransaction,
       factoryMocks.escPublicationTransaction,
       factoryMocks.framePublicationTransaction,
       factoryMocks.motorPublicationTransaction,

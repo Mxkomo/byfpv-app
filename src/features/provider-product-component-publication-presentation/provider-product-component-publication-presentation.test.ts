@@ -423,6 +423,8 @@ describe("presentation types", () => {
       | "motor"
       | "propeller"
       | "battery"
+      | "fpv-camera"
+      | "video-transmitter"
       | "esc"
       | "flight-controller"
     >();

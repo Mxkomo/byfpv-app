@@ -430,4 +430,39 @@ describe("checkVideoTransmitterVideoAntennaCompatibility", () => {
       code: VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES.frequencyAndConnectorDiffer,
     });
   });
+
+  describe("donnée manquante", () => {
+    it("retourne missing-data quand le connecteur d'antenne du VTX est null", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        { ...createVideoTransmitterSpecifications(), antenna_connector: null },
+        createVideoAntennaSpecifications(),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      expect(result.code).toBe(
+        VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES.missingData,
+      );
+      if (result.verdict === "missing-data") {
+        expect(result.missingFields).toEqual([
+          { component: "videoTransmitter", field: "antenna_connector" },
+        ]);
+      }
+    });
+
+    it("ne calcule ni incompatible ni compatible quand la donnée manque", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        {
+          ...createVideoTransmitterSpecifications({
+            frequency_band: "1.3 GHz",
+          }),
+          antenna_connector: null,
+        },
+        createVideoAntennaSpecifications({ frequency_band: "5.8 GHz" }),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+    });
+  });
 });

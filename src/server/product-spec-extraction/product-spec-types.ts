@@ -127,14 +127,39 @@ export type RadioReceiverSpecs = {
 
 export type VideoTransmitterSpecs = {
   videoSystem?: ExtractedSpecValue<VideoSystem>;
+  videoSystemText?: ExtractedSpecValue<string>;
   frequencyMhz?: ExtractedSpecValue<number>;
   outputPowerMw?: ExtractedSpecValue<number>;
   connector?: ExtractedSpecValue<RfConnector>;
+  transmitterType?: ExtractedSpecValue<string>;
+  frequencyBandText?: ExtractedSpecValue<string>;
+  channelCount?: ExtractedSpecValue<number>;
+  minBatteryCells?: ExtractedSpecValue<number>;
+  maxBatteryCells?: ExtractedSpecValue<number>;
+  fcConnection?: ExtractedSpecValue<string>;
+  uartCountRequired?: ExtractedSpecValue<number>;
+  antennaConnectorText?: ExtractedSpecValue<string>;
+  pitModeSupported?: ExtractedSpecValue<boolean>;
+  microphoneSupported?: ExtractedSpecValue<boolean>;
+  vtxWeightGrams?: ExtractedSpecValue<number>;
 };
 
 export type FpvCameraSpecs = {
   videoSystem?: ExtractedSpecValue<VideoSystem>;
+  videoSystemText?: ExtractedSpecValue<string>;
   formFactor?: ExtractedSpecValue<FpvCameraFormFactor>;
+  cameraType?: ExtractedSpecValue<string>;
+  sensorType?: ExtractedSpecValue<string>;
+  aspectRatio?: ExtractedSpecValue<string>;
+  videoResolution?: ExtractedSpecValue<string>;
+  frameRateFps?: ExtractedSpecValue<number>;
+  fieldOfViewDegrees?: ExtractedSpecValue<number>;
+  minInputVoltageVolts?: ExtractedSpecValue<number>;
+  maxInputVoltageVolts?: ExtractedSpecValue<number>;
+  cameraFormat?: ExtractedSpecValue<string>;
+  cameraWidthMm?: ExtractedSpecValue<number>;
+  lowLightSupported?: ExtractedSpecValue<boolean>;
+  cameraWeightGrams?: ExtractedSpecValue<number>;
 };
 
 export type VideoAntennaSpecs = {

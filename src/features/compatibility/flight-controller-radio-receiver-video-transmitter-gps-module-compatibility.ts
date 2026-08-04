@@ -2,6 +2,8 @@ import type { FlightControllerSpecifications } from "@/features/catalog/flight-c
 import type { GpsModuleSpecifications } from "@/features/catalog/gps-module-specifications";
 import type { RadioReceiverSpecifications } from "@/features/catalog/radio-receiver-specifications";
 import type { VideoTransmitterSpecifications } from "@/features/catalog/video-transmitter-specifications";
+import { findMissingCompatibilityFields } from "./compatibility-missing-data";
+import type { CompatibilityCheckOutcome } from "./compatibility-verdict";
 
 export const FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPATIBILITY_CODES =
   {
@@ -9,36 +11,47 @@ export const FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPA
       "FLIGHT_CONTROLLER_HAS_ENOUGH_UARTS_FOR_RADIO_RECEIVER_VIDEO_TRANSMITTER_AND_GPS_MODULE",
     hasTooFewUartsForRadioReceiverVideoTransmitterAndGpsModule:
       "FLIGHT_CONTROLLER_HAS_TOO_FEW_UARTS_FOR_RADIO_RECEIVER_VIDEO_TRANSMITTER_AND_GPS_MODULE",
+    missingData:
+      "FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPATIBILITY_MISSING_DATA",
   } as const;
 
 type FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityCode =
   (typeof FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPATIBILITY_CODES)[keyof typeof FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPATIBILITY_CODES];
 
-type FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityBase =
+/** `uart_count` (FC, supply side) and `uart_count_required` (VTX, demand
+ * side) are widened independently of their catalog schemas, which still
+ * require them today — see Priority 5 design in compatibility-verdict.ts.
+ * `radioReceiver.uart_count_required`/`gpsModule.uart_count_required` are
+ * left untouched: no known data gap for them yet. */
+type FlightControllerWithNullableUartCount = Omit<
+  FlightControllerSpecifications,
+  "uart_count"
+> & {
+  uart_count: number | null;
+};
+
+type VideoTransmitterWithNullableRequiredUartCount = Omit<
+  VideoTransmitterSpecifications,
+  "uart_count_required"
+> & {
+  uart_count_required: number | null;
+};
+
+type FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityContext =
   {
     code: FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityCode;
-    message: string;
-    flightControllerUartCount: number;
+    flightControllerUartCount: number | null;
     radioReceiverUartCountRequired: number;
-    videoTransmitterUartCountRequired: number;
+    videoTransmitterUartCountRequired: number | null;
     gpsModuleUartCountRequired: number;
-    totalPeripheralUartCountRequired: number;
-    remainingUartCount: number;
+    totalPeripheralUartCountRequired: number | null;
+    remainingUartCount: number | null;
+    hasEnoughUarts: boolean;
+    incompatibilityMessages: string[];
   };
 
 export type FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityResult =
-  | (FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityBase & {
-      compatible: true;
-      code: typeof FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPATIBILITY_CODES.hasEnoughUartsForRadioReceiverVideoTransmitterAndGpsModule;
-      hasEnoughUarts: true;
-      incompatibilityMessages: [];
-    })
-  | (FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityBase & {
-      compatible: false;
-      code: typeof FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPATIBILITY_CODES.hasTooFewUartsForRadioReceiverVideoTransmitterAndGpsModule;
-      hasEnoughUarts: false;
-      incompatibilityMessages: [string];
-    });
+  CompatibilityCheckOutcome<FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityContext>;
 
 function formatUartCount(count: number) {
   return `${count} UART`;
@@ -64,44 +77,73 @@ function buildPeripheralSummary(
 // sont ignorés.
 // Les entrées doivent déjà avoir été validées avec les schémas Zod du catalogue.
 export function checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility(
-  flightController: FlightControllerSpecifications,
+  flightController: FlightControllerWithNullableUartCount,
   radioReceiver: RadioReceiverSpecifications,
-  videoTransmitter: VideoTransmitterSpecifications,
+  videoTransmitter: VideoTransmitterWithNullableRequiredUartCount,
   gpsModule: GpsModuleSpecifications,
 ): FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityResult {
   const flightControllerUartCount = flightController.uart_count;
-
-  const radioReceiverUartCountRequired =
-    radioReceiver.uart_count_required;
-
+  const radioReceiverUartCountRequired = radioReceiver.uart_count_required;
   const videoTransmitterUartCountRequired =
     videoTransmitter.uart_count_required;
+  const gpsModuleUartCountRequired = gpsModule.uart_count_required;
 
-  const gpsModuleUartCountRequired =
-    gpsModule.uart_count_required;
+  const missingFields = findMissingCompatibilityFields([
+    {
+      component: "flightController",
+      field: "uart_count",
+      value: flightControllerUartCount,
+    },
+    {
+      component: "videoTransmitter",
+      field: "uart_count_required",
+      value: videoTransmitterUartCountRequired,
+    },
+  ]);
+
+  if (missingFields.length > 0) {
+    return {
+      verdict: "missing-data",
+      compatible: false,
+      code: FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPATIBILITY_CODES.missingData,
+      message:
+        "Le nombre d'UART requis n'est pas renseigné pour au moins un " +
+        "composant : le budget UART FC/récepteur/VTX/GPS ne peut pas être vérifié.",
+      missingFields,
+      flightControllerUartCount,
+      radioReceiverUartCountRequired,
+      videoTransmitterUartCountRequired,
+      gpsModuleUartCountRequired,
+      totalPeripheralUartCountRequired: null,
+      remainingUartCount: null,
+      hasEnoughUarts: false,
+      incompatibilityMessages: [],
+    };
+  }
+
+  const uartCount = flightControllerUartCount as number;
+  const requiredVideoTransmitterUartCount =
+    videoTransmitterUartCountRequired as number;
 
   const totalPeripheralUartCountRequired =
     radioReceiverUartCountRequired +
-    videoTransmitterUartCountRequired +
+    requiredVideoTransmitterUartCount +
     gpsModuleUartCountRequired;
 
-  const compatible =
-    flightControllerUartCount >= totalPeripheralUartCountRequired;
-
-  const remainingUartCount =
-    flightControllerUartCount - totalPeripheralUartCountRequired;
+  const compatible = uartCount >= totalPeripheralUartCountRequired;
+  const remainingUartCount = uartCount - totalPeripheralUartCountRequired;
 
   const baseResult = {
-    flightControllerUartCount,
+    flightControllerUartCount: uartCount,
     radioReceiverUartCountRequired,
-    videoTransmitterUartCountRequired,
+    videoTransmitterUartCountRequired: requiredVideoTransmitterUartCount,
     gpsModuleUartCountRequired,
     totalPeripheralUartCountRequired,
     remainingUartCount,
   };
   const peripheralSummary = buildPeripheralSummary(
     radioReceiverUartCountRequired,
-    videoTransmitterUartCountRequired,
+    requiredVideoTransmitterUartCount,
     gpsModuleUartCountRequired,
     totalPeripheralUartCountRequired,
   );
@@ -109,22 +151,24 @@ export function checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompa
   if (compatible) {
     return {
       ...baseResult,
+      verdict: "compatible",
       compatible: true,
       hasEnoughUarts: true,
       code: FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPATIBILITY_CODES.hasEnoughUartsForRadioReceiverVideoTransmitterAndGpsModule,
       incompatibilityMessages: [],
       message:
-        `Le contrôleur de vol dispose de ${formatUartCount(flightControllerUartCount)}. ` +
+        `Le contrôleur de vol dispose de ${formatUartCount(uartCount)}. ` +
         `${peripheralSummary} Il reste ${formatUartCount(remainingUartCount)}.`,
     };
   }
 
   const insufficientUartMessage =
-    `Le contrôleur de vol dispose de ${formatUartCount(flightControllerUartCount)}. ` +
+    `Le contrôleur de vol dispose de ${formatUartCount(uartCount)}. ` +
     peripheralSummary;
 
   return {
     ...baseResult,
+    verdict: "incompatible",
     compatible: false,
     hasEnoughUarts: false,
     code: FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPATIBILITY_CODES.hasTooFewUartsForRadioReceiverVideoTransmitterAndGpsModule,

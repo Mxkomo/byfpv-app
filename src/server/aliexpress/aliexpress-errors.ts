@@ -10,6 +10,7 @@ export type AliExpressSafeErrorDetails = {
   category: AliExpressErrorCategory;
   operation?: string;
   remoteCode?: string;
+  remoteMessage?: string;
   httpStatus?: number;
   message: string;
   requestId?: string;
@@ -19,6 +20,7 @@ export class AliExpressError extends Error {
   readonly category: AliExpressErrorCategory;
   readonly operation: string | undefined;
   readonly remoteCode: string | undefined;
+  readonly remoteMessage: string | undefined;
   readonly httpStatus: number | undefined;
   readonly requestId: string | undefined;
 
@@ -28,6 +30,7 @@ export class AliExpressError extends Error {
     this.category = details.category;
     this.operation = details.operation;
     this.remoteCode = details.remoteCode;
+    this.remoteMessage = details.remoteMessage;
     this.httpStatus = details.httpStatus;
     this.requestId = details.requestId;
   }
@@ -37,6 +40,7 @@ export class AliExpressError extends Error {
       category: this.category,
       operation: this.operation,
       remoteCode: this.remoteCode,
+      remoteMessage: this.remoteMessage,
       httpStatus: this.httpStatus,
       message: this.message,
       requestId: this.requestId,

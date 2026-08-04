@@ -263,4 +263,24 @@ describe("checkMotorPropellerCompatibility", () => {
       code: MOTOR_PROPELLER_COMPATIBILITY_CODES.doesNotFitMotor,
     });
   });
+
+  describe("donnée manquante", () => {
+    it("retourne missing-data quand le type de montage de l'hélice est null", () => {
+      const result = checkMotorPropellerCompatibility(
+        createMotorSpecifications(),
+        { ...createPropellerSpecifications(), mount_type: null },
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      expect(result.code).toBe(
+        MOTOR_PROPELLER_COMPATIBILITY_CODES.missingData,
+      );
+      if (result.verdict === "missing-data") {
+        expect(result.missingFields).toEqual([
+          { component: "propeller", field: "mount_type" },
+        ]);
+      }
+    });
+  });
 });

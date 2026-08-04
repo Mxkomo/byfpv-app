@@ -27,12 +27,18 @@ export const VideoAntennaSpecificationsSchema = z
     polarization: nonEmptyText("polarization"),
     connector_type: nonEmptyText("connector_type"),
     gain_dbi: positiveNumber("gain_dbi"),
-    impedance_ohms: positiveNumber("impedance_ohms"),
+    // Nullable : impédance et VSWR sont des caractéristiques mesurées en
+    // laboratoire, rarement publiées par les vendeurs AliExpress sur les
+    // antennes d'entrée/milieu de gamme — aucune valeur inventée plutôt que
+    // de bloquer l'import. Non consommés par une vérification de
+    // compatibilité (voir src/features/compatibility/).
+    impedance_ohms: positiveNumber("impedance_ohms").nullable(),
     vswr: z
       .number({
         error: "vswr doit être un nombre.",
       })
-      .min(1, "vswr doit être supérieur ou égal à 1."),
+      .min(1, "vswr doit être supérieur ou égal à 1.")
+      .nullable(),
     max_input_power_watts: positiveNumber("max_input_power_watts"),
     cable_length_mm: positiveNumber("cable_length_mm"),
     antenna_length_mm: positiveNumber("antenna_length_mm"),

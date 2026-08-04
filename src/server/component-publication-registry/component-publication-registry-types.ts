@@ -18,6 +18,18 @@ import type {
   PublishBatteryProviderProductInput,
   PublishBatteryProviderProductResult,
 } from "../battery-publication";
+import type { publishFpvCameraProviderProduct } from "../fpv-camera-publication";
+import type {
+  FpvCameraPublicationRepository,
+  PublishFpvCameraProviderProductInput,
+  PublishFpvCameraProviderProductResult,
+} from "../fpv-camera-publication";
+import type { publishVideoTransmitterProviderProduct } from "../generic-component-publication-configs/video-transmitter-publication";
+import type {
+  PublishVideoTransmitterProviderProductInput,
+  PublishVideoTransmitterProviderProductResult,
+  VideoTransmitterPublicationRepository,
+} from "../generic-component-publication-configs/video-transmitter-publication";
 import type {
   EscPublicationRepository,
   PublishEscProviderProductInput,
@@ -106,6 +118,20 @@ export type AvailableComponentPublicationContracts = {
     result: PublishFrameProviderProductResult;
     repository: FramePublicationRepository;
     publish: typeof publishFrameProviderProduct;
+  };
+  "fpv-camera": {
+    specifications: FpvCameraSpecifications;
+    input: PublishFpvCameraProviderProductInput;
+    result: PublishFpvCameraProviderProductResult;
+    repository: FpvCameraPublicationRepository;
+    publish: typeof publishFpvCameraProviderProduct;
+  };
+  "video-transmitter": {
+    specifications: VideoTransmitterSpecifications;
+    input: PublishVideoTransmitterProviderProductInput;
+    result: PublishVideoTransmitterProviderProductResult;
+    repository: VideoTransmitterPublicationRepository;
+    publish: typeof publishVideoTransmitterProviderProduct;
   };
 };
 

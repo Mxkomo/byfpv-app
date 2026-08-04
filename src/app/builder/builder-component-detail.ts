@@ -90,6 +90,10 @@ function formatVoltageRange(minVolts: number, maxVolts: number) {
   return `${minVolts}–${maxVolts} V`;
 }
 
+function formatDischargeRate(value: number | null) {
+  return value === null ? "Non communiqué" : `${value}C`;
+}
+
 export function formatBuilderComponentSpecificationValue(
   value: string | number | boolean | Array<string | number> | null | undefined,
 ) {
@@ -208,8 +212,8 @@ export function getBuilderComponentSpecificationRows(
         row("chemistry", "Chimie", spec.chemistry),
         row("cell-count", "Cellules", `${spec.cell_count}S`),
         row("capacity", "Capacité", `${spec.capacity_mah} mAh`),
-        row("continuous-discharge", "Décharge continue", `${spec.continuous_discharge_c}C`),
-        row("burst-discharge", "Décharge burst", `${spec.burst_discharge_c}C`),
+        row("continuous-discharge", "Décharge continue", formatDischargeRate(spec.continuous_discharge_c)),
+        row("burst-discharge", "Décharge burst", formatDischargeRate(spec.burst_discharge_c)),
         row("connector", "Connecteur", spec.connector_type),
         row("weight", "Poids", `${spec.battery_weight_grams} g`),
       ]);
@@ -327,13 +331,33 @@ export function getBuilderComponentSpecificationRows(
         row("sensor", "Capteur", spec.sensor_type),
         row("aspect-ratio", "Ratio", spec.aspect_ratio),
         row("resolution", "Résolution", spec.video_resolution),
-        row("frame-rate", "Fréquence d’image", `${spec.frame_rate_fps} fps`),
-        row("fov", "Champ de vision", `${spec.field_of_view_degrees}°`),
+        row(
+          "frame-rate",
+          "Fréquence d’image",
+          spec.frame_rate_fps === null ? null : `${spec.frame_rate_fps} fps`,
+        ),
+        row(
+          "fov",
+          "Champ de vision",
+          spec.field_of_view_degrees === null
+            ? null
+            : `${spec.field_of_view_degrees}°`,
+        ),
         row("voltage-range", "Plage de tension", formatVoltageRange(spec.min_input_voltage_volts, spec.max_input_voltage_volts)),
         row("format", "Format", spec.camera_format),
-        row("width", "Largeur", `${spec.camera_width_mm} mm`),
+        row(
+          "width",
+          "Largeur",
+          spec.camera_width_mm === null ? null : `${spec.camera_width_mm} mm`,
+        ),
         row("low-light", "Basse lumière", spec.low_light_supported),
-        row("weight", "Poids", `${spec.camera_weight_grams} g`),
+        row(
+          "weight",
+          "Poids",
+          spec.camera_weight_grams === null
+            ? null
+            : `${spec.camera_weight_grams} g`,
+        ),
       ]);
     }
     case "video-antenna": {
@@ -345,7 +369,11 @@ export function getBuilderComponentSpecificationRows(
         row("polarization", "Polarisation", spec.polarization),
         row("connector", "Connecteur", spec.connector_type),
         row("gain", "Gain", `${spec.gain_dbi} dBi`),
-        row("impedance", "Impédance", `${spec.impedance_ohms} Ω`),
+        row(
+          "impedance",
+          "Impédance",
+          spec.impedance_ohms === null ? null : `${spec.impedance_ohms} Ω`,
+        ),
         row("vswr", "VSWR", spec.vswr),
         row("max-power", "Puissance admissible", `${spec.max_input_power_watts} W`),
         row("cable-length", "Longueur de câble", `${spec.cable_length_mm} mm`),

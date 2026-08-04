@@ -150,6 +150,10 @@ function formatBoolean(value: boolean) {
   return value ? "Oui" : "Non";
 }
 
+function formatDischargeRate(value: number | null) {
+  return value === null ? "non communiqué" : `${value}C`;
+}
+
 function componentMatchesSearch(
   component: BuilderCatalogComponent,
   searchQuery: string,
@@ -364,7 +368,10 @@ function getFallbackPrimaryDetails(
 
       return [
         { label: "Système", value: fpvCamera.specifications.video_system },
-        { label: "Capteur", value: fpvCamera.specifications.sensor_type },
+        {
+          label: "Capteur",
+          value: fpvCamera.specifications.sensor_type ?? "non communiqué",
+        },
         { label: "Résolution", value: fpvCamera.specifications.video_resolution },
       ];
     }
@@ -534,8 +541,8 @@ function getBatteryOptions(
         {
           label: "Décharge",
           value:
-            `${option.battery.specifications.continuous_discharge_c}C continu / ` +
-            `${option.battery.specifications.burst_discharge_c}C burst`,
+            `${formatDischargeRate(option.battery.specifications.continuous_discharge_c)} continu / ` +
+            `${formatDischargeRate(option.battery.specifications.burst_discharge_c)} burst`,
         },
         {
           label: "Poids",
@@ -670,7 +677,12 @@ function getRadioReceiverOptions(
           label: "UART requis",
           value: String(option.radioReceiver.specifications.uart_count_required),
         },
-        { label: "Diversité", value: option.radioReceiver.specifications.diversity_type },
+        {
+          label: "Diversité",
+          value:
+            option.radioReceiver.specifications.diversity_type ??
+            "non communiqué",
+        },
         {
           label: "Tension",
           value: formatVoltageRange(
@@ -850,19 +862,34 @@ function getFpvCameraOptions(
       incompatibilityMessages: option.incompatibilityMessages,
       primaryDetails: [
         { label: "Système", value: option.fpvCamera.specifications.video_system },
-        { label: "Capteur", value: option.fpvCamera.specifications.sensor_type },
+        {
+          label: "Capteur",
+          value:
+            option.fpvCamera.specifications.sensor_type ?? "non communiqué",
+        },
         { label: "Résolution", value: option.fpvCamera.specifications.video_resolution },
       ],
       secondaryDetails: [
         {
           label: "Format",
-          value: option.fpvCamera.specifications.camera_format,
+          value:
+            option.fpvCamera.specifications.camera_format ??
+            "non communiqué",
         },
         {
           label: "Champ de vision",
-          value: `${option.fpvCamera.specifications.field_of_view_degrees}°`,
+          value:
+            option.fpvCamera.specifications.field_of_view_degrees === null
+              ? "non communiqué"
+              : `${option.fpvCamera.specifications.field_of_view_degrees}°`,
         },
-        { label: "Poids", value: `${option.fpvCamera.specifications.camera_weight_grams} g` },
+        {
+          label: "Poids",
+          value:
+            option.fpvCamera.specifications.camera_weight_grams === null
+              ? "non communiqué"
+              : `${option.fpvCamera.specifications.camera_weight_grams} g`,
+        },
       ],
     }),
   );
@@ -893,7 +920,13 @@ function getVideoAntennaOptions(
       ],
       secondaryDetails: [
         { label: "Gain", value: `${option.videoAntenna.specifications.gain_dbi} dBi` },
-        { label: "VSWR", value: String(option.videoAntenna.specifications.vswr) },
+        {
+          label: "VSWR",
+          value:
+            option.videoAntenna.specifications.vswr === null
+              ? "non communiqué"
+              : String(option.videoAntenna.specifications.vswr),
+        },
         { label: "Poids", value: `${option.videoAntenna.specifications.antenna_weight_grams} g` },
       ],
     }),

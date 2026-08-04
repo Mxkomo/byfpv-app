@@ -1,6 +1,8 @@
 import type { FlightControllerSpecifications } from "@/features/catalog/flight-controller-specifications";
 import type { RadioReceiverSpecifications } from "@/features/catalog/radio-receiver-specifications";
 import type { VideoTransmitterSpecifications } from "@/features/catalog/video-transmitter-specifications";
+import { findMissingCompatibilityFields } from "./compatibility-missing-data";
+import type { CompatibilityCheckOutcome } from "./compatibility-verdict";
 
 export const FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_COMPATIBILITY_CODES =
   {
@@ -8,29 +10,42 @@ export const FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_COMPATIBILITY_CO
       "FLIGHT_CONTROLLER_UART_COUNT_FITS_RADIO_RECEIVER_AND_VIDEO_TRANSMITTER_REQUIREMENTS",
     insufficientForRadioReceiverAndVideoTransmitter:
       "FLIGHT_CONTROLLER_UART_COUNT_INSUFFICIENT_FOR_RADIO_RECEIVER_AND_VIDEO_TRANSMITTER",
+    missingData:
+      "FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_COMPATIBILITY_MISSING_DATA",
   } as const;
 
 type FlightControllerRadioReceiverVideoTransmitterCompatibilityCode =
   (typeof FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_COMPATIBILITY_CODES)[keyof typeof FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_COMPATIBILITY_CODES];
 
-type FlightControllerRadioReceiverVideoTransmitterCompatibilityBase = {
+/** `uart_count` (FC, supply side) and `uart_count_required` (VTX, demand
+ * side) are widened independently of their catalog schemas, which still
+ * require them today — see Priority 5 design in compatibility-verdict.ts.
+ * `radioReceiver.uart_count_required` is left untouched: no known data gap
+ * for it yet. */
+type FlightControllerWithNullableUartCount = Omit<
+  FlightControllerSpecifications,
+  "uart_count"
+> & {
+  uart_count: number | null;
+};
+
+type VideoTransmitterWithNullableRequiredUartCount = Omit<
+  VideoTransmitterSpecifications,
+  "uart_count_required"
+> & {
+  uart_count_required: number | null;
+};
+
+type FlightControllerRadioReceiverVideoTransmitterCompatibilityContext = {
   code: FlightControllerRadioReceiverVideoTransmitterCompatibilityCode;
-  message: string;
-  flightControllerUartCount: number;
+  flightControllerUartCount: number | null;
   radioReceiverRequiredUartCount: number;
-  videoTransmitterRequiredUartCount: number;
-  totalRequiredUartCount: number;
+  videoTransmitterRequiredUartCount: number | null;
+  totalRequiredUartCount: number | null;
 };
 
 export type FlightControllerRadioReceiverVideoTransmitterCompatibilityResult =
-  | (FlightControllerRadioReceiverVideoTransmitterCompatibilityBase & {
-      compatible: true;
-      code: typeof FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.fitsRadioReceiverAndVideoTransmitterRequirements;
-    })
-  | (FlightControllerRadioReceiverVideoTransmitterCompatibilityBase & {
-      compatible: false;
-      code: typeof FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.insufficientForRadioReceiverAndVideoTransmitter;
-    });
+  CompatibilityCheckOutcome<FlightControllerRadioReceiverVideoTransmitterCompatibilityContext>;
 
 function formatUartCount(count: number) {
   return `${count} UART`;
@@ -41,43 +56,80 @@ function formatUartCount(count: number) {
 // Les GPS, caméras et futurs périphériques ne sont pas encore pris en compte.
 // Les entrées doivent déjà avoir été validées avec les schémas Zod du catalogue.
 export function checkFlightControllerRadioReceiverVideoTransmitterCompatibility(
-  flightController: FlightControllerSpecifications,
+  flightController: FlightControllerWithNullableUartCount,
   radioReceiver: RadioReceiverSpecifications,
-  videoTransmitter: VideoTransmitterSpecifications,
+  videoTransmitter: VideoTransmitterWithNullableRequiredUartCount,
 ): FlightControllerRadioReceiverVideoTransmitterCompatibilityResult {
   const flightControllerUartCount = flightController.uart_count;
-  const radioReceiverRequiredUartCount =
-    radioReceiver.uart_count_required;
+  const radioReceiverRequiredUartCount = radioReceiver.uart_count_required;
   const videoTransmitterRequiredUartCount =
     videoTransmitter.uart_count_required;
-  const totalRequiredUartCount =
-    radioReceiverRequiredUartCount + videoTransmitterRequiredUartCount;
-  const baseResult = {
-    flightControllerUartCount,
-    radioReceiverRequiredUartCount,
-    videoTransmitterRequiredUartCount,
-    totalRequiredUartCount,
-  };
 
-  if (flightControllerUartCount >= totalRequiredUartCount) {
+  const missingFields = findMissingCompatibilityFields([
+    {
+      component: "flightController",
+      field: "uart_count",
+      value: flightControllerUartCount,
+    },
+    {
+      component: "videoTransmitter",
+      field: "uart_count_required",
+      value: videoTransmitterRequiredUartCount,
+    },
+  ]);
+
+  if (missingFields.length > 0) {
     return {
-      ...baseResult,
-      compatible: true,
-      code: FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.fitsRadioReceiverAndVideoTransmitterRequirements,
+      verdict: "missing-data",
+      compatible: false,
+      code: FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.missingData,
       message:
-        `Le contrôleur de vol dispose de ${formatUartCount(flightControllerUartCount)}. ` +
-        `Le récepteur en nécessite ${radioReceiverRequiredUartCount} et le VTX ${videoTransmitterRequiredUartCount}, ` +
-        `soit ${formatUartCount(totalRequiredUartCount)} requis au total.`,
+        "Le nombre d'UART requis n'est pas renseigné pour au moins un " +
+        "composant : le budget UART FC/récepteur/VTX ne peut pas être vérifié.",
+      missingFields,
+      flightControllerUartCount,
+      radioReceiverRequiredUartCount,
+      videoTransmitterRequiredUartCount,
+      totalRequiredUartCount: null,
     };
   }
 
+  const uartCount = flightControllerUartCount as number;
+  const requiredVideoTransmitterUartCount =
+    videoTransmitterRequiredUartCount as number;
+  const totalRequiredUartCount =
+    radioReceiverRequiredUartCount + requiredVideoTransmitterUartCount;
+
+  if (uartCount >= totalRequiredUartCount) {
+    return {
+      verdict: "compatible",
+      compatible: true,
+      code: FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.fitsRadioReceiverAndVideoTransmitterRequirements,
+      message:
+        `Le contrôleur de vol dispose de ${formatUartCount(uartCount)}. ` +
+        `Le récepteur en nécessite ${radioReceiverRequiredUartCount} et le VTX ${requiredVideoTransmitterUartCount}, ` +
+        `soit ${formatUartCount(totalRequiredUartCount)} requis au total.`,
+      flightControllerUartCount: uartCount,
+      radioReceiverRequiredUartCount,
+      videoTransmitterRequiredUartCount: requiredVideoTransmitterUartCount,
+      totalRequiredUartCount,
+    };
+  }
+
+  const message =
+    `Le contrôleur de vol dispose de ${formatUartCount(uartCount)}. ` +
+    `Le récepteur en nécessite ${radioReceiverRequiredUartCount} et le VTX ${requiredVideoTransmitterUartCount}, ` +
+    `soit ${formatUartCount(totalRequiredUartCount)} requis au total. Le budget UART est insuffisant.`;
+
   return {
-    ...baseResult,
+    verdict: "incompatible",
     compatible: false,
     code: FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.insufficientForRadioReceiverAndVideoTransmitter,
-    message:
-      `Le contrôleur de vol dispose de ${formatUartCount(flightControllerUartCount)}. ` +
-      `Le récepteur en nécessite ${radioReceiverRequiredUartCount} et le VTX ${videoTransmitterRequiredUartCount}, ` +
-      `soit ${formatUartCount(totalRequiredUartCount)} requis au total. Le budget UART est insuffisant.`,
+    message,
+    incompatibilityMessages: [message],
+    flightControllerUartCount: uartCount,
+    radioReceiverRequiredUartCount,
+    videoTransmitterRequiredUartCount: requiredVideoTransmitterUartCount,
+    totalRequiredUartCount,
   };
 }

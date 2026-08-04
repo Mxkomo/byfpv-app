@@ -20,6 +20,11 @@ const OptionalHttpUrlSchema = z
   })
   .nullable();
 
+// TODO: items.flightController/items.esc require every field even when
+// AliExpress never supplies it (UART, weights, firmware, connector,
+// blackbox). Relaxing this means evolving the shared catalog contract
+// used by all standalone ESC/FC categories, not just this draft — see
+// docs/fc-esc-stack-unconfirmed-specs.md before changing it.
 export const FcEscStackStructuredSpecSourceDraftSchema = z
   .object({
     draftSourceVersion: z.literal(FC_ESC_STACK_STRUCTURED_SPEC_SOURCE_VERSION),

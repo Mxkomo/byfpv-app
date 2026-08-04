@@ -109,10 +109,8 @@ vi.mock("../propeller-publication/propeller-publication", () => ({
 
 const unavailableCategoriesExceptBattery = [
   "radio-receiver",
-  "video-transmitter",
   "gps-module",
   "buzzer",
-  "fpv-camera",
   "video-antenna",
 ] as const;
 
@@ -344,6 +342,8 @@ describe("component publication dispatch types", () => {
       | "motor"
       | "propeller"
       | "battery"
+      | "fpv-camera"
+      | "video-transmitter"
       | "esc"
       | "flight-controller"
     >();
@@ -424,6 +424,14 @@ describe("component publication dispatch types", () => {
       | Readonly<{
           category: "battery";
           publicationArguments: ComponentPublicationArguments<"battery">;
+        }>
+      | Readonly<{
+          category: "fpv-camera";
+          publicationArguments: ComponentPublicationArguments<"fpv-camera">;
+        }>
+      | Readonly<{
+          category: "video-transmitter";
+          publicationArguments: ComponentPublicationArguments<"video-transmitter">;
         }>
       | Readonly<{
           category: "frame";
@@ -554,7 +562,7 @@ describe("registered component publisher resolution", () => {
     }
   });
 
-  it("rejects all eight other unavailable categories", () => {
+  it("rejects all four other unavailable categories", () => {
     for (const category of unavailableCategoriesExceptBattery) {
       expect(() => resolveRegisteredComponentPublisher(category)).toThrowError(
         new ComponentPublicationRegistryError(

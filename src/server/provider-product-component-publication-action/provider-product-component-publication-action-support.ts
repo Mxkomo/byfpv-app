@@ -20,6 +20,10 @@ function publicComponentSlug(
   switch (input.category) {
     case "battery":
       return input.result.slug;
+    case "fpv-camera":
+      return input.result.slug;
+    case "video-transmitter":
+      return input.result.slug;
     case "esc":
       return input.result.slug;
     case "flight-controller":

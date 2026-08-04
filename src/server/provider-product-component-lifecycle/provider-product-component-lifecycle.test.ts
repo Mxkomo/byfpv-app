@@ -14,6 +14,13 @@ import {
 import {
   BatteryPublicationError,
 } from "../battery-publication/battery-publication-errors";
+import {
+  type FpvCameraPublicationRepository,
+  type FpvCameraPublicationTransaction,
+} from "../fpv-camera-publication";
+import type { VideoTransmitterPublicationRepository } from "../generic-component-publication-configs/video-transmitter-publication";
+import type { GenericPublicationTransaction } from "../generic-component-publication";
+import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
 import type {
   EscPublicationRepository,
   EscPublicationTransaction,
@@ -132,6 +139,8 @@ type IsAssignable<From, To> = [From] extends [To] ? true : false;
 
 const repositoryExecutions = {
   batteryPublication: vi.fn(),
+  fpvCameraPublication: vi.fn(),
+  videoTransmitterPublication: vi.fn(),
   escPublication: vi.fn(),
   flightControllerPublication: vi.fn(),
   framePublication: vi.fn(),
@@ -177,6 +186,35 @@ function createFlightControllerPublicationRepository(): FlightControllerPublicat
       ) => Promise<T>,
     ): Promise<T> {
       repositoryExecutions.flightControllerPublication();
+      void operation;
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
+
+function createFpvCameraPublicationRepository(): FpvCameraPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (transaction: FpvCameraPublicationTransaction) => Promise<T>,
+    ): Promise<T> {
+      repositoryExecutions.fpvCameraPublication();
+      void operation;
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
+
+function createVideoTransmitterPublicationRepository(): VideoTransmitterPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (
+        transaction: GenericPublicationTransaction<
+          "video-transmitter",
+          VideoTransmitterSpecifications
+        >,
+      ) => Promise<T>,
+    ): Promise<T> {
+      repositoryExecutions.videoTransmitterPublication();
       void operation;
       return Promise.reject(new Error("Repository must not execute."));
     },
@@ -233,6 +271,8 @@ function createWithdrawalRepository(
 function createDependencies() {
   const repositories = {
     batteryPublication: createBatteryPublicationRepository(),
+    fpvCameraPublication: createFpvCameraPublicationRepository(),
+    videoTransmitterPublication: createVideoTransmitterPublicationRepository(),
     escPublication: createEscPublicationRepository(),
     flightControllerPublication: createFlightControllerPublicationRepository(),
     framePublication: createFramePublicationRepository(),
@@ -260,6 +300,8 @@ function createDependencies() {
   const dependencies: ProviderProductComponentLifecycleDependencies = {
     publicationRepositories: {
       battery: repositories.batteryPublication,
+      "fpv-camera": repositories.fpvCameraPublication,
+      "video-transmitter": repositories.videoTransmitterPublication,
       esc: repositories.escPublication,
       "flight-controller": repositories.flightControllerPublication,
       frame: repositories.framePublication,
@@ -584,6 +626,8 @@ describe("provider product component lifecycle types and dependencies", () => {
       | "motor"
       | "propeller"
       | "battery"
+      | "fpv-camera"
+      | "video-transmitter"
       | "esc"
       | "flight-controller"
     >();
@@ -722,6 +766,16 @@ describe("provider product component lifecycle types and dependencies", () => {
             ComponentPublicationExecutionArguments<"battery">;
         }>
       | Readonly<{
+          category: "fpv-camera";
+          executionArguments:
+            ComponentPublicationExecutionArguments<"fpv-camera">;
+        }>
+      | Readonly<{
+          category: "video-transmitter";
+          executionArguments:
+            ComponentPublicationExecutionArguments<"video-transmitter">;
+        }>
+      | Readonly<{
           category: "frame";
           executionArguments: ComponentPublicationExecutionArguments<"frame">;
         }>
@@ -847,6 +901,8 @@ describe("provider product component lifecycle types and dependencies", () => {
       | "motor"
       | "propeller"
       | "battery"
+      | "fpv-camera"
+      | "video-transmitter"
       | "esc"
       | "flight-controller"
     >();

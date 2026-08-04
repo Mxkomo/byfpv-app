@@ -54,6 +54,8 @@ function service() {
           battery,
           esc: unexpected,
           "flight-controller": unexpected,
+          "fpv-camera": unexpected,
+          "video-transmitter": unexpected,
           frame: unexpected,
           motor: unexpected,
           propeller: unexpected,

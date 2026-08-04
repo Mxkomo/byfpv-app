@@ -230,6 +230,8 @@ describe("provider product component publication form types and contracts", () =
       | "motor"
       | "propeller"
       | "battery"
+      | "fpv-camera"
+      | "video-transmitter"
       | "esc"
       | "flight-controller"
     >();
@@ -299,6 +301,8 @@ describe("provider product component publication form types and contracts", () =
   it("keeps the parsed result discriminated by category", () => {
     type Expected =
       | ParsedProviderProductComponentPublicationFormFor<"battery">
+      | ParsedProviderProductComponentPublicationFormFor<"fpv-camera">
+      | ParsedProviderProductComponentPublicationFormFor<"video-transmitter">
       | ParsedProviderProductComponentPublicationFormFor<"esc">
       | ParsedProviderProductComponentPublicationFormFor<"flight-controller">
       | ParsedProviderProductComponentPublicationFormFor<"frame">

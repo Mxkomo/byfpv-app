@@ -30,19 +30,43 @@ const booleanValue = (fieldName: string) =>
 
 export const FpvCameraSpecificationsSchema = z
   .object({
-    camera_type: nonEmptyText("camera_type"),
+    // Nullable : aucun libellé de "type" explicite n'est publié par les
+    // vendeurs observés (voir docs/fpv-camera-import-blocked-missing-specs.md).
+    // Non consommé par une vérification de compatibilité.
+    camera_type: nonEmptyText("camera_type").nullable(),
     video_system: nonEmptyText("video_system"),
-    sensor_type: nonEmptyText("sensor_type"),
+    // Nullable : non publié de façon fiable par fiche produit — plusieurs
+    // annonces Foxeer Razer Mini V3 réelles omettent tout libellé de type de
+    // capteur (voir docs/fpv-camera-import-blocked-missing-specs.md). Non
+    // consommé par une vérification de compatibilité.
+    sensor_type: nonEmptyText("sensor_type").nullable(),
     aspect_ratio: nonEmptyText("aspect_ratio"),
     video_resolution: nonEmptyText("video_resolution"),
-    frame_rate_fps: positiveInteger("frame_rate_fps"),
-    field_of_view_degrees: positiveNumber("field_of_view_degrees"),
+    // Nullable : non publié par les vendeurs observés pour les caméras
+    // analogiques (voir docs/fpv-camera-import-blocked-missing-specs.md).
+    // Non consommé par une vérification de compatibilité.
+    frame_rate_fps: positiveInteger("frame_rate_fps").nullable(),
+    // Nullable : idem — non publié de façon fiable par fiche produit.
+    field_of_view_degrees: positiveNumber("field_of_view_degrees").nullable(),
     min_input_voltage_volts: positiveNumber("min_input_voltage_volts"),
     max_input_voltage_volts: positiveNumber("max_input_voltage_volts"),
-    camera_format: nonEmptyText("camera_format"),
-    camera_width_mm: positiveNumber("camera_width_mm"),
-    low_light_supported: booleanValue("low_light_supported"),
-    camera_weight_grams: positiveNumber("camera_weight_grams"),
+    // Nullable : idem — les dimensions de boîtier (ex. "22x22mm") ne sont
+    // pas systématiquement publiées sur toutes les annonces du même modèle
+    // (voir docs/fpv-camera-import-blocked-missing-specs.md). Non consommé
+    // par une vérification de compatibilité.
+    camera_format: nonEmptyText("camera_format").nullable(),
+    // Nullable : idem — même source que camera_format ("22x22mm"), absente
+    // de cette annonce. Non consommé par une vérification de compatibilité
+    // (seul camera_widths_mm PLURIEL sur le Frame l'est — un champ distinct).
+    camera_width_mm: positiveNumber("camera_width_mm").nullable(),
+    // Nullable : les revendications basse lumière sont souvent vagues côté
+    // vendeur (marketing sans confirmation nette) — aucune valeur inventée
+    // plutôt que de bloquer l'import. Non consommé par une vérification de
+    // compatibilité (voir src/features/compatibility/).
+    low_light_supported: booleanValue("low_light_supported").nullable(),
+    // Nullable : idem — poids rarement publié pour les caméras analogiques
+    // observées.
+    camera_weight_grams: positiveNumber("camera_weight_grams").nullable(),
   })
   .strict()
   .refine(

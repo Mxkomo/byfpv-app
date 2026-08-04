@@ -1,37 +1,40 @@
 import type { FlightControllerSpecifications } from "@/features/catalog/flight-controller-specifications";
 import type { GpsModuleSpecifications } from "@/features/catalog/gps-module-specifications";
+import { findMissingCompatibilityFields } from "./compatibility-missing-data";
+import type { CompatibilityCheckOutcome } from "./compatibility-verdict";
 
 export const FLIGHT_CONTROLLER_GPS_MODULE_COMPATIBILITY_CODES = {
   hasEnoughUartsForGpsModule:
     "FLIGHT_CONTROLLER_HAS_ENOUGH_UARTS_FOR_GPS_MODULE",
   hasTooFewUartsForGpsModule:
     "FLIGHT_CONTROLLER_HAS_TOO_FEW_UARTS_FOR_GPS_MODULE",
+  missingData: "FLIGHT_CONTROLLER_GPS_MODULE_COMPATIBILITY_MISSING_DATA",
 } as const;
 
 type FlightControllerGpsModuleCompatibilityCode =
   (typeof FLIGHT_CONTROLLER_GPS_MODULE_COMPATIBILITY_CODES)[keyof typeof FLIGHT_CONTROLLER_GPS_MODULE_COMPATIBILITY_CODES];
 
-type FlightControllerGpsModuleCompatibilityBase = {
+/** `uart_count` (FC, supply side — fabricated on the SoloGood stack) is
+ * widened independently of the catalog schema, which still requires it
+ * today. See Priority 5 design in compatibility-verdict.ts. */
+type FlightControllerWithNullableUartCount = Omit<
+  FlightControllerSpecifications,
+  "uart_count"
+> & {
+  uart_count: number | null;
+};
+
+type FlightControllerGpsModuleCompatibilityContext = {
   code: FlightControllerGpsModuleCompatibilityCode;
-  message: string;
-  flightControllerUartCount: number;
+  flightControllerUartCount: number | null;
   gpsModuleUartCountRequired: number;
-  remainingUartCount: number;
+  remainingUartCount: number | null;
+  hasEnoughUarts: boolean;
+  incompatibilityMessages: string[];
 };
 
 export type FlightControllerGpsModuleCompatibilityResult =
-  | (FlightControllerGpsModuleCompatibilityBase & {
-      compatible: true;
-      code: typeof FLIGHT_CONTROLLER_GPS_MODULE_COMPATIBILITY_CODES.hasEnoughUartsForGpsModule;
-      hasEnoughUarts: true;
-      incompatibilityMessages: [];
-    })
-  | (FlightControllerGpsModuleCompatibilityBase & {
-      compatible: false;
-      code: typeof FLIGHT_CONTROLLER_GPS_MODULE_COMPATIBILITY_CODES.hasTooFewUartsForGpsModule;
-      hasEnoughUarts: false;
-      incompatibilityMessages: [string];
-    });
+  CompatibilityCheckOutcome<FlightControllerGpsModuleCompatibilityContext>;
 
 function formatUartCount(count: number) {
   return `${count} UART`;
@@ -53,20 +56,43 @@ function buildInsufficientUartMessage(
 // autres propriétés du contrôleur de vol sont ignorés.
 // Les entrées doivent déjà avoir été validées avec les schémas Zod du catalogue.
 export function checkFlightControllerGpsModuleCompatibility(
-  flightController: FlightControllerSpecifications,
+  flightController: FlightControllerWithNullableUartCount,
   gpsModule: GpsModuleSpecifications,
 ): FlightControllerGpsModuleCompatibilityResult {
   const flightControllerUartCount = flightController.uart_count;
   const gpsModuleUartCountRequired = gpsModule.uart_count_required;
 
-  const compatible =
-    flightControllerUartCount >= gpsModuleUartCountRequired;
+  const missingFields = findMissingCompatibilityFields([
+    {
+      component: "flightController",
+      field: "uart_count",
+      value: flightControllerUartCount,
+    },
+  ]);
 
-  const remainingUartCount =
-    flightControllerUartCount - gpsModuleUartCountRequired;
+  if (missingFields.length > 0) {
+    return {
+      verdict: "missing-data",
+      compatible: false,
+      code: FLIGHT_CONTROLLER_GPS_MODULE_COMPATIBILITY_CODES.missingData,
+      message:
+        "Le nombre d'UART du contrôleur de vol n'est pas renseigné : la " +
+        "compatibilité avec le module GPS ne peut pas être vérifiée.",
+      missingFields,
+      flightControllerUartCount,
+      gpsModuleUartCountRequired,
+      remainingUartCount: null,
+      hasEnoughUarts: false,
+      incompatibilityMessages: [],
+    };
+  }
+
+  const uartCount = flightControllerUartCount as number;
+  const compatible = uartCount >= gpsModuleUartCountRequired;
+  const remainingUartCount = uartCount - gpsModuleUartCountRequired;
 
   const baseResult = {
-    flightControllerUartCount,
+    flightControllerUartCount: uartCount,
     gpsModuleUartCountRequired,
     remainingUartCount,
   };
@@ -74,24 +100,26 @@ export function checkFlightControllerGpsModuleCompatibility(
   if (compatible) {
     return {
       ...baseResult,
+      verdict: "compatible",
       compatible: true,
       hasEnoughUarts: true,
       code: FLIGHT_CONTROLLER_GPS_MODULE_COMPATIBILITY_CODES.hasEnoughUartsForGpsModule,
       incompatibilityMessages: [],
       message:
-        `Le contrôleur de vol dispose de ${formatUartCount(flightControllerUartCount)} ` +
+        `Le contrôleur de vol dispose de ${formatUartCount(uartCount)} ` +
         `pour ${formatUartCount(gpsModuleUartCountRequired)} requis par le module GPS. ` +
         `Il reste ${formatUartCount(remainingUartCount)}.`,
     };
   }
 
   const insufficientUartMessage = buildInsufficientUartMessage(
-    flightControllerUartCount,
+    uartCount,
     gpsModuleUartCountRequired,
   );
 
   return {
     ...baseResult,
+    verdict: "incompatible",
     compatible: false,
     hasEnoughUarts: false,
     code: FLIGHT_CONTROLLER_GPS_MODULE_COMPATIBILITY_CODES.hasTooFewUartsForGpsModule,

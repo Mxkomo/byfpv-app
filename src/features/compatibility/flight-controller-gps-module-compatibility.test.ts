@@ -218,4 +218,24 @@ describe("checkFlightControllerGpsModuleCompatibility", () => {
     expect(incompatibleResult.incompatibilityMessages[0]).toContain("1 UART");
     expect(incompatibleResult.incompatibilityMessages[0]).toContain("2 UART");
   });
+
+  describe("donnée manquante", () => {
+    it("retourne missing-data quand l'UART du FC est null", () => {
+      const result = checkFlightControllerGpsModuleCompatibility(
+        { ...createFlightControllerSpecifications(), uart_count: null },
+        createGpsModuleSpecifications(),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      expect(result.code).toBe(
+        FLIGHT_CONTROLLER_GPS_MODULE_COMPATIBILITY_CODES.missingData,
+      );
+      if (result.verdict === "missing-data") {
+        expect(result.missingFields).toEqual([
+          { component: "flightController", field: "uart_count" },
+        ]);
+      }
+    });
+  });
 });

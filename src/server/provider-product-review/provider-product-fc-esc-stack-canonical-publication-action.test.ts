@@ -148,6 +148,16 @@ describe("publishProviderProductFcEscStackCanonicalAction", () => {
     expect(mocks.getRuntime).not.toHaveBeenCalled();
   });
 
+  it("tolerates React's auto-injected $ACTION_ server action fields", async () => {
+    const form = formData("extraction-1", "preview");
+    form.set("$ACTION_REF_1", "1");
+    form.set("$ACTION_1:0", "[]");
+
+    const result = await publishProviderProductFcEscStackCanonicalAction(form);
+
+    expect(result).toMatchObject({ ok: true, kind: "validated-preview" });
+  });
+
   it("requires explicit publication confirmation", async () => {
     const form = formData();
     form.delete("confirmPublication");
