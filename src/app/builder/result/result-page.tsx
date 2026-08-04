@@ -11,8 +11,9 @@ import {
 } from "../../../features/builder/builder-public-market-offer";
 import {
   formatBuilderWeight,
+  formatBuilderWeightSummary,
   getBuilderResult,
-  applyExactBuilderPublicMarketOfferPrices,
+  applyBuilderPublicMarketOfferPrices,
   type BuilderResultComponentLine,
 } from "../../../features/builder/builder-result";
 import { formatComponentPrice } from "../../../features/builder/format-component-price";
@@ -213,7 +214,7 @@ export function BuilderResultPage({
   const resultLineOffers = baseResult.lines.map((line) =>
     resolveResultLineOffer({ line, catalogs, marketOffers }),
   );
-  const result = applyExactBuilderPublicMarketOfferPrices({
+  const result = applyBuilderPublicMarketOfferPrices({
     result: baseResult,
     offers: resultLineOffers,
   });
@@ -470,24 +471,34 @@ export function BuilderResultPage({
                   Poids total
                 </h2>
                 <p className="mt-3 text-sm font-semibold text-zinc-800">
-                  {formatBuilderWeight(result.weight.totalGrams)}
+                  {formatBuilderWeightSummary(result.weight)}
                 </p>
               </article>
               <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
                 <h2 className="text-xl font-bold tracking-normal text-zinc-950">
-                  Prix total estimé
+                  {result.price.totalCents === null
+                    ? "Prix total"
+                    : result.price.isExact
+                      ? "Prix total exact"
+                      : "Prix total informatif"}
                 </h2>
                 <p className="mt-3 text-sm font-semibold text-zinc-800">
                   {formatNullablePrice(result.price.totalCents)}
                 </p>
-                <p className="mt-2 text-sm leading-6 text-zinc-600">
-                  Prix fictifs de démonstration. Sous-total des prix connus :{" "}
-                  {formatComponentPrice(result.price.knownSubtotalCents)}.
-                </p>
-                {result.price.unknownPriceCategories.length > 0 ? (
+                {result.price.totalCents !== null && !result.price.isExact ? (
                   <p className="mt-2 text-sm leading-6 text-zinc-600">
-                    Prix inconnu :{" "}
-                    {result.price.unknownPriceCategories.join(", ")}.
+                    Basé sur les prix d’annonce fournisseur, pas sur le prix
+                    exact de la variante commandée
+                    {result.price.exactSubtotalCents > 0
+                      ? ` (dont ${formatComponentPrice(result.price.exactSubtotalCents)} au prix exact)`
+                      : ""}
+                    .
+                  </p>
+                ) : null}
+                {result.price.unavailableCategories.length > 0 ? (
+                  <p className="mt-2 text-sm leading-6 text-zinc-600">
+                    Exclu du total, aucune offre disponible :{" "}
+                    {result.price.unavailableCategories.join(", ")}.
                   </p>
                 ) : null}
               </article>

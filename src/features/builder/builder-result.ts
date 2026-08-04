@@ -76,6 +76,8 @@ export type BuilderResultComponentSlug =
   | "fpv-camera"
   | "video-antenna";
 
+export type BuilderResultLinePriceSource = "exact" | "listing" | "unavailable";
+
 export type BuilderResultComponentLine = {
   slug: BuilderResultComponentSlug;
   componentSlug: string;
@@ -85,6 +87,7 @@ export type BuilderResultComponentLine = {
   quantity: number;
   unitPriceCents: number | null;
   subtotalPriceCents: number | null;
+  priceSource: BuilderResultLinePriceSource;
   unitWeightGrams: number | null;
   subtotalWeightGrams: number | null;
 };
@@ -130,9 +133,20 @@ type CompleteBuilderResultResolvedComponents = {
 };
 
 export type BuilderResultPriceSummary = {
+  /** Somme des lignes au prix connu (exact + annonce) × quantité, hors
+   * composants sans offre. Non null dès qu'au moins une ligne a un prix —
+   * contrairement au poids, une offre manquante n'annule pas tout le
+   * total, elle est juste exclue et listée dans unavailableCategories. */
   totalCents: number | null;
+  exactSubtotalCents: number;
+  listingSubtotalCents: number;
+  /** = exactSubtotalCents + listingSubtotalCents, conservé pour compat. */
   knownSubtotalCents: number;
-  unknownPriceCategories: string[];
+  /** true seulement si toutes les lignes tarifées le sont au prix exact
+   * (aucune source "listing") — jamais vrai tant qu'aucune offre
+   * variant-level n'existe (voir Priorité 4, bloquée structurellement). */
+  isExact: boolean;
+  unavailableCategories: string[];
 };
 
 export type BuilderResultWeightSummary = {
@@ -378,6 +392,12 @@ function getUnitWeightGrams(
   }
 }
 
+function catalogPriceSource(
+  priceCents: number | null,
+): BuilderResultLinePriceSource {
+  return priceCents === null ? "unavailable" : "listing";
+}
+
 function getResultLines(
   resolvedComponents: BuilderResultResolvedComponents,
 ): BuilderResultComponentLine[] {
@@ -403,6 +423,7 @@ function getResultLines(
         quantity: 1,
         unitPriceCents: resolvedComponents.fcEscStack.priceCents,
         subtotalPriceCents: resolvedComponents.fcEscStack.priceCents,
+        priceSource: catalogPriceSource(resolvedComponents.fcEscStack.priceCents),
         unitWeightGrams: resolvedComponents.fcEscStack.totalWeightGrams,
         subtotalWeightGrams: resolvedComponents.fcEscStack.totalWeightGrams,
       }]
@@ -431,6 +452,7 @@ function getResultLines(
           quantity: 1,
           unitPriceCents: bundleMembership.priceCents,
           subtotalPriceCents: bundleMembership.priceCents,
+          priceSource: catalogPriceSource(bundleMembership.priceCents),
           unitWeightGrams: bundleMembership.totalWeightGrams,
           subtotalWeightGrams: bundleMembership.totalWeightGrams,
         },
@@ -455,6 +477,7 @@ function getResultLines(
         unitPriceCents,
         subtotalPriceCents:
           unitPriceCents === null ? null : unitPriceCents * quantity,
+        priceSource: catalogPriceSource(unitPriceCents),
         unitWeightGrams,
         subtotalWeightGrams:
           unitWeightGrams === null ? null : unitWeightGrams * quantity,
@@ -467,23 +490,38 @@ function getResultLines(
 function getPriceSummary(
   lines: BuilderResultComponentLine[],
 ): BuilderResultPriceSummary {
-  const unknownPriceCategories = lines
-    .filter((line) => line.unitPriceCents === null)
+  const unavailableCategories = lines
+    .filter((line) => line.priceSource === "unavailable")
     .map((line) => line.category);
-  const knownSubtotalCents = lines.reduce(
-    (total, line) => total + (line.subtotalPriceCents ?? 0),
-    0,
-  );
+  const exactSubtotalCents = lines
+    .filter((line) => line.priceSource === "exact")
+    .reduce((total, line) => total + (line.subtotalPriceCents ?? 0), 0);
+  const listingSubtotalCents = lines
+    .filter((line) => line.priceSource === "listing")
+    .reduce((total, line) => total + (line.subtotalPriceCents ?? 0), 0);
+  const knownSubtotalCents = exactSubtotalCents + listingSubtotalCents;
+  const pricedLineCount = lines.length - unavailableCategories.length;
 
   return {
-    totalCents:
-      unknownPriceCategories.length === 0 ? knownSubtotalCents : null,
+    totalCents: pricedLineCount > 0 ? knownSubtotalCents : null,
+    exactSubtotalCents,
+    listingSubtotalCents,
     knownSubtotalCents,
-    unknownPriceCategories,
+    isExact: pricedLineCount > 0 && listingSubtotalCents === 0,
+    unavailableCategories,
   };
 }
 
-export function applyExactBuilderPublicMarketOfferPrices({
+/**
+ * Merges live market offers into the result's price lines. A variant-scope
+ * (or any non-listing) offer is treated as exact — it prices one specific
+ * SKU. A listing-scope offer only prices "the listing" (which may bundle
+ * several variants at different prices), so it's applied too but tagged
+ * "listing" rather than "exact": informative, never presented as a
+ * guaranteed per-unit price. Components with no live offer at all keep
+ * whatever the catalog fallback (or lack thereof) already computed.
+ */
+export function applyBuilderPublicMarketOfferPrices({
   result,
   offers,
 }: {
@@ -491,19 +529,31 @@ export function applyExactBuilderPublicMarketOfferPrices({
   offers: readonly (BuilderPublicMarketOffer | null)[];
 }): BuilderResult {
   const lines = result.lines.map((line, index) => {
-    const exactOfferPrice = getExactBuilderPublicMarketOfferPriceCents(
-      offers[index],
-    );
+    const offer = offers[index];
+    const exactOfferPrice = getExactBuilderPublicMarketOfferPriceCents(offer);
 
-    if (exactOfferPrice === null) {
-      return line;
+    if (exactOfferPrice !== null) {
+      return {
+        ...line,
+        unitPriceCents: exactOfferPrice,
+        subtotalPriceCents: exactOfferPrice * line.quantity,
+        priceSource: "exact" as const,
+      };
     }
 
-    return {
-      ...line,
-      unitPriceCents: exactOfferPrice,
-      subtotalPriceCents: exactOfferPrice * line.quantity,
-    };
+    const listingOfferPrice =
+      offer?.scope === "listing" ? offer.priceCents : null;
+
+    if (listingOfferPrice !== null) {
+      return {
+        ...line,
+        unitPriceCents: listingOfferPrice,
+        subtotalPriceCents: listingOfferPrice * line.quantity,
+        priceSource: "listing" as const,
+      };
+    }
+
+    return line;
   });
 
   return {
@@ -700,6 +750,27 @@ export function formatBuilderWeight(weightGrams: number | null) {
   }
 
   return `${Number.isInteger(weightGrams) ? weightGrams : weightGrams.toFixed(1)} g`;
+}
+
+/**
+ * A null totalGrams always means the same underlying cause (at least one
+ * selected component has no known weight), but "Poids inconnu" reads as
+ * "we know nothing" even when most of the build's weight is known —
+ * silently misleading for a partial build. Distinguishes that case from
+ * genuinely knowing nothing at all (knownSubtotalGrams === 0).
+ */
+export function formatBuilderWeightSummary(
+  weight: BuilderResultWeightSummary,
+): string {
+  if (weight.totalGrams !== null) {
+    return formatBuilderWeight(weight.totalGrams);
+  }
+
+  if (weight.knownSubtotalGrams > 0) {
+    return `Poids partiel — certains composants non renseignés (${formatBuilderWeight(weight.knownSubtotalGrams)} connus)`;
+  }
+
+  return "Poids inconnu";
 }
 
 export function getBuilderResult(

@@ -1,6 +1,6 @@
 import { formatComponentPrice } from "../../features/builder/format-component-price";
 import {
-  formatBuilderWeight,
+  formatBuilderWeightSummary,
   getBuilderResult,
   type BuilderResultStatus,
 } from "../../features/builder/builder-result";
@@ -49,7 +49,11 @@ export type BuilderDashboardSlotState = {
 export type BuilderDashboardResultCardState = {
   title: "Résultat";
   status: BuilderResultStatus;
-  statusLabel: "Configuration incomplète" | "Compatible" | "Incompatible";
+  statusLabel:
+    | "Configuration incomplète"
+    | "Compatible"
+    | "Compatibilité partielle — données manquantes"
+    | "Incompatible";
   missingComponentCount: number;
   priceLabel: string;
   weightLabel: string;
@@ -214,13 +218,12 @@ export function getBuilderDashboardResultCardState({
         ? "Configuration incomplète"
         : result.status === "compatible"
           ? "Compatible"
-          : "Incompatible",
+          : result.status === "missing-data"
+            ? "Compatibilité partielle — données manquantes"
+            : "Incompatible",
     missingComponentCount: result.missingComponents.length,
-    priceLabel:
-      result.price.totalCents === null
-        ? formatComponentPrice(result.price.knownSubtotalCents)
-        : formatComponentPrice(result.price.totalCents),
-    weightLabel: formatBuilderWeight(result.weight.totalGrams),
+    priceLabel: formatComponentPrice(result.price.totalCents),
+    weightLabel: formatBuilderWeightSummary(result.weight),
     href: "/builder/result",
   };
 }

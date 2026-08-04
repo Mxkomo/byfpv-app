@@ -3,10 +3,12 @@ import type { BuilderSelectionIds } from "../../app/builder/builder-battery-sele
 import { createEmptyBuilderSelectionIds } from "../../app/builder/builder-selection-state";
 import { getBuilderDashboardResultCardState } from "../../app/builder/builder-dashboard-state";
 import type { BuilderCatalogs } from "../../app/builder/load-builder-catalogs";
+import type { BuilderPublicMarketOffer } from "./builder-public-market-offer";
 import {
-  applyExactBuilderPublicMarketOfferPrices,
+  applyBuilderPublicMarketOfferPrices,
   BUILDER_RESULT_QUANTITIES,
   formatBuilderWeight,
+  formatBuilderWeightSummary,
   getBuilderResult,
 } from "./builder-result";
 import { formatComponentPrice } from "./format-component-price";
@@ -379,6 +381,30 @@ function getCompleteResult() {
   return getBuilderResult(completeSelection, catalogs);
 }
 
+function buildOffer(
+  overrides: Partial<BuilderPublicMarketOffer> = {},
+): BuilderPublicMarketOffer {
+  return {
+    id: "offer",
+    targetType: "component",
+    targetId: "target",
+    scope: "listing",
+    provider: "aliexpress",
+    market: "FR",
+    currency: "EUR",
+    priceCents: 1_000,
+    originalPriceCents: null,
+    shippingPriceCents: null,
+    totalPriceCents: null,
+    sellerName: null,
+    availability: "in-stock",
+    affiliateUrlAvailable: true,
+    isActive: true,
+    updatedAt: "2026-07-31T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
 describe("builder result completeness", () => {
   it("marque une sélection vide comme incomplète", () => {
     expect(
@@ -581,86 +607,51 @@ describe("builder result completeness", () => {
 });
 
 describe("builder result quantities, prices and weights", () => {
-  it("n’ajoute pas une offre listing-level au total exact", () => {
+  it("applique une offre listing-level au total informatif, pas au total exact", () => {
     const base = getCompleteResult();
     const motorIndex = base.lines.findIndex((line) => line.slug === "motor");
-    const withoutCatalogMotorPrice = {
-      ...base,
-      lines: base.lines.map((line, index) =>
-        index === motorIndex
-          ? { ...line, unitPriceCents: null, subtotalPriceCents: null }
-          : line,
-      ),
-    };
-    const result = applyExactBuilderPublicMarketOfferPrices({
-      result: {
-        ...withoutCatalogMotorPrice,
-        price: {
-          totalCents: null,
-          knownSubtotalCents:
-            base.price.knownSubtotalCents - (base.lines[motorIndex]?.subtotalPriceCents ?? 0),
-          unknownPriceCategories: ["Moteur"],
-        },
-      },
+    const result = applyBuilderPublicMarketOfferPrices({
+      result: base,
       offers: base.lines.map((_, index) =>
         index === motorIndex
-          ? {
+          ? buildOffer({
               id: "listing-offer",
-              targetType: "component" as const,
               targetId: "motor-good",
-              scope: "listing" as const,
-              provider: "aliexpress",
-              market: "FR" as const,
-              currency: "EUR" as const,
+              scope: "listing",
               priceCents: 2_579,
-              originalPriceCents: null,
-              shippingPriceCents: null,
-              totalPriceCents: null,
-              sellerName: null,
-              availability: "in-stock" as const,
-              affiliateUrlAvailable: true,
-              isActive: true,
-              updatedAt: "2026-07-31T10:00:00.000Z",
-            }
+            })
           : null,
       ),
     });
 
     expect(result.lines[motorIndex]).toMatchObject({
-      unitPriceCents: null,
-      subtotalPriceCents: null,
+      unitPriceCents: 2_579,
+      subtotalPriceCents: 10_316,
+      priceSource: "listing",
     });
-    expect(result.price).toMatchObject({
-      totalCents: null,
-      unknownPriceCategories: ["Moteur"],
-    });
+    expect(result.price.isExact).toBe(false);
+    expect(result.price.exactSubtotalCents).toBe(0);
+    expect(result.price.listingSubtotalCents).toBe(
+      base.price.knownSubtotalCents - 6_396 + 10_316,
+    );
+    expect(result.price.totalCents).toBe(
+      base.price.knownSubtotalCents - 6_396 + 10_316,
+    );
   });
 
   it("utilise une vraie offre variant-level dans le total exact", () => {
     const base = getCompleteResult();
     const motorIndex = base.lines.findIndex((line) => line.slug === "motor");
-    const result = applyExactBuilderPublicMarketOfferPrices({
+    const result = applyBuilderPublicMarketOfferPrices({
       result: base,
       offers: base.lines.map((_, index) =>
         index === motorIndex
-          ? {
+          ? buildOffer({
               id: "variant-offer",
-              targetType: "component" as const,
               targetId: "motor-good",
-              scope: "variant" as const,
-              provider: "aliexpress",
-              market: "FR" as const,
-              currency: "EUR" as const,
+              scope: "variant",
               priceCents: 2_000,
-              originalPriceCents: null,
-              shippingPriceCents: null,
-              totalPriceCents: null,
-              sellerName: null,
-              availability: "in-stock" as const,
-              affiliateUrlAvailable: true,
-              isActive: true,
-              updatedAt: "2026-07-31T10:00:00.000Z",
-            }
+            })
           : null,
       ),
     });
@@ -668,10 +659,104 @@ describe("builder result quantities, prices and weights", () => {
     expect(result.lines[motorIndex]).toMatchObject({
       unitPriceCents: 2_000,
       subtotalPriceCents: 8_000,
+      priceSource: "exact",
     });
     expect(result.price.totalCents).toBe(
       base.price.knownSubtotalCents - 6_396 + 8_000,
     );
+  });
+
+  it("marque le total comme exact quand toutes les lignes sont au prix exact variant-level", () => {
+    const base = getCompleteResult();
+    const result = applyBuilderPublicMarketOfferPrices({
+      result: base,
+      offers: base.lines.map((line) =>
+        buildOffer({
+          targetId: line.componentSlug,
+          scope: "variant",
+          priceCents: line.unitPriceCents ?? 0,
+        }),
+      ),
+    });
+
+    expect(result.price.isExact).toBe(true);
+    expect(result.price.listingSubtotalCents).toBe(0);
+  });
+
+  it("build complet avec prix d’annonce : total informatif couvrant tous les composants", () => {
+    const base = getCompleteResult();
+    const result = applyBuilderPublicMarketOfferPrices({
+      result: base,
+      offers: base.lines.map((line) =>
+        buildOffer({
+          targetId: line.componentSlug,
+          scope: "listing",
+          priceCents: line.unitPriceCents ?? 0,
+        }),
+      ),
+    });
+
+    expect(result.price.isExact).toBe(false);
+    expect(result.price.unavailableCategories).toEqual([]);
+    expect(result.price.totalCents).toBe(base.price.totalCents);
+    expect(result.lines.every((line) => line.priceSource === "listing")).toBe(
+      true,
+    );
+  });
+
+  it("build avec un composant sans offre : exclu du total, listé explicitement", () => {
+    const catalogsWithoutMotorPrice = {
+      ...catalogs,
+      motors: [{ ...motor, priceCents: null }],
+    };
+    const result = getBuilderResult(completeSelection, catalogsWithoutMotorPrice);
+    const motorLine = result.lines.find((line) => line.slug === "motor");
+
+    expect(motorLine).toMatchObject({
+      unitPriceCents: null,
+      subtotalPriceCents: null,
+      priceSource: "unavailable",
+    });
+    expect(result.price.unavailableCategories).toEqual(["Moteur"]);
+    expect(result.price.totalCents).toBe(34382 - 6396);
+    expect(result.price.totalCents).not.toBeNull();
+  });
+
+  it("build avec quantités multiples : le prix d’annonce est multiplié par la quantité", () => {
+    const base = getCompleteResult();
+    const propellerIndex = base.lines.findIndex(
+      (line) => line.slug === "propeller",
+    );
+    const result = applyBuilderPublicMarketOfferPrices({
+      result: base,
+      offers: base.lines.map((_, index) =>
+        index === propellerIndex
+          ? buildOffer({ scope: "listing", priceCents: 300 })
+          : null,
+      ),
+    });
+
+    expect(result.lines[propellerIndex]).toMatchObject({
+      quantity: 4,
+      unitPriceCents: 300,
+      subtotalPriceCents: 1_200,
+      priceSource: "listing",
+    });
+  });
+
+  it("build avec poids partiellement manquant : message explicite plutôt qu’un total silencieux", () => {
+    const catalogsWithoutMotorWeight = {
+      ...catalogs,
+      motors: [{ ...motor, specifications: { ...motor.specifications, motor_weight_grams: null as unknown as number } }],
+    };
+    const result = getBuilderResult(completeSelection, catalogsWithoutMotorWeight);
+
+    expect(result.weight.totalGrams).toBeNull();
+    expect(result.weight.unknownWeightCategories).toEqual(["Moteur"]);
+    expect(formatBuilderWeightSummary(result.weight)).toBe(
+      `Poids partiel — certains composants non renseignés (${formatBuilderWeight(result.weight.knownSubtotalGrams)} connus)`,
+    );
+    expect(formatBuilderWeightSummary(result.weight)).not.toBe("Poids inconnu");
   });
 
   it("déclare les quantités du quadricoptère", () => {
@@ -821,7 +906,7 @@ describe("builder result compatibility checks", () => {
 });
 
 describe("builder result nulls, formatting, order and purity", () => {
-  it("retourne un prix total null si un prix est inconnu", () => {
+  it("exclut le composant sans prix du total plutôt que d'annuler tout le total", () => {
     const catalogsWithUnknownPropellerPrice = {
       ...catalogs,
       propellers: [{ ...propeller, priceCents: null }],
@@ -830,7 +915,7 @@ describe("builder result nulls, formatting, order and purity", () => {
     expect(
       getBuilderResult(completeSelection, catalogsWithUnknownPropellerPrice)
         .price.totalCents,
-    ).toBeNull();
+    ).toBe(32586);
   });
 
   it("conserve le sous-total des prix connus quand un prix est inconnu", () => {
@@ -845,7 +930,7 @@ describe("builder result nulls, formatting, order and purity", () => {
     ).toBe(32586);
   });
 
-  it("liste les catégories dont le prix est inconnu", () => {
+  it("liste les catégories sans offre, exclues explicitement du total", () => {
     const catalogsWithUnknownPropellerPrice = {
       ...catalogs,
       propellers: [{ ...propeller, priceCents: null }],
@@ -853,8 +938,31 @@ describe("builder result nulls, formatting, order and purity", () => {
 
     expect(
       getBuilderResult(completeSelection, catalogsWithUnknownPropellerPrice)
-        .price.unknownPriceCategories,
+        .price.unavailableCategories,
     ).toEqual(["Hélice"]);
+  });
+
+  it("retourne un total null seulement quand aucun composant n'a de prix", () => {
+    const catalogsAllUnpriced = {
+      ...catalogs,
+      frames: [{ ...frame, priceCents: null }],
+      propellers: [{ ...propeller, priceCents: null }],
+      motors: [{ ...motor, priceCents: null }],
+      batteries: [{ ...battery, priceCents: null }],
+      escs: [{ ...esc, priceCents: null }],
+      flightControllers: [{ ...flightController, priceCents: null }],
+      radioReceivers: [{ ...radioReceiver, priceCents: null }],
+      videoTransmitters: [{ ...videoTransmitter, priceCents: null }],
+      gpsModules: [{ ...gpsModule, priceCents: null }],
+      buzzers: [{ ...buzzer, priceCents: null }],
+      fpvCameras: [{ ...fpvCamera, priceCents: null }],
+      videoAntennas: [{ ...videoAntenna, priceCents: null }],
+    };
+
+    expect(
+      getBuilderResult(completeSelection, catalogsAllUnpriced).price
+        .totalCents,
+    ).toBeNull();
   });
 
   it("formate un prix inconnu sans le convertir en zéro", () => {
