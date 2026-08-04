@@ -1058,8 +1058,8 @@ export async function seedReviewFixtures() {
         await transaction`
           insert into public.components (
             id, category_id, brand, model, slug, description, image_url,
-            specifications, catalog_status, withdrawn_at, created_at,
-            updated_at
+            specifications, catalog_status, withdrawn_at, is_fixture,
+            created_at, updated_at
           )
           select
             ${publicComponentId}, category.id, 'ByFPV Test Lab',
@@ -1068,7 +1068,7 @@ export async function seedReviewFixtures() {
             ${transaction.json(scenario.source)},
             ${publicCatalogStatus},
             ${publicCatalogStatus === "withdrawn" ? now : null},
-            ${now}, ${now}
+            true, ${now}, ${now}
           from public.component_categories category
           where category.slug = ${scenario.sourceCategory}
           on conflict (id) do update
@@ -1079,6 +1079,7 @@ export async function seedReviewFixtures() {
             specifications = excluded.specifications,
             catalog_status = excluded.catalog_status,
             withdrawn_at = excluded.withdrawn_at,
+            is_fixture = excluded.is_fixture,
             updated_at = excluded.updated_at
         `;
       }
@@ -1108,7 +1109,7 @@ export async function seedReviewFixtures() {
             id, bundle_type, integration_mode, brand, model, slug,
             description, image_url, mount_pattern_mm, fc_esc_connection,
             stack_height_mm, total_weight_grams, catalog_status, withdrawn_at,
-            created_at, updated_at
+            is_fixture, created_at, updated_at
           ) values (
             ${publicBundleId}, 'fc-esc-stack',
             ${scenario.source.integrationMode}, 'ByFPV Test Lab',
@@ -1119,7 +1120,7 @@ export async function seedReviewFixtures() {
             ${scenario.source.stackHeightMm},
             ${scenario.source.totalWeightGrams},
             ${bundleWithdrawn ? "withdrawn" : "active"},
-            ${bundleWithdrawn ? now : null}, ${now}, ${now}
+            ${bundleWithdrawn ? now : null}, true, ${now}, ${now}
           )
           on conflict (id) do update
           set
@@ -1133,6 +1134,7 @@ export async function seedReviewFixtures() {
             total_weight_grams = excluded.total_weight_grams,
             catalog_status = excluded.catalog_status,
             withdrawn_at = excluded.withdrawn_at,
+            is_fixture = excluded.is_fixture,
             updated_at = excluded.updated_at
         `;
         await transaction`

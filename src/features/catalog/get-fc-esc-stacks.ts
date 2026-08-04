@@ -274,6 +274,7 @@ export async function getFcEscStacks(
     )
     .eq("bundle_type", "fc-esc-stack")
     .eq("catalog_status", catalogStatus)
+    .eq("is_fixture", false)
     .order("model", { ascending: true });
   if (error) throw new FcEscStackCatalogSupabaseError();
   const ids = (data ?? []).map((row) => row.id);

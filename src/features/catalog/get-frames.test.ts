@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+
+import { createClient } from "@/lib/supabase/server";
+import { getFrames } from "./get-frames";
 import {
   FrameSpecificationsValidationError,
   mapFrameRows,
@@ -102,5 +107,34 @@ describe("mapFrameRows", () => {
       "specifications",
     ]);
     expect(frame.imageUrl).toBe("https://example.invalid/frame.webp");
+  });
+});
+
+describe("getFrames is_fixture filter", () => {
+  it("excludes fixture components so test/QA data never reaches the Builder", async () => {
+    const eqCalls: [string, unknown][] = [];
+    const categoryQuery = {
+      select: () => categoryQuery,
+      eq: () => categoryQuery,
+      maybeSingle: () =>
+        Promise.resolve({ data: { id: "frame-category-id" }, error: null }),
+    };
+    const componentsQuery = {
+      select: () => componentsQuery,
+      eq: (column: string, value: unknown) => {
+        eqCalls.push([column, value]);
+        return componentsQuery;
+      },
+      order: () => Promise.resolve({ data: [], error: null }),
+    };
+    vi.mocked(createClient).mockResolvedValue({
+      from: (table: string) =>
+        table === "component_categories" ? categoryQuery : componentsQuery,
+    } as never);
+
+    await getFrames();
+
+    expect(eqCalls).toContainEqual(["catalog_status", "active"]);
+    expect(eqCalls).toContainEqual(["is_fixture", false]);
   });
 });
