@@ -32,7 +32,13 @@ export const PropellerSpecificationsSchema = z
     shaft_hole_mm: positiveNumber("shaft_hole_mm"),
     hub_thickness_mm: positiveNumber("hub_thickness_mm"),
     material: nonEmptyText("material"),
-    mount_type: nonEmptyText("mount_type"),
+    // Nullable : aucune source AliExpress fiable trouvée pour ce champ (voir
+    // docs/propeller-import-blocked-missing-specs.md). Consommé par
+    // checkMotorPropellerCompatibility : la donnée manquante produit un
+    // verdict "missing-data" explicite plutôt qu'un faux
+    // compatible/incompatible (voir Priorité 5,
+    // src/features/compatibility/compatibility-verdict.ts).
+    mount_type: nonEmptyText("mount_type").nullable(),
     propeller_weight_grams: positiveNumber("propeller_weight_grams"),
   })
   .strict();

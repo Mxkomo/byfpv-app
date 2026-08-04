@@ -430,7 +430,10 @@ export function getPropellerSelectionOptions({
         },
       ],
       secondaryDetails: [
-        { label: "Montage", value: propeller.specifications.mount_type },
+        {
+          label: "Montage",
+          value: propeller.specifications.mount_type ?? "Non communiqué",
+        },
         {
           label: "Trou d’axe",
           value: `${propeller.specifications.shaft_hole_mm} mm`,

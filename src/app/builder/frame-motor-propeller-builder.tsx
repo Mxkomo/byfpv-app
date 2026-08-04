@@ -1153,7 +1153,7 @@ function PropellerSummary({ propeller }: { propeller: CatalogPropeller }) {
         <div className="sm:col-span-2">
           <dt className="font-medium text-zinc-500">Montage hélice</dt>
           <dd className="mt-1 font-semibold text-zinc-950">
-            {specifications.mount_type}
+            {formatNullableText(specifications.mount_type)}
           </dd>
         </div>
       </dl>

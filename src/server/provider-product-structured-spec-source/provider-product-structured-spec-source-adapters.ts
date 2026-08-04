@@ -57,7 +57,11 @@ export function structuredSourceToExtractionSpecs<
         shaftHoleMm: confirmed(specs.shaft_hole_mm),
         hubThicknessMm: confirmed(specs.hub_thickness_mm),
         material: confirmed(specs.material),
-        mountType: confirmed(specs.mount_type),
+        // Nullable en catalogue (voir
+        // docs/propeller-import-blocked-missing-specs.md) : on omet la clé
+        // plutôt que de forcer une valeur invalide (ExtractedSpecValue<T> ne
+        // doit jamais contenir null).
+        mountType: confirmedWhenDefined(specs.mount_type ?? undefined),
         propellerWeightGrams: confirmed(specs.propeller_weight_grams),
       } as ProviderProductStructuredSpecExtraction<TCategory>;
     }

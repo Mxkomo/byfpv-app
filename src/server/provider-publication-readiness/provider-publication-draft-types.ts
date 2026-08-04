@@ -53,7 +53,7 @@ export type PropellerPublicationSpecificationOverrides = Partial<{
   hub_thickness_mm: number;
   propeller_weight_grams: number;
   material: string;
-  mount_type: string;
+  mount_type: string | null;
 }>;
 
 export type PropellerPublicationDraftOverrides = {
@@ -99,7 +99,7 @@ export type PropellerProviderProductPublicationDraft = {
     hub_thickness_mm: DraftField<number>;
     propeller_weight_grams: DraftField<number>;
     material: DraftField<string>;
-    mount_type: DraftField<string>;
+    mount_type: DraftField<string | null>;
   };
   price: {
     priceCents: null;

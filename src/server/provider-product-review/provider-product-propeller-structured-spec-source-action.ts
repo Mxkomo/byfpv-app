@@ -39,6 +39,11 @@ function formNumber(formData: FormData, name: string) {
   return value === "" ? Number.NaN : Number(value.replace(",", "."));
 }
 
+function formNullableText(formData: FormData, name: string) {
+  const value = formText(formData, name);
+  return value === "" ? null : value;
+}
+
 function failure(
   code: Extract<
     SaveProviderProductPropellerStructuredSpecSourceActionResult,
@@ -78,7 +83,7 @@ export async function saveProviderProductPropellerStructuredSpecSourceAction(
     shaft_hole_mm: formNumber(formData, "shaft_hole_mm"),
     hub_thickness_mm: formNumber(formData, "hub_thickness_mm"),
     material: formText(formData, "material"),
-    mount_type: formText(formData, "mount_type"),
+    mount_type: formNullableText(formData, "mount_type"),
     propeller_weight_grams: formNumber(
       formData,
       "propeller_weight_grams",

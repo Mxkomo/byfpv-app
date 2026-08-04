@@ -513,7 +513,7 @@ const propellerShape = {
   material: optionalSpecificationText(
     PropellerSpecificationsSchema.shape.material,
   ),
-  mount_type: optionalSpecificationText(
+  mount_type: optionalNullableSpecificationText(
     PropellerSpecificationsSchema.shape.mount_type,
   ),
   qualityWarningAcknowledgement: z.array(
