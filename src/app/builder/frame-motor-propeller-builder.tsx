@@ -1939,13 +1939,17 @@ function CompatibilityDetails({ result }: { result: CompatibilityResult }) {
         <div>
           <dt className="font-medium text-zinc-500">Minimum VTX</dt>
           <dd className="mt-1 font-semibold text-zinc-950">
-            {formatCellCount(result.videoTransmitterMinBatteryCells)}
+            {result.videoTransmitterMinBatteryCells === null
+              ? "Non communiqué"
+              : formatCellCount(result.videoTransmitterMinBatteryCells)}
           </dd>
         </div>
         <div>
           <dt className="font-medium text-zinc-500">Maximum VTX</dt>
           <dd className="mt-1 font-semibold text-zinc-950">
-            {formatCellCount(result.videoTransmitterMaxBatteryCells)}
+            {result.videoTransmitterMaxBatteryCells === null
+              ? "Non communiqué"
+              : formatCellCount(result.videoTransmitterMaxBatteryCells)}
           </dd>
         </div>
       </>

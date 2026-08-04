@@ -264,4 +264,63 @@ describe("checkBatteryVideoTransmitterCompatibility", () => {
       code: BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.outsideVideoTransmitterRange,
     });
   });
+
+  describe("donnée manquante", () => {
+    it("retourne missing-data quand min_battery_cells est null", () => {
+      const result = checkBatteryVideoTransmitterCompatibility(
+        createBatterySpecifications({ cell_count: 4 }),
+        {
+          ...createVideoTransmitterSpecifications(),
+          min_battery_cells: null,
+        },
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      expect(result.code).toBe(
+        BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.missingData,
+      );
+      if (result.verdict === "missing-data") {
+        expect(result.missingFields).toEqual([
+          { component: "videoTransmitter", field: "min_battery_cells" },
+        ]);
+      }
+    });
+
+    it("retourne missing-data quand max_battery_cells est null", () => {
+      const result = checkBatteryVideoTransmitterCompatibility(
+        createBatterySpecifications({ cell_count: 4 }),
+        {
+          ...createVideoTransmitterSpecifications(),
+          max_battery_cells: null,
+        },
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      if (result.verdict === "missing-data") {
+        expect(result.missingFields).toEqual([
+          { component: "videoTransmitter", field: "max_battery_cells" },
+        ]);
+      }
+    });
+
+    it("liste les deux champs quand min et max sont null", () => {
+      const result = checkBatteryVideoTransmitterCompatibility(
+        createBatterySpecifications({ cell_count: 4 }),
+        {
+          ...createVideoTransmitterSpecifications(),
+          min_battery_cells: null,
+          max_battery_cells: null,
+        },
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      if (result.verdict === "missing-data") {
+        expect(result.missingFields).toEqual([
+          { component: "videoTransmitter", field: "min_battery_cells" },
+          { component: "videoTransmitter", field: "max_battery_cells" },
+        ]);
+      }
+    });
+  });
 });

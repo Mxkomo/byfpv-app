@@ -332,4 +332,47 @@ describe("checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibili
       "4 UART",
     );
   });
+
+  describe("donnée manquante", () => {
+    it("retourne missing-data quand l'UART du FC est null", () => {
+      const result =
+        checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility(
+          { ...createFlightControllerSpecifications(), uart_count: null },
+          createRadioReceiverSpecifications(),
+          createVideoTransmitterSpecifications(),
+          createGpsModuleSpecifications(),
+        );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      expect(result.code).toBe(
+        FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPATIBILITY_CODES.missingData,
+      );
+      if (result.verdict === "missing-data") {
+        expect(result.missingFields).toEqual([
+          { component: "flightController", field: "uart_count" },
+        ]);
+      }
+    });
+
+    it("retourne missing-data quand l'UART requis par le VTX est null", () => {
+      const result =
+        checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility(
+          createFlightControllerSpecifications(),
+          createRadioReceiverSpecifications(),
+          {
+            ...createVideoTransmitterSpecifications(),
+            uart_count_required: null,
+          },
+          createGpsModuleSpecifications(),
+        );
+
+      expect(result.verdict).toBe("missing-data");
+      if (result.verdict === "missing-data") {
+        expect(result.missingFields).toEqual([
+          { component: "videoTransmitter", field: "uart_count_required" },
+        ]);
+      }
+    });
+  });
 });
