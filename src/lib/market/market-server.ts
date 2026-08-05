@@ -1,15 +1,14 @@
 import "server-only";
 
-import { cookies } from "next/headers";
 import {
-  MARKET_COOKIE_NAME,
-  resolveMarketCountryCodePreference,
+  DEFAULT_MARKET_COUNTRY_CODE,
+  type MarketCountryCode,
 } from "./market-context";
 
-export async function getActiveMarketCountryCode() {
-  const cookieStore = await cookies();
-
-  return resolveMarketCountryCodePreference(
-    cookieStore.get(MARKET_COOKIE_NAME)?.value,
-  );
+// Market selection is hidden from the UI — France is the only market for
+// now. The cookie, the changeMarketAction flow, and SUPPORTED_MARKETS stay
+// in place (still used by the internal /review tooling) but no longer feed
+// into this function.
+export async function getActiveMarketCountryCode(): Promise<MarketCountryCode> {
+  return DEFAULT_MARKET_COUNTRY_CODE;
 }

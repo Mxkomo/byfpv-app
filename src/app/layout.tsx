@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { getActiveMarketCountryCode } from "@/lib/market/market-server";
-import { MarketSelectorMenu } from "./market-selector-menu";
 import byfpvLogo from "./logos/ByFPV_logo_white.png";
 import "./globals.css";
 
@@ -12,13 +10,11 @@ export const metadata: Metadata = {
     "ByFPV aide à construire une configuration de drone FPV compatible.",
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const activeMarket = await getActiveMarketCountryCode();
-
   return (
     <html lang="fr">
       <body>
@@ -59,7 +55,6 @@ export default async function RootLayout({
                 Configurations
               </Link>
             </nav>
-            <MarketSelectorMenu activeCountryCode={activeMarket} />
           </div>
         </header>
         {children}
