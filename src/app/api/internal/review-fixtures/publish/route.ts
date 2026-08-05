@@ -189,20 +189,43 @@ export async function POST(request: Request) {
 
     await runtime.sql.begin(async (transaction) => {
       for (const product of NOMINAL_PRODUCTS) {
-        if (product.priceCents === null) {
-          continue;
+        if (product.priceCents !== null) {
+          await transaction`
+            update public.components component
+            set
+              price_cents = ${product.priceCents},
+              updated_at = now()
+            from private.provider_product_publications publication
+            where publication.provider_product_id = ${product.id}
+              and publication.public_component_id = component.id
+              and publication.publication_status = 'published'
+          `;
         }
 
-        await transaction`
-          update public.components component
-          set
-            price_cents = ${product.priceCents},
-            updated_at = now()
-          from private.provider_product_publications publication
-          where publication.provider_product_id = ${product.id}
-            and publication.public_component_id = component.id
-            and publication.publication_status = 'published'
-        `;
+        // These IDs only ever publish "ByFPV Test Lab" fixtures through this
+        // localhost-only route (see local-fixture-request-guard.ts); the
+        // shared publication pipeline never sets is_fixture itself, so it
+        // must be flagged here or a fresh reseed would leak them into the
+        // Builder as if they were real components.
+        if (product.category === "fc-esc-stack") {
+          await transaction`
+            update public.component_bundles bundle
+            set is_fixture = true
+            from private.provider_product_publications publication
+            where publication.provider_product_id = ${product.id}
+              and publication.public_bundle_id = bundle.id
+              and publication.publication_status = 'published'
+          `;
+        } else {
+          await transaction`
+            update public.components component
+            set is_fixture = true
+            from private.provider_product_publications publication
+            where publication.provider_product_id = ${product.id}
+              and publication.public_component_id = component.id
+              and publication.publication_status = 'published'
+          `;
+        }
       }
 
       for (const product of builderSupportProducts) {
@@ -210,7 +233,7 @@ export async function POST(request: Request) {
           insert into public.components (
             id, category_id, brand, model, slug, description, image_url,
             price_cents, specifications, catalog_status, withdrawn_at,
-            created_at, updated_at
+            is_fixture, created_at, updated_at
           )
           select
             ${product.publicComponentId}, category.id, 'ByFPV Test Lab',
@@ -218,7 +241,7 @@ export async function POST(request: Request) {
             'Composant fictif déterministe du golden path Builder.',
             null, ${product.priceCents},
             ${transaction.json(product.specifications)}, 'active', null,
-            now(), now()
+            true, now(), now()
           from public.component_categories category
           where category.slug = ${product.key}
           on conflict (id) do update
@@ -233,6 +256,7 @@ export async function POST(request: Request) {
             specifications = excluded.specifications,
             catalog_status = excluded.catalog_status,
             withdrawn_at = excluded.withdrawn_at,
+            is_fixture = excluded.is_fixture,
             updated_at = excluded.updated_at
         `;
         await transaction`

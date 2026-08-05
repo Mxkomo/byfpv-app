@@ -31,7 +31,6 @@ export function FcEscStackCatalogCard({
   const model = native ? stack.model : member!.model;
   const slug = native ? stack.slug : member!.slug;
   const imageUrl = native ? stack.imageUrl : member!.imageUrl;
-  const description = native ? stack.description : member!.description;
   const totalWeightGrams = native ? stack.totalWeightGrams : member!.bundleMembership?.totalWeightGrams;
   const priceCents = native ? stack.priceCents : member!.priceCents;
 
@@ -43,22 +42,19 @@ export function FcEscStackCatalogCard({
       <div className="flex flex-1 flex-col gap-5 p-5">
         <header>
           <p className="text-sm font-semibold text-zinc-500">Stack FC + ESC</p>
-          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
             {brand} {model}
           </h3>
         </header>
-        <p className="text-sm leading-6 text-zinc-700">
-          {description ?? "Description à venir."}
-        </p>
         <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div><dt className="font-medium text-zinc-500">Poids total</dt><dd className="mt-1 font-semibold text-zinc-950">{totalWeightGrams ?? "Non renseigné"}{totalWeightGrams === undefined ? "" : " g"}</dd></div>
           <div><dt className="font-medium text-zinc-500">Prix</dt><dd className="mt-1 font-semibold text-zinc-950">{formatPrice(priceCents)}</dd></div>
         </dl>
         <Link
           href={`/builder/components/fc-esc-stack/${slug}`}
-          className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
+          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--byfpv-text)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] transition-colors hover:bg-[var(--byfpv-surface-raised)]"
         >
-          Voir la fiche de la stack
+          Voir la fiche
         </Link>
       </div>
     </article>

@@ -32,6 +32,7 @@ type PropellerStructuredSpecField = Readonly<{
   min?: string;
   step?: string;
   placeholder?: string;
+  required?: boolean;
 }>;
 
 const FIELDS: readonly PropellerStructuredSpecField[] = [
@@ -48,6 +49,8 @@ const FIELDS: readonly PropellerStructuredSpecField[] = [
     type: "number",
     min: "0.01",
     step: "any",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
   {
     name: "blade_count",
@@ -62,6 +65,8 @@ const FIELDS: readonly PropellerStructuredSpecField[] = [
     type: "number",
     min: "0.01",
     step: "any",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
   {
     name: "hub_thickness_mm",
@@ -69,6 +74,8 @@ const FIELDS: readonly PropellerStructuredSpecField[] = [
     type: "number",
     min: "0.01",
     step: "any",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
   {
     name: "material",
@@ -80,7 +87,8 @@ const FIELDS: readonly PropellerStructuredSpecField[] = [
     name: "mount_type",
     label: "Type de montage",
     type: "text",
-    placeholder: "M5, T-mount…",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
   {
     name: "propeller_weight_grams",
@@ -88,6 +96,8 @@ const FIELDS: readonly PropellerStructuredSpecField[] = [
     type: "number",
     min: "0.01",
     step: "any",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
 ];
 
@@ -181,7 +191,7 @@ export function ProviderProductPropellerStructuredSpecSourceForm({
               step={field.step}
               placeholder={field.placeholder}
               defaultValue={initialDraft?.[field.name] ?? ""}
-              required
+              required={field.required ?? true}
               className="mt-2 min-h-10 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300"
             />
           </div>

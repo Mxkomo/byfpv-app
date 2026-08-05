@@ -336,8 +336,11 @@ describe("golden path Builder avec stack FC + ESC", () => {
     expect(expectedTotalCents).toBe(39_430);
     expect(result.price).toEqual({
       totalCents: expectedTotalCents,
+      exactSubtotalCents: 0,
+      listingSubtotalCents: expectedTotalCents,
       knownSubtotalCents: expectedTotalCents,
-      unknownPriceCategories: [],
+      isExact: false,
+      unavailableCategories: [],
     });
   });
 

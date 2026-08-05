@@ -52,13 +52,27 @@ export function structuredSourceToExtractionSpecs<
       const specs = draft as ProviderProductStructuredSpecSourceDraft<"propeller">;
       return {
         diameterIn: confirmed(specs.diameter_inches),
-        pitchIn: confirmed(specs.pitch_inches),
+        // Nullable en catalogue (voir
+        // docs/propeller-import-blocked-missing-specs.md) : idem mount_type
+        // ci-dessous, on omet la clé plutôt que de forcer une valeur
+        // invalide.
+        pitchIn: confirmedWhenDefined(specs.pitch_inches ?? undefined),
         bladeCount: confirmed(specs.blade_count),
-        shaftHoleMm: confirmed(specs.shaft_hole_mm),
-        hubThicknessMm: confirmed(specs.hub_thickness_mm),
+        // Nullable, même raison que pitch_inches ci-dessus.
+        shaftHoleMm: confirmedWhenDefined(specs.shaft_hole_mm ?? undefined),
+        hubThicknessMm: confirmedWhenDefined(
+          specs.hub_thickness_mm ?? undefined,
+        ),
         material: confirmed(specs.material),
-        mountType: confirmed(specs.mount_type),
-        propellerWeightGrams: confirmed(specs.propeller_weight_grams),
+        // Nullable en catalogue (voir
+        // docs/propeller-import-blocked-missing-specs.md) : on omet la clé
+        // plutôt que de forcer une valeur invalide (ExtractedSpecValue<T> ne
+        // doit jamais contenir null).
+        mountType: confirmedWhenDefined(specs.mount_type ?? undefined),
+        // Nullable, même raison que shaft_hole_mm ci-dessus.
+        propellerWeightGrams: confirmedWhenDefined(
+          specs.propeller_weight_grams ?? undefined,
+        ),
       } as ProviderProductStructuredSpecExtraction<TCategory>;
     }
     case "battery": {
@@ -193,12 +207,24 @@ export function structuredSourceToExtractionSpecs<
         videoSystemText: confirmed(specs.video_system),
         frequencyBandText: confirmed(specs.frequency_band),
         channelCount: confirmed(specs.channel_count),
-        minBatteryCells: confirmed(specs.min_battery_cells),
-        maxBatteryCells: confirmed(specs.max_battery_cells),
+        // Nullable en catalogue (voir video-transmitter-specifications.ts) :
+        // aucune source AliExpress fiable trouvée — on omet la clé plutôt
+        // que de forcer une valeur invalide (ExtractedSpecValue<T> ne doit
+        // jamais contenir null).
+        minBatteryCells: confirmedWhenDefined(
+          specs.min_battery_cells ?? undefined,
+        ),
+        maxBatteryCells: confirmedWhenDefined(
+          specs.max_battery_cells ?? undefined,
+        ),
         outputPowerMw: confirmed(specs.max_output_power_mw),
-        fcConnection: confirmed(specs.fc_connection),
-        uartCountRequired: confirmed(specs.uart_count_required),
-        antennaConnectorText: confirmed(specs.antenna_connector),
+        fcConnection: confirmedWhenDefined(specs.fc_connection ?? undefined),
+        uartCountRequired: confirmedWhenDefined(
+          specs.uart_count_required ?? undefined,
+        ),
+        antennaConnectorText: confirmedWhenDefined(
+          specs.antenna_connector ?? undefined,
+        ),
         // Nullable en catalogue (voir video-transmitter-specifications.ts) :
         // fonctionnalités additionnelles souvent absentes des fiches produit,
         // on omet la clé plutôt que de forcer une valeur invalide.
@@ -208,7 +234,9 @@ export function structuredSourceToExtractionSpecs<
         microphoneSupported: confirmedWhenDefined(
           specs.microphone_supported ?? undefined,
         ),
-        vtxWeightGrams: confirmed(specs.vtx_weight_grams),
+        vtxWeightGrams: confirmedWhenDefined(
+          specs.vtx_weight_grams ?? undefined,
+        ),
       } as ProviderProductStructuredSpecExtraction<TCategory>;
     }
   }

@@ -167,3 +167,26 @@ describe("getFcEscStacks catalog_status filter", () => {
     expect(eqCalls).not.toContainEqual(["catalog_status", "active"]);
   });
 });
+
+describe("getFcEscStacks is_fixture filter", () => {
+  it("excludes fixture stacks, active or withdrawn, so test/QA data never reaches the Builder", async () => {
+    const { query: activeQuery, eqCalls: activeEqCalls } = createBundleQuery(
+      [],
+    );
+    vi.mocked(createClient).mockResolvedValue({
+      from: (table: string) =>
+        table === "component_bundles" ? activeQuery : createOffersQuery(),
+    } as never);
+    await getFcEscStacks({ market: "FR" });
+    expect(activeEqCalls).toContainEqual(["is_fixture", false]);
+
+    const { query: withdrawnQuery, eqCalls: withdrawnEqCalls } =
+      createBundleQuery([]);
+    vi.mocked(createClient).mockResolvedValue({
+      from: (table: string) =>
+        table === "component_bundles" ? withdrawnQuery : createOffersQuery(),
+    } as never);
+    await getFcEscStacks({ market: "FR", catalogStatus: "withdrawn" });
+    expect(withdrawnEqCalls).toContainEqual(["is_fixture", false]);
+  });
+});

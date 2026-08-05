@@ -110,9 +110,11 @@ function SavedBuildCard({
 }) {
   const router = useRouter();
   const { setSelection } = useBuilderSelection();
-  const { renameBuild, deleteBuild } = useSavedBuilderConfigurations();
+  const { renameBuild, deleteBuild, duplicateBuild } =
+    useSavedBuilderConfigurations();
   const { copyStatus, manualShareUrl, copyShareUrl } = useBuilderShareCopy();
   const [isRenaming, setIsRenaming] = useState(false);
+  const [duplicateStatus, setDuplicateStatus] = useState("");
   const resolution = resolveSavedBuilderConfiguration(build, catalogs);
   const result = getBuilderResult(resolution.sanitizedSelection, catalogs);
   const progress = getBuilderSelectionProgress(resolution.sanitizedSelection);
@@ -144,6 +146,11 @@ function SavedBuildCard({
     if (sharePath) {
       await copyShareUrl(sharePath);
     }
+  };
+
+  const handleDuplicate = () => {
+    const result = duplicateBuild(build.id);
+    setDuplicateStatus(result.ok ? "" : result.error);
   };
 
   return (
@@ -189,7 +196,7 @@ function SavedBuildCard({
       ) : null}
       {resolution.withdrawnStack ? (
         <p
-          className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm font-semibold leading-6 text-amber-950"
+          className="mt-4 rounded-md border border-amber-500/40 bg-[var(--byfpv-surface-raised)] p-3 text-sm font-semibold leading-6 text-amber-300"
           role="status"
         >
           Stack retirée — {resolution.withdrawnStack.bundleModel}. Cette
@@ -235,6 +242,13 @@ function SavedBuildCard({
         </button>
         <button
           type="button"
+          onClick={handleDuplicate}
+          className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300"
+        >
+          Dupliquer
+        </button>
+        <button
+          type="button"
           onClick={handleDelete}
           className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300"
         >
@@ -245,6 +259,11 @@ function SavedBuildCard({
         {copyStatus === "copied" ? "Lien copié." : null}
         {copyStatus === "manual" ? "Copiez manuellement ce lien." : null}
       </p>
+      {duplicateStatus ? (
+        <p role="alert" className="mt-3 text-sm font-semibold text-zinc-800">
+          {duplicateStatus}
+        </p>
+      ) : null}
       {copyStatus === "manual" ? (
         <input
           readOnly

@@ -49,6 +49,7 @@ export async function getBatteries(): Promise<CatalogBattery[]> {
     .select("id, brand, model, slug, description, image_url, price_cents, specifications")
     .eq("category_id", category.id)
     .eq("catalog_status", "active")
+    .eq("is_fixture", false)
     .order("model", { ascending: true });
 
   if (componentsError) {

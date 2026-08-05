@@ -495,25 +495,25 @@ const propellerShape = {
   diameter_inches: optionalNumericText(
     PropellerSpecificationsSchema.shape.diameter_inches,
   ),
-  pitch_inches: optionalNumericText(
+  pitch_inches: optionalNullableNumericText(
     PropellerSpecificationsSchema.shape.pitch_inches,
   ),
   blade_count: optionalNumericText(
     PropellerSpecificationsSchema.shape.blade_count,
   ),
-  shaft_hole_mm: optionalNumericText(
+  shaft_hole_mm: optionalNullableNumericText(
     PropellerSpecificationsSchema.shape.shaft_hole_mm,
   ),
-  hub_thickness_mm: optionalNumericText(
+  hub_thickness_mm: optionalNullableNumericText(
     PropellerSpecificationsSchema.shape.hub_thickness_mm,
   ),
-  propeller_weight_grams: optionalNumericText(
+  propeller_weight_grams: optionalNullableNumericText(
     PropellerSpecificationsSchema.shape.propeller_weight_grams,
   ),
   material: optionalSpecificationText(
     PropellerSpecificationsSchema.shape.material,
   ),
-  mount_type: optionalSpecificationText(
+  mount_type: optionalNullableSpecificationText(
     PropellerSpecificationsSchema.shape.mount_type,
   ),
   qualityWarningAcknowledgement: z.array(

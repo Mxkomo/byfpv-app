@@ -80,6 +80,7 @@ describe("CTA des offres publiques", () => {
           quantity: 4,
           unitPriceCents: 1_790,
           subtotalPriceCents: 7_160,
+          priceSource: "listing",
           unitWeightGrams: 31,
           subtotalWeightGrams: 124,
         }}
@@ -104,6 +105,7 @@ describe("CTA des offres publiques", () => {
           quantity: 4,
           unitPriceCents: null,
           subtotalPriceCents: null,
+          priceSource: "unavailable",
           unitWeightGrams: 30.5,
           subtotalWeightGrams: 122,
         }}

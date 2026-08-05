@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { getActiveMarketCountryCode } from "@/lib/market/market-server";
-import { MarketSelector } from "./market-selector";
+import byfpvLogo from "./logos/ByFPV_logo_white.png";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,13 +10,11 @@ export const metadata: Metadata = {
     "ByFPV aide à construire une configuration de drone FPV compatible.",
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const activeMarket = await getActiveMarketCountryCode();
-
   return (
     <html lang="fr">
       <body>
@@ -26,11 +24,13 @@ export default async function RootLayout({
               aria-label="Navigation principale"
               className="flex min-w-0 flex-1 flex-wrap items-center gap-4 sm:gap-6"
             >
-              <Link
-                href="/"
-                className="text-[22px] font-bold tracking-normal text-[var(--byfpv-text)]"
-              >
-                BYFPV
+              <Link href="/" aria-label="ByFPV — retour à l’accueil" className="flex items-center">
+                <Image
+                  src={byfpvLogo}
+                  alt="ByFPV"
+                  priority
+                  className="h-8 w-auto sm:h-9"
+                />
               </Link>
               <span className="rounded-full bg-[var(--byfpv-surface-raised)] px-2 py-1 text-[11px] font-bold text-[var(--byfpv-accent)]">
                 BETA
@@ -55,7 +55,6 @@ export default async function RootLayout({
                 Configurations
               </Link>
             </nav>
-            <MarketSelector activeCountryCode={activeMarket} />
           </div>
         </header>
         {children}

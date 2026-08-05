@@ -142,7 +142,7 @@ export default async function BuilderComponentDetailPage({
     ] ?? null;
 
   return (
-    <main className="min-h-screen px-6 py-10 sm:px-10">
+    <main className="byfpv-builder-page px-6 py-10 sm:px-10">
       <section className="mx-auto flex max-w-6xl flex-col gap-8">
         <header className="max-w-3xl">
           <Link
@@ -163,13 +163,8 @@ export default async function BuilderComponentDetailPage({
             {detail.categoryLabel}
           </p>
           <h1 className="mt-2 break-words text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
-            {detail.brand} {detail.model}
+            {detail.brand} — {detail.model}
           </h1>
-          {detail.description ? (
-            <p className="mt-5 break-words text-lg leading-8 text-zinc-700">
-              {detail.description}
-            </p>
-          ) : null}
         </header>
 
         <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
@@ -205,20 +200,22 @@ export default async function BuilderComponentDetailPage({
               Données principales
             </h2>
             <dl className="mt-5 grid gap-4 text-sm">
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Prix</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {detail.priceCents === null
-                    ? "Prix non renseigné"
-                    : formatComponentPrice(detail.priceCents)}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Poids unitaire</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {detail.formattedWeight ?? "Poids non renseigné"}
-                </dd>
-              </div>
+              {detail.priceCents !== null ? (
+                <div className="min-w-0">
+                  <dt className="font-medium text-zinc-500">Prix</dt>
+                  <dd className="mt-1 break-words font-semibold text-zinc-950">
+                    {formatComponentPrice(detail.priceCents)}
+                  </dd>
+                </div>
+              ) : null}
+              {detail.formattedWeight !== null ? (
+                <div className="min-w-0">
+                  <dt className="font-medium text-zinc-500">Poids unitaire</dt>
+                  <dd className="mt-1 break-words font-semibold text-zinc-950">
+                    {detail.formattedWeight}
+                  </dd>
+                </div>
+              ) : null}
               <div className="min-w-0">
                 <dt className="font-medium text-zinc-500">Catégorie</dt>
                 <dd className="mt-1 break-words font-semibold text-zinc-950">

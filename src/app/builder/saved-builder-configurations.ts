@@ -367,6 +367,88 @@ export function addSavedBuilderConfiguration({
   };
 }
 
+function findAvailableDuplicateName(
+  builds: SavedBuilderConfiguration[],
+  sourceName: string,
+) {
+  const existingNames = new Set(builds.map((build) => build.name));
+  const maxAttempts = builds.length + 1;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const suffix = attempt === 1 ? " (copie)" : ` (copie ${attempt})`;
+    const maxBaseLength = Math.max(
+      0,
+      MAX_SAVED_BUILD_NAME_LENGTH - suffix.length,
+    );
+    const truncatedBase =
+      sourceName.length > maxBaseLength
+        ? sourceName.slice(0, maxBaseLength).trimEnd()
+        : sourceName;
+    const candidate = `${truncatedBase}${suffix}`;
+
+    if (!existingNames.has(candidate)) {
+      return candidate;
+    }
+  }
+
+  return sourceName;
+}
+
+export function duplicateSavedBuilderConfiguration({
+  builds,
+  id,
+  generateId,
+  now,
+}: {
+  builds: SavedBuilderConfiguration[];
+  id: string;
+  generateId: () => string;
+  now: () => string;
+}): AddSavedBuilderConfigurationResult {
+  const currentBuilds = validateSavedBuilderConfigurationList(builds);
+  const sourceBuild = currentBuilds?.find((build) => build.id === id);
+
+  if (!currentBuilds || !sourceBuild) {
+    return { ok: false, error: "Configuration source introuvable." };
+  }
+
+  if (isSavedBuilderConfigurationsLimitReached(currentBuilds)) {
+    return {
+      ok: false,
+      error: "La limite de 30 configurations enregistrées est atteinte.",
+    };
+  }
+
+  const generatedId = generateId();
+  const timestamp = now();
+
+  if (
+    !isValidSavedBuildId(generatedId) ||
+    !isValidIsoDate(timestamp) ||
+    currentBuilds.some((build) => build.id === generatedId)
+  ) {
+    return { ok: false, error: "Configuration invalide." };
+  }
+
+  const nextBuild: SavedBuilderConfiguration = {
+    id: generatedId,
+    name: findAvailableDuplicateName(currentBuilds, sourceBuild.name),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    selection: { ...sourceBuild.selection },
+  };
+  const validatedBuild = validateSavedBuilderConfiguration(nextBuild);
+
+  if (!validatedBuild) {
+    return { ok: false, error: "Configuration invalide." };
+  }
+
+  return {
+    ok: true,
+    builds: sortSavedBuilderConfigurations([validatedBuild, ...currentBuilds]),
+  };
+}
+
 export function renameSavedBuilderConfiguration({
   builds,
   id,

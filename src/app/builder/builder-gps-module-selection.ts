@@ -11,6 +11,11 @@ import {
   type FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityResult,
 } from "../../features/compatibility/flight-controller-radio-receiver-video-transmitter-gps-module-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
+import {
+  classifyCompatibilityResult,
+  collectCompatibilityMessages,
+  type CompatibilityStatus,
+} from "./builder-compatibility-status";
 
 export const SELECT_REQUIRED_COMPONENTS_BEFORE_GPS_MODULE_MESSAGE =
   "Sélectionne d’abord un contrôleur de vol, un récepteur radio et un émetteur vidéo pour afficher les modules GPS compatibles.";
@@ -21,6 +26,7 @@ export const NO_COMPATIBLE_GPS_MODULE_MESSAGE =
 export type GpsModuleBuilderOption = {
   gpsModule: CatalogGpsModule;
   compatibility: FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityResult;
+  compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
   incompatibilityMessages: string[];
@@ -79,14 +85,19 @@ export function getGpsModuleBuilderOptions({
         selectedVideoTransmitter.specifications,
         gpsModule.specifications,
       );
-    const isCompatible = compatibility.compatible;
+    const compatibilityStatus = classifyCompatibilityResult(compatibility);
+    const isCompatible = compatibilityStatus !== "incompatible";
 
     return {
       gpsModule,
       compatibility,
+      compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
-      incompatibilityMessages: compatibility.incompatibilityMessages,
+      incompatibilityMessages: collectCompatibilityMessages(
+        compatibility,
+        compatibilityStatus,
+      ),
     };
   });
 }

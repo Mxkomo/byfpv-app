@@ -3,13 +3,13 @@
 :root {
   --background: #f7f7f2;
   --foreground: #18181b;
-  --byfpv-bg: #070a0d;
-  --byfpv-surface: #11161c;
-  --byfpv-surface-raised: #182029;
-  --byfpv-border: #27313c;
-  --byfpv-text: #f7f9fb;
-  --byfpv-muted: #98a6b5;
-  --byfpv-accent: #ff6b2c;
+  --byfpv-bg: #0f0f0f;
+  --byfpv-surface: #1a1a1a;
+  --byfpv-surface-raised: #242424;
+  --byfpv-border: #333333;
+  --byfpv-text: #ffffff;
+  --byfpv-muted: #a0a0a0;
+  --byfpv-accent: #e8520a;
   --byfpv-success: #34d399;
   --byfpv-danger: #fb7185;
 }
@@ -103,7 +103,8 @@ a {
   background: var(--byfpv-surface);
 }
 
-.byfpv-builder-page .bg-zinc-100 {
+.byfpv-builder-page .bg-zinc-100,
+.byfpv-builder-page .bg-zinc-200 {
   background: var(--byfpv-surface-raised);
 }
 

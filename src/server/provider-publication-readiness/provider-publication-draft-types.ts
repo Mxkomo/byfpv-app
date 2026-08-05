@@ -47,13 +47,13 @@ export type DraftField<T> =
 
 export type PropellerPublicationSpecificationOverrides = Partial<{
   diameter_inches: number;
-  pitch_inches: number;
+  pitch_inches: number | null;
   blade_count: number;
-  shaft_hole_mm: number;
-  hub_thickness_mm: number;
-  propeller_weight_grams: number;
+  shaft_hole_mm: number | null;
+  hub_thickness_mm: number | null;
+  propeller_weight_grams: number | null;
   material: string;
-  mount_type: string;
+  mount_type: string | null;
 }>;
 
 export type PropellerPublicationDraftOverrides = {
@@ -93,13 +93,13 @@ export type PropellerProviderProductPublicationDraft = {
   };
   specifications: {
     diameter_inches: DraftField<number>;
-    pitch_inches: DraftField<number>;
+    pitch_inches: DraftField<number | null>;
     blade_count: DraftField<number>;
-    shaft_hole_mm: DraftField<number>;
-    hub_thickness_mm: DraftField<number>;
-    propeller_weight_grams: DraftField<number>;
+    shaft_hole_mm: DraftField<number | null>;
+    hub_thickness_mm: DraftField<number | null>;
+    propeller_weight_grams: DraftField<number | null>;
     material: DraftField<string>;
-    mount_type: DraftField<string>;
+    mount_type: DraftField<string | null>;
   };
   price: {
     priceCents: null;

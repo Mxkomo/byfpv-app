@@ -96,3 +96,23 @@ lancée. Rien n'a été publié.
    prudence que pour le stack FC+ESC (cf. `docs/fc-esc-stack-unconfirmed-specs.md`),
    en vérifiant d'abord si ces champs sont utilisés dans une logique de
    compatibilité avant de les rendre nullable.
+
+## Mise à jour (2026-08-04) — `mount_type` rendu nullable
+
+Suite à l'introduction du verdict "donnée manquante" dans le moteur de
+compatibilité (Priorité 5, `src/features/compatibility/compatibility-verdict.ts`),
+`mount_type` — le seul des 3 champs bloquants ci-dessus consommé par une
+vérification de compatibilité (`checkMotorPropellerCompatibility`) — a été
+rendu nullable dans `PropellerSpecificationsSchema`, avec sweep consumer
+complet (Builder, formulaires, hydration).
+
+**Ce changement ne suffit pas à débloquer un import réel** : `pitch_inches`
+et `hub_thickness_mm` restent requis (non-nullable, hors scope de cette
+session — non consommés par la compatibilité, donc non couverts par la
+Priorité 5) et **aucun candidat de la liste ci-dessus, ni aucun candidat
+recherché depuis, ne les documente explicitement** — la table "Détails"
+AliExpress ne propose structurellement pas ces champs pour cette catégorie
+(constat déjà établi section 2). Un import réel reste donc bloqué tant que
+ces deux champs n'ont pas de source fiable ou ne deviennent pas nullable à
+leur tour (décision produit, pas seulement technique — cf. piste 3
+ci-dessus).

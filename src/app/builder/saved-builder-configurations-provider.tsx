@@ -14,6 +14,7 @@ import type { BuilderSelectionStorage } from "./builder-selection-persistence";
 import {
   addSavedBuilderConfiguration,
   deleteSavedBuilderConfiguration,
+  duplicateSavedBuilderConfiguration,
   readSavedBuilderConfigurations,
   renameSavedBuilderConfiguration,
   replaceSavedBuilderConfigurationSelection,
@@ -37,6 +38,7 @@ type SavedBuilderConfigurationsContextValue = {
   ) => SavedBuilderConfigurationActionResult;
   renameBuild: (id: string, name: string) => SavedBuilderConfigurationActionResult;
   deleteBuild: (id: string) => void;
+  duplicateBuild: (id: string) => SavedBuilderConfigurationActionResult;
   replaceBuild: (
     id: string,
     selection: BuilderSelectionIds,
@@ -177,6 +179,30 @@ export function SavedBuilderConfigurationsProvider({
     commitBuilds(deleteSavedBuilderConfiguration(buildsRef.current, id));
   }, [commitBuilds]);
 
+  const duplicateBuild = useCallback(
+    (id: string) => {
+      if (!isHydrated) {
+        return { ok: false, error: "Restauration en cours." } as const;
+      }
+
+      const result = duplicateSavedBuilderConfiguration({
+        builds: buildsRef.current,
+        id,
+        generateId: createId,
+        now: nowIso,
+      });
+
+      if (!result.ok) {
+        return { ok: false, error: result.error } as const;
+      }
+
+      commitBuilds(result.builds);
+
+      return { ok: true } as const;
+    },
+    [commitBuilds, isHydrated],
+  );
+
   const replaceBuild = useCallback(
     (id: string, selection: BuilderSelectionIds) => {
       if (isBuilderSelectionEmpty(selection)) {
@@ -205,6 +231,7 @@ export function SavedBuilderConfigurationsProvider({
         saveBuild,
         renameBuild,
         deleteBuild,
+        duplicateBuild,
         replaceBuild,
       }}
     >

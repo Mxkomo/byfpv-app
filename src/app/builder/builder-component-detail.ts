@@ -94,6 +94,15 @@ function formatDischargeRate(value: number | null) {
   return value === null ? "Non communiqué" : `${value}C`;
 }
 
+function formatNullableCellRange(
+  minCellCount: number | null,
+  maxCellCount: number | null,
+) {
+  return minCellCount === null || maxCellCount === null
+    ? "Non communiqué"
+    : formatCellRange(minCellCount, maxCellCount);
+}
+
 export function formatBuilderComponentSpecificationValue(
   value: string | number | boolean | Array<string | number> | null | undefined,
 ) {
@@ -183,13 +192,31 @@ export function getBuilderComponentSpecificationRows(
 
       return rows([
         row("diameter", "Diamètre", `${spec.diameter_inches}″`),
-        row("pitch", "Pas", `${spec.pitch_inches}″`),
+        row(
+          "pitch",
+          "Pas",
+          spec.pitch_inches === null ? null : `${spec.pitch_inches}″`,
+        ),
         row("blade-count", "Nombre de pales", spec.blade_count),
-        row("shaft-hole", "Trou d’axe", `${spec.shaft_hole_mm} mm`),
-        row("hub-thickness", "Épaisseur du moyeu", `${spec.hub_thickness_mm} mm`),
+        row(
+          "shaft-hole",
+          "Trou d’axe",
+          spec.shaft_hole_mm === null ? null : `${spec.shaft_hole_mm} mm`,
+        ),
+        row(
+          "hub-thickness",
+          "Épaisseur du moyeu",
+          spec.hub_thickness_mm === null ? null : `${spec.hub_thickness_mm} mm`,
+        ),
         row("material", "Matériau", spec.material),
         row("mount-type", "Type de montage", spec.mount_type),
-        row("weight", "Poids", `${spec.propeller_weight_grams} g`),
+        row(
+          "weight",
+          "Poids",
+          spec.propeller_weight_grams === null
+            ? null
+            : `${spec.propeller_weight_grams} g`,
+        ),
       ]);
     }
     case "motor": {
@@ -276,14 +303,18 @@ export function getBuilderComponentSpecificationRows(
         row("video-system", "Système vidéo", spec.video_system),
         row("frequency-band", "Bande de fréquence", spec.frequency_band),
         row("channel-count", "Canaux", spec.channel_count),
-        row("battery-range", "Plage batterie", formatCellRange(spec.min_battery_cells, spec.max_battery_cells)),
+        row("battery-range", "Plage batterie", formatNullableCellRange(spec.min_battery_cells, spec.max_battery_cells)),
         row("max-power", "Puissance maximale", `${spec.max_output_power_mw} mW`),
         row("fc-connection", "Connexion FC", spec.fc_connection),
         row("uart-required", "UART requis", spec.uart_count_required),
         row("antenna-connector", "Connecteur antenne", spec.antenna_connector),
         row("pit-mode", "Pit mode", spec.pit_mode_supported),
         row("microphone", "Microphone", spec.microphone_supported),
-        row("weight", "Poids", `${spec.vtx_weight_grams} g`),
+        row(
+          "weight",
+          "Poids",
+          spec.vtx_weight_grams === null ? null : `${spec.vtx_weight_grams} g`,
+        ),
       ]);
     }
     case "gps-module": {

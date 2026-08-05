@@ -34,23 +34,45 @@ export const VideoTransmitterSpecificationsSchema = z
     video_system: nonEmptyText("video_system"),
     frequency_band: nonEmptyText("frequency_band"),
     channel_count: positiveInteger("channel_count"),
-    min_battery_cells: positiveInteger("min_battery_cells"),
-    max_battery_cells: positiveInteger("max_battery_cells"),
+    // Nullable : aucune source AliExpress fiable trouvée pour ce champ sur
+    // les VTX vérifiés (titre d'annonce, détail API, fiche produit en
+    // direct) — voir docs/video-transmitter-import-blocked-missing-specs.md.
+    // Consommé par une vérification de compatibilité
+    // (checkBatteryVideoTransmitterCompatibility) : la donnée manquante
+    // produit un verdict "missing-data" explicite plutôt qu'un faux
+    // compatible/incompatible (voir Priorité 5,
+    // src/features/compatibility/compatibility-verdict.ts).
+    min_battery_cells: positiveInteger("min_battery_cells").nullable(),
+    max_battery_cells: positiveInteger("max_battery_cells").nullable(),
     max_output_power_mw: positiveNumber("max_output_power_mw"),
-    fc_connection: nonEmptyText("fc_connection"),
-    uart_count_required: positiveInteger("uart_count_required"),
-    antenna_connector: nonEmptyText("antenna_connector"),
+    // Nullable : absent du titre des annonces vérifiées (ex. FT1573) et non
+    // consommé par une vérification de compatibilité (seul
+    // uart_count_required compte pour le budget UART FC/VTX) — affichage
+    // uniquement.
+    fc_connection: nonEmptyText("fc_connection").nullable(),
+    // Nullable, même raison que min/max_battery_cells ci-dessus. Consommé
+    // par checkFlightControllerVideoTransmitterCompatibility,
+    // checkFlightControllerRadioReceiverVideoTransmitterCompatibility et
+    // checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility.
+    uart_count_required: positiveInteger("uart_count_required").nullable(),
+    // Nullable, même raison. Consommé par
+    // checkVideoTransmitterVideoAntennaCompatibility.
+    antenna_connector: nonEmptyText("antenna_connector").nullable(),
     // Nullable : fonctionnalités additionnelles souvent absentes des fiches
     // produit (ni confirmées ni infirmées explicitement) — aucune valeur
     // inventée plutôt que de bloquer l'import. Non consommés par une
     // vérification de compatibilité (voir src/features/compatibility/).
     pit_mode_supported: booleanValue("pit_mode_supported").nullable(),
     microphone_supported: booleanValue("microphone_supported").nullable(),
-    vtx_weight_grams: positiveNumber("vtx_weight_grams"),
+    // Nullable : absent du titre des annonces vérifiées, même raison que
+    // camera_weight_grams pour la caméra FPV — affichage uniquement.
+    vtx_weight_grams: positiveNumber("vtx_weight_grams").nullable(),
   })
   .strict()
   .refine(
     (specifications) =>
+      specifications.min_battery_cells === null ||
+      specifications.max_battery_cells === null ||
       specifications.max_battery_cells >= specifications.min_battery_cells,
     {
       message:

@@ -76,15 +76,27 @@ function ComponentCard({
 }) {
   const component = option.component;
   const detailPath = createBuilderComponentDetailPath(componentType, component.slug);
-  const status = option.isCompatible ? "Compatible" : "Incompatible";
+  const status =
+    option.compatibilityStatus === "compatible"
+      ? "Compatible"
+      : option.compatibilityStatus === "missing-data"
+        ? "Compatibilité partielle — données manquantes"
+        : "Incompatible";
+  const statusBadgeClassName =
+    option.compatibilityStatus === "compatible"
+      ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-success)]"
+      : option.compatibilityStatus === "missing-data"
+        ? "bg-[var(--byfpv-surface-raised)] text-amber-400"
+        : "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-danger)]";
   const buttonLabel = option.isSelected
     ? "Sélectionné"
-    : option.isCompatible
-      ? "Choisir"
-      : "Incompatible";
-  const messages = option.isCompatible
-    ? option.compatibilityMessages
-    : option.incompatibilityMessages;
+    : option.compatibilityStatus === "incompatible"
+      ? "Incompatible"
+      : "Choisir";
+  const messages =
+    option.compatibilityStatus === "compatible"
+      ? option.compatibilityMessages
+      : option.incompatibilityMessages;
 
   return (
     <article className="min-w-0 overflow-hidden rounded-md border border-zinc-200 bg-white shadow-sm">
@@ -101,7 +113,9 @@ function ComponentCard({
                 {component.model}
               </h2>
             </div>
-            <p className="rounded-md bg-zinc-100 px-2 py-1 text-xs font-semibold text-zinc-700">
+            <p
+              className={`rounded-md px-2 py-1 text-xs font-semibold ${statusBadgeClassName}`}
+            >
               {status}
             </p>
           </div>
@@ -141,13 +155,13 @@ function ComponentCard({
         <div className="flex flex-col gap-2 sm:flex-row">
           <button
             type="button"
-            disabled={!option.isCompatible}
+            disabled={option.compatibilityStatus === "incompatible"}
             aria-pressed={option.isSelected}
             onClick={() => onSelect(component.id)}
-            className={`min-h-11 rounded-md border px-4 py-2 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500 ${
+            className={`min-h-11 rounded-md border px-4 py-2 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500 ${
               option.isSelected
-                ? "border-zinc-950 bg-zinc-950 text-white"
-                : "border-zinc-950 text-zinc-950 hover:bg-zinc-950 hover:text-white"
+                ? "border-transparent bg-[var(--byfpv-accent)] text-[var(--byfpv-bg)]"
+                : "border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)]"
             }`}
           >
             {buttonLabel}

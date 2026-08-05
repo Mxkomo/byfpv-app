@@ -67,24 +67,6 @@ export function BuilderDashboard({ catalogs }: { catalogs: BuilderCatalogs }) {
             </p>
           </header>
 
-          <div
-            aria-label="Type de build"
-            className="mt-6 inline-flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[var(--byfpv-surface)] p-1.5 text-[13px]"
-          >
-            <span className="whitespace-nowrap rounded-lg bg-[var(--byfpv-surface-raised)] px-3 py-2.5 font-semibold text-[var(--byfpv-text)]">
-              5&quot; Freestyle
-            </span>
-            {["Cinematic", "Long range", "Racing"].map((mode) => (
-              <span
-                key={mode}
-                aria-disabled="true"
-                className="whitespace-nowrap px-3 py-2.5 text-[var(--byfpv-muted)] opacity-60"
-              >
-                {mode}
-              </span>
-            ))}
-          </div>
-
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
               type="button"
@@ -132,7 +114,7 @@ export function BuilderDashboard({ catalogs }: { catalogs: BuilderCatalogs }) {
                     ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-success)]"
                     : slot.status === "Désactivé"
                       ? "bg-[var(--byfpv-bg)] text-[var(--byfpv-muted)] opacity-60"
-                      : "bg-[var(--byfpv-bg)] text-[var(--byfpv-muted)]"
+                      : "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-accent)]"
                 }`}
               >
                 {slot.status === "À sélectionner" ? "Requis" : slot.status}

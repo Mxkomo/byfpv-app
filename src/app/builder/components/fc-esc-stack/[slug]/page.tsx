@@ -43,8 +43,10 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
     <header className="mt-6">
       <p className="text-sm font-semibold uppercase tracking-wide text-[var(--byfpv-accent)]">Stack FC + ESC</p>
       <h1 className="mt-2 text-[30px] font-bold sm:text-[34px]">{stack.brand} — {stack.model}</h1>
-      {stack.description ? <p className="mt-3 max-w-3xl leading-7 text-[var(--byfpv-muted)]">{stack.description}</p> : null}
-      <p className="mt-4 text-lg font-semibold">{formatComponentPrice(stack.priceCents)} · {stack.totalWeightGrams} g</p>
+      <p className="mt-4 text-lg font-semibold">
+        {stack.priceCents !== null ? `${formatComponentPrice(stack.priceCents)} · ` : ""}
+        {stack.totalWeightGrams} g
+      </p>
     </header>
     <div className="mt-8 grid gap-5 md:grid-cols-3">
       <section className="byfpv-builder-panel p-5"><h2 className="text-xl font-bold">Bundle</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{stack.mountPatternMm} · {stack.fcEscConnection} · {stack.stackHeightMm ?? "Hauteur non renseignée"} mm</p></section>

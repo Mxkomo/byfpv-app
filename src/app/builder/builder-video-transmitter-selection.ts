@@ -11,6 +11,11 @@ import {
   type FlightControllerRadioReceiverVideoTransmitterCompatibilityResult,
 } from "../../features/compatibility/flight-controller-radio-receiver-video-transmitter-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
+import {
+  aggregateCompatibilityStatuses,
+  classifyCompatibilityResult,
+  type CompatibilityStatus,
+} from "./builder-compatibility-status";
 
 export const SELECT_DEPENDENCIES_BEFORE_VIDEO_TRANSMITTER_MESSAGE =
   "Sélectionne d’abord une batterie, un contrôleur de vol et un récepteur radio pour afficher les émetteurs vidéo compatibles.";
@@ -30,6 +35,7 @@ export type VideoTransmitterBuilderOption = {
   videoTransmitter: CatalogVideoTransmitter;
   batteryCompatibility: BatteryVideoTransmitterCompatibilityResult;
   uartBudgetCompatibility: FlightControllerRadioReceiverVideoTransmitterCompatibilityResult;
+  compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
   incompatibilityMessages: string[];
@@ -41,6 +47,15 @@ function formatCellCount(cellCount: number) {
 
 function formatCellRange(minCellCount: number, maxCellCount: number) {
   return `${formatCellCount(minCellCount)}-${formatCellCount(maxCellCount)}`;
+}
+
+function formatNullableCellRange(
+  minCellCount: number | null,
+  maxCellCount: number | null,
+) {
+  return minCellCount === null || maxCellCount === null
+    ? "Non communiqué"
+    : formatCellRange(minCellCount, maxCellCount);
 }
 
 export function getCompatibleVideoTransmitters({
@@ -90,8 +105,11 @@ export function getVideoTransmitterBuilderOptions({
         selectedRadioReceiver.specifications,
         videoTransmitter.specifications,
       );
-    const isCompatible =
-      batteryCompatibility.compatible && uartBudgetCompatibility.compatible;
+    const compatibilityStatus = aggregateCompatibilityStatuses([
+      classifyCompatibilityResult(batteryCompatibility),
+      classifyCompatibilityResult(uartBudgetCompatibility),
+    ]);
+    const isCompatible = compatibilityStatus !== "incompatible";
     const incompatibilityMessages = [
       batteryCompatibility.compatible ? null : batteryCompatibility.message,
       uartBudgetCompatibility.compatible
@@ -103,6 +121,7 @@ export function getVideoTransmitterBuilderOptions({
       videoTransmitter,
       batteryCompatibility,
       uartBudgetCompatibility,
+      compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
       incompatibilityMessages,
@@ -194,15 +213,18 @@ export function getVideoTransmitterSummaryValues(
     videoSystem: videoTransmitter.specifications.video_system,
     frequency: videoTransmitter.specifications.frequency_band,
     channels: String(videoTransmitter.specifications.channel_count),
-    batteryRange: formatCellRange(
+    batteryRange: formatNullableCellRange(
       videoTransmitter.specifications.min_battery_cells,
       videoTransmitter.specifications.max_battery_cells,
     ),
     maxPower: `${videoTransmitter.specifications.max_output_power_mw} mW`,
-    fcConnection: videoTransmitter.specifications.fc_connection,
-    uartRequired: String(
-      videoTransmitter.specifications.uart_count_required,
-    ),
-    antennaConnector: videoTransmitter.specifications.antenna_connector,
+    fcConnection:
+      videoTransmitter.specifications.fc_connection ?? "Non communiqué",
+    uartRequired:
+      videoTransmitter.specifications.uart_count_required === null
+        ? "Non communiqué"
+        : String(videoTransmitter.specifications.uart_count_required),
+    antennaConnector:
+      videoTransmitter.specifications.antenna_connector ?? "Non communiqué",
   };
 }

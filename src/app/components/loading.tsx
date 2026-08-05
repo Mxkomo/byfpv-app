@@ -1,6 +1,6 @@
 export default function ComponentsLoading() {
   return (
-    <main className="min-h-screen px-6 py-10 sm:px-10">
+    <main className="byfpv-builder-page px-6 py-10 sm:px-10">
       <section className="mx-auto flex max-w-6xl flex-col gap-10">
         <div className="h-5 w-32 rounded-md bg-zinc-200" />
 

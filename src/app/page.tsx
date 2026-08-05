@@ -1,32 +1,40 @@
+import Image from "next/image";
 import Link from "next/link";
+import byfpvIcon from "./logos/ByFPV_logo_white2.png";
 
 export default function Home() {
   return (
-    <main className="min-h-screen px-6 py-10 sm:px-10">
-      <section className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-5xl flex-col justify-center gap-10">
-        <div className="max-w-3xl">
-          <p className="mb-4 text-sm font-semibold uppercase text-zinc-500">
+    <main className="byfpv-builder-page flex items-center justify-center px-6 py-12 sm:px-10">
+      <section className="mx-auto flex w-full max-w-3xl flex-col items-center gap-8 text-center">
+        <Image
+          src={byfpvIcon}
+          alt="ByFPV"
+          priority
+          className="h-32 w-32 sm:h-40 sm:w-40"
+        />
+        <div>
+          <p className="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
             Configurateur FPV
           </p>
-          <h1 className="text-5xl font-bold tracking-normal text-zinc-950 sm:text-6xl">
-            ByFPV
+          <h1 className="text-5xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-6xl">
+            Construis ton drone FPV
           </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-zinc-700 sm:text-xl">
-            ByFPV aide à construire une configuration de drone FPV compatible,
-            claire et adaptée à tes besoins.
+          <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-[var(--byfpv-muted)] sm:text-xl">
+            Choisis tes composants, on vérifie qu’ils matchent. Fini les
+            surprises à la réception.
           </p>
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <Link
             href="/builder"
-            className="inline-flex min-h-12 items-center justify-center rounded-md bg-zinc-950 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-zinc-800"
+            className="byfpv-accent-button inline-flex min-h-12 items-center justify-center px-6 py-3 text-sm"
           >
             Commencer une configuration
           </Link>
           <Link
             href="/components"
-            className="inline-flex min-h-12 items-center justify-center rounded-md border border-zinc-300 bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition-colors hover:bg-zinc-100"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--byfpv-text)] px-6 py-3 text-sm font-semibold text-[var(--byfpv-text)] transition-colors hover:bg-[var(--byfpv-surface-raised)]"
           >
             Voir les composants
           </Link>
