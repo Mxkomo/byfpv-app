@@ -196,7 +196,7 @@ function SavedBuildCard({
       ) : null}
       {resolution.withdrawnStack ? (
         <p
-          className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm font-semibold leading-6 text-amber-950"
+          className="mt-4 rounded-md border border-amber-500/40 bg-[var(--byfpv-surface-raised)] p-3 text-sm font-semibold leading-6 text-amber-300"
           role="status"
         >
           Stack retirée — {resolution.withdrawnStack.bundleModel}. Cette

@@ -40,10 +40,22 @@ import {
   getFcEscStacks,
 } from "@/features/catalog/get-fc-esc-stacks";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
+import { createBuilderComponentDetailPath } from "@/app/builder/builder-component-detail";
 import {
   FcEscStackCatalogCard,
   getActiveFcEscStacks,
 } from "./fc-esc-stack-catalog-card";
+
+function CatalogDetailLink({ href }: { href: string | null }) {
+  return (
+    <Link
+      href={href ?? "#"}
+      className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--byfpv-text)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] transition-colors hover:bg-[var(--byfpv-surface-raised)]"
+    >
+      Voir la fiche
+    </Link>
+  );
+}
 
 function formatList(values: string[] | number[], unit?: string) {
   return values.map((value) => `${value}${unit ? ` ${unit}` : ""}`).join(", ");
@@ -167,14 +179,10 @@ function FrameCard({ frame }: { frame: CatalogFrame }) {
       <div className="flex flex-1 flex-col gap-5 p-5">
         <header>
           <p className="text-sm font-semibold text-zinc-500">{frame.brand}</p>
-          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
             {frame.model}
           </h3>
         </header>
-
-        <p className="text-sm leading-6 text-zinc-700">
-          {frame.description ?? "Description à venir."}
-        </p>
 
         <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
@@ -220,6 +228,7 @@ function FrameCard({ frame }: { frame: CatalogFrame }) {
             </dd>
           </div>
         </dl>
+        <CatalogDetailLink href={createBuilderComponentDetailPath("frame", frame.slug)} />
       </div>
     </article>
   );
@@ -239,14 +248,10 @@ function MotorCard({ motor }: { motor: CatalogMotor }) {
       <div className="flex flex-1 flex-col gap-5 p-5">
         <header>
           <p className="text-sm font-semibold text-zinc-500">{motor.brand}</p>
-          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
             {motor.model}
           </h3>
         </header>
-
-        <p className="text-sm leading-6 text-zinc-700">
-          {motor.description ?? "Description à venir."}
-        </p>
 
         <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
@@ -294,6 +299,7 @@ function MotorCard({ motor }: { motor: CatalogMotor }) {
             </dd>
           </div>
         </dl>
+        <CatalogDetailLink href={createBuilderComponentDetailPath("motor", motor.slug)} />
       </div>
     </article>
   );
@@ -315,14 +321,10 @@ function PropellerCard({ propeller }: { propeller: CatalogPropeller }) {
           <p className="text-sm font-semibold text-zinc-500">
             {propeller.brand}
           </p>
-          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
             {propeller.model}
           </h3>
         </header>
-
-        <p className="text-sm leading-6 text-zinc-700">
-          {propeller.description ?? "Description à venir."}
-        </p>
 
         <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
@@ -368,6 +370,7 @@ function PropellerCard({ propeller }: { propeller: CatalogPropeller }) {
             </dd>
           </div>
         </dl>
+        <CatalogDetailLink href={createBuilderComponentDetailPath("propeller", propeller.slug)} />
       </div>
     </article>
   );
@@ -389,14 +392,10 @@ function BatteryCard({ battery }: { battery: CatalogBattery }) {
           <p className="text-sm font-semibold text-zinc-500">
             {battery.brand}
           </p>
-          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
             {battery.model}
           </h3>
         </header>
-
-        <p className="text-sm leading-6 text-zinc-700">
-          {battery.description ?? "Description à venir."}
-        </p>
 
         <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
@@ -442,6 +441,7 @@ function BatteryCard({ battery }: { battery: CatalogBattery }) {
             </dd>
           </div>
         </dl>
+        <CatalogDetailLink href={createBuilderComponentDetailPath("battery", battery.slug)} />
       </div>
     </article>
   );
@@ -461,14 +461,10 @@ function EscCard({ esc }: { esc: CatalogEsc }) {
       <div className="flex flex-1 flex-col gap-5 p-5">
         <header>
           <p className="text-sm font-semibold text-zinc-500">{esc.brand}</p>
-          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
             {esc.model}
           </h3>
         </header>
-
-        <p className="text-sm leading-6 text-zinc-700">
-          {esc.description ?? "Description à venir."}
-        </p>
 
         <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
@@ -527,6 +523,7 @@ function EscCard({ esc }: { esc: CatalogEsc }) {
             </dd>
           </div>
         </dl>
+        <CatalogDetailLink href={createBuilderComponentDetailPath("esc", esc.slug)} />
       </div>
     </article>
   );
@@ -552,14 +549,10 @@ function FlightControllerCard({
           <p className="text-sm font-semibold text-zinc-500">
             {flightController.brand}
           </p>
-          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
             {flightController.model}
           </h3>
         </header>
-
-        <p className="text-sm leading-6 text-zinc-700">
-          {flightController.description ?? "Description à venir."}
-        </p>
 
         <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
@@ -636,6 +629,12 @@ function FlightControllerCard({
             </dd>
           </div>
         </dl>
+        <CatalogDetailLink
+          href={createBuilderComponentDetailPath(
+            "flight-controller",
+            flightController.slug,
+          )}
+        />
       </div>
     </article>
   );
@@ -661,14 +660,10 @@ function RadioReceiverCard({
           <p className="text-sm font-semibold text-zinc-500">
             {radioReceiver.brand}
           </p>
-          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
             {radioReceiver.model}
           </h3>
         </header>
-
-        <p className="text-sm leading-6 text-zinc-700">
-          {radioReceiver.description ?? "Description à venir."}
-        </p>
 
         <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
@@ -741,6 +736,12 @@ function RadioReceiverCard({
             </dd>
           </div>
         </dl>
+        <CatalogDetailLink
+          href={createBuilderComponentDetailPath(
+            "radio-receiver",
+            radioReceiver.slug,
+          )}
+        />
       </div>
     </article>
   );
@@ -766,14 +767,10 @@ function VideoTransmitterCard({
           <p className="text-sm font-semibold text-zinc-500">
             {videoTransmitter.brand}
           </p>
-          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
             {videoTransmitter.model}
           </h3>
         </header>
-
-        <p className="text-sm leading-6 text-zinc-700">
-          {videoTransmitter.description ?? "Description à venir."}
-        </p>
 
         <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
@@ -852,6 +849,12 @@ function VideoTransmitterCard({
             </dd>
           </div>
         </dl>
+        <CatalogDetailLink
+          href={createBuilderComponentDetailPath(
+            "video-transmitter",
+            videoTransmitter.slug,
+          )}
+        />
       </div>
     </article>
   );
@@ -873,14 +876,10 @@ function GpsModuleCard({ gpsModule }: { gpsModule: CatalogGpsModule }) {
           <p className="text-sm font-semibold text-zinc-500">
             {gpsModule.brand}
           </p>
-          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
             {gpsModule.model}
           </h3>
         </header>
-
-        <p className="text-sm leading-6 text-zinc-700">
-          {gpsModule.description ?? "Description à venir."}
-        </p>
 
         <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
@@ -959,6 +958,9 @@ function GpsModuleCard({ gpsModule }: { gpsModule: CatalogGpsModule }) {
             </dd>
           </div>
         </dl>
+        <CatalogDetailLink
+          href={createBuilderComponentDetailPath("gps-module", gpsModule.slug)}
+        />
       </div>
     </article>
   );
@@ -980,14 +982,10 @@ function BuzzerCard({ buzzer }: { buzzer: CatalogBuzzer }) {
           <p className="text-sm font-semibold text-zinc-500">
             {buzzer.brand}
           </p>
-          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
             {buzzer.model}
           </h3>
         </header>
-
-        <p className="text-sm leading-6 text-zinc-700">
-          {buzzer.description ?? "Description à venir."}
-        </p>
 
         <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
@@ -1068,6 +1066,9 @@ function BuzzerCard({ buzzer }: { buzzer: CatalogBuzzer }) {
             </dd>
           </div>
         </dl>
+        <CatalogDetailLink
+          href={createBuilderComponentDetailPath("buzzer", buzzer.slug)}
+        />
       </div>
     </article>
   );
@@ -1089,14 +1090,10 @@ function FpvCameraCard({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
           <p className="text-sm font-semibold text-zinc-500">
             {fpvCamera.brand}
           </p>
-          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
             {fpvCamera.model}
           </h3>
         </header>
-
-        <p className="text-sm leading-6 text-zinc-700">
-          {fpvCamera.description ?? "Description à venir."}
-        </p>
 
         <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
@@ -1177,6 +1174,9 @@ function FpvCameraCard({ fpvCamera }: { fpvCamera: CatalogFpvCamera }) {
             </dd>
           </div>
         </dl>
+        <CatalogDetailLink
+          href={createBuilderComponentDetailPath("fpv-camera", fpvCamera.slug)}
+        />
       </div>
     </article>
   );
@@ -1202,14 +1202,10 @@ function VideoAntennaCard({
           <p className="text-sm font-semibold text-zinc-500">
             {videoAntenna.brand}
           </p>
-          <h3 className="mt-1 text-xl font-bold tracking-normal text-zinc-950">
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
             {videoAntenna.model}
           </h3>
         </header>
-
-        <p className="text-sm leading-6 text-zinc-700">
-          {videoAntenna.description ?? "Description à venir."}
-        </p>
 
         <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
@@ -1293,6 +1289,12 @@ function VideoAntennaCard({
             </dd>
           </div>
         </dl>
+        <CatalogDetailLink
+          href={createBuilderComponentDetailPath(
+            "video-antenna",
+            videoAntenna.slug,
+          )}
+        />
       </div>
     </article>
   );
@@ -1346,7 +1348,7 @@ export default async function ComponentsPage() {
   const catalogEntryCount = componentCount + activeFcEscStacks.length;
 
   return (
-    <main className="min-h-screen px-6 py-10 sm:px-10">
+    <main className="byfpv-builder-page px-6 py-10 sm:px-10">
       <section className="mx-auto flex max-w-6xl flex-col gap-10">
         <Link href="/" className="text-sm font-medium text-zinc-600">
           Retour à l’accueil
@@ -1362,14 +1364,14 @@ export default async function ComponentsPage() {
           <p className="mt-5 text-lg leading-8 text-zinc-700">
             Consulte les frames, moteurs, hélices, batteries, ESC, contrôleurs
             de vol, récepteurs radio, émetteurs vidéo, modules GPS, buzzers,
-            caméras FPV et antennes vidéo de démonstration pour préparer une
+            caméras FPV et antennes vidéo disponibles pour préparer une
             configuration de drone FPV compatible.
           </p>
           <p className="mt-4 text-sm font-semibold text-zinc-600">
             {formatCount(
               catalogEntryCount,
-              "composant de démonstration",
-              "composants de démonstration",
+              "composant disponible",
+              "composants disponibles",
             )}
           </p>
         </header>

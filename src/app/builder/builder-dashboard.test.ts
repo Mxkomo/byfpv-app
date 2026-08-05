@@ -70,10 +70,10 @@ describe("slots du dashboard builder", () => {
     );
 
     for (const token of [
-      "--byfpv-bg: #070a0d",
-      "--byfpv-surface: #11161c",
-      "--byfpv-border: #27313c",
-      "--byfpv-accent: #ff6b2c",
+      "--byfpv-bg: #0f0f0f",
+      "--byfpv-surface: #1a1a1a",
+      "--byfpv-border: #333333",
+      "--byfpv-accent: #e8520a",
       "--byfpv-success: #34d399",
     ]) {
       expect(styles).toContain(token);

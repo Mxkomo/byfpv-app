@@ -325,7 +325,7 @@ export function BuilderResultPage({
             ) : null}
             {sharedResolution.withdrawnStack ? (
               <p
-                className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm font-semibold leading-6 text-amber-950"
+                className="mt-3 rounded-md border border-amber-500/40 bg-[var(--byfpv-surface-raised)] p-3 text-sm font-semibold leading-6 text-amber-300"
                 role="status"
               >
                 Stack retirée — {sharedResolution.withdrawnStack.bundleModel}.
@@ -520,10 +520,10 @@ export function BuilderResultPage({
                     <p
                       className={`mt-2 inline-flex rounded-md px-2 py-1 text-sm font-semibold ${
                         check.compatibilityStatus === "compatible"
-                          ? "bg-emerald-50 text-emerald-900"
+                          ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-success)]"
                           : check.compatibilityStatus === "missing-data"
-                            ? "bg-amber-50 text-amber-900"
-                            : "bg-red-50 text-red-900"
+                            ? "bg-[var(--byfpv-surface-raised)] text-amber-400"
+                            : "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-danger)]"
                       }`}
                     >
                       {check.compatibilityStatus === "compatible"

@@ -84,10 +84,10 @@ function ComponentCard({
         : "Incompatible";
   const statusBadgeClassName =
     option.compatibilityStatus === "compatible"
-      ? "bg-emerald-50 text-emerald-900"
+      ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-success)]"
       : option.compatibilityStatus === "missing-data"
-        ? "bg-amber-50 text-amber-900"
-        : "bg-red-50 text-red-900";
+        ? "bg-[var(--byfpv-surface-raised)] text-amber-400"
+        : "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-danger)]";
   const buttonLabel = option.isSelected
     ? "Sélectionné"
     : option.compatibilityStatus === "incompatible"

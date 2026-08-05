@@ -7,7 +7,7 @@ export default function ComponentsError({
   reset: () => void;
 }) {
   return (
-    <main className="min-h-screen px-6 py-10 sm:px-10">
+    <main className="byfpv-builder-page px-6 py-10 sm:px-10">
       <section className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-3xl flex-col justify-center gap-5">
         <p className="text-sm font-semibold uppercase text-zinc-500">
           Catalogue FPV
@@ -22,7 +22,7 @@ export default function ComponentsError({
         <button
           type="button"
           onClick={reset}
-          className="mt-2 inline-flex min-h-12 w-fit items-center justify-center rounded-md bg-zinc-950 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-zinc-800"
+          className="byfpv-accent-button mt-2 inline-flex min-h-12 w-fit items-center justify-center px-5 py-3 text-sm"
         >
           Réessayer le chargement
         </button>
