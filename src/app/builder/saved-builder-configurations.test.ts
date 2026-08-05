@@ -11,6 +11,7 @@ import {
   addSavedBuilderConfiguration,
   BYFPV_SAVED_BUILDS_STORAGE_KEY,
   deleteSavedBuilderConfiguration,
+  duplicateSavedBuilderConfiguration,
   findSavedBuilderConfigurationById,
   parseSavedBuilderConfigurations as parseSavedBuilderConfigurationsWithCatalogs,
   readSavedBuilderConfigurations as readSavedBuilderConfigurationsWithCatalogs,
@@ -685,6 +686,118 @@ describe("saved builder configurations operations", () => {
       completeSelection.frameId,
     );
     expect(replaceResult[0].selection.videoAntennaId).toBe("");
+  });
+});
+
+describe("duplicateSavedBuilderConfiguration", () => {
+  it("duplique une configuration avec un nouvel ID, les dates courantes et le suffixe (copie)", () => {
+    const builds = [makeBuild()];
+    const result = duplicateSavedBuilderConfiguration({
+      builds,
+      id: "build-1",
+      generateId: () => "build-copy-1",
+      now: () => laterUpdatedAt,
+    });
+    const duplicatedBuilds = expectAddedBuilds(result);
+    const duplicate = duplicatedBuilds.find((build) => build.id === "build-copy-1");
+
+    expect(duplicate).toMatchObject({
+      id: "build-copy-1",
+      name: "Demo build (copie)",
+      createdAt: laterUpdatedAt,
+      updatedAt: laterUpdatedAt,
+    });
+    expect(duplicate?.selection).toEqual(completeSelection);
+    expect(duplicatedBuilds).toHaveLength(2);
+    // The source build must be untouched.
+    expect(duplicatedBuilds.find((build) => build.id === "build-1")).toEqual(
+      makeBuild(),
+    );
+  });
+
+  it("ne mute pas la sélection source", () => {
+    const builds = [makeBuild()];
+    const result = duplicateSavedBuilderConfiguration({
+      builds,
+      id: "build-1",
+      generateId: () => "build-copy-1",
+      now: () => laterUpdatedAt,
+    });
+    const duplicatedBuilds = expectAddedBuilds(result);
+    const duplicate = duplicatedBuilds.find((build) => build.id === "build-copy-1");
+
+    if (!duplicate) throw new Error("Expected duplicate build");
+    duplicate.selection.frameId = "mutated-frame";
+
+    expect(builds[0].selection.frameId).toBe(completeSelection.frameId);
+  });
+
+  it("incrémente le suffixe quand \"(copie)\" est déjà pris", () => {
+    const builds = [
+      makeBuild(),
+      makeBuild({ id: "build-2", name: "Demo build (copie)" }),
+    ];
+    const result = duplicateSavedBuilderConfiguration({
+      builds,
+      id: "build-1",
+      generateId: () => "build-copy-2",
+      now: () => laterUpdatedAt,
+    });
+    const duplicate = expectAddedBuilds(result).find(
+      (build) => build.id === "build-copy-2",
+    );
+
+    expect(duplicate?.name).toBe("Demo build (copie 2)");
+  });
+
+  it("continue d'incrémenter tant que le nom suivant est aussi pris", () => {
+    const builds = [
+      makeBuild(),
+      makeBuild({ id: "build-2", name: "Demo build (copie)" }),
+      makeBuild({ id: "build-3", name: "Demo build (copie 2)" }),
+    ];
+    const result = duplicateSavedBuilderConfiguration({
+      builds,
+      id: "build-1",
+      generateId: () => "build-copy-3",
+      now: () => laterUpdatedAt,
+    });
+    const duplicate = expectAddedBuilds(result).find(
+      (build) => build.id === "build-copy-3",
+    );
+
+    expect(duplicate?.name).toBe("Demo build (copie 3)");
+  });
+
+  it("refuse de dupliquer un build source introuvable", () => {
+    expect(
+      duplicateSavedBuilderConfiguration({
+        builds: [makeBuild()],
+        id: "unknown-id",
+        generateId: () => "build-copy-1",
+        now: () => laterUpdatedAt,
+      }),
+    ).toEqual({ ok: false, error: "Configuration source introuvable." });
+  });
+
+  it("refuse de dupliquer au-delà de trente entrées, sans supprimer un autre build", () => {
+    const builds = Array.from({ length: 30 }, (_, index) =>
+      makeBuild({ id: `build-${index}`, name: `Build ${index}` }),
+    );
+
+    const result = duplicateSavedBuilderConfiguration({
+      builds,
+      id: "build-0",
+      generateId: () => "build-copy-1",
+      now: () => laterUpdatedAt,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "La limite de 30 configurations enregistrées est atteinte.",
+    });
+    // The original 30 builds must remain intact — no silent eviction.
+    expect(builds).toHaveLength(30);
   });
 });
 
