@@ -158,10 +158,10 @@ function ComponentCard({
             disabled={option.compatibilityStatus === "incompatible"}
             aria-pressed={option.isSelected}
             onClick={() => onSelect(component.id)}
-            className={`min-h-11 rounded-md border px-4 py-2 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500 ${
+            className={`min-h-11 rounded-md border px-4 py-2 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500 ${
               option.isSelected
-                ? "border-zinc-950 bg-zinc-950 text-white"
-                : "border-zinc-950 text-zinc-950 hover:bg-zinc-950 hover:text-white"
+                ? "border-transparent bg-[var(--byfpv-accent)] text-[var(--byfpv-bg)]"
+                : "border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)]"
             }`}
           >
             {buttonLabel}
