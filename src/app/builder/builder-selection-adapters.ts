@@ -271,7 +271,10 @@ function getFallbackPrimaryDetails(
           label: "Hélice max",
           value: `${frame.specifications.max_prop_size_inches} pouces`,
         },
-        { label: "Format", value: frame.specifications.frame_format },
+        {
+          label: "Format",
+          value: frame.specifications.frame_format ?? "Non communiqué",
+        },
       ];
     }
     case "propeller": {
@@ -1321,7 +1324,10 @@ export function getSelectionPageState({
                 label: "Hélice max",
                 value: `${frame.specifications.max_prop_size_inches} pouces`,
               },
-              { label: "Format", value: frame.specifications.frame_format },
+              {
+                label: "Format",
+                value: frame.specifications.frame_format ?? "Non communiqué",
+              },
             ],
             secondaryDetails: [
               {
@@ -1332,7 +1338,13 @@ export function getSelectionPageState({
                 label: "Montage stack",
                 value: frame.specifications.stack_mount_patterns_mm.join(", "),
               },
-              { label: "Poids", value: `${frame.specifications.frame_weight_grams} g` },
+              {
+                label: "Poids",
+                value:
+                  frame.specifications.frame_weight_grams === null
+                    ? "Non communiqué"
+                    : `${frame.specifications.frame_weight_grams} g`,
+              },
             ],
           }),
         );

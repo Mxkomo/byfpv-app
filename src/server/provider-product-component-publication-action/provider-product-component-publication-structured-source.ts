@@ -225,8 +225,22 @@ function setScalar(formData: FormData, name: string, value: unknown) {
   formData.set(name, String(value));
 }
 
-function setList(formData: FormData, name: string, values: readonly unknown[]) {
+function setList(
+  formData: FormData,
+  name: string,
+  values: readonly unknown[] | null,
+) {
   formData.delete(name);
+
+  // A nullable catalog list field (ex. frame.camera_widths_mm) confirmed
+  // explicitly empty must still appear as a submitted-but-blank field, not
+  // an absent one: repeatedValues() treats zero entries as "never
+  // submitted" (leaves the override untouched), the same distinction
+  // setScalar makes by writing "" instead of dropping the key entirely.
+  if (values === null) {
+    formData.append(name, "");
+    return;
+  }
 
   for (const value of values) {
     formData.append(name, String(value));

@@ -25,7 +25,9 @@ function cloneSpecifications(
     ...specifications,
     motor_mount_patterns_mm: [...specifications.motor_mount_patterns_mm],
     stack_mount_patterns_mm: [...specifications.stack_mount_patterns_mm],
-    camera_widths_mm: [...specifications.camera_widths_mm],
+    camera_widths_mm: specifications.camera_widths_mm
+      ? [...specifications.camera_widths_mm]
+      : null,
   };
 }
 

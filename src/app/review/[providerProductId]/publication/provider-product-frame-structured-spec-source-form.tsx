@@ -34,6 +34,7 @@ type FrameStructuredSpecField = Readonly<{
   step?: string;
   placeholder?: string;
   help?: string;
+  required?: boolean;
 }>;
 
 const FIELDS: readonly FrameStructuredSpecField[] = [
@@ -69,8 +70,9 @@ const FIELDS: readonly FrameStructuredSpecField[] = [
     name: "camera_widths_mm",
     label: "Largeurs de caméra compatibles (mm)",
     type: "text",
-    placeholder: "19, 20",
+    placeholder: "Laisser vide si non communiqué",
     help: "Sépare les valeurs numériques par une virgule, un point-virgule ou un retour à la ligne.",
+    required: false,
   },
   {
     name: "frame_weight_grams",
@@ -78,12 +80,15 @@ const FIELDS: readonly FrameStructuredSpecField[] = [
     type: "number",
     min: "0.01",
     step: "any",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
   {
     name: "frame_format",
     label: "Format de frame",
     type: "text",
-    placeholder: "true-x, deadcat, stretched-x…",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
 ];
 
@@ -258,7 +263,7 @@ export function ProviderProductFrameStructuredSpecSourceForm({
               step={field.step}
               placeholder={field.placeholder}
               defaultValue={fieldDefaultValue(field, initialDraft)}
-              required
+              required={field.required ?? true}
               className="mt-2 min-h-11 w-full rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-3 py-2 text-sm text-[var(--byfpv-text)] outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
             />
             {field.help ? (
@@ -288,8 +293,9 @@ export function ProviderProductFrameStructuredSpecSourceForm({
           className="mt-0.5 size-5 accent-[var(--byfpv-accent)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)]"
         />
         <span>
-          Je confirme que les sept spécifications correspondent au châssis et à
-          la variante technique examinés.
+          Je confirme que ces spécifications (y compris les champs laissés
+          vides comme non communiqués) correspondent au châssis et à la
+          variante technique examinés.
         </span>
       </label>
 

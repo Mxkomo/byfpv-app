@@ -1090,14 +1090,34 @@ describe("frame publication form parsing", () => {
       parseProviderProductComponentPublicationForm({
         category: "frame",
         providerProductId: "provider-product-1",
-        formData: validFrameForm({ frame_format: "" }),
+        formData: validFrameForm({ wheelbase_mm: "" }),
       }),
     );
 
     expect(error.code).toBe("invalid-form-data");
-    expect(error.issues.some((issue) => issue.field === "frame_format")).toBe(
+    expect(error.issues.some((issue) => issue.field === "wheelbase_mm")).toBe(
       true,
     );
+  });
+
+  it("accepts blank frame_weight_grams, camera_widths_mm and frame_format for publish (non communiqué)", () => {
+    const parsed = parseProviderProductComponentPublicationForm({
+      category: "frame",
+      providerProductId: "provider-product-1",
+      formData: validFrameForm({
+        frame_weight_grams: "",
+        // The repeated-fields UI always keeps at least one row, so "no
+        // values entered" arrives as a single blank entry, not [].
+        camera_widths_mm: [""],
+        frame_format: "",
+      }),
+    });
+
+    expect(parsed.executionArguments.input.overrides.specifications).toMatchObject({
+      frame_weight_grams: null,
+      camera_widths_mm: null,
+      frame_format: null,
+    });
   });
 });
 

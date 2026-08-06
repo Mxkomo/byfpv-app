@@ -16,6 +16,18 @@ function formatList(values: string[] | number[], unit?: string) {
   return values.map((value) => `${value}${unit ? ` ${unit}` : ""}`).join(", ");
 }
 
+function formatNullableUnit(value: number | null, unit: string) {
+  return value === null ? "Non communiqué" : `${value} ${unit}`;
+}
+
+function formatNullableText(value: string | null) {
+  return value ?? "Non communiqué";
+}
+
+function formatNullableList(values: number[] | null, unit?: string) {
+  return values === null ? "Non communiqué" : formatList(values, unit);
+}
+
 function FrameCard({
   frame,
   isSelected,
@@ -95,7 +107,7 @@ function FrameCard({
           <div>
             <dt className="font-medium text-zinc-500">Poids</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.frame_weight_grams} g
+              {formatNullableUnit(specifications.frame_weight_grams, "g")}
             </dd>
           </div>
         </dl>
@@ -108,7 +120,7 @@ function FrameCard({
             <div>
               <dt className="font-medium text-zinc-500">Format</dt>
               <dd className="mt-1 break-words font-semibold text-zinc-950">
-                {specifications.frame_format}
+                {formatNullableText(specifications.frame_format)}
               </dd>
             </div>
             <div>
@@ -120,7 +132,7 @@ function FrameCard({
             <div>
               <dt className="font-medium text-zinc-500">Largeurs caméra</dt>
               <dd className="mt-1 break-words font-semibold text-zinc-950">
-                {formatList(specifications.camera_widths_mm, "mm")}
+                {formatNullableList(specifications.camera_widths_mm, "mm")}
               </dd>
             </div>
           </dl>

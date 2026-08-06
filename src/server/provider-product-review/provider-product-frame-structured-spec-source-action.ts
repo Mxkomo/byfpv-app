@@ -53,6 +53,16 @@ function formNumber(formData: FormData, name: string) {
   return value === "" ? Number.NaN : Number(value.replace(",", "."));
 }
 
+function formNullableText(formData: FormData, name: string) {
+  const value = formText(formData, name);
+  return value === "" ? null : value;
+}
+
+function formNullableNumber(formData: FormData, name: string) {
+  const value = formText(formData, name);
+  return value === "" ? null : Number(value.replace(",", "."));
+}
+
 function formTextList(formData: FormData, name: string) {
   return formText(formData, name)
     .split(/[\n,;]+/)
@@ -116,17 +126,19 @@ export async function saveProviderProductFrameStructuredSpecSourceAction(
   const stackMountPatterns = normalizeFrameReviewPatternList(
     formTextList(formData, "stack_mount_patterns_mm"),
   );
-  const cameraWidths = normalizeFrameReviewNumberList(
-    formNumberList(formData, "camera_widths_mm"),
-  );
+  const rawCameraWidths = formNumberList(formData, "camera_widths_mm");
+  const cameraWidths =
+    rawCameraWidths.length === 0
+      ? null
+      : normalizeFrameReviewNumberList(rawCameraWidths);
   const parsed = FrameSpecificationsSchema.safeParse({
     wheelbase_mm: formNumber(formData, "wheelbase_mm"),
     max_prop_size_inches: formNumber(formData, "max_prop_size_inches"),
     motor_mount_patterns_mm: motorMountPatterns,
     stack_mount_patterns_mm: stackMountPatterns,
     camera_widths_mm: cameraWidths,
-    frame_weight_grams: formNumber(formData, "frame_weight_grams"),
-    frame_format: formText(formData, "frame_format"),
+    frame_weight_grams: formNullableNumber(formData, "frame_weight_grams"),
+    frame_format: formNullableText(formData, "frame_format"),
   });
 
   if (
@@ -152,7 +164,7 @@ export async function saveProviderProductFrameStructuredSpecSourceAction(
   if (!manualConfirmation) {
     return failure(
       "confirmation-required",
-      "Confirmez explicitement les sept spécifications Frame avant de créer la source structurée.",
+      "Confirmez explicitement les spécifications Frame avant de créer la source structurée.",
     );
   }
 

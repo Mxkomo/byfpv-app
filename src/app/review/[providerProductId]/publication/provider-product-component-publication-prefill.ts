@@ -153,9 +153,9 @@ export function draftFieldInitialValue(
 }
 
 export function draftFieldInitialValues(
-  field: DraftField<readonly (string | number)[]>,
+  field: DraftField<readonly (string | number)[] | null>,
 ) {
-  return field.status === "missing" || field.value.length === 0
+  return field.status === "missing" || field.value === null || field.value.length === 0
     ? [""]
     : field.value.map(String);
 }
@@ -581,7 +581,8 @@ export function createFramePublicationParsedFormPrefill(
           ? ""
           : String(specifications.max_prop_size_inches),
       frame_weight_grams:
-        specifications?.frame_weight_grams === undefined
+        specifications?.frame_weight_grams === undefined ||
+        specifications.frame_weight_grams === null
           ? ""
           : String(specifications.frame_weight_grams),
       frame_format: specifications?.frame_format ?? "",

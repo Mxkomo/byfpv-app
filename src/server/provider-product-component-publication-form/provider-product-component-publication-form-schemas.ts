@@ -151,6 +151,31 @@ function optionalNullableSpecificationText(
   );
 }
 
+/** Comme optionalNullableSpecificationText, mais pour un champ tableau de
+ * nombres (ex. camera_widths_mm) : le formulaire de champs répétés garde
+ * toujours au moins une ligne (même vide), donc "aucune valeur saisie"
+ * arrive ici comme un tableau d'une ou plusieurs chaînes vides, pas un
+ * tableau réellement vide. On filtre les entrées vides avant de décider :
+ * plus aucune entrée après filtrage devient explicitement `null`, "non
+ * communiqué". */
+function optionalNullableNumericArrayText(
+  schema: z.ZodType<number[] | null, number[] | null>,
+) {
+  return z.preprocess(
+    (value) => {
+      if (value === null) return undefined;
+      if (!Array.isArray(value)) return value;
+
+      const nonBlank = value.filter(
+        (entry) => !(typeof entry === "string" && entry.trim() === ""),
+      );
+
+      return nonBlank.length === 0 ? null : nonBlank;
+    },
+    z.union([z.null(), z.array(finiteNumericText)]).pipe(schema).optional(),
+  );
+}
+
 const strictBooleanText = z
   .enum(["true", "false"])
   .transform((value) => value === "true");
@@ -436,14 +461,13 @@ const frameShape = {
     .array(z.string())
     .pipe(FrameSpecificationsSchema.shape.stack_mount_patterns_mm)
     .optional(),
-  camera_widths_mm: z
-    .array(finiteNumericText)
-    .pipe(FrameSpecificationsSchema.shape.camera_widths_mm)
-    .optional(),
-  frame_weight_grams: optionalNumericText(
+  camera_widths_mm: optionalNullableNumericArrayText(
+    FrameSpecificationsSchema.shape.camera_widths_mm,
+  ),
+  frame_weight_grams: optionalNullableNumericText(
     FrameSpecificationsSchema.shape.frame_weight_grams,
   ),
-  frame_format: optionalSpecificationText(
+  frame_format: optionalNullableSpecificationText(
     FrameSpecificationsSchema.shape.frame_format,
   ),
   qualityWarningAcknowledgement: z.array(FrameAcknowledgementSchema),

@@ -182,9 +182,19 @@ export function getBuilderComponentSpecificationRows(
         row("max-prop-size", "Diamètre d’hélice maximal", `${spec.max_prop_size_inches}″`),
         row("motor-mount", "Montage moteur", spec.motor_mount_patterns_mm),
         row("stack-mount", "Montage stack", spec.stack_mount_patterns_mm),
-        row("camera-widths", "Largeurs caméra", spec.camera_widths_mm.map((value) => `${value} mm`)),
+        row(
+          "camera-widths",
+          "Largeurs caméra",
+          spec.camera_widths_mm === null
+            ? null
+            : spec.camera_widths_mm.map((value) => `${value} mm`),
+        ),
         row("format", "Format", spec.frame_format),
-        row("weight", "Poids", `${spec.frame_weight_grams} g`),
+        row(
+          "weight",
+          "Poids",
+          spec.frame_weight_grams === null ? null : `${spec.frame_weight_grams} g`,
+        ),
       ]);
     }
     case "propeller": {

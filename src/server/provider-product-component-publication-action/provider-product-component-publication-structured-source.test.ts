@@ -70,7 +70,58 @@ function repositoryWithMotorRevision(revision = 5) {
   } as unknown as ProviderProductStructuredSpecSourceRepository;
 }
 
+function repositoryWithFrameRevision(revision = 1) {
+  const getSource = vi.fn(async () => ({
+    id: "source-frame-1",
+    providerProductId: "provider-product-1",
+    category: "frame" as const,
+    sourceVersion: "frame-draft-v1" as const,
+    revision,
+    currentExtractionId: "extraction-frame-1",
+    specs: {
+      wheelbase_mm: 218,
+      max_prop_size_inches: 5,
+      motor_mount_patterns_mm: ["16x16"],
+      stack_mount_patterns_mm: ["20x20", "30.5x30.5"],
+      camera_widths_mm: null,
+      frame_weight_grams: null,
+      frame_format: null,
+    },
+    createdBy: "review-manual-spec-edit",
+    createdAt: new Date("2026-08-07T10:00:00.000Z"),
+    updatedAt: new Date("2026-08-07T10:00:00.000Z"),
+  }));
+
+  return {
+    getSource,
+    saveSourceAndExtraction: vi.fn(),
+    getFcEscStackSource: vi.fn(),
+    saveFcEscStackSourceAndExtraction: vi.fn(),
+  } as unknown as ProviderProductStructuredSpecSourceRepository;
+}
+
 describe("structured source publication form hydration", () => {
+  it("hydrates a frame source with unconfirmed camera width, weight and format as empty, not \"null\" or a crash", async () => {
+    const formData = new FormData();
+    formData.set("intent", "preview");
+    formData.set(STRUCTURED_SOURCE_REVISION_FORM_FIELD, "1");
+
+    const result =
+      await hydrateProviderProductComponentPublicationFormFromStructuredSource({
+        category: "frame",
+        providerProductId: "provider-product-1",
+        formData,
+        repository: repositoryWithFrameRevision(),
+      });
+
+    expect(result.revision).toBe(1);
+    expect(result.formData.get("frame_weight_grams")).toBe("");
+    expect(result.formData.get("frame_format")).toBe("");
+    expect(result.formData.getAll("camera_widths_mm")).toEqual([""]);
+    expect(result.formData.get("wheelbase_mm")).toBe("218");
+  });
+
+
   it("replaces client specification values with the current canonical source", async () => {
     const formData = new FormData();
     formData.set("intent", "preview");

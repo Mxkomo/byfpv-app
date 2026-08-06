@@ -37,7 +37,7 @@ describe("ProviderProductFrameStructuredSpecSourceForm", () => {
     expect(html).toContain('value="5"');
     expect(html).toContain("empattement 225 mm");
     expect(html.match(/Aucune preuve automatique/g)).toHaveLength(5);
-    expect(html).toContain("Je confirme que les sept spécifications");
+    expect(html).toContain("Je confirme que ces spécifications");
     expect(html).toContain('name="confirmSpecifications"');
     expect(html).toContain("--byfpv-surface");
   });

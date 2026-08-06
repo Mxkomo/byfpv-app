@@ -82,9 +82,9 @@ export type FrameProviderProductPublicationDraft = {
     max_prop_size_inches: DraftField<number>;
     motor_mount_patterns_mm: DraftField<string[]>;
     stack_mount_patterns_mm: DraftField<string[]>;
-    camera_widths_mm: DraftField<number[]>;
-    frame_weight_grams: DraftField<number>;
-    frame_format: DraftField<string>;
+    camera_widths_mm: DraftField<number[] | null>;
+    frame_weight_grams: DraftField<number | null>;
+    frame_format: DraftField<string | null>;
   };
   price: {
     priceCents: null;

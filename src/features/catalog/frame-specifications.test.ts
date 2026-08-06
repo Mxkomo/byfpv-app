@@ -145,4 +145,39 @@ describe("FrameSpecificationsSchema", () => {
       );
     }
   });
+
+  it("accepte frame_weight_grams, camera_widths_mm et frame_format à null (non communiqué)", () => {
+    const result = safeParseFrameSpecifications({
+      ...validFrameSpecifications,
+      camera_widths_mm: null,
+      frame_weight_grams: null,
+      frame_format: null,
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("refuse toujours un tableau vide (distinct de null) pour camera_widths_mm", () => {
+    const result = safeParseFrameSpecifications({
+      ...validFrameSpecifications,
+      camera_widths_mm: [],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("refuse toujours wheelbase_mm et max_prop_size_inches à null", () => {
+    expect(
+      safeParseFrameSpecifications({
+        ...validFrameSpecifications,
+        wheelbase_mm: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      safeParseFrameSpecifications({
+        ...validFrameSpecifications,
+        max_prop_size_inches: null,
+      }).success,
+    ).toBe(false);
+  });
 });

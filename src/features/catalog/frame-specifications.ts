@@ -29,13 +29,19 @@ export const FrameSpecificationsSchema = z
         error: "stack_mount_patterns_mm doit être un tableau.",
       })
       .nonempty("stack_mount_patterns_mm doit contenir au moins une valeur."),
+    // Nullable : aucune source fiable (AliExpress ni fabricant) trouvée pour
+    // ce champ sur certains modèles (ex. Diatone Roma F5 V2). Non consommé
+    // par une vérification de compatibilité — affichage uniquement.
     camera_widths_mm: z
       .array(positiveNumber("camera_widths_mm"), {
         error: "camera_widths_mm doit être un tableau.",
       })
-      .nonempty("camera_widths_mm doit contenir au moins une valeur."),
-    frame_weight_grams: positiveNumber("frame_weight_grams"),
-    frame_format: nonEmptyText("frame_format"),
+      .nonempty("camera_widths_mm doit contenir au moins une valeur.")
+      .nullable(),
+    // Nullable, même raison que camera_widths_mm ci-dessus — affichage uniquement.
+    frame_weight_grams: positiveNumber("frame_weight_grams").nullable(),
+    // Nullable, même raison que camera_widths_mm ci-dessus — affichage uniquement.
+    frame_format: nonEmptyText("frame_format").nullable(),
   })
   .strict();
 

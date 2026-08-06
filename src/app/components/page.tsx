@@ -61,6 +61,10 @@ function formatList(values: string[] | number[], unit?: string) {
   return values.map((value) => `${value}${unit ? ` ${unit}` : ""}`).join(", ");
 }
 
+function formatNullableList(values: number[] | null, unit?: string) {
+  return values === null ? "Non communiqué" : formatList(values, unit);
+}
+
 function formatCount(count: number, singular: string, plural: string) {
   return `${count} ${count === 1 ? singular : plural}`;
 }
@@ -200,13 +204,13 @@ function FrameCard({ frame }: { frame: CatalogFrame }) {
           <div>
             <dt className="font-medium text-zinc-500">Poids frame</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.frame_weight_grams} g
+              {formatNullableUnit(specifications.frame_weight_grams, "g")}
             </dd>
           </div>
           <div>
             <dt className="font-medium text-zinc-500">Format</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {specifications.frame_format}
+              {formatNullableText(specifications.frame_format)}
             </dd>
           </div>
           <div className="sm:col-span-2">
@@ -224,7 +228,7 @@ function FrameCard({ frame }: { frame: CatalogFrame }) {
           <div className="sm:col-span-2">
             <dt className="font-medium text-zinc-500">Largeurs caméra</dt>
             <dd className="mt-1 font-semibold text-zinc-950">
-              {formatList(specifications.camera_widths_mm, "mm")}
+              {formatNullableList(specifications.camera_widths_mm, "mm")}
             </dd>
           </div>
         </dl>

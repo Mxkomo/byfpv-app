@@ -108,9 +108,14 @@ export function structuredSourceToExtractionSpecs<
         supportedPropSizeIn: confirmed(specs.max_prop_size_inches),
         motorMountPatternsMm: confirmed(specs.motor_mount_patterns_mm),
         stackMountPatternsMm: confirmed(specs.stack_mount_patterns_mm),
-        cameraWidthsMm: confirmed(specs.camera_widths_mm),
-        frameWeightGrams: confirmed(specs.frame_weight_grams),
-        frameFormat: confirmed(specs.frame_format),
+        // Null ("non communiqué") n'est pas représentable par
+        // ExtractedSpecValue (value non-null) : on omet la clé plutôt que de
+        // forcer une valeur invalide, même raison que le battery ci-dessus.
+        cameraWidthsMm: confirmedWhenDefined(specs.camera_widths_mm ?? undefined),
+        frameWeightGrams: confirmedWhenDefined(
+          specs.frame_weight_grams ?? undefined,
+        ),
+        frameFormat: confirmedWhenDefined(specs.frame_format ?? undefined),
       } as ProviderProductStructuredSpecExtraction<TCategory>;
     }
     case "motor": {
