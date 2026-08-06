@@ -18,10 +18,16 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
   const stack = catalogs.fcEscStacks.find((item) => item.slug === slug);
   if (!stack) notFound();
   const market = await getActiveMarketCountryCode();
-  const offers = await loadBestBuilderPublicMarketOffers({
-    repository: getBuilderPublicMarketOffersRuntime().repository,
-    market,
-  }).catch((): Record<string, BuilderPublicMarketOffer> => ({}));
+  let offers: Record<string, BuilderPublicMarketOffer> = {};
+  try {
+    const runtime = getBuilderPublicMarketOffersRuntime();
+    offers = await loadBestBuilderPublicMarketOffers({
+      repository: runtime.repository,
+      market,
+    });
+  } catch {
+    // DATABASE_URL absent ou offres indisponibles — on continue sans offres
+  }
   const marketOffer =
     offers[
       createBuilderPublicMarketOfferTargetKey("bundle", stack.id)

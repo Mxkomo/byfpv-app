@@ -1,0 +1,79 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createBuilderCatalogsFixture } from "../../../builder-test-fixtures";
+import type { BuilderComponentDetail } from "../../../builder-component-detail";
+
+const {
+  loadBuilderCatalogs,
+  resolveBuilderComponentDetail,
+  getActiveMarketCountryCode,
+  getBuilderPublicMarketOffersRuntime,
+} = vi.hoisted(() => ({
+  loadBuilderCatalogs: vi.fn(),
+  resolveBuilderComponentDetail: vi.fn(),
+  getActiveMarketCountryCode: vi.fn(),
+  getBuilderPublicMarketOffersRuntime: vi.fn(),
+}));
+
+vi.mock("../../../load-builder-catalogs", () => ({ loadBuilderCatalogs }));
+vi.mock("../../../builder-component-detail", () => ({ resolveBuilderComponentDetail }));
+vi.mock("@/lib/market/market-server", () => ({ getActiveMarketCountryCode }));
+vi.mock("@/features/builder/builder-component-routes", () => ({
+  isBuilderComponentRouteSlug: (value: string) =>
+    ["frame", "propeller", "motor", "battery", "esc", "flight-controller",
+      "radio-receiver", "video-transmitter", "gps-module", "buzzer",
+      "fpv-camera", "video-antenna"].includes(value),
+}));
+vi.mock("@/features/builder/format-component-price", () => ({
+  formatComponentPrice: (cents: number) => `${cents}`,
+}));
+vi.mock("@/features/builder/builder-public-market-offer", () => ({
+  createBuilderPublicMarketOfferTargetKey: (type: string, id: string) => `${type}:${id}`,
+}));
+vi.mock("@/features/catalog/get-component-slug-alias", () => ({
+  createActiveComponentSlugAliasRedirectPath: vi.fn(),
+  resolveActiveComponentSlugAlias: vi.fn(),
+}));
+vi.mock("@/server/builder-public-market-offers", () => ({
+  loadBestBuilderPublicMarketOffers: vi.fn().mockResolvedValue({}),
+}));
+vi.mock("@/server/builder-public-market-offers/builder-public-market-offers-runtime", () => ({
+  getBuilderPublicMarketOffersRuntime,
+}));
+
+const detail: BuilderComponentDetail = {
+  categorySlug: "frame",
+  categoryLabel: "Frame",
+  selectionRoute: "/builder/select/frame",
+  componentId: "10000000-0000-4000-8000-000000000001",
+  componentSlug: "byfpv-test-lab-frame",
+  brand: "ByFPV Test Lab",
+  model: "Frame",
+  description: "Description",
+  imageUrl: null,
+  priceCents: 5990,
+  weightGrams: 120,
+  formattedWeight: "120 g",
+  specificationRows: [],
+};
+
+describe("BuilderComponentDetailPage config failure", () => {
+  beforeEach(() => {
+    loadBuilderCatalogs.mockReset().mockResolvedValue(createBuilderCatalogsFixture());
+    resolveBuilderComponentDetail.mockReset().mockReturnValue(detail);
+    getActiveMarketCountryCode.mockReset().mockResolvedValue("FR");
+    getBuilderPublicMarketOffersRuntime.mockReset();
+  });
+
+  it("rend la page sans planter quand DATABASE_URL est absent", async () => {
+    getBuilderPublicMarketOffersRuntime.mockImplementation(() => {
+      throw new Error("DATABASE_URL serveur manquant.");
+    });
+    const { default: BuilderComponentDetailPage } = await import("./page");
+
+    await expect(
+      BuilderComponentDetailPage({
+        params: Promise.resolve({ category: "frame", slug: detail.componentSlug }),
+      }),
+    ).resolves.toBeTruthy();
+  });
+});
