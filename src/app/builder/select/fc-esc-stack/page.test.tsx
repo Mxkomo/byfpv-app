@@ -6,10 +6,17 @@ import type { BuilderSelectionIds } from "../../builder-battery-selection";
 import { createBuilderCatalogsFixture } from "../../builder-test-fixtures";
 import { createEmptyBuilderSelectionIds } from "../../builder-selection-state";
 import { FcEscStackSelectionEmptyState } from "./stack-selection-empty-state";
+import {
+  createBuilderPublicMarketOfferTargetKey,
+  type BuilderPublicMarketOffer,
+} from "../../../../features/builder/builder-public-market-offer";
 
-const { loadBuilderCatalogs } = vi.hoisted(() => ({
-  loadBuilderCatalogs: vi.fn(),
-}));
+const { loadBuilderCatalogs, getActiveMarketCountryCode, getBuilderPublicMarketOffersRuntime } =
+  vi.hoisted(() => ({
+    loadBuilderCatalogs: vi.fn(),
+    getActiveMarketCountryCode: vi.fn(),
+    getBuilderPublicMarketOffersRuntime: vi.fn(),
+  }));
 const clientState = vi.hoisted(() => ({
   isReady: false,
   selection: null as BuilderSelectionIds | null,
@@ -19,6 +26,13 @@ const clientState = vi.hoisted(() => ({
 
 vi.mock("../../load-builder-catalogs", () => ({
   loadBuilderCatalogs,
+}));
+vi.mock("@/lib/market/market-server", () => ({ getActiveMarketCountryCode }));
+vi.mock("@/server/builder-public-market-offers", () => ({
+  loadBestBuilderPublicMarketOffers: vi.fn().mockResolvedValue({}),
+}));
+vi.mock("@/server/builder-public-market-offers/builder-public-market-offers-runtime", () => ({
+  getBuilderPublicMarketOffersRuntime,
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: clientState.push }),
@@ -86,6 +100,8 @@ const stack: CatalogFcEscStack = {
 describe("route native de sélection FC + ESC Stack", () => {
   beforeEach(() => {
     loadBuilderCatalogs.mockReset();
+    getActiveMarketCountryCode.mockReset().mockResolvedValue("FR");
+    getBuilderPublicMarketOffersRuntime.mockReset();
     clientState.isReady = false;
     clientState.selection = createEmptyBuilderSelectionIds();
     clientState.setSelection.mockReset();
@@ -95,13 +111,16 @@ describe("route native de sélection FC + ESC Stack", () => {
   it("charge les catalogues et rend la page Stack dédiée", async () => {
     const catalogs = createBuilderCatalogsFixture();
     loadBuilderCatalogs.mockResolvedValue(catalogs);
+    getBuilderPublicMarketOffersRuntime.mockImplementation(() => {
+      throw new Error("DATABASE_URL serveur manquant.");
+    });
     const { default: FcEscStackSelectionRoute } = await import("./page");
     const { FcEscStackSelectionPage } = await import("./stack-selection-page");
 
     const element = await FcEscStackSelectionRoute();
 
     expect(element.type).toBe(FcEscStackSelectionPage);
-    expect(element.props).toEqual({ catalogs });
+    expect(element.props).toEqual({ catalogs, marketOffers: {} });
   });
 
   it("ne dépend ni du validateur unitaire ni de notFound", () => {
@@ -153,5 +172,79 @@ describe("route native de sélection FC + ESC Stack", () => {
 
     expect(html).toContain("Core F7 55A Stack");
     expect(html).toContain("Voir la fiche");
+  });
+});
+
+function stackOffer(
+  overrides: Partial<BuilderPublicMarketOffer> = {},
+): BuilderPublicMarketOffer {
+  return {
+    id: "offer-stack-1",
+    targetType: "bundle",
+    targetId: stack.id,
+    scope: "listing",
+    provider: "aliexpress",
+    market: "FR",
+    currency: "EUR",
+    priceCents: 2_899,
+    originalPriceCents: null,
+    shippingPriceCents: null,
+    totalPriceCents: null,
+    sellerName: null,
+    availability: "in-stock",
+    affiliateUrlAvailable: true,
+    isActive: true,
+    updatedAt: "2026-08-06T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
+describe("prix des cartes de la page de sélection FC + ESC Stack", () => {
+  beforeEach(() => {
+    clientState.isReady = true;
+  });
+
+  it("affiche le prix du catalogue quand aucune offre n'est disponible", async () => {
+    const { FcEscStackSelectionPage } = await import("./stack-selection-page");
+    const html = renderToStaticMarkup(
+      <FcEscStackSelectionPage
+        catalogs={createBuilderCatalogsFixture({ fcEscStacks: [stack] })}
+      />,
+    );
+
+    expect(html).not.toContain("Prix de l’annonce");
+  });
+
+  it("n'échoue pas quand marketOffers n'est pas fourni du tout (repli try/catch)", async () => {
+    const { FcEscStackSelectionPage } = await import("./stack-selection-page");
+
+    expect(() =>
+      renderToStaticMarkup(
+        <FcEscStackSelectionPage
+          catalogs={createBuilderCatalogsFixture({ fcEscStacks: [stack] })}
+        />,
+      ),
+    ).not.toThrow();
+  });
+
+  it("affiche le prix de l'offre publique du bundle avec la mention « Prix de l’annonce »", async () => {
+    const { FcEscStackSelectionPage } = await import("./stack-selection-page");
+    const html = renderToStaticMarkup(
+      <FcEscStackSelectionPage
+        catalogs={createBuilderCatalogsFixture({ fcEscStacks: [stack] })}
+        marketOffers={{
+          [createBuilderPublicMarketOfferTargetKey("bundle", stack.id)]:
+            stackOffer(),
+        }}
+      />,
+    );
+
+    expect(html).toContain(
+      new Intl.NumberFormat("fr-FR", {
+        style: "currency",
+        currency: "EUR",
+      }).format(28.99),
+    );
+    expect(html).toContain("Prix de l’annonce");
   });
 });

@@ -8,10 +8,21 @@ import { useBuilderSelection } from "../../builder-selection-provider";
 import { useSanitizedBuilderSelection } from "../../use-sanitized-builder-selection";
 import { evaluateFcEscStackCompatibility } from "../../fc-esc-stack-compatibility";
 import { formatComponentPrice } from "../../../../features/builder/format-component-price";
+import {
+  createBuilderPublicMarketOfferTargetKey,
+  getBestKnownBuilderPublicMarketOfferPriceCents,
+  type BuilderPublicMarketOffer,
+} from "../../../../features/builder/builder-public-market-offer";
 import { FcEscStackSelectionEmptyState } from "./stack-selection-empty-state";
 import { BuilderComparisonToggle } from "../../builder-comparison-entrypoints";
 
-export function FcEscStackSelectionPage({ catalogs }: { catalogs: BuilderCatalogs }) {
+export function FcEscStackSelectionPage({
+  catalogs,
+  marketOffers = {},
+}: {
+  catalogs: BuilderCatalogs;
+  marketOffers?: Record<string, BuilderPublicMarketOffer>;
+}) {
   const router = useRouter();
   const { setSelection } = useBuilderSelection();
   const { selection, isReady } = useSanitizedBuilderSelection(catalogs);
@@ -77,6 +88,14 @@ export function FcEscStackSelectionPage({ catalogs }: { catalogs: BuilderCatalog
                   : compatibility.status === "incompatible"
                     ? "Incompatible"
                     : "À vérifier";
+              const offer =
+                marketOffers[
+                  createBuilderPublicMarketOfferTargetKey("bundle", stack.id)
+                ] ?? null;
+              const offerPriceCents =
+                getBestKnownBuilderPublicMarketOfferPriceCents(offer);
+              const isListingPrice =
+                offerPriceCents !== null && offer?.scope === "listing";
 
               return (
                 <article key={stack.id} className="byfpv-builder-card p-5">
@@ -101,8 +120,13 @@ export function FcEscStackSelectionPage({ catalogs }: { catalogs: BuilderCatalog
                     {stack.totalWeightGrams} g
                   </p>
                   <p className="mt-1 text-sm font-semibold">
-                    {formatComponentPrice(stack.priceCents)}
+                    {formatComponentPrice(offerPriceCents ?? stack.priceCents)}
                   </p>
+                  {isListingPrice ? (
+                    <p className="mt-1 text-xs text-[var(--byfpv-muted)]">
+                      Prix de l’annonce
+                    </p>
+                  ) : null}
                   <ul className="mt-3 space-y-1 text-sm leading-6 text-[var(--byfpv-muted)]">
                     {compatibility.messages.map((message) => (
                       <li key={message}>{message}</li>
