@@ -8,8 +8,42 @@ import { createBuilderCatalogsFixture, createBuilderSelectionFixture } from "./b
 import type { BuilderCatalogs } from "./load-builder-catalogs";
 import { BUILDER_SELECTION_SLOT_SLUGS } from "../../features/builder/builder-component-routes";
 import { formatComponentPrice } from "../../features/builder/format-component-price";
+import {
+  createBuilderPublicMarketOfferTargetKey,
+  type BuilderPublicMarketOffer,
+} from "../../features/builder/builder-public-market-offer";
 
 const stack = { id: "stack-id", brand: "ByFPV", model: "Stack" } as BuilderCatalogs["fcEscStacks"][number];
+const frame = {
+  id: "frame-id",
+  brand: "ByFPV",
+  model: "Frame",
+  priceCents: null,
+} as BuilderCatalogs["frames"][number];
+
+function frameOffer(
+  overrides: Partial<BuilderPublicMarketOffer> = {},
+): BuilderPublicMarketOffer {
+  return {
+    id: "offer-1",
+    targetType: "component",
+    targetId: frame.id,
+    scope: "listing",
+    provider: "aliexpress",
+    market: "FR",
+    currency: "EUR",
+    priceCents: 6339,
+    originalPriceCents: null,
+    shippingPriceCents: null,
+    totalPriceCents: null,
+    sellerName: null,
+    availability: "in-stock",
+    affiliateUrlAvailable: true,
+    isActive: true,
+    updatedAt: "2026-08-06T10:00:00.000Z",
+    ...overrides,
+  };
+}
 
 describe("slots du dashboard builder", () => {
   it("produit une unique carte Stack issue des slots génériques", () => {
@@ -89,6 +123,43 @@ describe("slots du dashboard builder", () => {
         style: "currency",
         currency: "EUR",
       }).format(94.9),
+    );
+  });
+});
+
+describe("prix des slots du dashboard builder", () => {
+  it("affiche « Prix inconnu » pour un composant sélectionné sans offre disponible", () => {
+    const slots = getBuilderDashboardSlotStates({
+      selection: createBuilderSelectionFixture({ frameId: frame.id }),
+      catalogs: createBuilderCatalogsFixture({ frames: [frame] }),
+    });
+
+    expect(slots.find((slot) => slot.category.slug === "frame")?.priceLabel).toBe(
+      "Prix inconnu",
+    );
+  });
+
+  it("n'échoue pas quand aucune offre n'est fournie du tout (repli try/catch)", () => {
+    expect(() =>
+      getBuilderDashboardSlotStates({
+        selection: createBuilderSelectionFixture({ frameId: frame.id }),
+        catalogs: createBuilderCatalogsFixture({ frames: [frame] }),
+      }),
+    ).not.toThrow();
+  });
+
+  it("affiche le prix de l'offre publique quand elle est disponible", () => {
+    const slots = getBuilderDashboardSlotStates({
+      selection: createBuilderSelectionFixture({ frameId: frame.id }),
+      catalogs: createBuilderCatalogsFixture({ frames: [frame] }),
+      marketOffers: {
+        [createBuilderPublicMarketOfferTargetKey("component", frame.id)]:
+          frameOffer(),
+      },
+    });
+
+    expect(slots.find((slot) => slot.category.slug === "frame")?.priceLabel).toBe(
+      formatComponentPrice(6339),
     );
   });
 });

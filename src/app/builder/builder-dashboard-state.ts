@@ -1,9 +1,15 @@
 import { formatComponentPrice } from "../../features/builder/format-component-price";
 import {
   formatBuilderWeightSummary,
+  applyBuilderPublicMarketOfferPrices,
   getBuilderResult,
   type BuilderResultStatus,
 } from "../../features/builder/builder-result";
+import {
+  createBuilderPublicMarketOfferTargetKey,
+  getBestKnownBuilderPublicMarketOfferPriceCents,
+  type BuilderPublicMarketOffer,
+} from "../../features/builder/builder-public-market-offer";
 import {
   type BuilderComponentCategoryConfig,
 } from "./builder-selection-categories";
@@ -15,6 +21,7 @@ import {
   getMissingPrerequisiteMessage,
   getSelectedBuilderComponents,
   getSelectedComponentForRoute,
+  resolveBuilderResultLineOffer,
   type BuilderCatalogComponent,
 } from "./builder-selection-adapters";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
@@ -94,20 +101,38 @@ function formatComponentValue(
   return component ? `${component.brand} — ${component.model}` : "Aucune sélection";
 }
 
+function resolveDashboardPriceLabel({
+  offer,
+  fallbackPriceCents,
+}: {
+  offer: BuilderPublicMarketOffer | null;
+  fallbackPriceCents: number | null;
+}) {
+  const offerPriceCents = getBestKnownBuilderPublicMarketOfferPriceCents(offer);
+  return formatComponentPrice(offerPriceCents ?? fallbackPriceCents);
+}
+
 function resolveStackDashboardSlot({
   slot,
   selection,
   catalogs,
+  marketOffers,
 }: {
   slot: BuilderSelectionSlotConfig;
   selection: BuilderSelectionIds;
   catalogs: BuilderCatalogs;
+  marketOffers: Record<string, BuilderPublicMarketOffer>;
 }): BuilderDashboardSlotState {
   const selectedStack = catalogs.fcEscStacks.find(
     (stack) => stack.id === selection.fcEscStackId,
   );
   const hasStandaloneElectronics =
     selection.escId !== "" || selection.flightControllerId !== "";
+  const stackOffer = selectedStack
+    ? (marketOffers[
+        createBuilderPublicMarketOfferTargetKey("bundle", selectedStack.id)
+      ] ?? null)
+    : null;
 
   return {
     category: slot,
@@ -115,7 +140,10 @@ function resolveStackDashboardSlot({
       ? `${selectedStack.brand} — ${selectedStack.model}`
       : "Aucune sélection",
     priceLabel: selectedStack
-      ? formatComponentPrice(selectedStack.priceCents)
+      ? resolveDashboardPriceLabel({
+          offer: stackOffer,
+          fallbackPriceCents: selectedStack.priceCents,
+        })
       : "Prix inconnu",
     status: selectedStack
       ? "Sélectionné"
@@ -138,10 +166,12 @@ function resolveUnitDashboardSlot({
   slot,
   selection,
   selected,
+  marketOffers,
 }: {
   slot: BuilderSelectionSlotConfig;
   selection: BuilderSelectionIds;
   selected: ReturnType<typeof getSelectedBuilderComponents>;
+  marketOffers: Record<string, BuilderPublicMarketOffer>;
 }): BuilderDashboardSlotState {
   if (slot.slug === "fc-esc-stack") {
     throw new Error("La stack FC + ESC utilise son resolver dédié.");
@@ -149,6 +179,14 @@ function resolveUnitDashboardSlot({
 
   const category: BuilderDashboardSlotState["category"] = slot;
   const selectedComponent = getSelectedComponentForRoute(slot.slug, selected);
+  const componentOffer = selectedComponent
+    ? (marketOffers[
+        createBuilderPublicMarketOfferTargetKey(
+          "component",
+          selectedComponent.id,
+        )
+      ] ?? null)
+    : null;
   const missingPrerequisiteMessage = getMissingPrerequisiteMessage(
     slot.slug,
     selected,
@@ -158,7 +196,10 @@ function resolveUnitDashboardSlot({
     category,
     value: formatComponentValue(selectedComponent),
     priceLabel: selectedComponent
-      ? formatComponentPrice(selectedComponent.priceCents)
+      ? resolveDashboardPriceLabel({
+          offer: componentOffer,
+          fallbackPriceCents: selectedComponent.priceCents,
+        })
       : "Prix inconnu",
     status: selectedComponent ? "Sélectionné" : "À sélectionner",
     actionLabel: selectedComponent ? "Modifier" : "Choisir",
@@ -184,9 +225,11 @@ function resolveUnitDashboardSlot({
 export function getBuilderDashboardSlotStates({
   selection,
   catalogs,
+  marketOffers = {},
 }: {
   selection: BuilderSelectionIds;
   catalogs: BuilderCatalogs;
+  marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }): BuilderDashboardSlotState[] {
   const selected = getSelectedBuilderComponents(selection, catalogs);
   return BUILDER_SELECTION_SLOT_SLUGS.map((slug) => {
@@ -196,19 +239,27 @@ export function getBuilderDashboardSlotStates({
     }
 
     return slot.slug === "fc-esc-stack"
-      ? resolveStackDashboardSlot({ slot, selection, catalogs })
-      : resolveUnitDashboardSlot({ slot, selection, selected });
+      ? resolveStackDashboardSlot({ slot, selection, catalogs, marketOffers })
+      : resolveUnitDashboardSlot({ slot, selection, selected, marketOffers });
   });
 }
 
 export function getBuilderDashboardResultCardState({
   selection,
   catalogs,
+  marketOffers = {},
 }: {
   selection: BuilderSelectionIds;
   catalogs: BuilderCatalogs;
+  marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }): BuilderDashboardResultCardState {
-  const result = getBuilderResult(selection, catalogs);
+  const baseResult = getBuilderResult(selection, catalogs);
+  const result = applyBuilderPublicMarketOfferPrices({
+    result: baseResult,
+    offers: baseResult.lines.map((line) =>
+      resolveBuilderResultLineOffer({ line, catalogs, marketOffers }),
+    ),
+  });
 
   return {
     title: "Résultat",

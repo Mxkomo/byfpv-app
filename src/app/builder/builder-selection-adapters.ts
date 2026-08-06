@@ -50,6 +50,11 @@ import {
   getGpsModuleStepState,
   updateSelectionAfterGpsModuleChange,
 } from "./builder-gps-module-selection";
+import {
+  createBuilderPublicMarketOfferTargetKey,
+  type BuilderPublicMarketOffer,
+} from "../../features/builder/builder-public-market-offer";
+import type { BuilderResultComponentLine } from "../../features/builder/builder-result";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
 import {
   getRadioReceiverStepState,
@@ -1173,6 +1178,36 @@ export function getCatalogComponentForRoute(
     case "video-antenna":
       return catalogs.videoAntennas;
   }
+}
+
+export function resolveBuilderResultLineOffer({
+  line,
+  catalogs,
+  marketOffers,
+}: {
+  line: BuilderResultComponentLine;
+  catalogs: BuilderCatalogs;
+  marketOffers: Record<string, BuilderPublicMarketOffer>;
+}): BuilderPublicMarketOffer | null {
+  if (line.slug === "fc-esc-stack") {
+    const stack = catalogs.fcEscStacks.find(
+      (candidate) => candidate.slug === line.componentSlug,
+    );
+    return stack
+      ? (marketOffers[
+          createBuilderPublicMarketOfferTargetKey("bundle", stack.id)
+        ] ?? null)
+      : null;
+  }
+
+  const component = getCatalogComponentForRoute(line.slug, catalogs).find(
+    (candidate) => candidate.slug === line.componentSlug,
+  );
+  return component
+    ? (marketOffers[
+        createBuilderPublicMarketOfferTargetKey("component", component.id)
+      ] ?? null)
+    : null;
 }
 
 export function getSelectedComponentForRoute(

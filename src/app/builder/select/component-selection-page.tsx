@@ -4,6 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatComponentPrice } from "../../../features/builder/format-component-price";
+import {
+  createBuilderPublicMarketOfferTargetKey,
+  getBestKnownBuilderPublicMarketOfferPriceCents,
+  type BuilderPublicMarketOffer,
+} from "../../../features/builder/builder-public-market-offer";
 import type { BuilderComponentRouteSlug } from "@/features/builder/builder-component-routes";
 import { createBuilderComponentDetailPath } from "../builder-component-detail";
 import {
@@ -65,16 +70,20 @@ function DetailList({
   );
 }
 
-function ComponentCard({
+export function ComponentCard({
   option,
   componentType,
+  offer,
   onSelect,
 }: {
   option: SelectionPageOption;
   componentType: BuilderComponentRouteSlug;
+  offer: BuilderPublicMarketOffer | null;
   onSelect: (componentId: string) => void;
 }) {
   const component = option.component;
+  const offerPriceCents = getBestKnownBuilderPublicMarketOfferPriceCents(offer);
+  const isListingPrice = offerPriceCents !== null && offer?.scope === "listing";
   const detailPath = createBuilderComponentDetailPath(componentType, component.slug);
   const status =
     option.compatibilityStatus === "compatible"
@@ -120,8 +129,11 @@ function ComponentCard({
             </p>
           </div>
           <p className="mt-2 text-sm font-semibold text-zinc-800">
-            {formatComponentPrice(component.priceCents)}
+            {formatComponentPrice(offerPriceCents ?? component.priceCents)}
           </p>
+          {isListingPrice ? (
+            <p className="mt-1 text-xs text-zinc-500">Prix de l’annonce</p>
+          ) : null}
           {component.description ? (
             <p className="mt-3 break-words text-sm leading-6 text-zinc-700">
               {component.description}
@@ -192,9 +204,11 @@ function ComponentCard({
 export function ComponentSelectionPage({
   componentType,
   catalogs,
+  marketOffers = {},
 }: {
   componentType: BuilderComponentRouteSlug;
   catalogs: BuilderCatalogs;
+  marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {
   const router = useRouter();
   const { setSelection } = useBuilderSelection();
@@ -305,6 +319,14 @@ export function ComponentSelectionPage({
                 key={option.component.id}
                 option={option}
                 componentType={componentType}
+                offer={
+                  marketOffers[
+                    createBuilderPublicMarketOfferTargetKey(
+                      "component",
+                      option.component.id,
+                    )
+                  ] ?? null
+                }
                 onSelect={handleSelect}
               />
             ))}

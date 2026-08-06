@@ -72,6 +72,64 @@ describe("read model des offres publiques", () => {
     });
   });
 
+  it("mappe une stack avec une offre listing héritée de l’offre fournisseur brute", () => {
+    expect(
+      mapBuilderPublicMarketOfferRow(
+        row({
+          target_type: "bundle",
+          offer_scope: "listing",
+          provider_variant_id: null,
+          price_amount: "94.90",
+        }),
+      ),
+    ).toMatchObject({
+      targetType: "bundle",
+      scope: "listing",
+      priceCents: 9_490,
+    });
+  });
+
+  it("mappe une stack avec une offre de variante", () => {
+    expect(
+      mapBuilderPublicMarketOfferRow(
+        row({
+          target_type: "bundle",
+          offer_scope: "variant",
+          provider_variant_id: "33333333-3333-4333-8333-333333333333",
+          price_amount: "94.90",
+        }),
+      ),
+    ).toMatchObject({
+      targetType: "bundle",
+      scope: "variant",
+      priceCents: 9_490,
+    });
+  });
+
+  it("rejette une offre listing avec un provider_variant_id renseigné, quelle que soit la cible", () => {
+    expect(() =>
+      mapBuilderPublicMarketOfferRow(
+        row({
+          target_type: "bundle",
+          offer_scope: "listing",
+          provider_variant_id: "33333333-3333-4333-8333-333333333333",
+        }),
+      ),
+    ).toThrow("Portée d’offre publique incohérente avec sa cible.");
+  });
+
+  it("rejette une offre catalog-item ciblant un composant", () => {
+    expect(() =>
+      mapBuilderPublicMarketOfferRow(
+        row({
+          target_type: "component",
+          offer_scope: "catalog-item",
+          provider_variant_id: null,
+        }),
+      ),
+    ).toThrow("Portée d’offre publique incohérente avec sa cible.");
+  });
+
   it("conserve les états prix absent, rupture et URL affiliée absente", () => {
     expect(
       mapBuilderPublicMarketOfferRow(

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { BuilderPublicMarketOffer } from "../../features/builder/builder-public-market-offer";
 import {
   getBuilderDashboardResultCardState,
   getBuilderDashboardSlotStates,
@@ -10,7 +11,13 @@ import { useBuilderSelection } from "./builder-selection-provider";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
 import { useSanitizedBuilderSelection } from "./use-sanitized-builder-selection";
 
-export function BuilderDashboard({ catalogs }: { catalogs: BuilderCatalogs }) {
+export function BuilderDashboard({
+  catalogs,
+  marketOffers = {},
+}: {
+  catalogs: BuilderCatalogs;
+  marketOffers?: Record<string, BuilderPublicMarketOffer>;
+}) {
   const { resetSelection } = useBuilderSelection();
   const { selection, isReady } = useSanitizedBuilderSelection(catalogs);
 
@@ -38,10 +45,15 @@ export function BuilderDashboard({ catalogs }: { catalogs: BuilderCatalogs }) {
   }
 
   const progress = getBuilderSelectionProgress(selection);
-  const slotStates = getBuilderDashboardSlotStates({ selection, catalogs });
+  const slotStates = getBuilderDashboardSlotStates({
+    selection,
+    catalogs,
+    marketOffers,
+  });
   const resultCard = getBuilderDashboardResultCardState({
     selection,
     catalogs,
+    marketOffers,
   });
 
   const handleReset = () => {

@@ -3,7 +3,10 @@ import type { BuilderSelectionIds } from "../../app/builder/builder-battery-sele
 import { createEmptyBuilderSelectionIds } from "../../app/builder/builder-selection-state";
 import { getBuilderDashboardResultCardState } from "../../app/builder/builder-dashboard-state";
 import type { BuilderCatalogs } from "../../app/builder/load-builder-catalogs";
-import type { BuilderPublicMarketOffer } from "./builder-public-market-offer";
+import {
+  createBuilderPublicMarketOfferTargetKey,
+  type BuilderPublicMarketOffer,
+} from "./builder-public-market-offer";
 import {
   applyBuilderPublicMarketOfferPrices,
   BUILDER_RESULT_QUANTITIES,
@@ -592,6 +595,54 @@ describe("builder result completeness", () => {
 
     expect(state.statusLabel).toBe("Incompatible");
     expect(state.href).toBe("/builder/result");
+  });
+
+  it("répercute une offre publique de marché dans le prix total de la carte Résultat", () => {
+    const withoutOffers = getBuilderDashboardResultCardState({
+      selection: completeSelection,
+      catalogs,
+    });
+    const withOffers = getBuilderDashboardResultCardState({
+      selection: completeSelection,
+      catalogs,
+      marketOffers: {
+        [createBuilderPublicMarketOfferTargetKey("component", frame.id)]: {
+          id: "offer-frame",
+          targetType: "component",
+          targetId: frame.id,
+          scope: "listing",
+          provider: "aliexpress",
+          market: "FR",
+          currency: "EUR",
+          priceCents: 1,
+          originalPriceCents: null,
+          shippingPriceCents: null,
+          totalPriceCents: null,
+          sellerName: null,
+          availability: "in-stock",
+          affiliateUrlAvailable: true,
+          isActive: true,
+          updatedAt: "2026-08-06T10:00:00.000Z",
+        },
+      },
+    });
+
+    expect(withOffers.priceLabel).not.toBe(withoutOffers.priceLabel);
+  });
+
+  it("ne plante pas et affiche « Prix inconnu » quand aucune offre n'est disponible", () => {
+    expect(() =>
+      getBuilderDashboardResultCardState({
+        selection: createEmptyBuilderSelectionIds(),
+        catalogs,
+      }),
+    ).not.toThrow();
+    expect(
+      getBuilderDashboardResultCardState({
+        selection: createEmptyBuilderSelectionIds(),
+        catalogs,
+      }).priceLabel,
+    ).toBe("Prix inconnu");
   });
 
   it("n'exécute aucun contrôle de compatibilité pour une configuration incomplète", () => {

@@ -54,6 +54,20 @@ export function getExactBuilderPublicMarketOfferPriceCents(
     : null;
 }
 
+/**
+ * The best price an offer can show on its own, without a catalog fallback:
+ * an exact (non-listing) price if there is one, otherwise the listing price
+ * as informative-only. Null if there's no offer or no known price at all.
+ */
+export function getBestKnownBuilderPublicMarketOfferPriceCents(
+  offer: BuilderPublicMarketOffer | null | undefined,
+) {
+  const exactPriceCents = getExactBuilderPublicMarketOfferPriceCents(offer);
+  if (exactPriceCents !== null) return exactPriceCents;
+
+  return offer?.scope === "listing" ? offer.priceCents : null;
+}
+
 export function createBuilderPublicMarketOfferTargetKey(
   targetType: BuilderPublicMarketOfferTarget,
   targetId: string,

@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import {
   createBuilderPublicMarketOfferPath,
-  createBuilderPublicMarketOfferTargetKey,
   getExactBuilderPublicMarketOfferPriceCents,
   type BuilderPublicMarketOffer,
 } from "../../../features/builder/builder-public-market-offer";
@@ -18,7 +17,7 @@ import {
 } from "../../../features/builder/builder-result";
 import { formatComponentPrice } from "../../../features/builder/format-component-price";
 import { createBuilderComponentDetailPath } from "../builder-component-detail";
-import { getCatalogComponentForRoute } from "../builder-selection-adapters";
+import { resolveBuilderResultLineOffer } from "../builder-selection-adapters";
 import { useBuilderSelection } from "../builder-selection-provider";
 import {
   canShareBuilderSelection,
@@ -34,36 +33,6 @@ import { getSavedBuilderConfigurationNameValidationError } from "../saved-builde
 
 function formatNullablePrice(priceCents: number | null) {
   return priceCents === null ? "Prix inconnu" : formatComponentPrice(priceCents);
-}
-
-function resolveResultLineOffer({
-  line,
-  catalogs,
-  marketOffers,
-}: {
-  line: BuilderResultComponentLine;
-  catalogs: BuilderCatalogs;
-  marketOffers: Record<string, BuilderPublicMarketOffer>;
-}) {
-  if (line.slug === "fc-esc-stack") {
-    const stack = catalogs.fcEscStacks.find(
-      (candidate) => candidate.slug === line.componentSlug,
-    );
-    return stack
-      ? (marketOffers[
-          createBuilderPublicMarketOfferTargetKey("bundle", stack.id)
-        ] ?? null)
-      : null;
-  }
-
-  const component = getCatalogComponentForRoute(line.slug, catalogs).find(
-    (candidate) => candidate.slug === line.componentSlug,
-  );
-  return component
-    ? (marketOffers[
-        createBuilderPublicMarketOfferTargetKey("component", component.id)
-      ] ?? null)
-    : null;
 }
 
 export function ResultLineCard({
@@ -212,7 +181,7 @@ export function BuilderResultPage({
   const selection = sharedResolution.displayedSelection;
   const baseResult = getBuilderResult(selection, catalogs);
   const resultLineOffers = baseResult.lines.map((line) =>
-    resolveResultLineOffer({ line, catalogs, marketOffers }),
+    resolveBuilderResultLineOffer({ line, catalogs, marketOffers }),
   );
   const result = applyBuilderPublicMarketOfferPrices({
     result: baseResult,

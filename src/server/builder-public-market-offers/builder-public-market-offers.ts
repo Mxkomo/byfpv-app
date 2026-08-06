@@ -124,12 +124,16 @@ function parseRow(row: BuilderPublicMarketOfferRow) {
     );
   }
   const market = parsed.data.country_code;
+  // Components can only ever be listing/variant (private.provider_product_market_offers'
+  // own check constraint forbids catalog-item). Bundles can be any of the
+  // three: component_bundle_market_offers preserves whatever scope the
+  // underlying provider offer had (listing/variant) at publish time, or
+  // catalog-item for a bundle-specific price with no single provider offer
+  // behind it — see migrations 20260731213925 and 20260801090000.
   const hasValidTarget =
-    (parsed.data.target_type === "component" &&
-      parsed.data.offer_scope === "listing" &&
+    (parsed.data.offer_scope === "listing" &&
       parsed.data.provider_variant_id === null) ||
-    (parsed.data.target_type === "component" &&
-      parsed.data.offer_scope === "variant" &&
+    (parsed.data.offer_scope === "variant" &&
       parsed.data.provider_variant_id !== null) ||
     (parsed.data.target_type === "bundle" &&
       parsed.data.offer_scope === "catalog-item" &&
