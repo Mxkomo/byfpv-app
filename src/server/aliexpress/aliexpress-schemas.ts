@@ -474,20 +474,20 @@ export function parseAliExpressProductRecords(
   return parseAliExpressUnwrappedProductEnvelope(productQueryResponse, operation);
 }
 
-export function parseAliExpressProductDetail(
+export function parseAliExpressProductDetailRecord(
   response: unknown,
   operation: string,
-): AliExpressProductDetail {
+): AliExpressProductRecord {
   throwIfAliExpressTopLevelErrorResponse(response, operation);
 
   const productDetailResponse = unwrapAliExpressProductDetailResponse(response);
-  const summaries = parseAliExpressUnwrappedProductEnvelope(
+  const records = parseAliExpressUnwrappedProductEnvelope(
     productDetailResponse,
     operation,
   );
-  const firstProduct = summaries[0]?.normalized;
+  const firstRecord = records[0];
 
-  if (!firstProduct) {
+  if (!firstRecord) {
     throw createAliExpressError({
       category: "invalid-response",
       operation,
@@ -495,8 +495,17 @@ export function parseAliExpressProductDetail(
     });
   }
 
+  return firstRecord;
+}
+
+export function parseAliExpressProductDetail(
+  response: unknown,
+  operation: string,
+): AliExpressProductDetail {
+  const record = parseAliExpressProductDetailRecord(response, operation);
+
   return {
-    ...firstProduct,
+    ...record.normalized,
     description: null,
   };
 }

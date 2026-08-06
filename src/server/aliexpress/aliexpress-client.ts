@@ -19,6 +19,7 @@ import { buildAliExpressSignedRequest } from "./aliexpress-request";
 import {
   parseAliExpressAffiliateLinks,
   parseAliExpressProductDetail,
+  parseAliExpressProductDetailRecord,
   parseAliExpressProductRecords,
   parseAliExpressProductSummaries,
   type AliExpressAffiliateLink,
@@ -329,6 +330,41 @@ export function createAliExpressClient({
       });
 
       return parseAliExpressProductDetail(
+        response,
+        ALIEXPRESS_OPERATIONS.getProductDetail,
+      );
+    },
+
+    async getProductDetailRecord(
+      input: GetAliExpressProductDetailInput,
+    ): Promise<AliExpressProductRecord> {
+      const parsed = ProductDetailInputSchema.safeParse(input);
+
+      if (!parsed.success) {
+        throw createAliExpressError({
+          category: "configuration",
+          operation: ALIEXPRESS_OPERATIONS.getProductDetail,
+          message: "Entrée de détail AliExpress invalide.",
+        });
+      }
+
+      const parameters: AliExpressBusinessParameters = {
+        product_ids: parsed.data.productId.trim(),
+        fields: ALIEXPRESS_PRODUCT_QUERY_FIELDS.join(","),
+      };
+
+      addOptionalParameter(parameters, "target_currency", parsed.data.targetCurrency);
+      addOptionalParameter(parameters, "target_language", parsed.data.targetLanguage);
+      addOptionalParameter(parameters, "country", parsed.data.shipToCountry);
+
+      const response = await transport.request({
+        operation: ALIEXPRESS_OPERATIONS.getProductDetail,
+        parameters,
+        config,
+        clock,
+      });
+
+      return parseAliExpressProductDetailRecord(
         response,
         ALIEXPRESS_OPERATIONS.getProductDetail,
       );
