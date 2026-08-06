@@ -129,10 +129,16 @@ export default async function BuilderComponentDetailPage({
   }
 
   const activeMarket = await getActiveMarketCountryCode();
-  const offers = await loadBestBuilderPublicMarketOffers({
-    repository: getBuilderPublicMarketOffersRuntime().repository,
-    market: activeMarket,
-  }).catch((): Record<string, BuilderPublicMarketOffer> => ({}));
+  let offers: Record<string, BuilderPublicMarketOffer> = {};
+  try {
+    const runtime = getBuilderPublicMarketOffersRuntime();
+    offers = await loadBestBuilderPublicMarketOffers({
+      repository: runtime.repository,
+      market: activeMarket,
+    });
+  } catch {
+    // DATABASE_URL absent ou offres indisponibles — on continue sans offres
+  }
   const marketOffer =
     offers[
       createBuilderPublicMarketOfferTargetKey(

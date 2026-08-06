@@ -77,7 +77,7 @@ web_modules/
 # Next.js build output
 next-env.d.ts
 .next
-out
+/out
 
 # Nuxt.js build / generate output
 .nuxt
@@ -148,6 +148,10 @@ vite.config.ts.timestamp-*
 
 # Local Supabase Studio query snippets
 supabase/snippets/
+
+# Local Supabase CLI project link (contains the cloud project reference in
+# plaintext) — see .env.example for the value, run `supabase link` locally.
+supabase/config.toml
 
 # Local dev server launch config (Claude Code preview tooling)
 .claude/launch.json

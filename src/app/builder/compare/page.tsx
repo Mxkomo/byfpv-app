@@ -10,10 +10,16 @@ export default async function BuilderCompareRoutePage() {
     loadBuilderCatalogs(),
     getActiveMarketCountryCode(),
   ]);
-  const marketOffers = await loadBestBuilderPublicMarketOffers({
-    repository: getBuilderPublicMarketOffersRuntime().repository,
-    market,
-  }).catch((): Record<string, BuilderPublicMarketOffer> => ({}));
+  let marketOffers: Record<string, BuilderPublicMarketOffer> = {};
+  try {
+    const runtime = getBuilderPublicMarketOffersRuntime();
+    marketOffers = await loadBestBuilderPublicMarketOffers({
+      repository: runtime.repository,
+      market,
+    });
+  } catch {
+    // DATABASE_URL absent ou offres indisponibles — on continue sans offres
+  }
 
   return (
     <BuilderComponentComparisonPage
