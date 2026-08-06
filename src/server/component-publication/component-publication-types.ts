@@ -75,6 +75,11 @@ export type ComponentPublicationTransaction = {
     publishedAt: Date;
     note: string | null;
   }): Promise<ProviderProductPublicationResult>;
+  publishComponentMarketOffers?(input: {
+    providerProductId: string;
+    publicComponentId: string;
+    publishedAt: Date;
+  }): Promise<void>;
 };
 
 export type ComponentPublicationRepository<

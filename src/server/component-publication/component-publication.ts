@@ -235,6 +235,14 @@ export async function publishProviderProductComponent<
           now: createdAt,
         }),
       });
+      if (transaction.publishComponentMarketOffers) {
+        await transaction.publishComponentMarketOffers({
+          providerProductId,
+          publicComponentId: publicComponent.id,
+          publishedAt: createdAt,
+        });
+      }
+
       const publicationResult = await publishThroughFoundation({
         transaction,
         providerProductId,

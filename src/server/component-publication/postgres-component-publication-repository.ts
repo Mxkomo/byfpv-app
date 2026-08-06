@@ -8,11 +8,14 @@ import postgres, {
 import type {
   BuilderComponentRouteSlug,
 } from "../../features/builder/builder-component-routes";
+import { isMarketCountryCode } from "../../lib/market/market-context";
+import { getMarketCurrencyCode } from "../../lib/market/market-currency";
 import type {
   ProductIngestionDatabaseConfig,
 } from "../product-ingestion/database-config";
 import { changeProviderProductPublication } from "../provider-product-publication";
 import { createPostgresProviderProductPublicationTransactionRepository } from "../provider-product-publication/postgres-provider-product-publication-repository";
+import { PROVIDER_MARKET_OFFER_AVAILABILITY_STATUSES } from "../provider-market-offers/provider-market-offer-types";
 import type {
   ComponentPublicationRepository,
   ComponentPublicationTransaction,
@@ -44,6 +47,74 @@ function toSafeRepositoryError(
   },
 ) {
   return configuration.errors.toSafeError(error, message);
+}
+
+type ComponentMarketOfferSourceRow = Readonly<{
+  provider: unknown;
+  external_product_id: unknown;
+  offer_scope: unknown;
+  provider_variant_id: unknown;
+  country_code: unknown;
+  availability_status: unknown;
+  price_amount: unknown;
+  price_currency: unknown;
+  product_url: unknown;
+  affiliate_url: unknown;
+  current_observed_at: unknown;
+}>;
+
+function parseComponentMarketOfferSource(
+  row: ComponentMarketOfferSourceRow,
+  invalid: () => Error,
+) {
+  const countryCode = row.country_code;
+  const availabilityStatus = row.availability_status;
+  const amount = row.price_amount;
+  const currency = row.price_currency;
+
+  if (
+    typeof row.provider !== "string" ||
+    row.provider.trim() === "" ||
+    typeof row.external_product_id !== "string" ||
+    row.external_product_id.trim() === "" ||
+    !(
+      (row.offer_scope === "listing" && row.provider_variant_id === null) ||
+      (row.offer_scope === "variant" &&
+        typeof row.provider_variant_id === "string" &&
+        row.provider_variant_id.trim() !== "")
+    ) ||
+    !isMarketCountryCode(countryCode) ||
+    typeof availabilityStatus !== "string" ||
+    !PROVIDER_MARKET_OFFER_AVAILABILITY_STATUSES.includes(
+      availabilityStatus as (typeof PROVIDER_MARKET_OFFER_AVAILABILITY_STATUSES)[number],
+    ) ||
+    !(
+      (amount === null && currency === null) ||
+      (typeof amount === "string" &&
+        /^(0|[1-9]\d*)(?:\.\d{1,2})?$/.test(amount) &&
+        currency === getMarketCurrencyCode(countryCode))
+    ) ||
+    (row.product_url !== null && typeof row.product_url !== "string") ||
+    (row.affiliate_url !== null && typeof row.affiliate_url !== "string") ||
+    !(row.current_observed_at instanceof Date) ||
+    Number.isNaN(row.current_observed_at.getTime())
+  ) {
+    throw invalid();
+  }
+
+  return {
+    provider: row.provider,
+    externalProductId: row.external_product_id,
+    offerScope: row.offer_scope,
+    providerVariantId: row.provider_variant_id as string | null,
+    countryCode,
+    availabilityStatus,
+    amount: amount as string | null,
+    currency: currency as string | null,
+    productUrl: row.product_url as string | null,
+    affiliateUrl: row.affiliate_url as string | null,
+    currentObservedAt: row.current_observed_at,
+  };
 }
 
 function createPostgresComponentPublicationTransactionContext<
@@ -300,6 +371,97 @@ function createPostgresComponentPublicationTransactionContext<
         note: input.note,
         clock: { now: () => input.publishedAt },
       });
+    },
+
+    async publishComponentMarketOffers(input) {
+      const invalid = () =>
+        errors.invalidDatabaseData(
+          "L’offre de marché du composant est invalide.",
+        );
+      let sourceRows: ComponentMarketOfferSourceRow[];
+
+      try {
+        sourceRows = (await transaction`
+          select
+            product.provider,
+            product.external_product_id,
+            offer.offer_scope,
+            offer.provider_variant_id,
+            offer.country_code,
+            offer.availability_status,
+            offer.price_amount,
+            offer.price_currency,
+            offer.product_url,
+            offer.affiliate_url,
+            offer.current_observed_at
+          from private.provider_product_market_offers offer
+          join private.provider_products product
+            on product.id = offer.provider_product_id
+          where offer.provider_product_id = ${input.providerProductId}
+          order by offer.country_code
+        `) as ComponentMarketOfferSourceRow[];
+      } catch (error) {
+        throw toSafeRepositoryError(
+          error,
+          messages.readSource,
+          configuration,
+        );
+      }
+
+      for (const sourceRow of sourceRows) {
+        const offer = parseComponentMarketOfferSource(sourceRow, invalid);
+        let rows: Array<{ id: unknown }>;
+
+        try {
+          rows = (await transaction`
+            insert into public.component_market_offers (
+              public_component_id,
+              provider,
+              external_product_id,
+              offer_scope,
+              provider_variant_id,
+              country_code,
+              availability_status,
+              price_amount,
+              price_currency,
+              product_url,
+              affiliate_url,
+              current_observed_at,
+              published_at,
+              created_at,
+              updated_at
+            )
+            values (
+              ${input.publicComponentId},
+              ${offer.provider},
+              ${offer.externalProductId},
+              ${offer.offerScope},
+              ${offer.providerVariantId},
+              ${offer.countryCode},
+              ${offer.availabilityStatus},
+              ${offer.amount},
+              ${offer.currency},
+              ${offer.productUrl},
+              ${offer.affiliateUrl},
+              ${offer.currentObservedAt},
+              ${input.publishedAt},
+              ${input.publishedAt},
+              ${input.publishedAt}
+            )
+            returning id
+          `) as Array<{ id: unknown }>;
+        } catch (error) {
+          throw toSafeRepositoryError(
+            error,
+            messages.createComponent,
+            configuration,
+          );
+        }
+
+        if (typeof rows[0]?.id !== "string") {
+          throw invalid();
+        }
+      }
     },
   };
 

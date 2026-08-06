@@ -593,6 +593,87 @@ describe("component publication transaction and atomicity", () => {
   });
 });
 
+type MarketOffersSpy = (input: {
+  providerProductId: string;
+  publicComponentId: string;
+  publishedAt: Date;
+}) => Promise<void>;
+
+function withMarketOffersSpy(
+  repository: ReturnType<typeof store>["repository"],
+  publishComponentMarketOffers: MarketOffersSpy,
+) {
+  return {
+    withTransaction<T>(
+      operation: (
+        transaction: ComponentPublicationMemoryTransaction<
+          TestSource,
+          Record<string, unknown>
+        > & {
+          publishComponentMarketOffers: MarketOffersSpy;
+        },
+      ) => Promise<T>,
+    ) {
+      return repository.withTransaction((transaction) =>
+        operation({ ...transaction, publishComponentMarketOffers }),
+      );
+    },
+  };
+}
+
+describe("component publication market offers", () => {
+  it("publishes market offers with the created component id before the foundation flips", async () => {
+    const memory = store();
+    const publishComponentMarketOffers = vi.fn<MarketOffersSpy>(
+      async () => undefined,
+    );
+
+    await publish({
+      repository: withMarketOffersSpy(
+        memory.repository,
+        publishComponentMarketOffers,
+      ) as unknown as ReturnType<typeof store>["repository"],
+    });
+
+    expect(publishComponentMarketOffers).toHaveBeenCalledExactlyOnceWith({
+      providerProductId: "provider-product-1",
+      publicComponentId: "component-1",
+      publishedAt: now,
+    });
+    expect(memory.events[0]?.nextPublicComponentId).toBe("component-1");
+  });
+
+  it("does not publish the component when market offers persistence fails", async () => {
+    const memory = store();
+    const publishComponentMarketOffers = vi.fn<MarketOffersSpy>(async () => {
+      throw new ComponentPublicationError(
+        "repository-error",
+        "Offre de marché du composant impossible.",
+      );
+    });
+
+    await expectPublicationError(
+      publish({
+        repository: withMarketOffersSpy(
+          memory.repository,
+          publishComponentMarketOffers,
+        ) as unknown as ReturnType<typeof store>["repository"],
+      }),
+      "repository-error",
+    );
+    expect(memory.components).toHaveLength(0);
+    expect(memory.events).toHaveLength(0);
+  });
+
+  it("does not require publishComponentMarketOffers to be implemented", async () => {
+    const memory = store();
+
+    await expect(publish({ repository: memory.repository })).resolves.toMatchObject({
+      publicComponentId: "component-1",
+    });
+  });
+});
+
 describe("component publication slug and compatibility", () => {
   it("rejects pre-existing slugs", async () => {
     await expectPublicationError(

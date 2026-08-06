@@ -638,6 +638,133 @@ describe("generic PostgreSQL component insert and slug handling", () => {
   });
 });
 
+describe("publishComponentMarketOffers", () => {
+  const publishedAt = new Date("2026-08-06T10:00:00.000Z");
+  const marketOfferInput = {
+    providerProductId: "provider-product-1",
+    publicComponentId: "component-1",
+    publishedAt,
+  };
+
+  it("materializes the provider FR offer as a public component offer", async () => {
+    const fake = createFakeTransaction([
+      {
+        rows: [
+          {
+            provider: "fixture",
+            external_product_id: "frame-1",
+            offer_scope: "listing",
+            provider_variant_id: null,
+            country_code: "FR",
+            availability_status: "available",
+            price_amount: "59.90",
+            price_currency: "EUR",
+            product_url: "https://byfpv-review-fixtures.invalid/frame",
+            affiliate_url: null,
+            current_observed_at: publishedAt,
+          },
+        ],
+      },
+      { rows: [{ id: "component-offer-1" }] },
+    ]);
+
+    await createBoundTestRepository(fake).withTransaction((transaction) =>
+      transaction.publishComponentMarketOffers!(marketOfferInput),
+    );
+
+    const offerInsertIndex = fake.queries.findIndex((query) =>
+      query.includes("insert into public.component_market_offers"),
+    );
+
+    expect(offerInsertIndex).toBeGreaterThanOrEqual(0);
+    expect(fake.parameters[offerInsertIndex]).toEqual([
+      "component-1",
+      "fixture",
+      "frame-1",
+      "listing",
+      null,
+      "FR",
+      "available",
+      "59.90",
+      "EUR",
+      "https://byfpv-review-fixtures.invalid/frame",
+      null,
+      publishedAt,
+      publishedAt,
+      publishedAt,
+      publishedAt,
+    ]);
+  });
+
+  it("does not fail and inserts nothing when no offer exists for the provider product", async () => {
+    const fake = createFakeTransaction([{ rows: [] }]);
+
+    await createBoundTestRepository(fake).withTransaction((transaction) =>
+      transaction.publishComponentMarketOffers!(marketOfferInput),
+    );
+
+    expect(
+      fake.queries.some((query) =>
+        query.includes("insert into public.component_market_offers"),
+      ),
+    ).toBe(false);
+  });
+
+  it("rejects an invalid offer source instead of inserting it", async () => {
+    const fake = createFakeTransaction([
+      {
+        rows: [
+          {
+            provider: "fixture",
+            external_product_id: "frame-1",
+            offer_scope: "listing",
+            provider_variant_id: null,
+            country_code: "FR",
+            availability_status: "available",
+            price_amount: "not-a-number",
+            price_currency: "EUR",
+            product_url: null,
+            affiliate_url: null,
+            current_observed_at: publishedAt,
+          },
+        ],
+      },
+    ]);
+
+    await expect(
+      createBoundTestRepository(fake).withTransaction((transaction) =>
+        transaction.publishComponentMarketOffers!(marketOfferInput),
+      ),
+    ).rejects.toMatchObject({ code: "invalid-database-data" });
+  });
+
+  it("surfaces a repository-error when the offer read fails", async () => {
+    const fake = createFakeTransaction([
+      { error: { code: "XX000", message: "raw offer read failure" } },
+    ]);
+
+    await expect(
+      createBoundTestRepository(fake).withTransaction((transaction) =>
+        transaction.publishComponentMarketOffers!(marketOfferInput),
+      ),
+    ).rejects.toMatchObject({ code: "repository-error" });
+  });
+
+  it("uses parameterized values and reads from the private offers table", async () => {
+    const fake = createFakeTransaction([
+      { rows: [] },
+    ]);
+
+    await createBoundTestRepository(fake).withTransaction((transaction) =>
+      transaction.publishComponentMarketOffers!(marketOfferInput),
+    );
+
+    const sqlText = fake.queries.join(" ");
+    expect(sqlText).toContain("private.provider_product_market_offers");
+    expect(fake.parameters.flat()).toContain("provider-product-1");
+  });
+});
+
 describe("generic PostgreSQL component publication factories", () => {
   it("runs the autonomous factory through sql.begin", async () => {
     const fake = createFakeTransaction();

@@ -435,13 +435,14 @@ describe("postgres battery publication repository", () => {
     ).rejects.toMatchObject({ code: "invalid-database-data" });
   });
 
-  it("never reads or writes a market offer", async () => {
+  it("reads the provider market offers but writes none when the provider product has no offer", async () => {
     const fake = createFakeTransaction([
       { rows: [{ id: "provider-product-battery-1" }] },
       { rows: [validSourceRow()] },
       { rows: [{ id: "category-battery", slug: "battery" }] },
       { rows: [] },
       { rows: [validComponentRow()] },
+      { rows: [] },
     ]);
     const repository = createPostgresBatteryPublicationTransactionRepository({
       transaction: fake.transaction,
@@ -453,8 +454,11 @@ describe("postgres battery publication repository", () => {
       clock: { now: () => new Date("2026-07-20T12:00:00.000Z") },
     });
 
-    expect(fake.queries.join(" ")).not.toMatch(
-      /market_offer|provider_product_market_offers/i,
+    expect(fake.queries.join(" ")).toContain(
+      "private.provider_product_market_offers",
+    );
+    expect(fake.queries.join(" ")).not.toContain(
+      "insert into public.component_market_offers",
     );
     expect(fake.json).toHaveBeenCalledWith(BATTERY_SPECIFICATIONS);
   });
