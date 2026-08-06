@@ -1,7 +1,10 @@
 # Champs non confirmés — SoloGood F405 55A (fc-esc-stack)
 
-Composant : `sologood-f405-55a-stack` · bundle public `04e4812e-21fe-42ce-a070-c77ac56d533d`
-Produit fournisseur `8246ba2e-fe9c-44e2-8baa-bb5379488290` · source structurée revision 1
+Composant : `sologood-f405-55a-stack` · bundle public `de1b0cf7-6020-421b-a732-52a2ac3c9bdd`
+Produit fournisseur `e166a8a7-68e9-4fd4-b1b1-b98cfe90aa85` · source structurée revision 1
+
+(Republié le 2026-08-06 après réinitialisation de la base locale — mêmes
+valeurs documentées ci-dessous, nouveaux identifiants de ligne.)
 
 ## Contexte
 
