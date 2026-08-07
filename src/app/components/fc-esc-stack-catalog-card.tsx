@@ -1,13 +1,11 @@
 import Link from "next/link";
 import type { CatalogFcEscStack, CatalogFcEscStackMembers } from "@/features/catalog/get-fc-esc-stacks";
 
-function formatPrice(priceCents: number | null) {
-  return priceCents === null
-    ? "Prix non renseigné"
-    : new Intl.NumberFormat("fr-FR", {
-        style: "currency",
-        currency: "EUR",
-      }).format(priceCents / 100);
+function formatPrice(priceCents: number) {
+  return new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency: "EUR",
+  }).format(priceCents / 100);
 }
 
 export function getActiveFcEscStacks(
@@ -62,9 +60,13 @@ export function FcEscStackCatalogCard({
             {brand} {model}
           </h3>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-lg font-bold text-[var(--byfpv-accent)]">
-              {formatPrice(priceCents)}
-            </span>
+            {priceCents === null ? (
+              <span className="text-lg font-bold text-[var(--byfpv-muted)]">—</span>
+            ) : (
+              <span className="text-lg font-bold text-[var(--byfpv-accent)]">
+                {formatPrice(priceCents)}
+              </span>
+            )}
           </div>
         </div>
       </div>

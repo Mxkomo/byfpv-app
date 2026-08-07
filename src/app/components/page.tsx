@@ -147,9 +147,13 @@ function CatalogComponentCard({
           </h3>
 
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-lg font-bold text-[var(--byfpv-accent)]">
-              {formatComponentPrice(priceCents)}
-            </span>
+            {priceCents === null ? (
+              <span className="text-lg font-bold text-[var(--byfpv-muted)]">—</span>
+            ) : (
+              <span className="text-lg font-bold text-[var(--byfpv-accent)]">
+                {formatComponentPrice(priceCents)}
+              </span>
+            )}
           </div>
           {isListingPrice ? (
             <p className="text-xs text-[var(--byfpv-muted)]">Prix de l’annonce</p>
