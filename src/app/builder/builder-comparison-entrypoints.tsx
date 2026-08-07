@@ -22,17 +22,39 @@ export function BuilderComparisonToggleButton({
   isSelected,
   onToggle,
   compact = false,
+  iconOnly = false,
 }: {
   isReady: boolean;
   isSelected: boolean;
   onToggle: () => void;
   compact?: boolean;
+  iconOnly?: boolean;
 }) {
   const label = isSelected
     ? "Retirer de la comparaison"
     : compact
       ? "Comparer"
       : "Ajouter à la comparaison";
+
+  if (iconOnly) {
+    return (
+      <button
+        type="button"
+        aria-pressed={isSelected}
+        aria-label={label}
+        title={label}
+        disabled={!isReady}
+        onClick={onToggle}
+        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-base leading-none outline-none transition-colors focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-wait disabled:opacity-60 ${
+          isSelected
+            ? "border-[var(--byfpv-accent)] text-[var(--byfpv-accent)]"
+            : "border-[var(--byfpv-border)] text-[var(--byfpv-muted)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)]"
+        }`}
+      >
+        <span aria-hidden="true">{isSelected ? "⊖" : "⊕"}</span>
+      </button>
+    );
+  }
 
   return (
     <button
@@ -50,9 +72,11 @@ export function BuilderComparisonToggleButton({
 export function BuilderComparisonToggle({
   product,
   compact = false,
+  iconOnly = false,
 }: {
   product: BuilderComparisonProduct;
   compact?: boolean;
+  iconOnly?: boolean;
 }) {
   const { isReady, isSelected, toggleProduct } =
     useBuilderComparisonSelection();
@@ -63,6 +87,7 @@ export function BuilderComparisonToggle({
       isReady={isReady}
       isSelected={selected}
       compact={compact}
+      iconOnly={iconOnly}
       onToggle={() => toggleProduct(product)}
     />
   );

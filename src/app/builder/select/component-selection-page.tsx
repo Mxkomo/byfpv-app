@@ -22,12 +22,12 @@ import { useSanitizedBuilderSelection } from "../use-sanitized-builder-selection
 import { useBuilderSelection } from "../builder-selection-provider";
 import { BuilderComparisonToggle } from "../builder-comparison-entrypoints";
 
-function ComponentImage({ option }: { option: SelectionPageOption }) {
+function ComponentCardImage({ option }: { option: SelectionPageOption }) {
   const component = option.component;
 
   return (
     <div
-      className="flex aspect-[16/9] items-center justify-center bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
+      className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--byfpv-surface)] bg-cover bg-center sm:h-24 sm:w-24"
       role={component.imageUrl ? "img" : undefined}
       aria-label={
         component.imageUrl
@@ -45,7 +45,9 @@ function ComponentImage({ option }: { option: SelectionPageOption }) {
           Image de {component.brand} {component.model}
         </span>
       ) : (
-        "Image à venir"
+        <span className="flex h-full items-center justify-center px-1 text-center text-[10px] font-medium leading-tight text-[var(--byfpv-muted)]">
+          Image à venir
+        </span>
       )}
     </div>
   );
@@ -60,8 +62,8 @@ function DetailList({
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
       {details.map((detail) => (
         <div key={detail.label} className="min-w-0">
-          <dt className="font-medium text-zinc-500">{detail.label}</dt>
-          <dd className="mt-1 break-words font-semibold text-zinc-950">
+          <dt className="font-medium text-[var(--byfpv-muted)]">{detail.label}</dt>
+          <dd className="mt-1 break-words font-semibold text-[var(--byfpv-text)]">
             {detail.value}
           </dd>
         </div>
@@ -85,11 +87,12 @@ export function ComponentCard({
   const offerPriceCents = getBestKnownBuilderPublicMarketOfferPriceCents(offer);
   const isListingPrice = offerPriceCents !== null && offer?.scope === "listing";
   const detailPath = createBuilderComponentDetailPath(componentType, component.slug);
+  const isIncompatible = option.compatibilityStatus === "incompatible";
   const status =
     option.compatibilityStatus === "compatible"
       ? "Compatible"
       : option.compatibilityStatus === "missing-data"
-        ? "Compatibilité partielle — données manquantes"
+        ? "Données manquantes"
         : "Incompatible";
   const statusBadgeClassName =
     option.compatibilityStatus === "compatible"
@@ -97,105 +100,112 @@ export function ComponentCard({
       : option.compatibilityStatus === "missing-data"
         ? "bg-[var(--byfpv-surface-raised)] text-amber-400"
         : "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-danger)]";
-  const buttonLabel = option.isSelected
-    ? "Sélectionné"
-    : option.compatibilityStatus === "incompatible"
-      ? "Incompatible"
-      : "Choisir";
+  const buttonLabel = option.isSelected ? "Sélectionné" : "Sélectionner";
   const messages =
     option.compatibilityStatus === "compatible"
       ? option.compatibilityMessages
       : option.incompatibilityMessages;
+  const keySpecsLine = option.primaryDetails
+    .map((detail) => detail.value)
+    .join(" · ");
 
   return (
-    <article className="min-w-0 overflow-hidden rounded-md border border-zinc-200 bg-white shadow-sm">
-      <ComponentImage option={option} />
+    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4">
+      <div className="flex gap-3">
+        <ComponentCardImage option={option} />
 
-      <div className="flex flex-col gap-4 p-5">
-        <header className="min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="break-words text-sm font-semibold text-zinc-500">
+              <p className="truncate text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
                 {component.brand}
               </p>
-              <h2 className="mt-1 break-words text-xl font-bold tracking-normal text-zinc-950">
+              <h2 className="mt-0.5 truncate text-base font-bold text-[var(--byfpv-text)]">
                 {component.model}
               </h2>
             </div>
-            <p
-              className={`rounded-md px-2 py-1 text-xs font-semibold ${statusBadgeClassName}`}
+            <span
+              className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold ${statusBadgeClassName}`}
             >
               {status}
-            </p>
+            </span>
           </div>
-          <p className="mt-2 text-sm font-semibold text-zinc-800">
-            {formatComponentPrice(offerPriceCents ?? component.priceCents)}
-          </p>
+
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-lg font-bold text-[var(--byfpv-accent)]">
+              {formatComponentPrice(offerPriceCents ?? component.priceCents)}
+            </span>
+          </div>
           {isListingPrice ? (
-            <p className="mt-1 text-xs text-zinc-500">Prix de l’annonce</p>
+            <p className="text-xs text-[var(--byfpv-muted)]">Prix de l’annonce</p>
           ) : null}
-          {component.description ? (
-            <p className="mt-3 break-words text-sm leading-6 text-zinc-700">
-              {component.description}
+
+          {keySpecsLine ? (
+            <p className="mt-1 truncate text-xs text-[var(--byfpv-muted)]">
+              {keySpecsLine}
             </p>
           ) : null}
-        </header>
-
-        <DetailList details={option.primaryDetails} />
-
-        {messages.length > 0 ? (
-          <ul className="space-y-2 text-sm leading-6 text-zinc-700">
-            {messages.map((message) => (
-              <li key={message} className="break-words">
-                {message}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        {option.secondaryDetails.length > 0 ? (
-          <details className="rounded-md border border-zinc-200 p-3 text-sm">
-            <summary className="cursor-pointer font-semibold text-zinc-800">
-              Voir les détails
-            </summary>
-            <div className="mt-3">
-              <DetailList details={option.secondaryDetails} />
-            </div>
-          </details>
-        ) : null}
-
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <button
-            type="button"
-            disabled={option.compatibilityStatus === "incompatible"}
-            aria-pressed={option.isSelected}
-            onClick={() => onSelect(component.id)}
-            className={`min-h-11 rounded-md border px-4 py-2 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500 ${
-              option.isSelected
-                ? "border-transparent bg-[var(--byfpv-accent)] text-[var(--byfpv-bg)]"
-                : "border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)]"
-            }`}
-          >
-            {buttonLabel}
-          </button>
-          {detailPath ? (
-            <Link
-              href={detailPath}
-              className="inline-flex min-h-11 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
-            >
-              Voir la fiche
-            </Link>
-          ) : null}
-          <BuilderComparisonToggle
-            compact
-            product={{
-              category: componentType,
-              slug: component.slug,
-              brand: component.brand,
-              model: component.model,
-            }}
-          />
         </div>
+      </div>
+
+      {messages.length > 0 ? (
+        <ul className="space-y-1 text-xs leading-5 text-[var(--byfpv-muted)]">
+          {messages.map((message) => (
+            <li key={message} className="break-words">
+              {message}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {option.secondaryDetails.length > 0 ? (
+        <details className="group border-t border-[var(--byfpv-border)] pt-2 text-xs">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 font-medium text-[var(--byfpv-muted)] [&::-webkit-details-marker]:hidden">
+            <span
+              aria-hidden="true"
+              className="inline-block transition-transform group-open:rotate-90"
+            >
+              ▸
+            </span>
+            Voir les détails
+          </summary>
+          <div className="mt-3">
+            <DetailList details={option.secondaryDetails} />
+          </div>
+        </details>
+      ) : null}
+
+      <div className="flex items-center gap-2 border-t border-[var(--byfpv-border)] pt-3">
+        <button
+          type="button"
+          disabled={isIncompatible}
+          aria-pressed={option.isSelected}
+          onClick={() => onSelect(component.id)}
+          className={`flex min-h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${
+            option.isSelected
+              ? "bg-[var(--byfpv-accent)] text-[var(--byfpv-bg)]"
+              : "border border-[var(--byfpv-border)] text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)]"
+          }`}
+        >
+          {isIncompatible ? "Incompatible" : buttonLabel}
+        </button>
+        {detailPath ? (
+          <Link
+            href={detailPath}
+            className="flex min-h-10 items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+          >
+            Voir la fiche
+          </Link>
+        ) : null}
+        <BuilderComparisonToggle
+          iconOnly
+          product={{
+            category: componentType,
+            slug: component.slug,
+            brand: component.brand,
+            model: component.model,
+          }}
+        />
       </div>
     </article>
   );
@@ -313,7 +323,7 @@ export function ComponentSelectionPage({
             {pageState.emptySearchMessage}
           </p>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             {visibleOptions.map((option) => (
               <ComponentCard
                 key={option.component.id}
