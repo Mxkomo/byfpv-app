@@ -125,6 +125,14 @@ export function structuredSourceToExtractionSpecs<
         statorHeightMm: confirmedWhenDefined(specs.stator_height_mm),
         kv: confirmedWhenDefined(specs.kv),
         mountPatternMm: confirmedWhenDefined(specs.mount_pattern_mm),
+        // Nullable en catalogue (aucune source fiable pour le T-Motor Velox
+        // V2207 V2 1750KV). Contrairement aux autres champs nullable
+        // ci-dessus, `null` est propagé tel quel (pas `?? undefined`) : une
+        // fois confirmée par l'humain, la spec doit rester distinguable
+        // d'un champ jamais renseigné, car resolveMotorPublicationConfirmed
+        // Overrides (motor-publication-source.ts) reconstruit les overrides
+        // de publication à partir de cette extraction — omettre la clé
+        // ferait perdre la confirmation "absent" lors de la publication.
         propellerMountType: confirmedWhenDefined(specs.propeller_mount_type),
         shaftDiameterMm: confirmedWhenDefined(specs.shaft_diameter_mm),
         motorWeightGrams: confirmedWhenDefined(specs.motor_weight_grams),

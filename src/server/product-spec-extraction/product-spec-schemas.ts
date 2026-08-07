@@ -13,6 +13,7 @@ const extracted = <T extends z.ZodType>(value: T) =>
 
 const ExtractedNumberSpecSchema = extracted(z.number());
 const ExtractedStringSpecSchema = extracted(z.string());
+const ExtractedNullableStringSpecSchema = extracted(z.string().nullable());
 
 export const BatteryExtractionSpecsSchema = z
   .object({
@@ -91,7 +92,7 @@ export const MotorExtractionSpecsSchema = z
     statorDiameterMm: ExtractedNumberSpecSchema.optional(),
     statorHeightMm: ExtractedNumberSpecSchema.optional(),
     mountPatternMm: ExtractedStringSpecSchema.optional(),
-    propellerMountType: ExtractedStringSpecSchema.optional(),
+    propellerMountType: ExtractedNullableStringSpecSchema.optional(),
     shaftDiameterMm: ExtractedNumberSpecSchema.optional(),
     motorWeightGrams: ExtractedNumberSpecSchema.optional(),
     inputCellMin: ExtractedNumberSpecSchema.optional(),

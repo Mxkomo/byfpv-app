@@ -29,7 +29,13 @@ export const MotorSpecificationsSchema = z
     stator_height_mm: positiveNumber("stator_height_mm"),
     kv: positiveInteger("kv"),
     mount_pattern_mm: nonEmptyText("mount_pattern_mm"),
-    propeller_mount_type: nonEmptyText("propeller_mount_type"),
+    // Nullable : aucune source (titre AliExpress, fiche fabricant,
+    // revendeurs) ne documente ce champ pour le T-Motor Velox V2207 V2
+    // 1750KV. Consommé par checkMotorPropellerCompatibility : la donnée
+    // manquante produit un verdict "missing-data" explicite plutôt qu'un
+    // faux compatible/incompatible (voir Priorité 5,
+    // src/features/compatibility/compatibility-verdict.ts).
+    propeller_mount_type: nonEmptyText("propeller_mount_type").nullable(),
     shaft_diameter_mm: positiveNumber("shaft_diameter_mm"),
     motor_weight_grams: positiveNumber("motor_weight_grams"),
     min_battery_cells: positiveInteger("min_battery_cells"),

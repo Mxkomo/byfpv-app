@@ -495,7 +495,7 @@ const motorShape = {
   mount_pattern_mm: optionalSpecificationText(
     MotorSpecificationsSchema.shape.mount_pattern_mm,
   ),
-  propeller_mount_type: optionalSpecificationText(
+  propeller_mount_type: optionalNullableSpecificationText(
     MotorSpecificationsSchema.shape.propeller_mount_type,
   ),
   shaft_diameter_mm: optionalNumericText(

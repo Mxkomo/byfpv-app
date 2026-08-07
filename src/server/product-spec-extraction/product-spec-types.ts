@@ -48,7 +48,10 @@ export type MotorSpecs = {
   statorDiameterMm?: ExtractedSpecValue<number>;
   statorHeightMm?: ExtractedSpecValue<number>;
   mountPatternMm?: ExtractedSpecValue<string>;
-  propellerMountType?: ExtractedSpecValue<string>;
+  // Nullable value (not just an absent key): distinguishes "confirmed absent
+  // in the structured source" from "never extracted at all" — see
+  // structuredSourceToExtractionSpecs's motor case.
+  propellerMountType?: ExtractedSpecValue<string | null>;
   shaftDiameterMm?: ExtractedSpecValue<number>;
   motorWeightGrams?: ExtractedSpecValue<number>;
   inputCellMin?: ExtractedSpecValue<number>;

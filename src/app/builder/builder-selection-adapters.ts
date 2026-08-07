@@ -540,7 +540,7 @@ export function getMotorSelectionOptions({
       secondaryDetails: [
         {
           label: "Montage hélice",
-          value: motor.specifications.propeller_mount_type,
+          value: motor.specifications.propeller_mount_type ?? "Non communiqué",
         },
         {
           label: "Plage batterie",

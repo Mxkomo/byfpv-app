@@ -32,6 +32,7 @@ type MotorStructuredSpecField = Readonly<{
   type: "text" | "number";
   min?: string;
   step?: string;
+  placeholder?: string;
 }>;
 
 const FIELDS: readonly MotorStructuredSpecField[] = [
@@ -65,6 +66,7 @@ const FIELDS: readonly MotorStructuredSpecField[] = [
     name: "propeller_mount_type",
     label: "Type de montage hélice",
     type: "text",
+    placeholder: "Laisser vide si non communiqué",
   },
   {
     name: "shaft_diameter_mm",
@@ -186,6 +188,7 @@ export function ProviderProductMotorStructuredSpecSourceForm({
               type={field.type}
               min={field.min}
               step={field.step}
+              placeholder={field.placeholder}
               defaultValue={initialDraft?.[field.name] ?? ""}
               className="mt-2 min-h-11 w-full rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-3 py-2 text-sm text-[var(--byfpv-text)] outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
             />

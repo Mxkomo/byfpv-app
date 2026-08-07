@@ -42,14 +42,20 @@ function formNumber(formData: FormData, name: string) {
   return value === "" ? undefined : Number(value.replace(",", "."));
 }
 
+function formNullableText(formData: FormData, name: string) {
+  const raw = formData.get(name);
+  return raw === null ? undefined : formText(formData, name) || null;
+}
+
 function compactDraft(formData: FormData) {
   const values = {
     stator_width_mm: formNumber(formData, "stator_width_mm"),
     stator_height_mm: formNumber(formData, "stator_height_mm"),
     kv: formNumber(formData, "kv"),
     mount_pattern_mm: formText(formData, "mount_pattern_mm") || undefined,
-    propeller_mount_type:
-      formText(formData, "propeller_mount_type") || undefined,
+    // Nullable côté catalogue : un champ soumis vide doit être enregistré
+    // comme null explicite (confirmé absent), pas omis (toujours manquant).
+    propeller_mount_type: formNullableText(formData, "propeller_mount_type"),
     shaft_diameter_mm: formNumber(formData, "shaft_diameter_mm"),
     motor_weight_grams: formNumber(formData, "motor_weight_grams"),
     min_battery_cells: formNumber(formData, "min_battery_cells"),

@@ -23,9 +23,20 @@ type PropellerWithNullableMountType = Omit<
   mount_type: string | null;
 };
 
+/** `propeller_mount_type` has no reliable source for some AliExpress motor
+ * listings (e.g. T-Motor Velox V2207 V2 1750KV — undocumented in title and
+ * manufacturer page alike). Same widening as PropellerWithNullableMountType
+ * above. See Priority 5 design in compatibility-verdict.ts. */
+type MotorWithNullablePropellerMountType = Omit<
+  MotorSpecifications,
+  "propeller_mount_type"
+> & {
+  propeller_mount_type: string | null;
+};
+
 type MotorPropellerCompatibilityContext = {
   code: MotorPropellerCompatibilityCode;
-  motorPropellerMountType: string;
+  motorPropellerMountType: string | null;
   propellerMountType: string | null;
 };
 
@@ -38,13 +49,18 @@ export type MotorPropellerCompatibilityResult =
 // seront évalués par des règles séparées.
 // Les entrées doivent déjà avoir été validées avec les schémas Zod du catalogue.
 export function checkMotorPropellerCompatibility(
-  motor: MotorSpecifications,
+  motor: MotorWithNullablePropellerMountType,
   propeller: PropellerWithNullableMountType,
 ): MotorPropellerCompatibilityResult {
   const motorPropellerMountType = motor.propeller_mount_type;
   const propellerMountType = propeller.mount_type;
 
   const missingFields = findMissingCompatibilityFields([
+    {
+      component: "motor",
+      field: "propeller_mount_type",
+      value: motorPropellerMountType,
+    },
     {
       component: "propeller",
       field: "mount_type",

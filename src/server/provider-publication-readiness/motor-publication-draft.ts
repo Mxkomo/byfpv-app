@@ -81,7 +81,7 @@ export type MotorProviderProductPublicationDraft = {
     stator_height_mm: DraftField<number>;
     kv: DraftField<number>;
     mount_pattern_mm: DraftField<string>;
-    propeller_mount_type: DraftField<string>;
+    propeller_mount_type: DraftField<string | null>;
     shaft_diameter_mm: DraftField<number>;
     motor_weight_grams: DraftField<number>;
     min_battery_cells: DraftField<number>;

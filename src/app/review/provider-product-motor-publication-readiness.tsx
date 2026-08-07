@@ -55,7 +55,7 @@ export function ProviderProductMotorPublicationReadiness({
               }`}
             >
               {field.status === "present"
-                ? `✓ ${field.value}`
+                ? `✓ ${field.value ?? "Non communiqué"}`
                 : field.status === "invalid"
                   ? "✕ Invalide"
                   : "✕ Manquant"}
