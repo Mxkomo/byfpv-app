@@ -35,28 +35,56 @@ export function FcEscStackCatalogCard({
   const priceCents = native ? stack.priceCents : member!.priceCents;
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
-      <div className="flex aspect-[16/9] items-center justify-center bg-zinc-100 text-sm font-medium text-zinc-500">
-        {imageUrl ? <span className="sr-only">Image de la stack {brand} {model}</span> : "Image à venir"}
-      </div>
-      <div className="flex flex-1 flex-col gap-5 p-5">
-        <header>
-          <p className="text-sm font-semibold text-zinc-500">Stack FC + ESC</p>
-          <h3 className="mt-1 line-clamp-2 text-xl font-bold tracking-normal text-zinc-950">
+    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4">
+      <div className="flex gap-3">
+        <div
+          className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--byfpv-bg)] bg-cover bg-center"
+          role={imageUrl ? "img" : undefined}
+          aria-label={imageUrl ? `Image de la stack ${brand} ${model}` : undefined}
+          style={imageUrl ? { backgroundImage: `url(${imageUrl})` } : {}}
+        >
+          {imageUrl ? (
+            <span className="sr-only">
+              Image de la stack {brand} {model}
+            </span>
+          ) : (
+            <span className="flex h-full items-center justify-center px-1 text-center text-[10px] font-medium leading-tight text-[var(--byfpv-muted)]">
+              Image à venir
+            </span>
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
+            Stack FC + ESC
+          </p>
+          <h3 className="mt-0.5 line-clamp-2 text-base font-bold text-[var(--byfpv-text)]">
             {brand} {model}
           </h3>
-        </header>
-        <dl className="mt-auto grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-          <div><dt className="font-medium text-zinc-500">Poids total</dt><dd className="mt-1 font-semibold text-zinc-950">{totalWeightGrams ?? "Non renseigné"}{totalWeightGrams === undefined ? "" : " g"}</dd></div>
-          <div><dt className="font-medium text-zinc-500">Prix</dt><dd className="mt-1 font-semibold text-zinc-950">{formatPrice(priceCents)}</dd></div>
-        </dl>
-        <Link
-          href={`/builder/components/fc-esc-stack/${slug}`}
-          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--byfpv-text)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] transition-colors hover:bg-[var(--byfpv-surface-raised)]"
-        >
-          Voir la fiche
-        </Link>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-lg font-bold text-[var(--byfpv-accent)]">
+              {formatPrice(priceCents)}
+            </span>
+          </div>
+        </div>
       </div>
+
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-[var(--byfpv-border)] pt-3 text-xs">
+        <div className="min-w-0">
+          <dt className="text-[var(--byfpv-muted)]">Poids total</dt>
+          <dd className="truncate font-semibold text-[var(--byfpv-text)]">
+            {totalWeightGrams ?? "Non renseigné"}
+            {totalWeightGrams === undefined ? "" : " g"}
+          </dd>
+        </div>
+      </dl>
+
+      <Link
+        href={`/builder/components/fc-esc-stack/${slug}`}
+        className="flex min-h-10 w-full items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+      >
+        Voir la fiche
+      </Link>
     </article>
   );
 }
