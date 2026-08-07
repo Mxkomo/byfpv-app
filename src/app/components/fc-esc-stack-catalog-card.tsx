@@ -1,5 +1,10 @@
 import Link from "next/link";
 import type { CatalogFcEscStack, CatalogFcEscStackMembers } from "@/features/catalog/get-fc-esc-stacks";
+import {
+  createBuilderPublicMarketOfferTargetKey,
+  getBestKnownBuilderPublicMarketOfferPriceCents,
+  type BuilderPublicMarketOffer,
+} from "../../features/builder/builder-public-market-offer";
 
 function formatPrice(priceCents: number) {
   return new Intl.NumberFormat("fr-FR", {
@@ -20,8 +25,10 @@ export function getActiveFcEscStacks(
 
 export function FcEscStackCatalogCard({
   stack,
+  marketOffers = {},
 }: {
   stack: CatalogFcEscStack | CatalogFcEscStackMembers;
+  marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {
   const native = "catalogStatus" in stack;
   const member = native ? null : stack.flightController;
@@ -30,7 +37,14 @@ export function FcEscStackCatalogCard({
   const slug = native ? stack.slug : member!.slug;
   const imageUrl = native ? stack.imageUrl : member!.imageUrl;
   const totalWeightGrams = native ? stack.totalWeightGrams : member!.bundleMembership?.totalWeightGrams;
-  const priceCents = native ? stack.priceCents : member!.priceCents;
+  const bundleId = native ? stack.id : member!.bundleMembership?.bundleId;
+  const offer = bundleId
+    ? marketOffers[createBuilderPublicMarketOfferTargetKey("bundle", bundleId)] ?? null
+    : null;
+  const offerPriceCents = getBestKnownBuilderPublicMarketOfferPriceCents(offer);
+  const fallbackPriceCents = native ? stack.priceCents : member!.priceCents;
+  const priceCents = offerPriceCents ?? fallbackPriceCents;
+  const isListingPrice = offerPriceCents !== null && offer?.scope === "listing";
 
   return (
     <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4">
@@ -68,6 +82,9 @@ export function FcEscStackCatalogCard({
               </span>
             )}
           </div>
+          {isListingPrice ? (
+            <p className="text-xs text-[var(--byfpv-muted)]">Prix de l’annonce</p>
+          ) : null}
         </div>
       </div>
 

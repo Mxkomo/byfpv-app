@@ -847,6 +847,7 @@ export default async function ComponentsPage() {
             <FcEscStackCatalogCard
               key={"id" in stack ? stack.id : stack.flightController.id}
               stack={stack}
+              marketOffers={marketOffers}
             />
           ))}
         </CatalogSection>
