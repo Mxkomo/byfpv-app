@@ -39,6 +39,13 @@ function formNumber(formData: FormData, name: string) {
   return value === "" ? Number.NaN : Number(value.replace(",", "."));
 }
 
+function formNullableNumber(formData: FormData, name: string) {
+  const raw = formData.get(name);
+  if (raw === null) return undefined;
+  const value = formText(formData, name);
+  return value === "" ? null : Number(value.replace(",", "."));
+}
+
 function formBoolean(formData: FormData, name: string) {
   const value = formText(formData, name);
 
@@ -84,14 +91,14 @@ export async function saveProviderProductFlightControllerStructuredSpecSourceAct
     controller_type: formText(formData, "controller_type"),
     mcu: formText(formData, "mcu"),
     gyro: formText(formData, "gyro"),
-    uart_count: formNumber(formData, "uart_count"),
+    uart_count: formNullableNumber(formData, "uart_count"),
     motor_output_count: formNumber(formData, "motor_output_count"),
     min_battery_cells: formNumber(formData, "min_battery_cells"),
     max_battery_cells: formNumber(formData, "max_battery_cells"),
     mount_pattern_mm: formText(formData, "mount_pattern_mm"),
     firmware: formText(formData, "firmware"),
     has_osd: formBoolean(formData, "has_osd"),
-    blackbox_storage_mb: formNumber(formData, "blackbox_storage_mb"),
+    blackbox_storage_mb: formNullableNumber(formData, "blackbox_storage_mb"),
     has_barometer: formBoolean(formData, "has_barometer"),
     fc_weight_grams: formNumber(formData, "fc_weight_grams"),
   });

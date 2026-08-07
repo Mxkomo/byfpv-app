@@ -283,7 +283,13 @@ export function getBuilderComponentSpecificationRows(
         row("mount-pattern", "Montage", `${spec.mount_pattern_mm} mm`),
         row("firmware", "Firmware", spec.firmware),
         row("osd", "OSD", spec.has_osd),
-        row("blackbox", "Stockage blackbox", `${spec.blackbox_storage_mb} MB`),
+        row(
+          "blackbox",
+          "Stockage blackbox",
+          spec.blackbox_storage_mb === null
+            ? null
+            : `${spec.blackbox_storage_mb} MB`,
+        ),
         row("barometer", "Baromètre", spec.has_barometer),
         row("weight", "Poids", `${spec.fc_weight_grams} g`),
       ]);

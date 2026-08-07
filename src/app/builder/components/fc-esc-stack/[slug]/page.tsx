@@ -56,7 +56,7 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
     </header>
     <div className="mt-8 grid gap-5 md:grid-cols-3">
       <section className="byfpv-builder-panel p-5"><h2 className="text-xl font-bold">Bundle</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{stack.mountPatternMm} · {stack.fcEscConnection} · {stack.stackHeightMm ?? "Hauteur non renseignée"} mm</p></section>
-      <section className="byfpv-builder-panel p-5"><h2 className="text-xl font-bold">Flight Controller</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{fc.mcu} · {fc.gyro} · {fc.uart_count} UART · {fc.motor_output_count} sorties · {fc.firmware}</p></section>
+      <section className="byfpv-builder-panel p-5"><h2 className="text-xl font-bold">Flight Controller</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{fc.mcu} · {fc.gyro} · {fc.uart_count ?? "UART non renseigné"}{fc.uart_count !== null ? " UART" : ""} · {fc.motor_output_count} sorties · {fc.firmware}</p></section>
       <section className="byfpv-builder-panel p-5"><h2 className="text-xl font-bold">ESC</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{esc.esc_type} · {esc.continuous_current_amps} A · {esc.burst_current_amps} A · {esc.firmware}</p></section>
     </div>
     <section className="byfpv-builder-panel mt-5 p-5">

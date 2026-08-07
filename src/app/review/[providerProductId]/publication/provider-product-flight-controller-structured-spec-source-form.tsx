@@ -34,6 +34,8 @@ type ScalarField = Readonly<{
   type: "text" | "number";
   min?: string;
   step?: string;
+  placeholder?: string;
+  required?: boolean;
 }>;
 
 const SCALAR_FIELDS: readonly ScalarField[] = [
@@ -50,6 +52,8 @@ const SCALAR_FIELDS: readonly ScalarField[] = [
     type: "number",
     min: "1",
     step: "1",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
   },
   {
     name: "motor_output_count",
@@ -84,6 +88,8 @@ const SCALAR_FIELDS: readonly ScalarField[] = [
     type: "number",
     min: "1",
     step: "1",
+    placeholder: "Laisser vide si non communiqué (ex. slot microSD amovible)",
+    required: false,
   },
   {
     name: "fc_weight_grams",
@@ -189,8 +195,9 @@ export function ProviderProductFlightControllerStructuredSpecSourceForm({
               type={field.type}
               min={field.min}
               step={field.step}
+              placeholder={field.placeholder}
               defaultValue={initialDraft?.[field.name] ?? ""}
-              required
+              required={field.required ?? true}
               className="mt-2 min-h-10 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300"
             />
           </div>

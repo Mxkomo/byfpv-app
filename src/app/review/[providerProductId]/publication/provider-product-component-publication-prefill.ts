@@ -545,14 +545,22 @@ export function createFlightControllerPublicationParsedFormPrefill(
     controller_type: specifications?.controller_type ?? "",
     mcu: specifications?.mcu ?? "",
     gyro: specifications?.gyro ?? "",
-    uart_count: value(specifications?.uart_count),
+    uart_count:
+      specifications?.uart_count === undefined ||
+      specifications.uart_count === null
+        ? ""
+        : String(specifications.uart_count),
     motor_output_count: value(specifications?.motor_output_count),
     min_battery_cells: value(specifications?.min_battery_cells),
     max_battery_cells: value(specifications?.max_battery_cells),
     mount_pattern_mm: specifications?.mount_pattern_mm ?? "",
     firmware: specifications?.firmware ?? "",
     has_osd: value(specifications?.has_osd),
-    blackbox_storage_mb: value(specifications?.blackbox_storage_mb),
+    blackbox_storage_mb:
+      specifications?.blackbox_storage_mb === undefined ||
+      specifications.blackbox_storage_mb === null
+        ? ""
+        : String(specifications.blackbox_storage_mb),
     has_barometer: value(specifications?.has_barometer),
     fc_weight_grams: value(specifications?.fc_weight_grams),
   };

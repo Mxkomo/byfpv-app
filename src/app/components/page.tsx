@@ -478,7 +478,13 @@ function FlightControllerCard({
       )}
       specs={[
         { label: "MCU", value: specifications.mcu },
-        { label: "UART", value: String(specifications.uart_count) },
+        {
+          label: "UART",
+          value:
+            specifications.uart_count === null
+              ? "Non communiqué"
+              : String(specifications.uart_count),
+        },
         {
           label: "Montage",
           value: `${specifications.mount_pattern_mm} mm`,

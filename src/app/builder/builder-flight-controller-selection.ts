@@ -196,7 +196,10 @@ export function getFlightControllerSummaryValues(
     model: flightController.model,
     mcu: flightController.specifications.mcu,
     gyro: flightController.specifications.gyro,
-    uartCount: String(flightController.specifications.uart_count),
+    uartCount:
+      flightController.specifications.uart_count === null
+        ? "Non communiqué"
+        : String(flightController.specifications.uart_count),
     motorOutputs: String(
       flightController.specifications.motor_output_count,
     ),

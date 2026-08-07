@@ -340,7 +340,13 @@ function getFallbackPrimaryDetails(
 
       return [
         { label: "MCU", value: specifications.mcu },
-        { label: "UART", value: String(specifications.uart_count) },
+        {
+          label: "UART",
+          value:
+            specifications.uart_count === null
+              ? "Non communiqué"
+              : String(specifications.uart_count),
+        },
         {
           label: "Montage",
           value: `${specifications.mount_pattern_mm} mm`,
@@ -673,7 +679,10 @@ function getFlightControllerOptions({
         { label: "MCU", value: option.flightController.specifications.mcu },
         {
           label: "UART",
-          value: String(option.flightController.specifications.uart_count),
+          value:
+            option.flightController.specifications.uart_count === null
+              ? "Non communiqué"
+              : String(option.flightController.specifications.uart_count),
         },
         {
           label: "Montage",

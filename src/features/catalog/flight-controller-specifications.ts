@@ -33,14 +33,26 @@ export const FlightControllerSpecificationsSchema = z
     controller_type: nonEmptyText("controller_type"),
     mcu: nonEmptyText("mcu"),
     gyro: nonEmptyText("gyro"),
-    uart_count: positiveInteger("uart_count"),
+    // Nullable : aucune source AliExpress fiable trouvée pour ce champ (le
+    // 6 publié sur le SoloGood F405 55A était une estimation, voir
+    // docs/fc-esc-stack-unconfirmed-specs.md). Consommé par 5 vérifications
+    // de compatibilité : la donnée manquante produit un verdict
+    // "missing-data" explicite plutôt qu'un faux compatible/incompatible
+    // (voir Priorité 5, src/features/compatibility/compatibility-verdict.ts).
+    uart_count: positiveInteger("uart_count").nullable(),
     motor_output_count: positiveInteger("motor_output_count"),
     min_battery_cells: positiveInteger("min_battery_cells"),
     max_battery_cells: positiveInteger("max_battery_cells"),
     mount_pattern_mm: nonEmptyText("mount_pattern_mm"),
     firmware: nonEmptyText("firmware"),
     has_osd: booleanValue("has_osd"),
-    blackbox_storage_mb: positiveInteger("blackbox_storage_mb"),
+    // Nullable : certains FC utilisent un slot microSD amovible plutôt
+    // qu'une puce flash embarquée de taille fixe (ex. SpeedyBee F405 V4,
+    // "supporte SDSC/SDHC jusqu'à 32GB") — la capacité dépend de la carte
+    // insérée par l'utilisateur, pas du produit. Champ purement informatif,
+    // non consommé par une vérification de compatibilité (voir
+    // docs/fc-esc-stack-unconfirmed-specs.md).
+    blackbox_storage_mb: positiveInteger("blackbox_storage_mb").nullable(),
     has_barometer: booleanValue("has_barometer"),
     fc_weight_grams: positiveNumber("fc_weight_grams"),
   })

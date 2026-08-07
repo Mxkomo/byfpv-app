@@ -96,14 +96,14 @@ export type FlightControllerProviderProductPublicationDraft = {
     controller_type: DraftField<string>;
     mcu: DraftField<string>;
     gyro: DraftField<string>;
-    uart_count: DraftField<number>;
+    uart_count: DraftField<number | null>;
     motor_output_count: DraftField<number>;
     min_battery_cells: DraftField<number>;
     max_battery_cells: DraftField<number>;
     mount_pattern_mm: DraftField<string>;
     firmware: DraftField<string>;
     has_osd: DraftField<boolean>;
-    blackbox_storage_mb: DraftField<number>;
+    blackbox_storage_mb: DraftField<number | null>;
     has_barometer: DraftField<boolean>;
     fc_weight_grams: DraftField<number>;
   };

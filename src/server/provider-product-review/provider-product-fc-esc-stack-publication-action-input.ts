@@ -94,6 +94,14 @@ const optionalNumericText = z.preprocess(
       : value,
   finiteNumericText.nullable(),
 );
+const optionalIntegerText = z.preprocess(
+  (value) =>
+    value === null ||
+    (typeof value === "string" && value.trim().length === 0)
+      ? null
+      : value,
+  integerText.nullable(),
+);
 
 const FormSchema = z
   .object({
@@ -112,14 +120,14 @@ const FormSchema = z
     fcControllerType: requiredText,
     fcMcu: requiredText,
     fcGyro: requiredText,
-    fcUartCount: integerText,
+    fcUartCount: optionalIntegerText,
     fcMotorOutputCount: integerText,
     fcMinBatteryCells: integerText,
     fcMaxBatteryCells: integerText,
     fcMountPatternMm: requiredText,
     fcFirmware: requiredText,
     fcHasOsd: booleanText,
-    fcBlackboxStorageMb: integerText,
+    fcBlackboxStorageMb: optionalIntegerText,
     fcHasBarometer: booleanText,
     fcWeightGrams: finiteNumericText,
     escType: requiredText,

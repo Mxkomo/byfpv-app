@@ -20,7 +20,7 @@ export type FcEscStackComparisonItem = Readonly<{
   flightController: {
     mcu: string;
     gyro: string;
-    uartCount: number;
+    uartCount: number | null;
     motorOutputCount: number;
     firmware: string;
     hasOsd: boolean;
@@ -178,7 +178,10 @@ const FC_ESC_STACK_COMPARISON_ROWS: FcEscStackComparisonRowDefinition[] = [
   {
     key: "fc-uart",
     label: "FC — UART",
-    getValue: (item) => String(item.flightController.uartCount),
+    getValue: (item) =>
+      item.flightController.uartCount === null
+        ? NOT_PROVIDED
+        : String(item.flightController.uartCount),
   },
   {
     key: "fc-motor-outputs",

@@ -414,7 +414,7 @@ const flightControllerShape = {
   gyro: optionalSpecificationText(
     FlightControllerSpecificationsSchema.shape.gyro,
   ),
-  uart_count: optionalNumericText(
+  uart_count: optionalNullableNumericText(
     FlightControllerSpecificationsSchema.shape.uart_count,
   ),
   motor_output_count: optionalNumericText(
@@ -433,7 +433,7 @@ const flightControllerShape = {
     FlightControllerSpecificationsSchema.shape.firmware,
   ),
   has_osd: optionalBooleanText,
-  blackbox_storage_mb: optionalNumericText(
+  blackbox_storage_mb: optionalNullableNumericText(
     FlightControllerSpecificationsSchema.shape.blackbox_storage_mb,
   ),
   has_barometer: optionalBooleanText,
