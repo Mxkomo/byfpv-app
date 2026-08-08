@@ -20,6 +20,20 @@ const offerRow = {
   updated_at: "2026-08-06T10:00:00.000Z",
 };
 
+const bundleOfferRow = {
+  id: "44444444-4444-4444-8444-444444444444",
+  public_bundle_id: "55555555-5555-4555-8555-555555555555",
+  offer_scope: "catalog-item",
+  provider_variant_id: null,
+  provider: "aliexpress",
+  country_code: "FR",
+  availability_status: "available",
+  price_amount: "94.90",
+  price_currency: "EUR",
+  affiliate_url: null,
+  updated_at: "2026-08-05T10:00:00.000Z",
+};
+
 function thenable<T>(value: T) {
   const node = {
     select: () => node,
@@ -36,10 +50,16 @@ function mockSupabase({
   offers = [offerRow],
   offersError = null as unknown,
   components = [{ id: offerRow.public_component_id, catalog_status: "active" }],
+  bundleOffers = [] as readonly (typeof bundleOfferRow)[],
+  bundleOffersError = null as unknown,
+  bundles = [] as readonly { id: string; catalog_status: string }[],
 }: {
   offers?: readonly (typeof offerRow)[];
   offersError?: unknown;
   components?: readonly { id: string; catalog_status: string }[];
+  bundleOffers?: readonly (typeof bundleOfferRow)[];
+  bundleOffersError?: unknown;
+  bundles?: readonly { id: string; catalog_status: string }[];
 } = {}) {
   const eqCalls: [string, unknown][] = [];
   const from = vi.fn((table: string) => {
@@ -62,6 +82,25 @@ function mockSupabase({
     if (table === "components") {
       return thenable({ data: components, error: null });
     }
+    if (table === "component_bundle_market_offers") {
+      const node = {
+        select: () => node,
+        eq: (column: string, value: unknown) => {
+          eqCalls.push([column, value]);
+          return node;
+        },
+        then(resolve: (value: unknown) => unknown) {
+          return Promise.resolve({
+            data: bundleOffersError ? null : bundleOffers,
+            error: bundleOffersError,
+          }).then(resolve);
+        },
+      };
+      return node;
+    }
+    if (table === "component_bundles") {
+      return thenable({ data: bundles, error: null });
+    }
     throw new Error(`unexpected table ${table}`);
   });
 
@@ -75,11 +114,9 @@ beforeEach(() => {
 });
 
 describe("component offers via the public Supabase client", () => {
-  it("reads component_market_offers through createClient instead of DATABASE_URL", async () => {
+  it("reads component_market_offers through createClient", async () => {
     mockSupabase();
-    const repository = createPostgresBuilderPublicMarketOffersRepository({
-      sql: null,
-    });
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
 
     const rows = await repository.loadForMarket("FR");
 
@@ -104,9 +141,7 @@ describe("component offers via the public Supabase client", () => {
 
   it("filters by country_code on loadForMarket", async () => {
     const { eqCalls } = mockSupabase();
-    const repository = createPostgresBuilderPublicMarketOffersRepository({
-      sql: null,
-    });
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
 
     await repository.loadForMarket("FR");
 
@@ -115,9 +150,7 @@ describe("component offers via the public Supabase client", () => {
 
   it("filters by id on loadRedirectSource", async () => {
     const { eqCalls } = mockSupabase();
-    const repository = createPostgresBuilderPublicMarketOffersRepository({
-      sql: null,
-    });
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
 
     await repository.loadRedirectSource(offerRow.id);
 
@@ -130,38 +163,23 @@ describe("component offers via the public Supabase client", () => {
         { id: offerRow.public_component_id, catalog_status: "withdrawn" },
       ],
     });
-    const repository = createPostgresBuilderPublicMarketOffersRepository({
-      sql: null,
-    });
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
 
     const [row] = await repository.loadForMarket("FR");
 
     expect(row?.target_is_active).toBe(false);
   });
 
-  it("does not require DATABASE_URL: works with sql set to null", async () => {
-    mockSupabase();
-    const repository = createPostgresBuilderPublicMarketOffersRepository({
-      sql: null,
-    });
-
-    await expect(repository.loadForMarket("FR")).resolves.toHaveLength(1);
-  });
-
-  it("returns an empty bundle set when sql is null, without throwing", async () => {
+  it("returns an empty set when Supabase returns no offers, without throwing", async () => {
     mockSupabase({ offers: [] });
-    const repository = createPostgresBuilderPublicMarketOffersRepository({
-      sql: null,
-    });
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
 
     await expect(repository.loadForMarket("FR")).resolves.toEqual([]);
   });
 
   it("wraps a Supabase read failure in a safe repository error", async () => {
     mockSupabase({ offersError: { message: "raw postgres detail" } });
-    const repository = createPostgresBuilderPublicMarketOffersRepository({
-      sql: null,
-    });
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
 
     await expect(repository.loadForMarket("FR")).rejects.toMatchObject({
       code: "repository-error",
@@ -169,33 +187,46 @@ describe("component offers via the public Supabase client", () => {
   });
 });
 
-describe("bundle branch stays on the unchanged Postgres query", () => {
-  function fakeSql(bundleRows: readonly Record<string, unknown>[]) {
-    return vi.fn(async () => bundleRows) as unknown as Parameters<
-      typeof createPostgresBuilderPublicMarketOffersRepository
-    >[0]["sql"];
-  }
-
-  it("merges component (Supabase) and bundle (Postgres) offers together", async () => {
-    mockSupabase();
-    const bundleRow = {
-      offer_id: "44444444-4444-4444-8444-444444444444",
-      target_type: "bundle",
-      target_id: "55555555-5555-4555-8555-555555555555",
-      offer_scope: "catalog-item",
-      provider_variant_id: null,
-      provider: "aliexpress",
-      country_code: "FR",
-      availability_status: "available",
-      price_amount: "94.90",
-      price_currency: "EUR",
-      affiliate_url: null,
-      updated_at: new Date("2026-08-05T10:00:00.000Z"),
-      target_is_active: true,
-    };
-    const repository = createPostgresBuilderPublicMarketOffersRepository({
-      sql: fakeSql([bundleRow]),
+describe("bundle offers via the public Supabase client", () => {
+  it("reads component_bundle_market_offers through createClient instead of DATABASE_URL", async () => {
+    mockSupabase({
+      offers: [],
+      bundleOffers: [bundleOfferRow],
+      bundles: [
+        { id: bundleOfferRow.public_bundle_id, catalog_status: "active" },
+      ],
     });
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
+
+    const rows = await repository.loadForMarket("FR");
+
+    expect(rows).toEqual([
+      {
+        offer_id: bundleOfferRow.id,
+        target_type: "bundle",
+        target_id: bundleOfferRow.public_bundle_id,
+        offer_scope: "catalog-item",
+        provider_variant_id: null,
+        provider: "aliexpress",
+        country_code: "FR",
+        availability_status: "available",
+        price_amount: "94.90",
+        price_currency: "EUR",
+        affiliate_url: null,
+        updated_at: new Date("2026-08-05T10:00:00.000Z"),
+        target_is_active: true,
+      },
+    ]);
+  });
+
+  it("merges component and bundle offers together", async () => {
+    mockSupabase({
+      bundleOffers: [bundleOfferRow],
+      bundles: [
+        { id: bundleOfferRow.public_bundle_id, catalog_status: "active" },
+      ],
+    });
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
 
     const rows = await repository.loadForMarket("FR");
 
@@ -205,17 +236,34 @@ describe("bundle branch stays on the unchanged Postgres query", () => {
     ]);
   });
 
-  it("still returns component offers when the bundle Postgres query itself fails", async () => {
-    mockSupabase();
-    const sql = vi.fn(async () => {
-      throw new Error("postgres://user:secret@remote.example SQL failed");
-    }) as unknown as Parameters<
-      typeof createPostgresBuilderPublicMarketOffersRepository
-    >[0]["sql"];
-
-    const repository = createPostgresBuilderPublicMarketOffersRepository({
-      sql,
+  it("marks the bundle offer inactive when the bundle is withdrawn", async () => {
+    mockSupabase({
+      offers: [],
+      bundleOffers: [bundleOfferRow],
+      bundles: [
+        { id: bundleOfferRow.public_bundle_id, catalog_status: "withdrawn" },
+      ],
     });
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
+
+    const [row] = await repository.loadForMarket("FR");
+
+    expect(row?.target_is_active).toBe(false);
+  });
+
+  it("returns an empty bundle set when Supabase returns no bundle offers, without throwing", async () => {
+    mockSupabase({ offers: [], bundleOffers: [] });
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
+
+    await expect(repository.loadForMarket("FR")).resolves.toEqual([]);
+  });
+
+  it("wraps a bundle Supabase read failure in a safe repository error", async () => {
+    mockSupabase({
+      offers: [],
+      bundleOffersError: { message: "raw postgres detail" },
+    });
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
 
     await expect(repository.loadForMarket("FR")).rejects.toMatchObject({
       code: "repository-error",
