@@ -108,10 +108,8 @@ vi.mock("../propeller-publication/propeller-publication", () => ({
 }));
 
 const unavailableCategoriesExceptBattery = [
-  "radio-receiver",
   "gps-module",
   "buzzer",
-  "video-antenna",
 ] as const;
 
 function createFrameRepository(): FramePublicationRepository {
@@ -344,6 +342,8 @@ describe("component publication dispatch types", () => {
       | "battery"
       | "fpv-camera"
       | "video-transmitter"
+      | "video-antenna"
+      | "radio-receiver"
       | "esc"
       | "flight-controller"
     >();
@@ -432,6 +432,14 @@ describe("component publication dispatch types", () => {
       | Readonly<{
           category: "video-transmitter";
           publicationArguments: ComponentPublicationArguments<"video-transmitter">;
+        }>
+      | Readonly<{
+          category: "video-antenna";
+          publicationArguments: ComponentPublicationArguments<"video-antenna">;
+        }>
+      | Readonly<{
+          category: "radio-receiver";
+          publicationArguments: ComponentPublicationArguments<"radio-receiver">;
         }>
       | Readonly<{
           category: "frame";
@@ -562,7 +570,7 @@ describe("registered component publisher resolution", () => {
     }
   });
 
-  it("rejects all four other unavailable categories", () => {
+  it("rejects the other unavailable categories", () => {
     for (const category of unavailableCategoriesExceptBattery) {
       expect(() => resolveRegisteredComponentPublisher(category)).toThrowError(
         new ComponentPublicationRegistryError(
@@ -910,7 +918,7 @@ describe("registered component publication errors and effects", () => {
 
   it("rejects an unavailable category before any publisher call", () => {
     expect(() =>
-      resolveRegisteredComponentPublisher("radio-receiver")
+      resolveRegisteredComponentPublisher("gps-module")
     ).toThrowError(
       ComponentPublicationRegistryError,
     );

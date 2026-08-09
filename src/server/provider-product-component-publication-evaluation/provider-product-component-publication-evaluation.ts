@@ -29,6 +29,10 @@ export function createProviderProductComponentPublicationEvaluationService(
         return dependencies.evaluators["fpv-camera"](request);
       case "video-transmitter":
         return dependencies.evaluators["video-transmitter"](request);
+      case "video-antenna":
+        return dependencies.evaluators["video-antenna"](request);
+      case "radio-receiver":
+        return dependencies.evaluators["radio-receiver"](request);
       case "esc":
         return dependencies.evaluators.esc(request);
       case "flight-controller":

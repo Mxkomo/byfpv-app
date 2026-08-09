@@ -13,6 +13,10 @@ export function resolveProviderProductPublicationPageCategory(
       return "fpv-camera";
     case "video-transmitter":
       return "video-transmitter";
+    case "video-antenna":
+      return "video-antenna";
+    case "radio-receiver":
+      return "radio-receiver";
     case "esc":
       return "esc";
     case "flight-controller":
@@ -33,6 +37,8 @@ export type ProviderProductPublicationPageRoute =
   | "generic-battery"
   | "generic-fpv-camera"
   | "generic-video-transmitter"
+  | "generic-video-antenna"
+  | "generic-radio-receiver"
   | "generic-esc"
   | "generic-flight-controller"
   | "generic-frame"
@@ -53,6 +59,10 @@ export function resolveProviderProductPublicationPageRoute(
       return "generic-fpv-camera";
     case "video-transmitter":
       return "generic-video-transmitter";
+    case "video-antenna":
+      return "generic-video-antenna";
+    case "radio-receiver":
+      return "generic-radio-receiver";
     case "esc":
       return "generic-esc";
     case "flight-controller":

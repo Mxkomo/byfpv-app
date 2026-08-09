@@ -24,6 +24,10 @@ function publicComponentSlug(
       return input.result.slug;
     case "video-transmitter":
       return input.result.slug;
+    case "video-antenna":
+      return input.result.slug;
+    case "radio-receiver":
+      return input.result.slug;
     case "esc":
       return input.result.slug;
     case "flight-controller":

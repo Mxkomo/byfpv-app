@@ -23,6 +23,12 @@ import {
 import {
   publishVideoTransmitterProviderProduct,
 } from "../generic-component-publication-configs/video-transmitter-publication";
+import {
+  publishVideoAntennaProviderProduct,
+} from "../generic-component-publication-configs/video-antenna-publication";
+import {
+  publishRadioReceiverProviderProduct,
+} from "../generic-component-publication-configs/radio-receiver-publication";
 import { publishEscProviderProduct } from "../esc-publication/esc-publication";
 import { publishFlightControllerProviderProduct } from "../flight-controller-publication/flight-controller-publication";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
@@ -74,10 +80,10 @@ export const COMPONENT_PUBLICATION_CATEGORY_REGISTRY: Readonly<ComponentPublicat
       publish: publishFlightControllerProviderProduct,
     },
     "radio-receiver": {
-      status: "unavailable",
+      status: "available",
       category: "radio-receiver",
       specificationsSchema: RadioReceiverSpecificationsSchema,
-      reason: "publication-not-implemented",
+      publish: publishRadioReceiverProviderProduct,
     },
     "video-transmitter": {
       status: "available",
@@ -104,10 +110,10 @@ export const COMPONENT_PUBLICATION_CATEGORY_REGISTRY: Readonly<ComponentPublicat
       publish: publishFpvCameraProviderProduct,
     },
     "video-antenna": {
-      status: "unavailable",
+      status: "available",
       category: "video-antenna",
       specificationsSchema: VideoAntennaSpecificationsSchema,
-      reason: "publication-not-implemented",
+      publish: publishVideoAntennaProviderProduct,
     },
   } satisfies ComponentPublicationCategoryRegistry);
 

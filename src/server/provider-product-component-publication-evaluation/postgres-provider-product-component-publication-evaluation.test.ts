@@ -266,6 +266,12 @@ const evaluators:
     "video-transmitter": vi.fn(async () => {
       throw new Error("video transmitter evaluator sentinel");
     }),
+    "video-antenna": vi.fn(async () => {
+      throw new Error("video antenna evaluator sentinel");
+    }),
+    "radio-receiver": vi.fn(async () => {
+      throw new Error("radio receiver evaluator sentinel");
+    }),
     esc: vi.fn(async () => {
       throw new Error("esc evaluator sentinel");
     }),

@@ -41,6 +41,8 @@ import type {
   GenericPublicationQualityAssessment,
 } from "../generic-component-publication";
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
+import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
+import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
 import {
   createProviderProductComponentPublicationEvaluationService,
 } from "./provider-product-component-publication-evaluation";
@@ -331,6 +333,97 @@ function videoTransmitterDraft(): GenericProviderProductPublicationDraft<
   };
 }
 
+function videoAntennaDraft(): GenericProviderProductPublicationDraft<
+  "video-antenna",
+  VideoAntennaSpecifications
+> {
+  return {
+    providerProductId: "provider-video-antenna",
+    category: "video-antenna",
+    reviewedCategory: "video-antenna",
+    identity: {
+      brand: missingField(),
+      model: missingField(),
+      slug: missingField(),
+      description: missingField(),
+      imageUrl: missingField(),
+    },
+    specifications: {
+      antenna_type: missingField(),
+      frequency_band: missingField(),
+      polarization: missingField(),
+      connector_type: missingField(),
+      gain_dbi: missingField(),
+      impedance_ohms: missingField(),
+      vswr: missingField(),
+      max_input_power_watts: missingField(),
+      cable_length_mm: missingField(),
+      antenna_length_mm: missingField(),
+      mounting_style: missingField(),
+      weather_resistant: missingField(),
+      antenna_weight_grams: missingField(),
+    },
+    price: {
+      priceCents: null,
+      source: "market-offer-not-global-price",
+    },
+    readiness: {
+      status: "incomplete",
+      missingFields: [],
+      fieldsRequiringHumanConfirmation: [],
+      lowConfidenceFields: [],
+      variantSensitiveFields: [],
+      blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
+}
+
+function radioReceiverDraft(): GenericProviderProductPublicationDraft<
+  "radio-receiver",
+  RadioReceiverSpecifications
+> {
+  return {
+    providerProductId: "provider-radio-receiver",
+    category: "radio-receiver",
+    reviewedCategory: "radio-receiver",
+    identity: {
+      brand: missingField(),
+      model: missingField(),
+      slug: missingField(),
+      description: missingField(),
+      imageUrl: missingField(),
+    },
+    specifications: {
+      receiver_type: missingField(),
+      radio_protocol: missingField(),
+      frequency_band: missingField(),
+      fc_connection: missingField(),
+      uart_count_required: missingField(),
+      telemetry_supported: missingField(),
+      diversity_type: missingField(),
+      antenna_count: missingField(),
+      min_input_voltage_volts: missingField(),
+      max_input_voltage_volts: missingField(),
+      failsafe_supported: missingField(),
+      receiver_weight_grams: missingField(),
+    },
+    price: {
+      priceCents: null,
+      source: "market-offer-not-global-price",
+    },
+    readiness: {
+      status: "incomplete",
+      missingFields: [],
+      fieldsRequiringHumanConfirmation: [],
+      lowConfidenceFields: [],
+      variantSensitiveFields: [],
+      blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
+}
+
 function escDraft(): EscProviderProductPublicationDraft {
   return {
     providerProductId: "provider-esc",
@@ -488,6 +581,28 @@ function videoTransmitterQuality(): GenericPublicationQualityAssessment {
   };
 }
 
+function videoAntennaQuality(): GenericPublicationQualityAssessment {
+  return {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
+function radioReceiverQuality(): GenericPublicationQualityAssessment {
+  return {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
 function escQuality(): EscPublicationQualityAssessment {
   return {
     blockers: [],
@@ -556,6 +671,22 @@ function videoTransmitterResult(): ProviderProductComponentPublicationEvaluation
   };
 }
 
+function videoAntennaResult(): ProviderProductComponentPublicationEvaluationResultFor<"video-antenna"> {
+  return {
+    category: "video-antenna",
+    draft: videoAntennaDraft(),
+    quality: videoAntennaQuality(),
+  };
+}
+
+function radioReceiverResult(): ProviderProductComponentPublicationEvaluationResultFor<"radio-receiver"> {
+  return {
+    category: "radio-receiver",
+    draft: radioReceiverDraft(),
+    quality: radioReceiverQuality(),
+  };
+}
+
 function escResult(): ProviderProductComponentPublicationEvaluationResultFor<"esc"> {
   return { category: "esc", draft: escDraft(), quality: escQuality() };
 }
@@ -602,6 +733,8 @@ function harness() {
     battery: batteryResult(),
     fpvCamera: fpvCameraResult(),
     videoTransmitter: videoTransmitterResult(),
+    videoAntenna: videoAntennaResult(),
+    radioReceiver: radioReceiverResult(),
     esc: escResult(),
     flightController: flightControllerResult(),
     frame: frameResult(),
@@ -634,6 +767,24 @@ function harness() {
       ) => {
         void request;
         return results.videoTransmitter;
+      },
+    ),
+    "video-antenna": vi.fn(
+      async (
+        request:
+          ProviderProductComponentPublicationEvaluationRequestFor<"video-antenna">,
+      ) => {
+        void request;
+        return results.videoAntenna;
+      },
+    ),
+    "radio-receiver": vi.fn(
+      async (
+        request:
+          ProviderProductComponentPublicationEvaluationRequestFor<"radio-receiver">,
+      ) => {
+        void request;
+        return results.radioReceiver;
       },
     ),
     esc: vi.fn(
@@ -703,6 +854,8 @@ describe("provider product component publication evaluation types", () => {
       | "battery"
       | "fpv-camera"
       | "video-transmitter"
+      | "video-antenna"
+      | "radio-receiver"
       | "esc"
       | "flight-controller"
     >();

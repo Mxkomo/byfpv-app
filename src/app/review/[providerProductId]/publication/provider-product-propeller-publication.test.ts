@@ -74,6 +74,12 @@ function evaluationService() {
           "video-transmitter": async () => {
             throw new Error("Unexpected video transmitter evaluation.");
           },
+          "video-antenna": async () => {
+            throw new Error("Unexpected video antenna evaluation.");
+          },
+          "radio-receiver": async () => {
+            throw new Error("Unexpected radio receiver evaluation.");
+          },
           frame,
           motor,
           propeller,

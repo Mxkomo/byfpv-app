@@ -52,6 +52,8 @@ function createService() {
         "flight-controller": flightController,
         "fpv-camera": unexpected,
         "video-transmitter": unexpected,
+        "video-antenna": unexpected,
+        "radio-receiver": unexpected,
         frame: unexpected,
         motor: unexpected,
         propeller: unexpected,

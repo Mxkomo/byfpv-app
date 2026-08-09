@@ -56,6 +56,30 @@ function presentPublishedState(
         ),
         result: state.result,
       };
+    case "video-antenna":
+      return {
+        kind: "published",
+        category: "video-antenna",
+        title: PUBLISHED_TITLE,
+        message: PUBLISHED_MESSAGE,
+        publicHref: createBuilderComponentDetailPath(
+          "video-antenna",
+          state.result.slug,
+        ),
+        result: state.result,
+      };
+    case "radio-receiver":
+      return {
+        kind: "published",
+        category: "radio-receiver",
+        title: PUBLISHED_TITLE,
+        message: PUBLISHED_MESSAGE,
+        publicHref: createBuilderComponentDetailPath(
+          "radio-receiver",
+          state.result.slug,
+        ),
+        result: state.result,
+      };
     case "esc":
       return {
         kind: "published",
@@ -146,6 +170,22 @@ export function presentProviderProductComponentPublicationActionState(
           return {
             kind: "preview",
             category: "video-transmitter",
+            title: PREVIEW_TITLE,
+            message: PREVIEW_MESSAGE,
+            parsedForm: state.parsedForm,
+          };
+        case "video-antenna":
+          return {
+            kind: "preview",
+            category: "video-antenna",
+            title: PREVIEW_TITLE,
+            message: PREVIEW_MESSAGE,
+            parsedForm: state.parsedForm,
+          };
+        case "radio-receiver":
+          return {
+            kind: "preview",
+            category: "radio-receiver",
             title: PREVIEW_TITLE,
             message: PREVIEW_MESSAGE,
             parsedForm: state.parsedForm,

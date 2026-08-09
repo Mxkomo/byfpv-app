@@ -126,6 +126,18 @@ export type FrameSpecs = {
 export type RadioReceiverSpecs = {
   protocol?: ExtractedSpecValue<RadioReceiverProtocol>;
   frequencyMhz?: ExtractedSpecValue<number>;
+  receiverType?: ExtractedSpecValue<string>;
+  radioProtocolText?: ExtractedSpecValue<string>;
+  frequencyBandText?: ExtractedSpecValue<string>;
+  fcConnection?: ExtractedSpecValue<string>;
+  uartCountRequired?: ExtractedSpecValue<number>;
+  telemetrySupported?: ExtractedSpecValue<boolean>;
+  diversityType?: ExtractedSpecValue<string>;
+  antennaCount?: ExtractedSpecValue<number>;
+  minInputVoltageVolts?: ExtractedSpecValue<number>;
+  maxInputVoltageVolts?: ExtractedSpecValue<number>;
+  failsafeSupported?: ExtractedSpecValue<boolean>;
+  receiverWeightGrams?: ExtractedSpecValue<number>;
 };
 
 export type VideoTransmitterSpecs = {
@@ -169,6 +181,19 @@ export type VideoAntennaSpecs = {
   frequencyMhz?: ExtractedSpecValue<number>;
   polarization?: ExtractedSpecValue<AntennaPolarization>;
   connector?: ExtractedSpecValue<RfConnector>;
+  antennaType?: ExtractedSpecValue<string>;
+  frequencyBandText?: ExtractedSpecValue<string>;
+  polarizationText?: ExtractedSpecValue<string>;
+  connectorTypeText?: ExtractedSpecValue<string>;
+  gainDbi?: ExtractedSpecValue<number>;
+  impedanceOhms?: ExtractedSpecValue<number>;
+  vswr?: ExtractedSpecValue<number>;
+  maxInputPowerWatts?: ExtractedSpecValue<number>;
+  cableLengthMm?: ExtractedSpecValue<number>;
+  antennaLengthMm?: ExtractedSpecValue<number>;
+  mountingStyle?: ExtractedSpecValue<string>;
+  weatherResistant?: ExtractedSpecValue<boolean>;
+  antennaWeightGrams?: ExtractedSpecValue<number>;
 };
 
 export type GpsModuleSpecs = {

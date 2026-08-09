@@ -22,6 +22,8 @@ import {
   loadGenericPublicationSource,
 } from "../generic-component-publication/generic-component-publication-source";
 import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-transmitter-config";
+import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-antenna-config";
+import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/radio-receiver-config";
 import {
   createGenericPublicationPostgresErrors,
   createGenericPublicationPostgresMessages,
@@ -110,6 +112,22 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
       messages: createGenericPublicationPostgresMessages(VIDEO_TRANSMITTER_PUBLICATION_CONFIG),
     },
   );
+  const videoAntennaReadModel = createPostgresGenericPublicationSourceReadModel(
+    VIDEO_ANTENNA_PUBLICATION_CONFIG,
+    {
+      sql,
+      errors: createGenericPublicationPostgresErrors(VIDEO_ANTENNA_PUBLICATION_CONFIG),
+      messages: createGenericPublicationPostgresMessages(VIDEO_ANTENNA_PUBLICATION_CONFIG),
+    },
+  );
+  const radioReceiverReadModel = createPostgresGenericPublicationSourceReadModel(
+    RADIO_RECEIVER_PUBLICATION_CONFIG,
+    {
+      sql,
+      errors: createGenericPublicationPostgresErrors(RADIO_RECEIVER_PUBLICATION_CONFIG),
+      messages: createGenericPublicationPostgresMessages(RADIO_RECEIVER_PUBLICATION_CONFIG),
+    },
+  );
   const escReadModel = createPostgresEscPublicationSourceReadModel({ sql });
   const flightControllerReadModel =
     createPostgresFlightControllerPublicationSourceReadModel({ sql });
@@ -154,6 +172,22 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
         loadSource({ providerProductId }) {
           return loadGenericPublicationSource(VIDEO_TRANSMITTER_PUBLICATION_CONFIG, {
             reader: videoTransmitterReadModel,
+            providerProductId,
+          });
+        },
+      },
+      "video-antenna": {
+        loadSource({ providerProductId }) {
+          return loadGenericPublicationSource(VIDEO_ANTENNA_PUBLICATION_CONFIG, {
+            reader: videoAntennaReadModel,
+            providerProductId,
+          });
+        },
+      },
+      "radio-receiver": {
+        loadSource({ providerProductId }) {
+          return loadGenericPublicationSource(RADIO_RECEIVER_PUBLICATION_CONFIG, {
+            reader: radioReceiverReadModel,
             providerProductId,
           });
         },

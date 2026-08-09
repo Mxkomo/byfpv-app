@@ -5,6 +5,8 @@ import { FlightControllerSpecificationsSchema } from "../../features/catalog/fli
 import { FpvCameraSpecificationsSchema } from "../../features/catalog/fpv-camera-specifications";
 import { FrameSpecificationsSchema } from "../../features/catalog/frame-specifications";
 import { PropellerSpecificationsSchema } from "../../features/catalog/propeller-specifications";
+import { RadioReceiverSpecificationsSchema } from "../../features/catalog/radio-receiver-specifications";
+import { VideoAntennaSpecificationsSchema } from "../../features/catalog/video-antenna-specifications";
 import { VideoTransmitterSpecificationsSchema } from "../../features/catalog/video-transmitter-specifications";
 import {
   structuredSourceToExtractionSpecs,
@@ -86,6 +88,18 @@ const definitions = {
     sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS["video-transmitter"],
     schema: VideoTransmitterSpecificationsSchema,
     toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("video-transmitter", draft),
+  },
+  "video-antenna": {
+    category: "video-antenna",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS["video-antenna"],
+    schema: VideoAntennaSpecificationsSchema,
+    toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("video-antenna", draft),
+  },
+  "radio-receiver": {
+    category: "radio-receiver",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS["radio-receiver"],
+    schema: RadioReceiverSpecificationsSchema,
+    toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("radio-receiver", draft),
   },
 } satisfies {
   [TCategory in ProviderProductStructuredSpecSourceCategory]:

@@ -12,6 +12,8 @@ import type {
   GenericPublicationQualityAssessment,
 } from "../generic-component-publication";
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
+import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
+import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
 import type {
   FramePublicationQualityAssessment,
 } from "../frame-publication-quality";
@@ -52,6 +54,20 @@ type ProviderProductComponentPublicationEvaluationContracts = {
     draft: GenericProviderProductPublicationDraft<
       "video-transmitter",
       VideoTransmitterSpecifications
+    >;
+    quality: GenericPublicationQualityAssessment;
+  };
+  "video-antenna": {
+    draft: GenericProviderProductPublicationDraft<
+      "video-antenna",
+      VideoAntennaSpecifications
+    >;
+    quality: GenericPublicationQualityAssessment;
+  };
+  "radio-receiver": {
+    draft: GenericProviderProductPublicationDraft<
+      "radio-receiver",
+      RadioReceiverSpecifications
     >;
     quality: GenericPublicationQualityAssessment;
   };

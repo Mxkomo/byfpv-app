@@ -19,8 +19,12 @@ import {
   type FpvCameraPublicationTransaction,
 } from "../fpv-camera-publication";
 import type { VideoTransmitterPublicationRepository } from "../generic-component-publication-configs/video-transmitter-publication";
+import type { VideoAntennaPublicationRepository } from "../generic-component-publication-configs/video-antenna-publication";
+import type { RadioReceiverPublicationRepository } from "../generic-component-publication-configs/radio-receiver-publication";
 import type { GenericPublicationTransaction } from "../generic-component-publication";
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
+import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
+import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
 import type {
   EscPublicationRepository,
   EscPublicationTransaction,
@@ -141,6 +145,8 @@ const repositoryExecutions = {
   batteryPublication: vi.fn(),
   fpvCameraPublication: vi.fn(),
   videoTransmitterPublication: vi.fn(),
+  videoAntennaPublication: vi.fn(),
+  radioReceiverPublication: vi.fn(),
   escPublication: vi.fn(),
   flightControllerPublication: vi.fn(),
   framePublication: vi.fn(),
@@ -221,6 +227,40 @@ function createVideoTransmitterPublicationRepository(): VideoTransmitterPublicat
   };
 }
 
+function createVideoAntennaPublicationRepository(): VideoAntennaPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (
+        transaction: GenericPublicationTransaction<
+          "video-antenna",
+          VideoAntennaSpecifications
+        >,
+      ) => Promise<T>,
+    ): Promise<T> {
+      repositoryExecutions.videoAntennaPublication();
+      void operation;
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
+
+function createRadioReceiverPublicationRepository(): RadioReceiverPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (
+        transaction: GenericPublicationTransaction<
+          "radio-receiver",
+          RadioReceiverSpecifications
+        >,
+      ) => Promise<T>,
+    ): Promise<T> {
+      repositoryExecutions.radioReceiverPublication();
+      void operation;
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
+
 function createFramePublicationRepository(): FramePublicationRepository {
   return {
     withTransaction<T>(
@@ -273,6 +313,8 @@ function createDependencies() {
     batteryPublication: createBatteryPublicationRepository(),
     fpvCameraPublication: createFpvCameraPublicationRepository(),
     videoTransmitterPublication: createVideoTransmitterPublicationRepository(),
+    videoAntennaPublication: createVideoAntennaPublicationRepository(),
+    radioReceiverPublication: createRadioReceiverPublicationRepository(),
     escPublication: createEscPublicationRepository(),
     flightControllerPublication: createFlightControllerPublicationRepository(),
     framePublication: createFramePublicationRepository(),
@@ -302,6 +344,8 @@ function createDependencies() {
       battery: repositories.batteryPublication,
       "fpv-camera": repositories.fpvCameraPublication,
       "video-transmitter": repositories.videoTransmitterPublication,
+      "video-antenna": repositories.videoAntennaPublication,
+      "radio-receiver": repositories.radioReceiverPublication,
       esc: repositories.escPublication,
       "flight-controller": repositories.flightControllerPublication,
       frame: repositories.framePublication,
@@ -628,6 +672,8 @@ describe("provider product component lifecycle types and dependencies", () => {
       | "battery"
       | "fpv-camera"
       | "video-transmitter"
+      | "video-antenna"
+      | "radio-receiver"
       | "esc"
       | "flight-controller"
     >();
@@ -776,6 +822,16 @@ describe("provider product component lifecycle types and dependencies", () => {
             ComponentPublicationExecutionArguments<"video-transmitter">;
         }>
       | Readonly<{
+          category: "video-antenna";
+          executionArguments:
+            ComponentPublicationExecutionArguments<"video-antenna">;
+        }>
+      | Readonly<{
+          category: "radio-receiver";
+          executionArguments:
+            ComponentPublicationExecutionArguments<"radio-receiver">;
+        }>
+      | Readonly<{
           category: "frame";
           executionArguments: ComponentPublicationExecutionArguments<"frame">;
         }>
@@ -903,6 +959,8 @@ describe("provider product component lifecycle types and dependencies", () => {
       | "battery"
       | "fpv-camera"
       | "video-transmitter"
+      | "video-antenna"
+      | "radio-receiver"
       | "esc"
       | "flight-controller"
     >();

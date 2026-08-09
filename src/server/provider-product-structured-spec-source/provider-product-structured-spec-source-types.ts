@@ -5,6 +5,8 @@ import type { FlightControllerSpecifications } from "../../features/catalog/flig
 import type { FpvCameraSpecifications } from "../../features/catalog/fpv-camera-specifications";
 import type { FrameSpecifications } from "../../features/catalog/frame-specifications";
 import type { PropellerSpecifications } from "../../features/catalog/propeller-specifications";
+import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
+import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
 import type { MotorStructuredSpecSourceDraft } from "./provider-product-structured-spec-source-schema";
 
@@ -18,6 +20,8 @@ export const STRUCTURED_SPEC_SOURCE_VERSIONS = Object.freeze({
   propeller: "propeller-draft-v1",
   "fpv-camera": "fpv-camera-draft-v1",
   "video-transmitter": "video-transmitter-draft-v1",
+  "video-antenna": "video-antenna-draft-v1",
+  "radio-receiver": "radio-receiver-draft-v1",
 } as const);
 
 export type ProviderProductStructuredSpecSourceCategory =
@@ -60,6 +64,8 @@ export type ProviderProductStructuredSpecSourceDraftMap = Readonly<{
   propeller: PropellerSpecifications;
   "fpv-camera": FpvCameraSpecifications;
   "video-transmitter": VideoTransmitterSpecifications;
+  "video-antenna": VideoAntennaSpecifications;
+  "radio-receiver": RadioReceiverSpecifications;
 }>;
 
 export type ProviderProductStructuredSpecSourceDraft<

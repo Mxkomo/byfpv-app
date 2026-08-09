@@ -425,6 +425,8 @@ describe("presentation types", () => {
       | "battery"
       | "fpv-camera"
       | "video-transmitter"
+      | "video-antenna"
+      | "radio-receiver"
       | "esc"
       | "flight-controller"
     >();

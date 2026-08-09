@@ -53,6 +53,8 @@ import type {
 } from "../provider-publication-readiness/motor-publication-draft";
 import type { GenericPublicationSource } from "../generic-component-publication";
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
+import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
+import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
 import {
   createProviderProductComponentPublicationEvaluators,
   createPostgresProviderProductComponentPublicationEvaluationService,
@@ -523,6 +525,66 @@ function videoTransmitterSource(): GenericPublicationSource<
   };
 }
 
+function videoAntennaSource(): GenericPublicationSource<
+  "video-antenna",
+  VideoAntennaSpecifications
+> {
+  return {
+    providerProduct: {
+      id: "provider-video-antenna",
+      reviewStatus: "approved",
+      reviewedCategory: "video-antenna",
+      title: "TrueRC Singularity 5.8GHz Antenna",
+      imageUrl: "https://example.test/video-antenna.jpg",
+      classification: {
+        category: "video-antenna",
+        confidence: "high",
+      },
+    },
+    extraction: {
+      extractorVersion: "extractor-v2",
+      category: "video-antenna",
+      specifications: {
+        connectorTypeText: {
+          value: "MMCX",
+          confidence: "high",
+          evidence: "MMCX",
+        },
+      },
+    },
+  };
+}
+
+function radioReceiverSource(): GenericPublicationSource<
+  "radio-receiver",
+  RadioReceiverSpecifications
+> {
+  return {
+    providerProduct: {
+      id: "provider-radio-receiver",
+      reviewStatus: "approved",
+      reviewedCategory: "radio-receiver",
+      title: "TBS Nano RX Crossfire",
+      imageUrl: "https://example.test/radio-receiver.jpg",
+      classification: {
+        category: "radio-receiver",
+        confidence: "high",
+      },
+    },
+    extraction: {
+      extractorVersion: "extractor-v2",
+      category: "radio-receiver",
+      specifications: {
+        radioProtocolText: {
+          value: "Crossfire",
+          confidence: "high",
+          evidence: "Crossfire",
+        },
+      },
+    },
+  };
+}
+
 function escSource(): EscPublicationSource {
   return {
     providerProduct: {
@@ -807,6 +869,8 @@ function createHarness() {
     battery: batterySource(),
     fpvCamera: fpvCameraSource(),
     videoTransmitter: videoTransmitterSource(),
+    videoAntenna: videoAntennaSource(),
+    radioReceiver: radioReceiverSource(),
     esc: escSource(),
     flightController: flightControllerSource(),
     frame: frameSource(),
@@ -843,6 +907,8 @@ function createHarness() {
     fpvCameraPrepare: vi.fn(),
     fpvCameraQuality: vi.fn(),
     videoTransmitterLoad: vi.fn(),
+    videoAntennaLoad: vi.fn(),
+    radioReceiverLoad: vi.fn(),
     escLoad: vi.fn(),
     escNarrow: vi.fn(),
     escAdapt: vi.fn(),
@@ -984,6 +1050,18 @@ function createHarness() {
       async loadSource(input) {
         calls.videoTransmitterLoad(input);
         return sources.videoTransmitter;
+      },
+    },
+    "video-antenna": {
+      async loadSource(input) {
+        calls.videoAntennaLoad(input);
+        return sources.videoAntenna;
+      },
+    },
+    "radio-receiver": {
+      async loadSource(input) {
+        calls.radioReceiverLoad(input);
+        return sources.radioReceiver;
       },
     },
     esc: {
@@ -1139,6 +1217,8 @@ describe("provider product component publication evaluator contracts", () => {
       "battery",
       "fpv-camera",
       "video-transmitter",
+      "video-antenna",
+      "radio-receiver",
       "esc",
       "flight-controller",
       "frame",

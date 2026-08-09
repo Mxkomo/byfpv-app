@@ -232,6 +232,8 @@ describe("provider product component publication form types and contracts", () =
       | "battery"
       | "fpv-camera"
       | "video-transmitter"
+      | "video-antenna"
+      | "radio-receiver"
       | "esc"
       | "flight-controller"
     >();
@@ -303,6 +305,8 @@ describe("provider product component publication form types and contracts", () =
       | ParsedProviderProductComponentPublicationFormFor<"battery">
       | ParsedProviderProductComponentPublicationFormFor<"fpv-camera">
       | ParsedProviderProductComponentPublicationFormFor<"video-transmitter">
+      | ParsedProviderProductComponentPublicationFormFor<"video-antenna">
+      | ParsedProviderProductComponentPublicationFormFor<"radio-receiver">
       | ParsedProviderProductComponentPublicationFormFor<"esc">
       | ParsedProviderProductComponentPublicationFormFor<"flight-controller">
       | ParsedProviderProductComponentPublicationFormFor<"frame">
@@ -1468,7 +1472,7 @@ describe("provider product component publication form security and errors", () =
     expect(
       captureFormError(() =>
         parseRuntime({
-          category: "radio-receiver",
+          category: "gps-module",
           providerProductId: "provider-product-1",
           formData: data,
         }),

@@ -45,6 +45,14 @@ export function publishRegisteredProviderProduct(
       return resolveRegisteredComponentPublisher("video-transmitter").publish(
         request.publicationArguments,
       );
+    case "video-antenna":
+      return resolveRegisteredComponentPublisher("video-antenna").publish(
+        request.publicationArguments,
+      );
+    case "radio-receiver":
+      return resolveRegisteredComponentPublisher("radio-receiver").publish(
+        request.publicationArguments,
+      );
     case "esc":
       return resolveRegisteredComponentPublisher("esc").publish(
         request.publicationArguments,

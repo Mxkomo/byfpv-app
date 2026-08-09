@@ -14,6 +14,8 @@ import {
   parseGenericPublicationFormFields,
 } from "../generic-component-publication/generic-component-publication-form";
 import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-transmitter-config";
+import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-antenna-config";
+import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/radio-receiver-config";
 import {
   BatteryPublicationFormPublishSchema,
   BatteryPublicationFormSchema,
@@ -930,6 +932,84 @@ function parseVideoTransmitterForm({
   };
 }
 
+const videoAntennaFormSchemas = buildGenericPublicationFormSchemas(
+  VIDEO_ANTENNA_PUBLICATION_CONFIG,
+);
+
+function parseVideoAntennaForm({
+  providerProductId,
+  formData,
+  intent,
+  confirmed,
+}: {
+  providerProductId: string;
+  formData: FormData;
+  intent: ProviderProductComponentPublicationFormIntent;
+  confirmed: boolean;
+}): ParsedProviderProductComponentPublicationFormFor<"video-antenna"> {
+  const fields = parseGenericPublicationFormFields(
+    VIDEO_ANTENNA_PUBLICATION_CONFIG,
+    videoAntennaFormSchemas,
+    formData,
+    intent,
+  );
+
+  return {
+    category: "video-antenna",
+    intent,
+    confirmed,
+    executionArguments: {
+      input: {
+        providerProductId,
+        overrides: buildGenericPublicationOverrides(
+          VIDEO_ANTENNA_PUBLICATION_CONFIG,
+          fields,
+        ),
+        acknowledgedQualityWarnings: fields.qualityWarningAcknowledgement,
+      },
+    },
+  };
+}
+
+const radioReceiverFormSchemas = buildGenericPublicationFormSchemas(
+  RADIO_RECEIVER_PUBLICATION_CONFIG,
+);
+
+function parseRadioReceiverForm({
+  providerProductId,
+  formData,
+  intent,
+  confirmed,
+}: {
+  providerProductId: string;
+  formData: FormData;
+  intent: ProviderProductComponentPublicationFormIntent;
+  confirmed: boolean;
+}): ParsedProviderProductComponentPublicationFormFor<"radio-receiver"> {
+  const fields = parseGenericPublicationFormFields(
+    RADIO_RECEIVER_PUBLICATION_CONFIG,
+    radioReceiverFormSchemas,
+    formData,
+    intent,
+  );
+
+  return {
+    category: "radio-receiver",
+    intent,
+    confirmed,
+    executionArguments: {
+      input: {
+        providerProductId,
+        overrides: buildGenericPublicationOverrides(
+          RADIO_RECEIVER_PUBLICATION_CONFIG,
+          fields,
+        ),
+        acknowledgedQualityWarnings: fields.qualityWarningAcknowledgement,
+      },
+    },
+  };
+}
+
 function parseEscForm({
   providerProductId,
   formData,
@@ -1130,6 +1210,20 @@ export function parseProviderProductComponentPublicationForm({
       });
     case "video-transmitter":
       return parseVideoTransmitterForm({
+        providerProductId: normalizedProviderProductId,
+        formData,
+        intent,
+        confirmed,
+      });
+    case "video-antenna":
+      return parseVideoAntennaForm({
+        providerProductId: normalizedProviderProductId,
+        formData,
+        intent,
+        confirmed,
+      });
+    case "radio-receiver":
+      return parseRadioReceiverForm({
         providerProductId: normalizedProviderProductId,
         formData,
         intent,

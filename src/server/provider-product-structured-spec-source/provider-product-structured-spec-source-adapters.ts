@@ -8,6 +8,8 @@ import type {
   FrameSpecs,
   MotorSpecs,
   PropellerSpecs,
+  RadioReceiverSpecs,
+  VideoAntennaSpecs,
   VideoTransmitterSpecs,
 } from "../product-spec-extraction/product-spec-types";
 import type {
@@ -35,6 +37,8 @@ export type ProviderProductStructuredSpecExtractionMap = Readonly<{
   propeller: PropellerSpecs;
   "fpv-camera": FpvCameraSpecs;
   "video-transmitter": VideoTransmitterSpecs;
+  "video-antenna": VideoAntennaSpecs;
+  "radio-receiver": RadioReceiverSpecs;
 }>;
 
 export type ProviderProductStructuredSpecExtraction<
@@ -250,6 +254,53 @@ export function structuredSourceToExtractionSpecs<
         vtxWeightGrams: confirmedWhenDefined(
           specs.vtx_weight_grams ?? undefined,
         ),
+      } as ProviderProductStructuredSpecExtraction<TCategory>;
+    }
+    case "video-antenna": {
+      const specs = draft as ProviderProductStructuredSpecSourceDraft<"video-antenna">;
+      return {
+        antennaType: confirmed(specs.antenna_type),
+        frequencyBandText: confirmed(specs.frequency_band),
+        polarizationText: confirmed(specs.polarization),
+        connectorTypeText: confirmed(specs.connector_type),
+        gainDbi: confirmed(specs.gain_dbi),
+        // Nullable en catalogue (voir video-antenna-specifications.ts) :
+        // impédance/VSWR rarement publiées par les vendeurs — on omet la
+        // clé plutôt que de forcer une valeur invalide.
+        impedanceOhms: confirmedWhenDefined(
+          specs.impedance_ohms ?? undefined,
+        ),
+        vswr: confirmedWhenDefined(specs.vswr ?? undefined),
+        maxInputPowerWatts: confirmed(specs.max_input_power_watts),
+        cableLengthMm: confirmed(specs.cable_length_mm),
+        antennaLengthMm: confirmed(specs.antenna_length_mm),
+        mountingStyle: confirmed(specs.mounting_style),
+        weatherResistant: confirmed(specs.weather_resistant),
+        antennaWeightGrams: confirmed(specs.antenna_weight_grams),
+      } as ProviderProductStructuredSpecExtraction<TCategory>;
+    }
+    case "radio-receiver": {
+      const specs = draft as ProviderProductStructuredSpecSourceDraft<"radio-receiver">;
+      return {
+        receiverType: confirmed(specs.receiver_type),
+        radioProtocolText: confirmed(specs.radio_protocol),
+        frequencyBandText: confirmed(specs.frequency_band),
+        fcConnection: confirmed(specs.fc_connection),
+        uartCountRequired: confirmed(specs.uart_count_required),
+        telemetrySupported: confirmed(specs.telemetry_supported),
+        // Nullable en catalogue (voir radio-receiver-specifications.ts) :
+        // terminologie non standardisée / non toujours documentée — on omet
+        // la clé plutôt que de forcer une valeur invalide.
+        diversityType: confirmedWhenDefined(
+          specs.diversity_type ?? undefined,
+        ),
+        antennaCount: confirmed(specs.antenna_count),
+        minInputVoltageVolts: confirmed(specs.min_input_voltage_volts),
+        maxInputVoltageVolts: confirmed(specs.max_input_voltage_volts),
+        failsafeSupported: confirmedWhenDefined(
+          specs.failsafe_supported ?? undefined,
+        ),
+        receiverWeightGrams: confirmed(specs.receiver_weight_grams),
       } as ProviderProductStructuredSpecExtraction<TCategory>;
     }
   }

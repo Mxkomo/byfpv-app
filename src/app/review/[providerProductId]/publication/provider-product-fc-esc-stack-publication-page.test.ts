@@ -136,6 +136,24 @@ vi.mock(
 );
 
 vi.mock(
+  "@/server/provider-product-review/provider-product-video-antenna-structured-spec-source-action",
+  () => ({
+    saveProviderProductVideoAntennaStructuredSpecSourceAction: vi.fn(),
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
+  "@/server/provider-product-review/provider-product-radio-receiver-structured-spec-source-action",
+  () => ({
+    saveProviderProductRadioReceiverStructuredSpecSourceAction: vi.fn(),
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
   "@/server/generic-component-publication/generic-component-publication-config",
   () => ({
     buildFieldDefinitions: vi.fn(() => []),
@@ -150,6 +168,32 @@ vi.mock(
     VIDEO_TRANSMITTER_PUBLICATION_CONFIG: {
       category: "video-transmitter",
       categoryDisplayName: "émetteur vidéo",
+      specificationFields: [],
+    },
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
+  "@/server/generic-component-publication-configs/video-antenna-config",
+  () => ({
+    VIDEO_ANTENNA_PUBLICATION_CONFIG: {
+      category: "video-antenna",
+      categoryDisplayName: "antenne vidéo",
+      specificationFields: [],
+    },
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
+  "@/server/generic-component-publication-configs/radio-receiver-config",
+  () => ({
+    RADIO_RECEIVER_PUBLICATION_CONFIG: {
+      category: "radio-receiver",
+      categoryDisplayName: "récepteur radio",
       specificationFields: [],
     },
   }),

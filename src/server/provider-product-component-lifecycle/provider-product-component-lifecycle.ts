@@ -60,6 +60,24 @@ export function createProviderProductComponentLifecycleService(
               dependencies.publicationRepositories["video-transmitter"],
           },
         });
+      case "video-antenna":
+        return publishRegisteredProviderProduct({
+          category: "video-antenna",
+          publicationArguments: {
+            ...request.executionArguments,
+            repository:
+              dependencies.publicationRepositories["video-antenna"],
+          },
+        });
+      case "radio-receiver":
+        return publishRegisteredProviderProduct({
+          category: "radio-receiver",
+          publicationArguments: {
+            ...request.executionArguments,
+            repository:
+              dependencies.publicationRepositories["radio-receiver"],
+          },
+        });
       case "esc":
         return publishRegisteredProviderProduct({
           category: "esc",

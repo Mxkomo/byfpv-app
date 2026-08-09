@@ -30,6 +30,18 @@ import type {
   PublishVideoTransmitterProviderProductResult,
   VideoTransmitterPublicationRepository,
 } from "../generic-component-publication-configs/video-transmitter-publication";
+import type { publishVideoAntennaProviderProduct } from "../generic-component-publication-configs/video-antenna-publication";
+import type {
+  PublishVideoAntennaProviderProductInput,
+  PublishVideoAntennaProviderProductResult,
+  VideoAntennaPublicationRepository,
+} from "../generic-component-publication-configs/video-antenna-publication";
+import type { publishRadioReceiverProviderProduct } from "../generic-component-publication-configs/radio-receiver-publication";
+import type {
+  PublishRadioReceiverProviderProductInput,
+  PublishRadioReceiverProviderProductResult,
+  RadioReceiverPublicationRepository,
+} from "../generic-component-publication-configs/radio-receiver-publication";
 import type {
   EscPublicationRepository,
   PublishEscProviderProductInput,
@@ -132,6 +144,20 @@ export type AvailableComponentPublicationContracts = {
     result: PublishVideoTransmitterProviderProductResult;
     repository: VideoTransmitterPublicationRepository;
     publish: typeof publishVideoTransmitterProviderProduct;
+  };
+  "video-antenna": {
+    specifications: VideoAntennaSpecifications;
+    input: PublishVideoAntennaProviderProductInput;
+    result: PublishVideoAntennaProviderProductResult;
+    repository: VideoAntennaPublicationRepository;
+    publish: typeof publishVideoAntennaProviderProduct;
+  };
+  "radio-receiver": {
+    specifications: RadioReceiverSpecifications;
+    input: PublishRadioReceiverProviderProductInput;
+    result: PublishRadioReceiverProviderProductResult;
+    repository: RadioReceiverPublicationRepository;
+    publish: typeof publishRadioReceiverProviderProduct;
   };
 };
 

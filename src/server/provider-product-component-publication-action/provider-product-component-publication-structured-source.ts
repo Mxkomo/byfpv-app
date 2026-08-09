@@ -106,6 +106,35 @@ const SPECIFICATION_FIELDS = Object.freeze({
     "material",
     "mount_type",
   ]),
+  "video-antenna": Object.freeze([
+    "antenna_type",
+    "frequency_band",
+    "polarization",
+    "connector_type",
+    "gain_dbi",
+    "impedance_ohms",
+    "vswr",
+    "max_input_power_watts",
+    "cable_length_mm",
+    "antenna_length_mm",
+    "mounting_style",
+    "weather_resistant",
+    "antenna_weight_grams",
+  ]),
+  "radio-receiver": Object.freeze([
+    "receiver_type",
+    "radio_protocol",
+    "frequency_band",
+    "fc_connection",
+    "uart_count_required",
+    "telemetry_supported",
+    "diversity_type",
+    "antenna_count",
+    "min_input_voltage_volts",
+    "max_input_voltage_volts",
+    "failsafe_supported",
+    "receiver_weight_grams",
+  ]),
 } as const);
 
 function formError(
@@ -177,6 +206,10 @@ function specificationFields(
       return SPECIFICATION_FIELDS.motor;
     case "propeller":
       return SPECIFICATION_FIELDS.propeller;
+    case "video-antenna":
+      return SPECIFICATION_FIELDS["video-antenna"];
+    case "radio-receiver":
+      return SPECIFICATION_FIELDS["radio-receiver"];
     default:
       throw formError(
         "Cette catégorie ne prend pas encore en charge la source technique unique.",
@@ -349,6 +382,62 @@ export async function hydrateProviderProductComponentPublicationFormFromStructur
       });
 
       for (const field of SPECIFICATION_FIELDS["video-transmitter"]) {
+        setScalar(
+          hydrated,
+          field,
+          source.specs[field as keyof typeof source.specs],
+        );
+      }
+
+      return Object.freeze({ formData: hydrated, revision: source.revision });
+    }
+    case "video-antenna": {
+      const source = await repository.getSource(
+        providerProductId,
+        "video-antenna",
+      );
+
+      if (!source) {
+        throw formError(
+          "Enregistrez les données techniques de l’antenne vidéo avant publication.",
+          "missing-structured-source",
+        );
+      }
+
+      assertCurrentRevision({
+        expectedRevision,
+        actualRevision: source.revision,
+      });
+
+      for (const field of SPECIFICATION_FIELDS["video-antenna"]) {
+        setScalar(
+          hydrated,
+          field,
+          source.specs[field as keyof typeof source.specs],
+        );
+      }
+
+      return Object.freeze({ formData: hydrated, revision: source.revision });
+    }
+    case "radio-receiver": {
+      const source = await repository.getSource(
+        providerProductId,
+        "radio-receiver",
+      );
+
+      if (!source) {
+        throw formError(
+          "Enregistrez les données techniques du récepteur radio avant publication.",
+          "missing-structured-source",
+        );
+      }
+
+      assertCurrentRevision({
+        expectedRevision,
+        actualRevision: source.revision,
+      });
+
+      for (const field of SPECIFICATION_FIELDS["radio-receiver"]) {
         setScalar(
           hydrated,
           field,

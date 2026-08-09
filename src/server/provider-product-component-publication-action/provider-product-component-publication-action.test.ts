@@ -43,6 +43,8 @@ import {
 } from "../provider-publication-readiness/motor-publication-draft";
 import { prepareGenericPublicationDraft } from "../generic-component-publication/generic-component-publication-draft";
 import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-transmitter-config";
+import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-antenna-config";
+import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/radio-receiver-config";
 import type {
   submitProviderProductComponentPublicationAction,
 } from "../../app/review/[providerProductId]/publication/provider-product-component-publication-action";
@@ -185,6 +187,73 @@ const videoTransmitterParsed = {
     },
   },
 } satisfies ParsedProviderProductComponentPublicationFormFor<"video-transmitter">;
+
+const videoAntennaParsed = {
+  category: "video-antenna",
+  intent: "publish",
+  confirmed: true,
+  executionArguments: {
+    input: {
+      providerProductId: "provider-product-video-antenna",
+      overrides: {
+        brand: "TrueRC",
+        model: "Singularity",
+        slug: "client-video-antenna-slug",
+        description: null,
+        imageUrl: null,
+        specifications: {
+          antenna_type: "Patch",
+          frequency_band: "5.8GHz",
+          polarization: "RHCP",
+          connector_type: "MMCX",
+          gain_dbi: 8,
+          impedance_ohms: null,
+          vswr: null,
+          max_input_power_watts: 25,
+          cable_length_mm: 100,
+          antenna_length_mm: 45,
+          mounting_style: "Screw-on",
+          weather_resistant: false,
+          antenna_weight_grams: 12,
+        },
+      },
+      acknowledgedQualityWarnings: [],
+    },
+  },
+} satisfies ParsedProviderProductComponentPublicationFormFor<"video-antenna">;
+
+const radioReceiverParsed = {
+  category: "radio-receiver",
+  intent: "publish",
+  confirmed: true,
+  executionArguments: {
+    input: {
+      providerProductId: "provider-product-radio-receiver",
+      overrides: {
+        brand: "TBS",
+        model: "Nano RX",
+        slug: "client-radio-receiver-slug",
+        description: null,
+        imageUrl: null,
+        specifications: {
+          receiver_type: "Diversity",
+          radio_protocol: "Crossfire",
+          frequency_band: "915MHz",
+          fc_connection: "UART",
+          uart_count_required: 1,
+          telemetry_supported: true,
+          diversity_type: null,
+          antenna_count: 2,
+          min_input_voltage_volts: 4.5,
+          max_input_voltage_volts: 5.5,
+          failsafe_supported: null,
+          receiver_weight_grams: 1.2,
+        },
+      },
+      acknowledgedQualityWarnings: [],
+    },
+  },
+} satisfies ParsedProviderProductComponentPublicationFormFor<"radio-receiver">;
 
 const escParsed = {
   category: "esc",
@@ -468,6 +537,60 @@ const videoTransmitterEvaluation = {
   },
 } satisfies ProviderProductComponentPublicationEvaluationResultFor<"video-transmitter">;
 
+const videoAntennaEvaluation = {
+  category: "video-antenna",
+  draft: prepareGenericPublicationDraft(VIDEO_ANTENNA_PUBLICATION_CONFIG, {
+    providerProduct: {
+      providerProductId: "provider-product-video-antenna",
+      reviewStatus: "approved",
+      reviewedCategory: "video-antenna",
+      title: "TrueRC Singularity 5.8GHz Antenna",
+      imageUrl: null,
+      classification: {
+        category: "video-antenna",
+        confidence: "high",
+      },
+    },
+    extraction: null,
+    overrides: videoAntennaParsed.executionArguments.input.overrides,
+  }),
+  quality: {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: true,
+  },
+} satisfies ProviderProductComponentPublicationEvaluationResultFor<"video-antenna">;
+
+const radioReceiverEvaluation = {
+  category: "radio-receiver",
+  draft: prepareGenericPublicationDraft(RADIO_RECEIVER_PUBLICATION_CONFIG, {
+    providerProduct: {
+      providerProductId: "provider-product-radio-receiver",
+      reviewStatus: "approved",
+      reviewedCategory: "radio-receiver",
+      title: "TBS Nano RX Crossfire",
+      imageUrl: null,
+      classification: {
+        category: "radio-receiver",
+        confidence: "high",
+      },
+    },
+    extraction: null,
+    overrides: radioReceiverParsed.executionArguments.input.overrides,
+  }),
+  quality: {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: true,
+  },
+} satisfies ProviderProductComponentPublicationEvaluationResultFor<"radio-receiver">;
+
 const escEvaluation = {
   category: "esc",
   draft: prepareEscPublicationDraft({
@@ -573,6 +696,8 @@ function createEvaluationService(): {
     battery: vi.fn(async () => batteryEvaluation),
     "fpv-camera": vi.fn(async () => fpvCameraEvaluation),
     "video-transmitter": vi.fn(async () => videoTransmitterEvaluation),
+    "video-antenna": vi.fn(async () => videoAntennaEvaluation),
+    "radio-receiver": vi.fn(async () => radioReceiverEvaluation),
     esc: vi.fn(async () => escEvaluation),
     "flight-controller": vi.fn(async () => flightControllerEvaluation),
     frame: vi.fn(async () => frameEvaluation),
@@ -641,6 +766,8 @@ describe("types and states", () => {
       | "battery"
       | "fpv-camera"
       | "video-transmitter"
+      | "video-antenna"
+      | "radio-receiver"
       | "esc"
       | "flight-controller"
     >();

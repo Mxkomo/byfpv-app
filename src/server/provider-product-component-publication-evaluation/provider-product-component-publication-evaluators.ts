@@ -25,6 +25,10 @@ import {
 } from "../generic-component-publication/generic-component-publication-source";
 import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-transmitter-config";
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
+import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-antenna-config";
+import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
+import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/radio-receiver-config";
+import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
 import type {
   loadEscPublicationSource,
   narrowEscPublicationExtraction,
@@ -121,6 +125,18 @@ type VideoTransmitterLoadSource = (
   GenericPublicationSource<"video-transmitter", VideoTransmitterSpecifications>
 >;
 
+type VideoAntennaLoadSource = (
+  input: Readonly<{ providerProductId: string }>,
+) => Promise<
+  GenericPublicationSource<"video-antenna", VideoAntennaSpecifications>
+>;
+
+type RadioReceiverLoadSource = (
+  input: Readonly<{ providerProductId: string }>,
+) => Promise<
+  GenericPublicationSource<"radio-receiver", RadioReceiverSpecifications>
+>;
+
 type PropellerLoadDraftWithSource = (
   input: Omit<
     Parameters<
@@ -159,6 +175,12 @@ export type ProviderProductComponentPublicationEvaluatorDependencies =
     }>;
     "video-transmitter": Readonly<{
       loadSource: VideoTransmitterLoadSource;
+    }>;
+    "video-antenna": Readonly<{
+      loadSource: VideoAntennaLoadSource;
+    }>;
+    "radio-receiver": Readonly<{
+      loadSource: RadioReceiverLoadSource;
     }>;
     "flight-controller": Readonly<{
       loadSource: FlightControllerLoadSource;
@@ -289,6 +311,78 @@ export function createProviderProductComponentPublicationEvaluators(
       );
 
       return { category: "video-transmitter", draft, quality };
+    };
+
+  const videoAntenna:
+    ProviderProductComponentPublicationEvaluator<"video-antenna"> =
+    async (request) => {
+      const input = request.parsedForm.executionArguments.input;
+      const source = await dependencies["video-antenna"].loadSource({
+        providerProductId: input.providerProductId,
+      });
+      const extraction = narrowGenericPublicationExtraction(
+        VIDEO_ANTENNA_PUBLICATION_CONFIG,
+        source.extraction,
+      );
+      const providerProduct = toGenericPublicationDraftProviderProduct(
+        VIDEO_ANTENNA_PUBLICATION_CONFIG,
+        {
+          providerProduct: source.providerProduct,
+          providerProductId: input.providerProductId,
+        },
+      );
+      const draft = prepareGenericPublicationDraft(
+        VIDEO_ANTENNA_PUBLICATION_CONFIG,
+        { providerProduct, extraction, overrides: input.overrides },
+      );
+      const quality = evaluateGenericPublicationQuality(
+        VIDEO_ANTENNA_PUBLICATION_CONFIG,
+        {
+          providerTitle: source.providerProduct.title,
+          classification: source.providerProduct.classification,
+          draft,
+          extraction,
+          acknowledgedWarnings: input.acknowledgedQualityWarnings,
+        },
+      );
+
+      return { category: "video-antenna", draft, quality };
+    };
+
+  const radioReceiver:
+    ProviderProductComponentPublicationEvaluator<"radio-receiver"> =
+    async (request) => {
+      const input = request.parsedForm.executionArguments.input;
+      const source = await dependencies["radio-receiver"].loadSource({
+        providerProductId: input.providerProductId,
+      });
+      const extraction = narrowGenericPublicationExtraction(
+        RADIO_RECEIVER_PUBLICATION_CONFIG,
+        source.extraction,
+      );
+      const providerProduct = toGenericPublicationDraftProviderProduct(
+        RADIO_RECEIVER_PUBLICATION_CONFIG,
+        {
+          providerProduct: source.providerProduct,
+          providerProductId: input.providerProductId,
+        },
+      );
+      const draft = prepareGenericPublicationDraft(
+        RADIO_RECEIVER_PUBLICATION_CONFIG,
+        { providerProduct, extraction, overrides: input.overrides },
+      );
+      const quality = evaluateGenericPublicationQuality(
+        RADIO_RECEIVER_PUBLICATION_CONFIG,
+        {
+          providerTitle: source.providerProduct.title,
+          classification: source.providerProduct.classification,
+          draft,
+          extraction,
+          acknowledgedWarnings: input.acknowledgedQualityWarnings,
+        },
+      );
+
+      return { category: "radio-receiver", draft, quality };
     };
 
   const esc: ProviderProductComponentPublicationEvaluator<"esc"> =
@@ -455,6 +549,8 @@ export function createProviderProductComponentPublicationEvaluators(
     battery,
     "fpv-camera": fpvCamera,
     "video-transmitter": videoTransmitter,
+    "video-antenna": videoAntenna,
+    "radio-receiver": radioReceiver,
     esc,
     "flight-controller": flightController,
     frame,

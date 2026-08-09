@@ -254,6 +254,42 @@ export async function executeProviderProductComponentPublicationAction({
             revalidationPaths: [],
           };
         }
+        case "video-antenna": {
+          const evaluation = await evaluationService.evaluate({
+            category: "video-antenna",
+            parsedForm,
+          });
+          return {
+            state: {
+              kind: "validated-preview",
+              category: "video-antenna",
+              parsedForm,
+              evaluation,
+              ...(structuredSourceHydration
+                ? { structuredSourceRevision: structuredSourceHydration.revision }
+                : {}),
+            },
+            revalidationPaths: [],
+          };
+        }
+        case "radio-receiver": {
+          const evaluation = await evaluationService.evaluate({
+            category: "radio-receiver",
+            parsedForm,
+          });
+          return {
+            state: {
+              kind: "validated-preview",
+              category: "radio-receiver",
+              parsedForm,
+              evaluation,
+              ...(structuredSourceHydration
+                ? { structuredSourceRevision: structuredSourceHydration.revision }
+                : {}),
+            },
+            revalidationPaths: [],
+          };
+        }
         case "esc": {
           const evaluation = await evaluationService.evaluate({
             category: "esc",
@@ -494,6 +530,84 @@ export async function executeProviderProductComponentPublicationAction({
           revalidationPaths:
             createProviderProductComponentPublicationRevalidationPaths({
               category: "video-transmitter",
+              providerProductId:
+                parsedForm.executionArguments.input.providerProductId,
+              result,
+            }),
+        };
+      }
+      case "video-antenna": {
+        const evaluation = await evaluationService.evaluate({
+          category: "video-antenna",
+          parsedForm,
+        });
+
+        if (!evaluation.quality.canProceedToPublicationValidation) {
+          return {
+            state: {
+              kind: "error",
+              category: "video-antenna",
+              code: "publication-failed",
+              message:
+                "La validation du brouillon antenne vidéo ne permet pas la publication.",
+              issues: [],
+            },
+            revalidationPaths: [],
+          };
+        }
+
+        const result = await lifecycleService.executePublication({
+          category: "video-antenna",
+          executionArguments: publicationExecutionArguments(
+            parsedForm,
+            structuredSourceHydration?.revision,
+          ),
+        });
+
+        return {
+          state: { kind: "published", category: "video-antenna", result },
+          revalidationPaths:
+            createProviderProductComponentPublicationRevalidationPaths({
+              category: "video-antenna",
+              providerProductId:
+                parsedForm.executionArguments.input.providerProductId,
+              result,
+            }),
+        };
+      }
+      case "radio-receiver": {
+        const evaluation = await evaluationService.evaluate({
+          category: "radio-receiver",
+          parsedForm,
+        });
+
+        if (!evaluation.quality.canProceedToPublicationValidation) {
+          return {
+            state: {
+              kind: "error",
+              category: "radio-receiver",
+              code: "publication-failed",
+              message:
+                "La validation du brouillon récepteur radio ne permet pas la publication.",
+              issues: [],
+            },
+            revalidationPaths: [],
+          };
+        }
+
+        const result = await lifecycleService.executePublication({
+          category: "radio-receiver",
+          executionArguments: publicationExecutionArguments(
+            parsedForm,
+            structuredSourceHydration?.revision,
+          ),
+        });
+
+        return {
+          state: { kind: "published", category: "radio-receiver", result },
+          revalidationPaths:
+            createProviderProductComponentPublicationRevalidationPaths({
+              category: "radio-receiver",
               providerProductId:
                 parsedForm.executionArguments.input.providerProductId,
               result,

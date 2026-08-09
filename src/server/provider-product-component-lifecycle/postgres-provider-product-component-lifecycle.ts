@@ -18,6 +18,14 @@ import {
   createPostgresVideoTransmitterPublicationTransactionRepository,
 } from "../generic-component-publication-configs/postgres-video-transmitter-publication-repository";
 import {
+  createPostgresVideoAntennaPublicationRepository,
+  createPostgresVideoAntennaPublicationTransactionRepository,
+} from "../generic-component-publication-configs/postgres-video-antenna-publication-repository";
+import {
+  createPostgresRadioReceiverPublicationRepository,
+  createPostgresRadioReceiverPublicationTransactionRepository,
+} from "../generic-component-publication-configs/postgres-radio-receiver-publication-repository";
+import {
   createPostgresEscPublicationRepository,
   createPostgresEscPublicationTransactionRepository,
 } from "../esc-publication";
@@ -98,6 +106,14 @@ export function createPostgresProviderProductComponentLifecycleService({
         config,
         sql,
       }),
+      "video-antenna": createPostgresVideoAntennaPublicationRepository({
+        config,
+        sql,
+      }),
+      "radio-receiver": createPostgresRadioReceiverPublicationRepository({
+        config,
+        sql,
+      }),
       esc: createPostgresEscPublicationRepository({ config, sql }),
       "flight-controller":
         createPostgresFlightControllerPublicationRepository({ config, sql }),
@@ -148,6 +164,14 @@ export function createPostgresProviderProductComponentLifecycleTransactionServic
       }),
       "video-transmitter":
         createPostgresVideoTransmitterPublicationTransactionRepository({
+          transaction,
+        }),
+      "video-antenna":
+        createPostgresVideoAntennaPublicationTransactionRepository({
+          transaction,
+        }),
+      "radio-receiver":
+        createPostgresRadioReceiverPublicationTransactionRepository({
           transaction,
         }),
       esc: createPostgresEscPublicationTransactionRepository({ transaction }),

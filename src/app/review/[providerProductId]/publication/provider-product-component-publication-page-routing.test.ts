@@ -147,6 +147,16 @@ function createInitialMotorEvaluationService() {
     async () => {
       throw new Error("Unexpected video transmitter evaluation.");
     };
+  const videoAntenna:
+    ProviderProductComponentPublicationEvaluator<"video-antenna"> =
+    async () => {
+      throw new Error("Unexpected video antenna evaluation.");
+    };
+  const radioReceiver:
+    ProviderProductComponentPublicationEvaluator<"radio-receiver"> =
+    async () => {
+      throw new Error("Unexpected radio receiver evaluation.");
+    };
 
   return {
     evaluate: motor,
@@ -158,6 +168,8 @@ function createInitialMotorEvaluationService() {
           "flight-controller": flightController,
           "fpv-camera": fpvCamera,
           "video-transmitter": videoTransmitter,
+          "video-antenna": videoAntenna,
+          "radio-receiver": radioReceiver,
           frame,
           motor,
           propeller,
@@ -318,7 +330,7 @@ describe("provider product component publication page routing", () => {
     expect(resolveProviderProductPublicationPageRoute("battery")).not.toBe(
       "generic-flight-controller",
     );
-    expect(resolveProviderProductPublicationPageCategory("radio-receiver")).toBeNull();
+    expect(resolveProviderProductPublicationPageCategory("gps-module")).toBeNull();
   });
 
   it("keeps the creation form hidden for an active linked publication", () => {

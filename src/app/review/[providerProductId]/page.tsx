@@ -12,9 +12,13 @@ import { saveProviderProductFcEscStackStructuredSpecSourceAction } from "@/serve
 import { saveProviderProductBatteryStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-battery-structured-spec-source-action";
 import { saveProviderProductFpvCameraStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-fpv-camera-structured-spec-source-action";
 import { saveProviderProductVideoTransmitterStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-video-transmitter-structured-spec-source-action";
+import { saveProviderProductVideoAntennaStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-video-antenna-structured-spec-source-action";
+import { saveProviderProductRadioReceiverStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-radio-receiver-structured-spec-source-action";
 import { saveProviderProductPropellerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-propeller-structured-spec-source-action";
 import { buildFieldDefinitions } from "@/server/generic-component-publication/generic-component-publication-config";
 import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-transmitter-config";
+import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-antenna-config";
+import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/radio-receiver-config";
 import {
   analyzeFrameReviewVariants,
   frameReviewDraftFromExtraction,
@@ -252,6 +256,20 @@ export default async function ProviderProductReviewDetailPage({
       ? await runtime.structuredSpecSourceRepository.getSource(
           providerProductId,
           "video-transmitter",
+        )
+      : null;
+  const videoAntennaStructuredSource =
+    product.classification.category === "video-antenna"
+      ? await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "video-antenna",
+        )
+      : null;
+  const radioReceiverStructuredSource =
+    product.classification.category === "radio-receiver"
+      ? await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "radio-receiver",
         )
       : null;
   const propellerStructuredSource =
@@ -616,6 +634,34 @@ export default async function ProviderProductReviewDetailPage({
                       VIDEO_TRANSMITTER_PUBLICATION_CONFIG,
                     )}
                     initialDraft={videoTransmitterStructuredSource?.specs ?? null}
+                  />
+                </div>
+              ) : product.classification.category === "video-antenna" ? (
+                <div className="mt-5">
+                  <GenericStructuredSpecSourceForm
+                    action={saveProviderProductVideoAntennaStructuredSpecSourceAction}
+                    providerProductId={providerProductId}
+                    categoryDisplayName={
+                      VIDEO_ANTENNA_PUBLICATION_CONFIG.categoryDisplayName
+                    }
+                    fields={buildFieldDefinitions(
+                      VIDEO_ANTENNA_PUBLICATION_CONFIG,
+                    )}
+                    initialDraft={videoAntennaStructuredSource?.specs ?? null}
+                  />
+                </div>
+              ) : product.classification.category === "radio-receiver" ? (
+                <div className="mt-5">
+                  <GenericStructuredSpecSourceForm
+                    action={saveProviderProductRadioReceiverStructuredSpecSourceAction}
+                    providerProductId={providerProductId}
+                    categoryDisplayName={
+                      RADIO_RECEIVER_PUBLICATION_CONFIG.categoryDisplayName
+                    }
+                    fields={buildFieldDefinitions(
+                      RADIO_RECEIVER_PUBLICATION_CONFIG,
+                    )}
+                    initialDraft={radioReceiverStructuredSource?.specs ?? null}
                   />
                 </div>
               ) : product.classification.category === "propeller" ? (

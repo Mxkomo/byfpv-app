@@ -44,6 +44,8 @@ function service() {
         "flight-controller": unexpected,
         "fpv-camera": unexpected,
         "video-transmitter": unexpected,
+        "video-antenna": unexpected,
+        "radio-receiver": unexpected,
         frame: unexpected,
         motor: unexpected,
         propeller: unexpected,
