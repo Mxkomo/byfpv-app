@@ -35,6 +35,16 @@ import {
   runAliExpressVideoTransmitterImport,
 } from "../src/server/aliexpress-video-transmitter-ingestion/aliexpress-video-transmitter-ingestion";
 import {
+  assertLocalAliExpressVideoAntennaImportDatabase,
+  createSafeAliExpressVideoAntennaImportSummary,
+  runAliExpressVideoAntennaImport,
+} from "../src/server/aliexpress-video-antenna-ingestion/aliexpress-video-antenna-ingestion";
+import {
+  assertLocalAliExpressRadioReceiverImportDatabase,
+  createSafeAliExpressRadioReceiverImportSummary,
+  runAliExpressRadioReceiverImport,
+} from "../src/server/aliexpress-radio-receiver-ingestion/aliexpress-radio-receiver-ingestion";
+import {
   AliExpressMotorImportError,
   createSafeAliExpressMotorImportSummary,
   runAliExpressMotorImport,
@@ -60,6 +70,8 @@ const CATEGORIES = [
   "fpv-camera",
   "propeller",
   "video-transmitter",
+  "video-antenna",
+  "radio-receiver",
 ] as const;
 type Category = (typeof CATEGORIES)[number];
 
@@ -294,6 +306,50 @@ async function main() {
         assertLocalAliExpressVideoTransmitterImportDatabase(config);
         summary = createSafeAliExpressVideoTransmitterImportSummary(
           await runAliExpressVideoTransmitterImport({
+            source,
+            lookupRepository: createPostgresAliExpressCategoryImportLookupRepository({
+              config,
+              sql,
+            }),
+            repositories: options.execute
+              ? {
+                  productIngestion: createPostgresProductIngestionRepository({ config, sql }),
+                  classification: createPostgresProductClassificationRepository({ config, sql }),
+                  specExtraction: createPostgresProductSpecExtractionRepository({ config, sql }),
+                  marketOffer: createPostgresProviderMarketOfferRepository({ config, sql }),
+                }
+              : undefined,
+            input,
+          }),
+        );
+        break;
+      }
+      case "video-antenna": {
+        assertLocalAliExpressVideoAntennaImportDatabase(config);
+        summary = createSafeAliExpressVideoAntennaImportSummary(
+          await runAliExpressVideoAntennaImport({
+            source,
+            lookupRepository: createPostgresAliExpressCategoryImportLookupRepository({
+              config,
+              sql,
+            }),
+            repositories: options.execute
+              ? {
+                  productIngestion: createPostgresProductIngestionRepository({ config, sql }),
+                  classification: createPostgresProductClassificationRepository({ config, sql }),
+                  specExtraction: createPostgresProductSpecExtractionRepository({ config, sql }),
+                  marketOffer: createPostgresProviderMarketOfferRepository({ config, sql }),
+                }
+              : undefined,
+            input,
+          }),
+        );
+        break;
+      }
+      case "radio-receiver": {
+        assertLocalAliExpressRadioReceiverImportDatabase(config);
+        summary = createSafeAliExpressRadioReceiverImportSummary(
+          await runAliExpressRadioReceiverImport({
             source,
             lookupRepository: createPostgresAliExpressCategoryImportLookupRepository({
               config,
