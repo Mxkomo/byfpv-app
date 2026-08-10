@@ -18,16 +18,25 @@ export const FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPA
 type FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityCode =
   (typeof FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPATIBILITY_CODES)[keyof typeof FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_GPS_MODULE_COMPATIBILITY_CODES];
 
-/** `uart_count` (FC, supply side) and `uart_count_required` (VTX, demand
- * side) are widened independently of their catalog schemas, which still
- * require them today — see Priority 5 design in compatibility-verdict.ts.
- * `radioReceiver.uart_count_required`/`gpsModule.uart_count_required` are
- * left untouched: no known data gap for them yet. */
+/** `uart_count` (FC, supply side), `uart_count_required` (VTX, demand
+ * side), and `uart_count_required` (radio receiver, demand side —
+ * undocumented on CRSF/ELRS receivers such as the iFlight ELRS 2.4GHz) are
+ * widened independently of their catalog schemas, which still require them
+ * today — see Priority 5 design in compatibility-verdict.ts.
+ * `gpsModule.uart_count_required` is left untouched: no known data gap for
+ * it yet. */
 type FlightControllerWithNullableUartCount = Omit<
   FlightControllerSpecifications,
   "uart_count"
 > & {
   uart_count: number | null;
+};
+
+type RadioReceiverWithNullableRequiredUartCount = Omit<
+  RadioReceiverSpecifications,
+  "uart_count_required"
+> & {
+  uart_count_required: number | null;
 };
 
 type VideoTransmitterWithNullableRequiredUartCount = Omit<
@@ -41,7 +50,7 @@ type FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityContext 
   {
     code: FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityCode;
     flightControllerUartCount: number | null;
-    radioReceiverUartCountRequired: number;
+    radioReceiverUartCountRequired: number | null;
     videoTransmitterUartCountRequired: number | null;
     gpsModuleUartCountRequired: number;
     totalPeripheralUartCountRequired: number | null;
@@ -78,7 +87,7 @@ function buildPeripheralSummary(
 // Les entrées doivent déjà avoir été validées avec les schémas Zod du catalogue.
 export function checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility(
   flightController: FlightControllerWithNullableUartCount,
-  radioReceiver: RadioReceiverSpecifications,
+  radioReceiver: RadioReceiverWithNullableRequiredUartCount,
   videoTransmitter: VideoTransmitterWithNullableRequiredUartCount,
   gpsModule: GpsModuleSpecifications,
 ): FlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibilityResult {
@@ -93,6 +102,11 @@ export function checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompa
       component: "flightController",
       field: "uart_count",
       value: flightControllerUartCount,
+    },
+    {
+      component: "radioReceiver",
+      field: "uart_count_required",
+      value: radioReceiverUartCountRequired,
     },
     {
       component: "videoTransmitter",
@@ -122,11 +136,13 @@ export function checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompa
   }
 
   const uartCount = flightControllerUartCount as number;
+  const requiredRadioReceiverUartCount =
+    radioReceiverUartCountRequired as number;
   const requiredVideoTransmitterUartCount =
     videoTransmitterUartCountRequired as number;
 
   const totalPeripheralUartCountRequired =
-    radioReceiverUartCountRequired +
+    requiredRadioReceiverUartCount +
     requiredVideoTransmitterUartCount +
     gpsModuleUartCountRequired;
 
@@ -135,14 +151,14 @@ export function checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompa
 
   const baseResult = {
     flightControllerUartCount: uartCount,
-    radioReceiverUartCountRequired,
+    radioReceiverUartCountRequired: requiredRadioReceiverUartCount,
     videoTransmitterUartCountRequired: requiredVideoTransmitterUartCount,
     gpsModuleUartCountRequired,
     totalPeripheralUartCountRequired,
     remainingUartCount,
   };
   const peripheralSummary = buildPeripheralSummary(
-    radioReceiverUartCountRequired,
+    requiredRadioReceiverUartCount,
     requiredVideoTransmitterUartCount,
     gpsModuleUartCountRequired,
     totalPeripheralUartCountRequired,

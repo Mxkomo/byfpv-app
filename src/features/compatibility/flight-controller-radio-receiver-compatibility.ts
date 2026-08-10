@@ -14,9 +14,11 @@ export const FLIGHT_CONTROLLER_RADIO_RECEIVER_COMPATIBILITY_CODES = {
 type FlightControllerRadioReceiverCompatibilityCode =
   (typeof FLIGHT_CONTROLLER_RADIO_RECEIVER_COMPATIBILITY_CODES)[keyof typeof FLIGHT_CONTROLLER_RADIO_RECEIVER_COMPATIBILITY_CODES];
 
-/** `uart_count` (FC, supply side — fabricated on the SoloGood stack) is
- * widened independently of the catalog schema, which still requires it
- * today. See Priority 5 design in compatibility-verdict.ts. */
+/** `uart_count` (FC, supply side — fabricated on the SoloGood stack) and
+ * `uart_count_required` (radio receiver, demand side — undocumented on
+ * CRSF/ELRS receivers such as the iFlight ELRS 2.4GHz) are widened
+ * independently of their catalog schemas. See Priority 5 design in
+ * compatibility-verdict.ts. */
 type FlightControllerWithNullableUartCount = Omit<
   FlightControllerSpecifications,
   "uart_count"
@@ -24,10 +26,17 @@ type FlightControllerWithNullableUartCount = Omit<
   uart_count: number | null;
 };
 
+type RadioReceiverWithNullableRequiredUartCount = Omit<
+  RadioReceiverSpecifications,
+  "uart_count_required"
+> & {
+  uart_count_required: number | null;
+};
+
 type FlightControllerRadioReceiverCompatibilityContext = {
   code: FlightControllerRadioReceiverCompatibilityCode;
   flightControllerUartCount: number | null;
-  radioReceiverRequiredUartCount: number;
+  radioReceiverRequiredUartCount: number | null;
 };
 
 export type FlightControllerRadioReceiverCompatibilityResult =
@@ -44,7 +53,7 @@ function formatUartCount(count: number) {
 // Les entrées doivent déjà avoir été validées avec les schémas Zod du catalogue.
 export function checkFlightControllerRadioReceiverCompatibility(
   flightController: FlightControllerWithNullableUartCount,
-  radioReceiver: RadioReceiverSpecifications,
+  radioReceiver: RadioReceiverWithNullableRequiredUartCount,
 ): FlightControllerRadioReceiverCompatibilityResult {
   const flightControllerUartCount = flightController.uart_count;
   const radioReceiverRequiredUartCount = radioReceiver.uart_count_required;
@@ -55,6 +64,11 @@ export function checkFlightControllerRadioReceiverCompatibility(
       field: "uart_count",
       value: flightControllerUartCount,
     },
+    {
+      component: "radioReceiver",
+      field: "uart_count_required",
+      value: radioReceiverRequiredUartCount,
+    },
   ]);
 
   if (missingFields.length > 0) {
@@ -63,8 +77,8 @@ export function checkFlightControllerRadioReceiverCompatibility(
       compatible: false,
       code: FLIGHT_CONTROLLER_RADIO_RECEIVER_COMPATIBILITY_CODES.missingData,
       message:
-        "Le nombre d'UART du contrôleur de vol n'est pas renseigné : la " +
-        "compatibilité avec le récepteur ne peut pas être vérifiée.",
+        "Le nombre d'UART du contrôleur de vol ou requis par le récepteur " +
+        "n'est pas renseigné : la compatibilité ne peut pas être vérifiée.",
       missingFields,
       flightControllerUartCount,
       radioReceiverRequiredUartCount,
@@ -72,17 +86,18 @@ export function checkFlightControllerRadioReceiverCompatibility(
   }
 
   const uartCount = flightControllerUartCount as number;
+  const requiredUartCount = radioReceiverRequiredUartCount as number;
 
-  if (uartCount >= radioReceiverRequiredUartCount) {
+  if (uartCount >= requiredUartCount) {
     return {
       verdict: "compatible",
       compatible: true,
       code: FLIGHT_CONTROLLER_RADIO_RECEIVER_COMPATIBILITY_CODES.fitsRadioReceiverRequirement,
       message:
         `Le contrôleur de vol dispose de ${formatUartCount(uartCount)} ` +
-        `pour ${formatUartCount(radioReceiverRequiredUartCount)} requis par le récepteur.`,
+        `pour ${formatUartCount(requiredUartCount)} requis par le récepteur.`,
       flightControllerUartCount: uartCount,
-      radioReceiverRequiredUartCount,
+      radioReceiverRequiredUartCount: requiredUartCount,
     };
   }
 
@@ -92,12 +107,12 @@ export function checkFlightControllerRadioReceiverCompatibility(
     code: FLIGHT_CONTROLLER_RADIO_RECEIVER_COMPATIBILITY_CODES.insufficientForRadioReceiver,
     message:
       `Le contrôleur de vol dispose de ${formatUartCount(uartCount)}, ` +
-      `mais le récepteur nécessite ${formatUartCount(radioReceiverRequiredUartCount)}.`,
+      `mais le récepteur nécessite ${formatUartCount(requiredUartCount)}.`,
     incompatibilityMessages: [
       `Le contrôleur de vol dispose de ${formatUartCount(uartCount)}, ` +
-        `mais le récepteur nécessite ${formatUartCount(radioReceiverRequiredUartCount)}.`,
+        `mais le récepteur nécessite ${formatUartCount(requiredUartCount)}.`,
     ],
     flightControllerUartCount: uartCount,
-    radioReceiverRequiredUartCount,
+    radioReceiverRequiredUartCount: requiredUartCount,
   };
 }

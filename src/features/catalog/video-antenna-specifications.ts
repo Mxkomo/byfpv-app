@@ -39,11 +39,21 @@ export const VideoAntennaSpecificationsSchema = z
       })
       .min(1, "vswr doit être supérieur ou égal à 1.")
       .nullable(),
-    max_input_power_watts: positiveNumber("max_input_power_watts"),
+    // Nullable : la puissance d'entrée maximale n'est publiée ni par le
+    // fabricant (Lumenier.com) ni par les revendeurs détaillés (Pyrodrone)
+    // pour les antennes FPV grand public — aucune valeur inventée plutôt
+    // que de bloquer l'import. Non consommé par une vérification de
+    // compatibilité.
+    max_input_power_watts: positiveNumber("max_input_power_watts").nullable(),
     cable_length_mm: positiveNumber("cable_length_mm"),
     antenna_length_mm: positiveNumber("antenna_length_mm"),
-    mounting_style: nonEmptyText("mounting_style"),
-    weather_resistant: booleanValue("weather_resistant"),
+    // Nullable : le "style de montage" (au sens fixation du corps de
+    // l'antenne, distinct du connecteur RF) n'est jamais documenté par les
+    // fabricants d'antennes FPV compactes — même raison que ci-dessus.
+    mounting_style: nonEmptyText("mounting_style").nullable(),
+    // Nullable : aucune antenne FPV grand public consultée ne publie de
+    // certification IP/résistance aux intempéries — même raison.
+    weather_resistant: booleanValue("weather_resistant").nullable(),
     antenna_weight_grams: positiveNumber("antenna_weight_grams"),
   })
   .strict();

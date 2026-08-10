@@ -325,5 +325,23 @@ describe("checkFlightControllerRadioReceiverCompatibility", () => {
         ]);
       }
     });
+
+    it("retourne missing-data quand l'UART requis par le récepteur est null", () => {
+      const result = checkFlightControllerRadioReceiverCompatibility(
+        createFlightControllerSpecifications(),
+        { ...createRadioReceiverSpecifications(), uart_count_required: null },
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      expect(result.code).toBe(
+        FLIGHT_CONTROLLER_RADIO_RECEIVER_COMPATIBILITY_CODES.missingData,
+      );
+      if (result.verdict === "missing-data") {
+        expect(result.missingFields).toEqual([
+          { component: "radioReceiver", field: "uart_count_required" },
+        ]);
+      }
+    });
   });
 });

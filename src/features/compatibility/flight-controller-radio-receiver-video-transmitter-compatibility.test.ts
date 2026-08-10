@@ -424,5 +424,24 @@ describe("checkFlightControllerRadioReceiverVideoTransmitterCompatibility", () =
         ]);
       }
     });
+
+    it("retourne missing-data quand l'UART requis par le récepteur est null", () => {
+      const result =
+        checkFlightControllerRadioReceiverVideoTransmitterCompatibility(
+          createFlightControllerSpecifications(),
+          {
+            ...createRadioReceiverSpecifications(),
+            uart_count_required: null,
+          },
+          createVideoTransmitterSpecifications(),
+        );
+
+      expect(result.verdict).toBe("missing-data");
+      if (result.verdict === "missing-data") {
+        expect(result.missingFields).toEqual([
+          { component: "radioReceiver", field: "uart_count_required" },
+        ]);
+      }
+    });
   });
 });

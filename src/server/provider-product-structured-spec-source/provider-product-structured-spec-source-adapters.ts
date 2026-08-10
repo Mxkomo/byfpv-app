@@ -271,11 +271,21 @@ export function structuredSourceToExtractionSpecs<
           specs.impedance_ohms ?? undefined,
         ),
         vswr: confirmedWhenDefined(specs.vswr ?? undefined),
-        maxInputPowerWatts: confirmed(specs.max_input_power_watts),
+        // Nullable en catalogue (voir video-antenna-specifications.ts) :
+        // puissance d'entrée maximale non documentée par les fabricants —
+        // on omet la clé plutôt que de forcer une valeur invalide.
+        maxInputPowerWatts: confirmedWhenDefined(
+          specs.max_input_power_watts ?? undefined,
+        ),
         cableLengthMm: confirmed(specs.cable_length_mm),
         antennaLengthMm: confirmed(specs.antenna_length_mm),
-        mountingStyle: confirmed(specs.mounting_style),
-        weatherResistant: confirmed(specs.weather_resistant),
+        // Nullable, même raison que max_input_power_watts ci-dessus.
+        mountingStyle: confirmedWhenDefined(
+          specs.mounting_style ?? undefined,
+        ),
+        weatherResistant: confirmedWhenDefined(
+          specs.weather_resistant ?? undefined,
+        ),
         antennaWeightGrams: confirmed(specs.antenna_weight_grams),
       } as ProviderProductStructuredSpecExtraction<TCategory>;
     }
@@ -286,7 +296,12 @@ export function structuredSourceToExtractionSpecs<
         radioProtocolText: confirmed(specs.radio_protocol),
         frequencyBandText: confirmed(specs.frequency_band),
         fcConnection: confirmed(specs.fc_connection),
-        uartCountRequired: confirmed(specs.uart_count_required),
+        // Nullable en catalogue (voir radio-receiver-specifications.ts) :
+        // non documenté sur les récepteurs CRSF/ELRS grand public — on omet
+        // la clé plutôt que de forcer une valeur invalide.
+        uartCountRequired: confirmedWhenDefined(
+          specs.uart_count_required ?? undefined,
+        ),
         telemetrySupported: confirmed(specs.telemetry_supported),
         // Nullable en catalogue (voir radio-receiver-specifications.ts) :
         // terminologie non standardisée / non toujours documentée — on omet

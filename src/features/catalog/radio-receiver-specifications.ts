@@ -34,7 +34,16 @@ export const RadioReceiverSpecificationsSchema = z
     radio_protocol: nonEmptyText("radio_protocol"),
     frequency_band: nonEmptyText("frequency_band"),
     fc_connection: nonEmptyText("fc_connection"),
-    uart_count_required: positiveInteger("uart_count_required"),
+    // Nullable : les récepteurs CRSF/ELRS grand public (ex. iFlight ELRS
+    // 2.4GHz) documentent le connecteur SH1.0 mais jamais explicitement le
+    // nombre d'UART requis, sur aucune des pages vendeur consultées —
+    // aucune valeur inventée plutôt que de bloquer l'import. Consommé par
+    // une vérification de compatibilité réelle (voir
+    // src/features/compatibility/flight-controller-radio-receiver-compatibility.ts
+    // et les 2 fonctions FC/RX/VTX[/GPS] associées) : ces fonctions ont été
+    // étendues pour traiter null comme un état "missing-data" explicite
+    // plutôt que de planter ou de deviner.
+    uart_count_required: positiveInteger("uart_count_required").nullable(),
     telemetry_supported: booleanValue("telemetry_supported"),
     // Nullable : les récepteurs simples n'emploient pas toujours ce terme,
     // et le failsafe est souvent traité comme une fonctionnalité de base
