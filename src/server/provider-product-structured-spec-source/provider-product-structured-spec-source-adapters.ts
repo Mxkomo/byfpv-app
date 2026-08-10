@@ -277,7 +277,12 @@ export function structuredSourceToExtractionSpecs<
         maxInputPowerWatts: confirmedWhenDefined(
           specs.max_input_power_watts ?? undefined,
         ),
-        cableLengthMm: confirmed(specs.cable_length_mm),
+        // Nullable en catalogue (voir video-antenna-specifications.ts) :
+        // ne s'applique pas aux antennes à connecteur direct SMA/RP-SMA —
+        // on omet la clé plutôt que de forcer une valeur invalide.
+        cableLengthMm: confirmedWhenDefined(
+          specs.cable_length_mm ?? undefined,
+        ),
         antennaLengthMm: confirmed(specs.antenna_length_mm),
         // Nullable, même raison que max_input_power_watts ci-dessus.
         mountingStyle: confirmedWhenDefined(
@@ -286,7 +291,12 @@ export function structuredSourceToExtractionSpecs<
         weatherResistant: confirmedWhenDefined(
           specs.weather_resistant ?? undefined,
         ),
-        antennaWeightGrams: confirmed(specs.antenna_weight_grams),
+        // Nullable en catalogue (voir video-antenna-specifications.ts) :
+        // non publié par certains fabricants/revendeurs — on omet la clé
+        // plutôt que de forcer une valeur invalide.
+        antennaWeightGrams: confirmedWhenDefined(
+          specs.antenna_weight_grams ?? undefined,
+        ),
       } as ProviderProductStructuredSpecExtraction<TCategory>;
     }
     case "radio-receiver": {

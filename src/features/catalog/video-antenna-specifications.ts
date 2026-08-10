@@ -45,7 +45,11 @@ export const VideoAntennaSpecificationsSchema = z
     // que de bloquer l'import. Non consommé par une vérification de
     // compatibilité.
     max_input_power_watts: positiveNumber("max_input_power_watts").nullable(),
-    cable_length_mm: positiveNumber("cable_length_mm"),
+    // Nullable : ne s'applique structurellement pas aux antennes à
+    // connecteur direct SMA/RP-SMA (vissées directement, sans pigtail
+    // coaxial séparé) — seules les variantes MMCX/U.FL ont un pigtail
+    // documenté. Non consommé par une vérification de compatibilité.
+    cable_length_mm: positiveNumber("cable_length_mm").nullable(),
     antenna_length_mm: positiveNumber("antenna_length_mm"),
     // Nullable : le "style de montage" (au sens fixation du corps de
     // l'antenne, distinct du connecteur RF) n'est jamais documenté par les
@@ -54,7 +58,13 @@ export const VideoAntennaSpecificationsSchema = z
     // Nullable : aucune antenne FPV grand public consultée ne publie de
     // certification IP/résistance aux intempéries — même raison.
     weather_resistant: booleanValue("weather_resistant").nullable(),
-    antenna_weight_grams: positiveNumber("antenna_weight_grams"),
+    // Nullable : non publié par certains fabricants haut de gamme (ex.
+    // TrueRC X-AIR, marqué "à compléter" sur truerc.com) ni par certains
+    // revendeurs pour des modèles compacts (ex. RushFPV Cherry Stubby,
+    // absent sur rushfpv.net/pyrodrone.com/wrekd.com) — aucune valeur
+    // inventée plutôt que de bloquer l'import. Non consommé par une
+    // vérification de compatibilité.
+    antenna_weight_grams: positiveNumber("antenna_weight_grams").nullable(),
   })
   .strict();
 
