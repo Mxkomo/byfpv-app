@@ -15,6 +15,8 @@ import { saveProviderProductVideoTransmitterStructuredSpecSourceAction } from "@
 import { saveProviderProductVideoAntennaStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-video-antenna-structured-spec-source-action";
 import { saveProviderProductRadioReceiverStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-radio-receiver-structured-spec-source-action";
 import { saveProviderProductPropellerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-propeller-structured-spec-source-action";
+import { saveProviderProductEscStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-esc-structured-spec-source-action";
+import { saveProviderProductFlightControllerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-flight-controller-structured-spec-source-action";
 import { buildFieldDefinitions } from "@/server/generic-component-publication/generic-component-publication-config";
 import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-transmitter-config";
 import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-antenna-config";
@@ -62,6 +64,8 @@ import { ProviderProductFcEscStackStructuredSpecSourceForm } from "./publication
 import { ProviderProductBatteryStructuredSpecSourceForm } from "./publication/provider-product-battery-structured-spec-source-form";
 import { ProviderProductFpvCameraStructuredSpecSourceForm } from "./publication/provider-product-fpv-camera-structured-spec-source-form";
 import { ProviderProductPropellerStructuredSpecSourceForm } from "./publication/provider-product-propeller-structured-spec-source-form";
+import { ProviderProductEscStructuredSpecSourceForm } from "./publication/provider-product-esc-structured-spec-source-form";
+import { ProviderProductFlightControllerStructuredSpecSourceForm } from "./publication/provider-product-flight-controller-structured-spec-source-form";
 import { GenericStructuredSpecSourceForm } from "./publication/generic-structured-spec-source-form";
 import { FrameCommercialConfigurationResolutionForm } from "./frame-commercial-configuration-resolution-form";
 import { saveFrameCommercialConfigurationResolutionAction } from "@/server/provider-product-review/provider-product-frame-commercial-configuration-resolution-action";
@@ -270,6 +274,20 @@ export default async function ProviderProductReviewDetailPage({
       ? await runtime.structuredSpecSourceRepository.getSource(
           providerProductId,
           "radio-receiver",
+        )
+      : null;
+  const escStructuredSource =
+    product.classification.category === "esc"
+      ? await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "esc",
+        )
+      : null;
+  const flightControllerStructuredSource =
+    product.classification.category === "flight-controller"
+      ? await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "flight-controller",
         )
       : null;
   const propellerStructuredSource =
@@ -670,6 +688,22 @@ export default async function ProviderProductReviewDetailPage({
                     action={saveProviderProductPropellerStructuredSpecSourceAction}
                     providerProductId={providerProductId}
                     initialDraft={propellerStructuredSource?.specs ?? null}
+                  />
+                </div>
+              ) : product.classification.category === "esc" ? (
+                <div className="mt-5">
+                  <ProviderProductEscStructuredSpecSourceForm
+                    action={saveProviderProductEscStructuredSpecSourceAction}
+                    providerProductId={providerProductId}
+                    initialDraft={escStructuredSource?.specs ?? null}
+                  />
+                </div>
+              ) : product.classification.category === "flight-controller" ? (
+                <div className="mt-5">
+                  <ProviderProductFlightControllerStructuredSpecSourceForm
+                    action={saveProviderProductFlightControllerStructuredSpecSourceAction}
+                    providerProductId={providerProductId}
+                    initialDraft={flightControllerStructuredSource?.specs ?? null}
                   />
                 </div>
               ) : product.classification.category === "motor" ? (

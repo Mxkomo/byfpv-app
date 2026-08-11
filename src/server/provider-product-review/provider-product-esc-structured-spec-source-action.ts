@@ -39,6 +39,20 @@ function formNumber(formData: FormData, name: string) {
   return value === "" ? Number.NaN : Number(value.replace(",", "."));
 }
 
+function formNullableNumber(formData: FormData, name: string) {
+  const raw = formData.get(name);
+  if (raw === null) return undefined;
+  const value = formText(formData, name);
+  return value === "" ? null : Number(value.replace(",", "."));
+}
+
+function formNullableText(formData: FormData, name: string) {
+  const raw = formData.get(name);
+  if (raw === null) return undefined;
+  const value = formText(formData, name);
+  return value === "" ? null : value;
+}
+
 function failure(
   code: Extract<
     SaveProviderProductEscStructuredSpecSourceActionResult,
@@ -79,8 +93,8 @@ export async function saveProviderProductEscStructuredSpecSourceAction(
     max_battery_cells: formNumber(formData, "max_battery_cells"),
     mount_pattern_mm: formText(formData, "mount_pattern_mm"),
     firmware: formText(formData, "firmware"),
-    power_connector_type: formText(formData, "power_connector_type"),
-    esc_weight_grams: formNumber(formData, "esc_weight_grams"),
+    power_connector_type: formNullableText(formData, "power_connector_type"),
+    esc_weight_grams: formNullableNumber(formData, "esc_weight_grams"),
   });
 
   if (!providerProductId || !parsed.success) {

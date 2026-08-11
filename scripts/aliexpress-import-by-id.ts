@@ -45,6 +45,16 @@ import {
   runAliExpressRadioReceiverImport,
 } from "../src/server/aliexpress-radio-receiver-ingestion/aliexpress-radio-receiver-ingestion";
 import {
+  assertLocalAliExpressEscImportDatabase,
+  createSafeAliExpressEscImportSummary,
+  runAliExpressEscImport,
+} from "../src/server/aliexpress-esc-ingestion/aliexpress-esc-ingestion";
+import {
+  assertLocalAliExpressFlightControllerImportDatabase,
+  createSafeAliExpressFlightControllerImportSummary,
+  runAliExpressFlightControllerImport,
+} from "../src/server/aliexpress-flight-controller-ingestion/aliexpress-flight-controller-ingestion";
+import {
   AliExpressMotorImportError,
   createSafeAliExpressMotorImportSummary,
   runAliExpressMotorImport,
@@ -72,6 +82,8 @@ const CATEGORIES = [
   "video-transmitter",
   "video-antenna",
   "radio-receiver",
+  "esc",
+  "flight-controller",
 ] as const;
 type Category = (typeof CATEGORIES)[number];
 
@@ -350,6 +362,50 @@ async function main() {
         assertLocalAliExpressRadioReceiverImportDatabase(config);
         summary = createSafeAliExpressRadioReceiverImportSummary(
           await runAliExpressRadioReceiverImport({
+            source,
+            lookupRepository: createPostgresAliExpressCategoryImportLookupRepository({
+              config,
+              sql,
+            }),
+            repositories: options.execute
+              ? {
+                  productIngestion: createPostgresProductIngestionRepository({ config, sql }),
+                  classification: createPostgresProductClassificationRepository({ config, sql }),
+                  specExtraction: createPostgresProductSpecExtractionRepository({ config, sql }),
+                  marketOffer: createPostgresProviderMarketOfferRepository({ config, sql }),
+                }
+              : undefined,
+            input,
+          }),
+        );
+        break;
+      }
+      case "esc": {
+        assertLocalAliExpressEscImportDatabase(config);
+        summary = createSafeAliExpressEscImportSummary(
+          await runAliExpressEscImport({
+            source,
+            lookupRepository: createPostgresAliExpressCategoryImportLookupRepository({
+              config,
+              sql,
+            }),
+            repositories: options.execute
+              ? {
+                  productIngestion: createPostgresProductIngestionRepository({ config, sql }),
+                  classification: createPostgresProductClassificationRepository({ config, sql }),
+                  specExtraction: createPostgresProductSpecExtractionRepository({ config, sql }),
+                  marketOffer: createPostgresProviderMarketOfferRepository({ config, sql }),
+                }
+              : undefined,
+            input,
+          }),
+        );
+        break;
+      }
+      case "flight-controller": {
+        assertLocalAliExpressFlightControllerImportDatabase(config);
+        summary = createSafeAliExpressFlightControllerImportSummary(
+          await runAliExpressFlightControllerImport({
             source,
             lookupRepository: createPostgresAliExpressCategoryImportLookupRepository({
               config,

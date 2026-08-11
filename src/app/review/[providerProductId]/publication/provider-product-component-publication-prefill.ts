@@ -482,7 +482,7 @@ export function createEscPublicationParsedFormPrefill(
     mount_pattern_mm: specifications?.mount_pattern_mm ?? "",
     firmware: specifications?.firmware ?? "",
     power_connector_type: specifications?.power_connector_type ?? "",
-    esc_weight_grams: numeric(specifications?.esc_weight_grams),
+    esc_weight_grams: numeric(specifications?.esc_weight_grams ?? undefined),
   };
 }
 

@@ -34,8 +34,8 @@ export type FcEscStackComparisonItem = Readonly<{
     continuousCurrentAmps: number;
     burstCurrentAmps: number;
     firmware: string;
-    powerConnectorType: string;
-    weightGrams: number;
+    powerConnectorType: string | null;
+    weightGrams: number | null;
   };
 }>;
 
@@ -249,7 +249,8 @@ const FC_ESC_STACK_COMPARISON_ROWS: FcEscStackComparisonRowDefinition[] = [
   {
     key: "esc-weight",
     label: "ESC — Poids",
-    getValue: (item) => `${item.esc.weightGrams} g`,
+    getValue: (item) =>
+      item.esc.weightGrams === null ? NOT_PROVIDED : `${item.esc.weightGrams} g`,
   },
 ];
 

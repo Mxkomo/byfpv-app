@@ -160,8 +160,15 @@ export function structuredSourceToExtractionSpecs<
         inputCellMax: confirmed(specs.max_battery_cells),
         mountPatternMm: confirmed(specs.mount_pattern_mm),
         firmware: confirmed(specs.firmware),
-        powerConnectorType: confirmed(specs.power_connector_type),
-        escWeightGrams: confirmed(specs.esc_weight_grams),
+        // Nullable en catalogue (voir esc-specifications.ts) : non
+        // documenté par certains fabricants sur leur page officielle — on
+        // omet la clé plutôt que de forcer une valeur invalide.
+        powerConnectorType: confirmedWhenDefined(
+          specs.power_connector_type ?? undefined,
+        ),
+        escWeightGrams: confirmedWhenDefined(
+          specs.esc_weight_grams ?? undefined,
+        ),
       } as ProviderProductStructuredSpecExtraction<TCategory>;
     }
     case "flight-controller": {
@@ -170,14 +177,22 @@ export function structuredSourceToExtractionSpecs<
         controllerType: confirmed(specs.controller_type),
         mcuText: confirmed(specs.mcu),
         gyroText: confirmed(specs.gyro),
-        uartCount: confirmed(specs.uart_count),
+        // Nullable en catalogue (voir flight-controller-specifications.ts) :
+        // aucune source AliExpress fiable trouvée pour ce champ — on omet
+        // la clé plutôt que de forcer une valeur invalide.
+        uartCount: confirmedWhenDefined(specs.uart_count ?? undefined),
         motorOutputCount: confirmed(specs.motor_output_count),
         inputCellMin: confirmed(specs.min_battery_cells),
         inputCellMax: confirmed(specs.max_battery_cells),
         mountPatternMmText: confirmed(specs.mount_pattern_mm),
         firmware: confirmed(specs.firmware),
         hasOsd: confirmed(specs.has_osd),
-        blackboxStorageMb: confirmed(specs.blackbox_storage_mb),
+        // Nullable en catalogue : certains FC utilisent un slot microSD
+        // amovible plutôt qu'une puce flash de taille fixe — on omet la
+        // clé plutôt que de forcer une valeur invalide.
+        blackboxStorageMb: confirmedWhenDefined(
+          specs.blackbox_storage_mb ?? undefined,
+        ),
         hasBarometer: confirmed(specs.has_barometer),
         fcWeightGrams: confirmed(specs.fc_weight_grams),
       } as ProviderProductStructuredSpecExtraction<TCategory>;

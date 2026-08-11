@@ -394,10 +394,10 @@ const escShape = {
     EscSpecificationsSchema.shape.mount_pattern_mm,
   ),
   firmware: optionalSpecificationText(EscSpecificationsSchema.shape.firmware),
-  power_connector_type: optionalSpecificationText(
+  power_connector_type: optionalNullableSpecificationText(
     EscSpecificationsSchema.shape.power_connector_type,
   ),
-  esc_weight_grams: optionalNumericText(
+  esc_weight_grams: optionalNullableNumericText(
     EscSpecificationsSchema.shape.esc_weight_grams,
   ),
   qualityWarningAcknowledgement: z.array(EscAcknowledgementSchema),

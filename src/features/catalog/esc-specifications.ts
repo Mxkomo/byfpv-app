@@ -33,8 +33,17 @@ export const EscSpecificationsSchema = z
     max_battery_cells: positiveInteger("max_battery_cells"),
     mount_pattern_mm: nonEmptyText("mount_pattern_mm"),
     firmware: nonEmptyText("firmware"),
-    power_connector_type: nonEmptyText("power_connector_type"),
-    esc_weight_grams: positiveNumber("esc_weight_grams"),
+    // Nullable : ni SpeedyBee ni Holybro ne documentent le connecteur
+    // d'alimentation sur leur propre page officielle (Holybro précise même
+    // que le fil batterie doit être soudé, suggérant l'absence de
+    // connecteur pré-installé) — aucune valeur inventée plutôt que de
+    // bloquer l'import. Non consommé par une vérification de
+    // compatibilité.
+    power_connector_type: nonEmptyText("power_connector_type").nullable(),
+    // Nullable : non documenté par certains fabricants (ex. Diatone Mamba
+    // F55, absent de la page officielle diatone.us et des revendeurs) —
+    // même raison que ci-dessus.
+    esc_weight_grams: positiveNumber("esc_weight_grams").nullable(),
   })
   .strict()
   .refine(

@@ -19,15 +19,29 @@ const INITIAL_STATE: SaveProviderProductEscStructuredSpecSourceActionResult =
 
 const FIELDS = [
   { name: "esc_type", label: "Type d'ESC", type: "text" },
-  { name: "motor_output_count", label: "Sorties moteur", type: "number", step: "1" },
-  { name: "continuous_current_amps", label: "Courant continu (A)", type: "number", step: "any" },
-  { name: "burst_current_amps", label: "Courant en pointe (A)", type: "number", step: "any" },
-  { name: "min_battery_cells", label: "Cellules minimales (S)", type: "number", step: "1" },
-  { name: "max_battery_cells", label: "Cellules maximales (S)", type: "number", step: "1" },
+  { name: "motor_output_count", label: "Sorties moteur", type: "number", min: "1", step: "1" },
+  { name: "continuous_current_amps", label: "Courant continu (A)", type: "number", min: "0.01", step: "any" },
+  { name: "burst_current_amps", label: "Courant en pointe (A)", type: "number", min: "0.01", step: "any" },
+  { name: "min_battery_cells", label: "Cellules minimales (S)", type: "number", min: "1", step: "1" },
+  { name: "max_battery_cells", label: "Cellules maximales (S)", type: "number", min: "1", step: "1" },
   { name: "mount_pattern_mm", label: "Entraxe de montage", type: "text" },
   { name: "firmware", label: "Firmware", type: "text" },
-  { name: "power_connector_type", label: "Connecteur d'alimentation", type: "text" },
-  { name: "esc_weight_grams", label: "Poids (g)", type: "number", step: "any" },
+  {
+    name: "power_connector_type",
+    label: "Connecteur d'alimentation",
+    type: "text",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
+  },
+  {
+    name: "esc_weight_grams",
+    label: "Poids (g)",
+    type: "number",
+    min: "0.01",
+    step: "any",
+    placeholder: "Laisser vide si non communiqué",
+    required: false,
+  },
 ] as const;
 
 function SubmitButton() {
@@ -113,10 +127,11 @@ export function ProviderProductEscStructuredSpecSourceForm({
               id={`esc-structured-source-${field.name}`}
               name={field.name}
               type={field.type}
-              min={field.type === "number" ? "0.01" : undefined}
+              min={"min" in field ? field.min : undefined}
               step={"step" in field ? field.step : undefined}
+              placeholder={"placeholder" in field ? field.placeholder : undefined}
               defaultValue={initialDraft?.[field.name] ?? ""}
-              required
+              required={"required" in field ? field.required : true}
               className="mt-2 min-h-10 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300"
             />
           </div>

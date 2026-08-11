@@ -91,8 +91,8 @@ export type EscProviderProductPublicationDraft = {
     max_battery_cells: DraftField<number>;
     mount_pattern_mm: DraftField<string>;
     firmware: DraftField<string>;
-    power_connector_type: DraftField<string>;
-    esc_weight_grams: DraftField<number>;
+    power_connector_type: DraftField<string | null>;
+    esc_weight_grams: DraftField<number | null>;
   };
   price: {
     priceCents: null;
