@@ -7,10 +7,15 @@ import {
   type BuilderPublicMarketOffer,
 } from "@/features/builder/builder-public-market-offer";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
-import { loadBestBuilderPublicMarketOffers } from "@/server/builder-public-market-offers";
+import {
+  getAllComponentMarketOffers,
+  loadBestBuilderPublicMarketOffers,
+  type BuilderPublicComponentMarketOffer,
+} from "@/server/builder-public-market-offers";
 import { getBuilderPublicMarketOffersRuntime } from "@/server/builder-public-market-offers/builder-public-market-offers-runtime";
 import { BuilderComparisonToggle } from "../../../builder-comparison-entrypoints";
 import { BuilderPublicMarketOfferCard } from "../../../builder-public-market-offer-card";
+import { BuilderPublicMarketOfferComparisonTable } from "../../../builder-public-market-offer-comparison-table";
 
 export default async function FcEscStackDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -19,12 +24,21 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
   if (!stack) notFound();
   const market = await getActiveMarketCountryCode();
   let offers: Record<string, BuilderPublicMarketOffer> = {};
+  let allOffers: readonly BuilderPublicComponentMarketOffer[] = [];
   try {
     const runtime = getBuilderPublicMarketOffersRuntime();
-    offers = await loadBestBuilderPublicMarketOffers({
-      repository: runtime.repository,
-      market,
-    });
+    [offers, allOffers] = await Promise.all([
+      loadBestBuilderPublicMarketOffers({
+        repository: runtime.repository,
+        market,
+      }),
+      getAllComponentMarketOffers({
+        repository: runtime.repository,
+        targetType: "bundle",
+        targetId: stack.id,
+        market,
+      }),
+    ]);
   } catch {
     // DATABASE_URL absent ou offres indisponibles — on continue sans offres
   }
@@ -68,5 +82,8 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
         <BuilderPublicMarketOfferCard offer={marketOffer} />
       </div>
     </section>
+    <div className="mt-5">
+      <BuilderPublicMarketOfferComparisonTable offers={allOffers} />
+    </div>
   </article></main>;
 }

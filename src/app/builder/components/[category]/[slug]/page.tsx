@@ -13,7 +13,11 @@ import {
   resolveActiveComponentSlugAlias,
 } from "@/features/catalog/get-component-slug-alias";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
-import { loadBestBuilderPublicMarketOffers } from "@/server/builder-public-market-offers";
+import {
+  getAllComponentMarketOffers,
+  loadBestBuilderPublicMarketOffers,
+  type BuilderPublicComponentMarketOffer,
+} from "@/server/builder-public-market-offers";
 import { getBuilderPublicMarketOffersRuntime } from "@/server/builder-public-market-offers/builder-public-market-offers-runtime";
 import {
   resolveBuilderComponentDetail,
@@ -21,6 +25,7 @@ import {
 } from "../../../builder-component-detail";
 import { BuilderComparisonToggle } from "../../../builder-comparison-entrypoints";
 import { BuilderPublicMarketOfferCard } from "../../../builder-public-market-offer-card";
+import { BuilderPublicMarketOfferComparisonTable } from "../../../builder-public-market-offer-comparison-table";
 import { loadBuilderCatalogs } from "../../../load-builder-catalogs";
 import { ComponentCompatibilityPanel } from "./component-compatibility-panel";
 
@@ -130,12 +135,21 @@ export default async function BuilderComponentDetailPage({
 
   const activeMarket = await getActiveMarketCountryCode();
   let offers: Record<string, BuilderPublicMarketOffer> = {};
+  let allOffers: readonly BuilderPublicComponentMarketOffer[] = [];
   try {
     const runtime = getBuilderPublicMarketOffersRuntime();
-    offers = await loadBestBuilderPublicMarketOffers({
-      repository: runtime.repository,
-      market: activeMarket,
-    });
+    [offers, allOffers] = await Promise.all([
+      loadBestBuilderPublicMarketOffers({
+        repository: runtime.repository,
+        market: activeMarket,
+      }),
+      getAllComponentMarketOffers({
+        repository: runtime.repository,
+        targetType: "component",
+        targetId: detail.componentId,
+        market: activeMarket,
+      }),
+    ]);
   } catch {
     // DATABASE_URL absent ou offres indisponibles — on continue sans offres
   }
@@ -259,6 +273,8 @@ export default async function BuilderComponentDetailPage({
             <BuilderPublicMarketOfferCard offer={marketOffer} />
           </div>
         </section>
+
+        <BuilderPublicMarketOfferComparisonTable offers={allOffers} />
 
         <ComponentCompatibilityPanel detail={detail} catalogs={catalogs} />
       </section>
