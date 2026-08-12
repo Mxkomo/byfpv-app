@@ -10,6 +10,7 @@ import {
 import type {
   BuilderPublicMarketOffer,
   BuilderPublicMarketOfferAvailability,
+  BuilderPublicMarketOfferScope,
   BuilderPublicMarketOfferTarget,
 } from "../../features/builder/builder-public-market-offer";
 import {
@@ -24,6 +25,7 @@ const PublicOfferRowSchema = z
     offer_scope: z.enum(["listing", "variant", "catalog-item"]),
     provider_variant_id: z.string().uuid().nullable(),
     provider: z.string().trim().min(1),
+    external_product_id: z.string().trim().min(1),
     country_code: z.string(),
     availability_status: z.enum(["available", "unavailable", "unknown"]),
     price_amount: z.string().nullable(),
@@ -54,6 +56,22 @@ export type BuilderPublicMarketOffersRepository = Readonly<{
   loadRedirectSource(
     offerId: string,
   ): Promise<readonly BuilderPublicMarketOfferRow[]>;
+  loadForTarget(input: {
+    targetType: BuilderPublicMarketOfferTarget;
+    targetId: string;
+    market: MarketCountryCode;
+  }): Promise<readonly BuilderPublicMarketOfferRow[]>;
+}>;
+
+export type BuilderPublicComponentMarketOffer = Readonly<{
+  id: string;
+  provider: string;
+  externalProductId: string;
+  offerScope: BuilderPublicMarketOfferScope;
+  priceAmount: string | null;
+  priceCurrency: string | null;
+  affiliateUrl: string | null;
+  availability: BuilderPublicMarketOfferAvailability;
 }>;
 
 export class BuilderPublicMarketOffersError extends Error {
@@ -219,6 +237,53 @@ export async function loadBestBuilderPublicMarketOffers({
     market,
     currency: getMarketCurrencyCode(market),
   });
+}
+
+function comparePriceAmounts(
+  left: Pick<BuilderPublicComponentMarketOffer, "priceAmount" | "priceCurrency">,
+  right: Pick<BuilderPublicComponentMarketOffer, "priceAmount" | "priceCurrency">,
+) {
+  const leftCents = parsePriceCents(left.priceAmount, left.priceCurrency);
+  const rightCents = parsePriceCents(right.priceAmount, right.priceCurrency);
+  if (leftCents === null && rightCents === null) return 0;
+  if (leftCents === null) return 1;
+  if (rightCents === null) return -1;
+  return leftCents - rightCents;
+}
+
+/**
+ * All active offers for one component or bundle on one market, cheapest
+ * first — for the "compare prices" table (unlike loadBestBuilderPublicMarketOffers,
+ * which collapses to a single best offer for the "best offer" callout).
+ */
+export async function getAllComponentMarketOffers({
+  repository,
+  targetType,
+  targetId,
+  market,
+}: {
+  repository: BuilderPublicMarketOffersRepository;
+  targetType: BuilderPublicMarketOfferTarget;
+  targetId: string;
+  market: MarketCountryCode;
+}): Promise<readonly BuilderPublicComponentMarketOffer[]> {
+  const rows = await repository.loadForTarget({ targetType, targetId, market });
+  return rows
+    .map(parseRow)
+    .filter((parsed) => parsed.target_is_active)
+    .map(
+      (parsed): BuilderPublicComponentMarketOffer => ({
+        id: parsed.offer_id,
+        provider: parsed.provider,
+        externalProductId: parsed.external_product_id,
+        offerScope: parsed.offer_scope,
+        priceAmount: parsed.price_amount,
+        priceCurrency: parsed.price_currency,
+        affiliateUrl: parsed.affiliate_url,
+        availability: parsed.availability,
+      }),
+    )
+    .sort(comparePriceAmounts);
 }
 
 export async function loadBuilderPublicMarketOfferRedirectSource({

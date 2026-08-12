@@ -12,6 +12,7 @@ const offerRow = {
   offer_scope: "listing",
   provider_variant_id: null,
   provider: "aliexpress",
+  external_product_id: "1005006201205529",
   country_code: "FR",
   availability_status: "available",
   price_amount: "59.90",
@@ -26,6 +27,7 @@ const bundleOfferRow = {
   offer_scope: "catalog-item",
   provider_variant_id: null,
   provider: "aliexpress",
+  external_product_id: "1005011593815844",
   country_code: "FR",
   availability_status: "available",
   price_amount: "94.90",
@@ -128,6 +130,7 @@ describe("component offers via the public Supabase client", () => {
         offer_scope: "listing",
         provider_variant_id: null,
         provider: "aliexpress",
+        external_product_id: "1005006201205529",
         country_code: "FR",
         availability_status: "available",
         price_amount: "59.90",
@@ -155,6 +158,24 @@ describe("component offers via the public Supabase client", () => {
     await repository.loadRedirectSource(offerRow.id);
 
     expect(eqCalls).toContainEqual(["id", offerRow.id]);
+  });
+
+  it("filters by component id and market on loadForTarget", async () => {
+    const { eqCalls } = mockSupabase();
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
+
+    const rows = await repository.loadForTarget({
+      targetType: "component",
+      targetId: offerRow.public_component_id,
+      market: "FR",
+    });
+
+    expect(eqCalls).toContainEqual([
+      "public_component_id",
+      offerRow.public_component_id,
+    ]);
+    expect(eqCalls).toContainEqual(["country_code", "FR"]);
+    expect(rows).toHaveLength(1);
   });
 
   it("marks the offer inactive when the component is withdrawn", async () => {
@@ -208,6 +229,7 @@ describe("bundle offers via the public Supabase client", () => {
         offer_scope: "catalog-item",
         provider_variant_id: null,
         provider: "aliexpress",
+        external_product_id: "1005011593815844",
         country_code: "FR",
         availability_status: "available",
         price_amount: "94.90",
@@ -217,6 +239,30 @@ describe("bundle offers via the public Supabase client", () => {
         target_is_active: true,
       },
     ]);
+  });
+
+  it("filters by bundle id and market on loadForTarget", async () => {
+    const { eqCalls } = mockSupabase({
+      offers: [],
+      bundleOffers: [bundleOfferRow],
+      bundles: [
+        { id: bundleOfferRow.public_bundle_id, catalog_status: "active" },
+      ],
+    });
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
+
+    const rows = await repository.loadForTarget({
+      targetType: "bundle",
+      targetId: bundleOfferRow.public_bundle_id,
+      market: "FR",
+    });
+
+    expect(eqCalls).toContainEqual([
+      "public_bundle_id",
+      bundleOfferRow.public_bundle_id,
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.target_type).toBe("bundle");
   });
 
   it("merges component and bundle offers together", async () => {

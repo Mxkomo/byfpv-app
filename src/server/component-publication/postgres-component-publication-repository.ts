@@ -448,6 +448,11 @@ function createPostgresComponentPublicationTransactionContext<
               ${input.publishedAt},
               ${input.publishedAt}
             )
+            on conflict (public_component_id, external_product_id, country_code)
+            do update set
+              price_amount = excluded.price_amount,
+              affiliate_url = excluded.affiliate_url,
+              current_observed_at = excluded.current_observed_at
             returning id
           `) as Array<{ id: unknown }>;
         } catch (error) {

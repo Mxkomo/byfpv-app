@@ -25,6 +25,7 @@ function row(
     offer_scope: "variant",
     provider_variant_id: "33333333-3333-4333-8333-333333333333",
     provider: "aliexpress",
+    external_product_id: "1005006201205529",
     country_code: "FR",
     availability_status: "available",
     price_amount: "39.90",
@@ -44,6 +45,9 @@ function handler(rows: BuilderPublicMarketOfferRow[], market: "FR" | "DE" = "FR"
       },
       async loadRedirectSource(id) {
         return id === offerId ? rows : [];
+      },
+      async loadForTarget() {
+        return [];
       },
     },
     async getMarket() {
