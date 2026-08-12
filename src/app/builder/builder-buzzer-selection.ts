@@ -39,8 +39,13 @@ export type BuilderBatteryBuzzerCompatibilityResult = {
   result: BatteryBuzzerCompatibilityResult;
 };
 
-function formatCellRange(minCellCount: number, maxCellCount: number) {
-  return `${minCellCount}–${maxCellCount}S`;
+function formatCellRange(
+  minCellCount: number | null,
+  maxCellCount: number | null,
+) {
+  return minCellCount === null || maxCellCount === null
+    ? "Non communiqué"
+    : `${minCellCount}–${maxCellCount}S`;
 }
 
 export function getBuzzerBuilderOptions(
@@ -138,19 +143,38 @@ export function getBuzzerSummaryValues(buzzer: CatalogBuzzer) {
       buzzer.specifications.min_battery_cells,
       buzzer.specifications.max_battery_cells,
     ),
-    controlInterface: buzzer.specifications.control_interface,
+    controlInterface:
+      buzzer.specifications.control_interface ?? "Non communiqué",
     selfPowered: buzzer.specifications.self_powered ? "Oui" : "Non",
-    backupCapacity: `${buzzer.specifications.backup_battery_capacity_mah} mAh`,
-    backupRuntime: `${buzzer.specifications.backup_runtime_minutes} min`,
-    soundLevel: `${buzzer.specifications.sound_level_db} dB`,
-    lostModelAlarm: buzzer.specifications.lost_model_alarm_supported
-      ? "Oui"
-      : "Non",
-    lowVoltageAlarm: buzzer.specifications.low_voltage_alarm_supported
-      ? "Oui"
-      : "Non",
-    mountingStyle: buzzer.specifications.mounting_style,
-    weight: `${buzzer.specifications.buzzer_weight_grams} g`,
+    backupCapacity:
+      buzzer.specifications.backup_battery_capacity_mah === null
+        ? "Non communiqué"
+        : `${buzzer.specifications.backup_battery_capacity_mah} mAh`,
+    backupRuntime:
+      buzzer.specifications.backup_runtime_minutes === null
+        ? "Non communiqué"
+        : `${buzzer.specifications.backup_runtime_minutes} min`,
+    soundLevel:
+      buzzer.specifications.sound_level_db === null
+        ? "Non communiqué"
+        : `${buzzer.specifications.sound_level_db} dB`,
+    lostModelAlarm:
+      buzzer.specifications.lost_model_alarm_supported === null
+        ? "Non communiqué"
+        : buzzer.specifications.lost_model_alarm_supported
+          ? "Oui"
+          : "Non",
+    lowVoltageAlarm:
+      buzzer.specifications.low_voltage_alarm_supported === null
+        ? "Non communiqué"
+        : buzzer.specifications.low_voltage_alarm_supported
+          ? "Oui"
+          : "Non",
+    mountingStyle: buzzer.specifications.mounting_style ?? "Non communiqué",
+    weight:
+      buzzer.specifications.buzzer_weight_grams === null
+        ? "Non communiqué"
+        : `${buzzer.specifications.buzzer_weight_grams} g`,
   };
 }
 

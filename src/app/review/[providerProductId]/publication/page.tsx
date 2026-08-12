@@ -125,10 +125,14 @@ import {
 import { saveProviderProductVideoTransmitterStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-video-transmitter-structured-spec-source-action";
 import { saveProviderProductVideoAntennaStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-video-antenna-structured-spec-source-action";
 import { saveProviderProductRadioReceiverStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-radio-receiver-structured-spec-source-action";
+import { saveProviderProductGpsModuleStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-gps-module-structured-spec-source-action";
+import { saveProviderProductBuzzerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-buzzer-structured-spec-source-action";
 import { buildFieldDefinitions } from "@/server/generic-component-publication/generic-component-publication-config";
 import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-transmitter-config";
 import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-antenna-config";
 import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/radio-receiver-config";
+import { GPS_MODULE_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/gps-module-config";
+import { BUZZER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/buzzer-config";
 import { GenericStructuredSpecSourceForm } from "./generic-structured-spec-source-form";
 import { GenericComponentPublicationForm } from "./generic-component-publication-form";
 import {
@@ -1312,6 +1316,236 @@ export default async function ProviderPublicationDraftPage({
                 RADIO_RECEIVER_PUBLICATION_CONFIG.categoryDisplayName
               }
               fields={radioReceiverFields}
+              action={action}
+              initialState={PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE}
+              initialEvaluation={evaluation}
+              marketOffer={publicationMarketOffer}
+              structuredSourceRevision={
+                existingStructuredSource?.revision ?? null
+              }
+            />
+          </section>
+        </main>
+      );
+    }
+    case "generic-gps-module": {
+      if (!publicationEnabled) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Publication fournisseur désactivée."
+          />
+        );
+      }
+
+      const evaluationService =
+        createPostgresProviderProductComponentPublicationEvaluationService({
+          config: { databaseUrl: runtime.databaseUrl },
+          sql: runtime.sql,
+        });
+      const initialEvaluation = await loadInitialGenericPublicationEvaluation({
+        category: "gps-module",
+        providerProductId,
+        evaluationService,
+      }).catch((error) => {
+        const failure = resolveGenericInitialPublicationEvaluationFailure(error);
+
+        if (failure === "not-found") {
+          notFound();
+        }
+
+        return null;
+      });
+
+      if (!initialEvaluation) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Le brouillon module GPS est temporairement indisponible."
+          />
+        );
+      }
+
+      const existingStructuredSource =
+        await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "gps-module",
+        );
+      const { evaluation } = initialEvaluation;
+      const gpsModuleFields = buildFieldDefinitions(
+        GPS_MODULE_PUBLICATION_CONFIG,
+      );
+      const structuredSpecInitialDraft =
+        existingStructuredSource?.specs ??
+        resolveGenericStructuredSpecDraftFromEvaluation(
+          GPS_MODULE_PUBLICATION_CONFIG,
+          evaluation,
+        );
+      const action = submitProviderProductComponentPublicationAction.bind(
+        null,
+        "gps-module",
+        providerProductId,
+      );
+      return (
+        <main className="min-h-screen px-6 py-10 sm:px-10">
+          <section className="mx-auto flex max-w-6xl flex-col gap-8">
+            <header className="max-w-4xl">
+              <Link
+                href={`/review/${providerProductId}`}
+                className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+              >
+                Retour à la fiche review
+              </Link>
+              <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
+                Publication non enregistrée
+              </p>
+              <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+                Préparer la publication module GPS
+              </h1>
+              <p className="mt-4 text-base leading-7 text-zinc-700">
+                Les données techniques de référence sont la source unique des
+                spécifications publiées. L’aperçu ne permet de modifier que
+                l’identité publique et les confirmations de publication.
+              </p>
+            </header>
+
+            <GenericStructuredSpecSourceForm
+              action={saveProviderProductGpsModuleStructuredSpecSourceAction}
+              providerProductId={providerProductId}
+              categoryDisplayName={
+                GPS_MODULE_PUBLICATION_CONFIG.categoryDisplayName
+              }
+              fields={gpsModuleFields}
+              initialDraft={structuredSpecInitialDraft}
+            />
+            {existingStructuredSource ? (
+              <p className="text-xs text-zinc-500">
+                Source privée du module GPS, révision{" "}
+                {existingStructuredSource.revision}, mise à jour le{" "}
+                {existingStructuredSource.updatedAt.toISOString()}.
+              </p>
+            ) : null}
+            <GenericComponentPublicationForm
+              key={`gps-module-${providerProductId}-${existingStructuredSource?.revision ?? "none"}`}
+              category="gps-module"
+              categoryDisplayName={
+                GPS_MODULE_PUBLICATION_CONFIG.categoryDisplayName
+              }
+              fields={gpsModuleFields}
+              action={action}
+              initialState={PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE}
+              initialEvaluation={evaluation}
+              marketOffer={publicationMarketOffer}
+              structuredSourceRevision={
+                existingStructuredSource?.revision ?? null
+              }
+            />
+          </section>
+        </main>
+      );
+    }
+    case "generic-buzzer": {
+      if (!publicationEnabled) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Publication fournisseur désactivée."
+          />
+        );
+      }
+
+      const evaluationService =
+        createPostgresProviderProductComponentPublicationEvaluationService({
+          config: { databaseUrl: runtime.databaseUrl },
+          sql: runtime.sql,
+        });
+      const initialEvaluation = await loadInitialGenericPublicationEvaluation({
+        category: "buzzer",
+        providerProductId,
+        evaluationService,
+      }).catch((error) => {
+        const failure = resolveGenericInitialPublicationEvaluationFailure(error);
+
+        if (failure === "not-found") {
+          notFound();
+        }
+
+        return null;
+      });
+
+      if (!initialEvaluation) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Le brouillon buzzer est temporairement indisponible."
+          />
+        );
+      }
+
+      const existingStructuredSource =
+        await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "buzzer",
+        );
+      const { evaluation } = initialEvaluation;
+      const buzzerFields = buildFieldDefinitions(BUZZER_PUBLICATION_CONFIG);
+      const structuredSpecInitialDraft =
+        existingStructuredSource?.specs ??
+        resolveGenericStructuredSpecDraftFromEvaluation(
+          BUZZER_PUBLICATION_CONFIG,
+          evaluation,
+        );
+      const action = submitProviderProductComponentPublicationAction.bind(
+        null,
+        "buzzer",
+        providerProductId,
+      );
+      return (
+        <main className="min-h-screen px-6 py-10 sm:px-10">
+          <section className="mx-auto flex max-w-6xl flex-col gap-8">
+            <header className="max-w-4xl">
+              <Link
+                href={`/review/${providerProductId}`}
+                className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+              >
+                Retour à la fiche review
+              </Link>
+              <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
+                Publication non enregistrée
+              </p>
+              <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+                Préparer la publication buzzer
+              </h1>
+              <p className="mt-4 text-base leading-7 text-zinc-700">
+                Les données techniques de référence sont la source unique des
+                spécifications publiées. L’aperçu ne permet de modifier que
+                l’identité publique et les confirmations de publication.
+              </p>
+            </header>
+
+            <GenericStructuredSpecSourceForm
+              action={saveProviderProductBuzzerStructuredSpecSourceAction}
+              providerProductId={providerProductId}
+              categoryDisplayName={
+                BUZZER_PUBLICATION_CONFIG.categoryDisplayName
+              }
+              fields={buzzerFields}
+              initialDraft={structuredSpecInitialDraft}
+            />
+            {existingStructuredSource ? (
+              <p className="text-xs text-zinc-500">
+                Source privée du buzzer, révision{" "}
+                {existingStructuredSource.revision}, mise à jour le{" "}
+                {existingStructuredSource.updatedAt.toISOString()}.
+              </p>
+            ) : null}
+            <GenericComponentPublicationForm
+              key={`buzzer-${providerProductId}-${existingStructuredSource?.revision ?? "none"}`}
+              category="buzzer"
+              categoryDisplayName={
+                BUZZER_PUBLICATION_CONFIG.categoryDisplayName
+              }
+              fields={buzzerFields}
               action={action}
               initialState={PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE}
               initialEvaluation={evaluation}

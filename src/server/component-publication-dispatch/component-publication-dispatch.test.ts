@@ -107,11 +107,6 @@ vi.mock("../propeller-publication/propeller-publication", () => ({
   publishPropellerProviderProduct: publisherMocks.propeller,
 }));
 
-const unavailableCategoriesExceptBattery = [
-  "gps-module",
-  "buzzer",
-] as const;
-
 function createFrameRepository(): FramePublicationRepository {
   return {
     withTransaction<T>(
@@ -344,6 +339,8 @@ describe("component publication dispatch types", () => {
       | "video-transmitter"
       | "video-antenna"
       | "radio-receiver"
+      | "gps-module"
+      | "buzzer"
       | "esc"
       | "flight-controller"
     >();
@@ -440,6 +437,14 @@ describe("component publication dispatch types", () => {
       | Readonly<{
           category: "radio-receiver";
           publicationArguments: ComponentPublicationArguments<"radio-receiver">;
+        }>
+      | Readonly<{
+          category: "gps-module";
+          publicationArguments: ComponentPublicationArguments<"gps-module">;
+        }>
+      | Readonly<{
+          category: "buzzer";
+          publicationArguments: ComponentPublicationArguments<"buzzer">;
         }>
       | Readonly<{
           category: "frame";
@@ -566,17 +571,6 @@ describe("registered component publisher resolution", () => {
     for (const category of ["battery", "frame", "motor", "propeller"] as const) {
       expect(resolveRegisteredComponentPublisher(category)).toBe(
         COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category],
-      );
-    }
-  });
-
-  it("rejects the other unavailable categories", () => {
-    for (const category of unavailableCategoriesExceptBattery) {
-      expect(() => resolveRegisteredComponentPublisher(category)).toThrowError(
-        new ComponentPublicationRegistryError(
-          "publication-unavailable",
-          "Publication indisponible pour cette categorie.",
-        ),
       );
     }
   });
@@ -916,15 +910,4 @@ describe("registered component publication errors and effects", () => {
     expect(publisherMocks.propeller).not.toHaveBeenCalled();
   });
 
-  it("rejects an unavailable category before any publisher call", () => {
-    expect(() =>
-      resolveRegisteredComponentPublisher("gps-module")
-    ).toThrowError(
-      ComponentPublicationRegistryError,
-    );
-    expect(publisherMocks.battery).not.toHaveBeenCalled();
-    expect(publisherMocks.frame).not.toHaveBeenCalled();
-    expect(publisherMocks.motor).not.toHaveBeenCalled();
-    expect(publisherMocks.propeller).not.toHaveBeenCalled();
-  });
 });

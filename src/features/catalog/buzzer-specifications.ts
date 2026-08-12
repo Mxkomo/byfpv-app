@@ -32,23 +32,41 @@ export const BuzzerSpecificationsSchema = z
   .object({
     buzzer_type: nonEmptyText("buzzer_type"),
     power_source: nonEmptyText("power_source"),
-    min_battery_cells: positiveInteger("min_battery_cells"),
-    max_battery_cells: positiveInteger("max_battery_cells"),
-    control_interface: nonEmptyText("control_interface"),
+    // Nullable : la plupart des buzzers FPV sont alimentés en 5V régulé
+    // depuis le BEC du contrôleur de vol et n'affichent donc pas de plage
+    // de cellules batterie sur leur fiche produit — non fabriqué. Le
+    // moteur de compatibilité (battery-buzzer-compatibility.ts) bascule
+    // sur un verdict "missing-data" plutôt que de forcer une valeur.
+    min_battery_cells: positiveInteger("min_battery_cells").nullable(),
+    max_battery_cells: positiveInteger("max_battery_cells").nullable(),
+    // Nullable : spécification datasheet, quasi jamais publiée sur une
+    // fiche produit AliExpress — non consommée par le moteur de
+    // compatibilité.
+    control_interface: nonEmptyText("control_interface").nullable(),
     self_powered: booleanValue("self_powered"),
     backup_battery_capacity_mah: positiveNumber(
       "backup_battery_capacity_mah",
-    ),
-    backup_runtime_minutes: positiveNumber("backup_runtime_minutes"),
-    sound_level_db: positiveNumber("sound_level_db"),
-    lost_model_alarm_supported: booleanValue("lost_model_alarm_supported"),
-    low_voltage_alarm_supported: booleanValue("low_voltage_alarm_supported"),
-    mounting_style: nonEmptyText("mounting_style"),
-    buzzer_weight_grams: positiveNumber("buzzer_weight_grams"),
+    ).nullable(),
+    backup_runtime_minutes: positiveNumber(
+      "backup_runtime_minutes",
+    ).nullable(),
+    sound_level_db: positiveNumber("sound_level_db").nullable(),
+    lost_model_alarm_supported: booleanValue(
+      "lost_model_alarm_supported",
+    ).nullable(),
+    low_voltage_alarm_supported: booleanValue(
+      "low_voltage_alarm_supported",
+    ).nullable(),
+    mounting_style: nonEmptyText("mounting_style").nullable(),
+    // Nullable : poids rarement publié sur les fiches AliExpress pour les
+    // petits buzzers — non consommé par le moteur de compatibilité.
+    buzzer_weight_grams: positiveNumber("buzzer_weight_grams").nullable(),
   })
   .strict()
   .refine(
     (specifications) =>
+      specifications.max_battery_cells === null ||
+      specifications.min_battery_cells === null ||
       specifications.max_battery_cells >= specifications.min_battery_cells,
     {
       message:

@@ -58,6 +58,8 @@ function service() {
           "video-transmitter": unexpected,
           "video-antenna": unexpected,
           "radio-receiver": unexpected,
+          "gps-module": unexpected,
+          buzzer: unexpected,
           frame: unexpected,
           motor: unexpected,
           propeller: unexpected,

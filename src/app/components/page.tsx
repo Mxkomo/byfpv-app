@@ -85,6 +85,15 @@ function formatBatteryCellRange(minCells: number, maxCells: number) {
   return `${minCells}–${maxCells}S`;
 }
 
+function formatNullableBatteryCellRange(
+  minCells: number | null,
+  maxCells: number | null,
+) {
+  return minCells === null || maxCells === null
+    ? "Non communiqué"
+    : formatBatteryCellRange(minCells, maxCells);
+}
+
 type CatalogCardSpec = { label: string; value: string };
 
 function CatalogCardImage({
@@ -609,7 +618,13 @@ function GpsModuleCard({
           label: "Constellations",
           value: specifications.supported_constellations,
         },
-        { label: "Poids", value: `${specifications.gps_weight_grams} g` },
+        {
+          label: "Poids",
+          value:
+            specifications.gps_weight_grams === null
+              ? "Non communiqué"
+              : `${specifications.gps_weight_grams} g`,
+        },
       ]}
     />
   );
@@ -642,16 +657,25 @@ function BuzzerCard({
         { label: "Type", value: specifications.buzzer_type },
         {
           label: "Cellules",
-          value: formatBatteryCellRange(
+          value: formatNullableBatteryCellRange(
             specifications.min_battery_cells,
             specifications.max_battery_cells,
           ),
         },
         {
           label: "Niveau sonore",
-          value: `${specifications.sound_level_db} dB`,
+          value:
+            specifications.sound_level_db === null
+              ? "Non communiqué"
+              : `${specifications.sound_level_db} dB`,
         },
-        { label: "Poids", value: `${specifications.buzzer_weight_grams} g` },
+        {
+          label: "Poids",
+          value:
+            specifications.buzzer_weight_grams === null
+              ? "Non communiqué"
+              : `${specifications.buzzer_weight_grams} g`,
+        },
       ]}
     />
   );

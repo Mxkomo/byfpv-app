@@ -55,6 +55,16 @@ import {
   runAliExpressFlightControllerImport,
 } from "../src/server/aliexpress-flight-controller-ingestion/aliexpress-flight-controller-ingestion";
 import {
+  assertLocalAliExpressGpsModuleImportDatabase,
+  createSafeAliExpressGpsModuleImportSummary,
+  runAliExpressGpsModuleImport,
+} from "../src/server/aliexpress-gps-module-ingestion/aliexpress-gps-module-ingestion";
+import {
+  assertLocalAliExpressBuzzerImportDatabase,
+  createSafeAliExpressBuzzerImportSummary,
+  runAliExpressBuzzerImport,
+} from "../src/server/aliexpress-buzzer-ingestion/aliexpress-buzzer-ingestion";
+import {
   AliExpressMotorImportError,
   createSafeAliExpressMotorImportSummary,
   runAliExpressMotorImport,
@@ -84,6 +94,8 @@ const CATEGORIES = [
   "radio-receiver",
   "esc",
   "flight-controller",
+  "gps-module",
+  "buzzer",
 ] as const;
 type Category = (typeof CATEGORIES)[number];
 
@@ -406,6 +418,50 @@ async function main() {
         assertLocalAliExpressFlightControllerImportDatabase(config);
         summary = createSafeAliExpressFlightControllerImportSummary(
           await runAliExpressFlightControllerImport({
+            source,
+            lookupRepository: createPostgresAliExpressCategoryImportLookupRepository({
+              config,
+              sql,
+            }),
+            repositories: options.execute
+              ? {
+                  productIngestion: createPostgresProductIngestionRepository({ config, sql }),
+                  classification: createPostgresProductClassificationRepository({ config, sql }),
+                  specExtraction: createPostgresProductSpecExtractionRepository({ config, sql }),
+                  marketOffer: createPostgresProviderMarketOfferRepository({ config, sql }),
+                }
+              : undefined,
+            input,
+          }),
+        );
+        break;
+      }
+      case "gps-module": {
+        assertLocalAliExpressGpsModuleImportDatabase(config);
+        summary = createSafeAliExpressGpsModuleImportSummary(
+          await runAliExpressGpsModuleImport({
+            source,
+            lookupRepository: createPostgresAliExpressCategoryImportLookupRepository({
+              config,
+              sql,
+            }),
+            repositories: options.execute
+              ? {
+                  productIngestion: createPostgresProductIngestionRepository({ config, sql }),
+                  classification: createPostgresProductClassificationRepository({ config, sql }),
+                  specExtraction: createPostgresProductSpecExtractionRepository({ config, sql }),
+                  marketOffer: createPostgresProviderMarketOfferRepository({ config, sql }),
+                }
+              : undefined,
+            input,
+          }),
+        );
+        break;
+      }
+      case "buzzer": {
+        assertLocalAliExpressBuzzerImportDatabase(config);
+        summary = createSafeAliExpressBuzzerImportSummary(
+          await runAliExpressBuzzerImport({
             source,
             lookupRepository: createPostgresAliExpressCategoryImportLookupRepository({
               config,

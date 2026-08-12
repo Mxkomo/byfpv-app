@@ -1,11 +1,13 @@
 import type {
   BatterySpecs,
+  BuzzerSpecs,
   EscSpecs,
   ExtractedSpecValue,
   FcEscStackSpecs,
   FlightControllerSpecs,
   FpvCameraSpecs,
   FrameSpecs,
+  GpsModuleSpecs,
   MotorSpecs,
   PropellerSpecs,
   RadioReceiverSpecs,
@@ -39,6 +41,8 @@ export type ProviderProductStructuredSpecExtractionMap = Readonly<{
   "video-transmitter": VideoTransmitterSpecs;
   "video-antenna": VideoAntennaSpecs;
   "radio-receiver": RadioReceiverSpecs;
+  "gps-module": GpsModuleSpecs;
+  buzzer: BuzzerSpecs;
 }>;
 
 export type ProviderProductStructuredSpecExtraction<
@@ -341,6 +345,74 @@ export function structuredSourceToExtractionSpecs<
           specs.failsafe_supported ?? undefined,
         ),
         receiverWeightGrams: confirmed(specs.receiver_weight_grams),
+      } as ProviderProductStructuredSpecExtraction<TCategory>;
+    }
+    case "gps-module": {
+      const specs = draft as ProviderProductStructuredSpecSourceDraft<"gps-module">;
+      return {
+        moduleType: confirmed(specs.module_type),
+        fcConnectionText: confirmed(specs.fc_connection),
+        uartCountRequired: confirmed(specs.uart_count_required),
+        supportedConstellationsText: confirmed(specs.supported_constellations),
+        // Nullable en catalogue (voir gps-module-specifications.ts) :
+        // spécification datasheet, quasi jamais publiée sur une fiche
+        // produit — on omet la clé plutôt que de forcer une valeur
+        // invalide.
+        updateRateHz: confirmedWhenDefined(specs.update_rate_hz ?? undefined),
+        positionAccuracyMeters: confirmedWhenDefined(
+          specs.position_accuracy_meters ?? undefined,
+        ),
+        coldStartTimeSeconds: confirmedWhenDefined(
+          specs.cold_start_time_seconds ?? undefined,
+        ),
+        hotStartTimeSeconds: confirmedWhenDefined(
+          specs.hot_start_time_seconds ?? undefined,
+        ),
+        minInputVoltageVolts: confirmedWhenDefined(
+          specs.min_input_voltage_volts ?? undefined,
+        ),
+        maxInputVoltageVolts: confirmedWhenDefined(
+          specs.max_input_voltage_volts ?? undefined,
+        ),
+        compassSupported: confirmed(specs.compass_supported),
+        antennaTypeText: confirmedWhenDefined(
+          specs.antenna_type ?? undefined,
+        ),
+        gpsWeightGrams: confirmed(specs.gps_weight_grams),
+      } as ProviderProductStructuredSpecExtraction<TCategory>;
+    }
+    case "buzzer": {
+      const specs = draft as ProviderProductStructuredSpecSourceDraft<"buzzer">;
+      return {
+        buzzerType: confirmed(specs.buzzer_type),
+        powerSourceText: confirmed(specs.power_source),
+        minBatteryCells: confirmed(specs.min_battery_cells),
+        maxBatteryCells: confirmed(specs.max_battery_cells),
+        // Nullable en catalogue (voir buzzer-specifications.ts) :
+        // spécification datasheet, quasi jamais publiée sur une fiche
+        // produit — on omet la clé plutôt que de forcer une valeur
+        // invalide.
+        controlInterface: confirmedWhenDefined(
+          specs.control_interface ?? undefined,
+        ),
+        selfPowered: confirmed(specs.self_powered),
+        backupBatteryCapacityMah: confirmedWhenDefined(
+          specs.backup_battery_capacity_mah ?? undefined,
+        ),
+        backupRuntimeMinutes: confirmedWhenDefined(
+          specs.backup_runtime_minutes ?? undefined,
+        ),
+        soundLevelDb: confirmedWhenDefined(specs.sound_level_db ?? undefined),
+        lostModelAlarmSupported: confirmedWhenDefined(
+          specs.lost_model_alarm_supported ?? undefined,
+        ),
+        lowVoltageAlarmSupported: confirmedWhenDefined(
+          specs.low_voltage_alarm_supported ?? undefined,
+        ),
+        mountingStyle: confirmedWhenDefined(
+          specs.mounting_style ?? undefined,
+        ),
+        buzzerWeightGrams: confirmed(specs.buzzer_weight_grams),
       } as ProviderProductStructuredSpecExtraction<TCategory>;
     }
   }

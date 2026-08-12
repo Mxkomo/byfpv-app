@@ -17,6 +17,10 @@ export function resolveProviderProductPublicationPageCategory(
       return "video-antenna";
     case "radio-receiver":
       return "radio-receiver";
+    case "gps-module":
+      return "gps-module";
+    case "buzzer":
+      return "buzzer";
     case "esc":
       return "esc";
     case "flight-controller":
@@ -39,6 +43,8 @@ export type ProviderProductPublicationPageRoute =
   | "generic-video-transmitter"
   | "generic-video-antenna"
   | "generic-radio-receiver"
+  | "generic-gps-module"
+  | "generic-buzzer"
   | "generic-esc"
   | "generic-flight-controller"
   | "generic-frame"
@@ -63,6 +69,10 @@ export function resolveProviderProductPublicationPageRoute(
       return "generic-video-antenna";
     case "radio-receiver":
       return "generic-radio-receiver";
+    case "gps-module":
+      return "generic-gps-module";
+    case "buzzer":
+      return "generic-buzzer";
     case "esc":
       return "generic-esc";
     case "flight-controller":

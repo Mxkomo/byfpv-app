@@ -14,6 +14,8 @@ import type {
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
 import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
 import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
+import type { GpsModuleSpecifications } from "../../features/catalog/gps-module-specifications";
+import type { BuzzerSpecifications } from "../../features/catalog/buzzer-specifications";
 import type {
   FramePublicationQualityAssessment,
 } from "../frame-publication-quality";
@@ -68,6 +70,20 @@ type ProviderProductComponentPublicationEvaluationContracts = {
     draft: GenericProviderProductPublicationDraft<
       "radio-receiver",
       RadioReceiverSpecifications
+    >;
+    quality: GenericPublicationQualityAssessment;
+  };
+  "gps-module": {
+    draft: GenericProviderProductPublicationDraft<
+      "gps-module",
+      GpsModuleSpecifications
+    >;
+    quality: GenericPublicationQualityAssessment;
+  };
+  buzzer: {
+    draft: GenericProviderProductPublicationDraft<
+      "buzzer",
+      BuzzerSpecifications
     >;
     quality: GenericPublicationQualityAssessment;
   };

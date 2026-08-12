@@ -194,17 +194,36 @@ export function getGpsModuleSummaryValues(gpsModule: CatalogGpsModule) {
       gpsModule.specifications.uart_count_required,
     ),
     constellations: gpsModule.specifications.supported_constellations,
-    updateRate: `${gpsModule.specifications.update_rate_hz} Hz`,
-    accuracy: `${gpsModule.specifications.position_accuracy_meters} m`,
-    coldStart: `${gpsModule.specifications.cold_start_time_seconds} s`,
-    hotStart: `${gpsModule.specifications.hot_start_time_seconds} s`,
-    voltageRange: formatVoltageRange(
-      gpsModule.specifications.min_input_voltage_volts,
-      gpsModule.specifications.max_input_voltage_volts,
-    ),
+    updateRate:
+      gpsModule.specifications.update_rate_hz === null
+        ? "Non communiqué"
+        : `${gpsModule.specifications.update_rate_hz} Hz`,
+    accuracy:
+      gpsModule.specifications.position_accuracy_meters === null
+        ? "Non communiqué"
+        : `${gpsModule.specifications.position_accuracy_meters} m`,
+    coldStart:
+      gpsModule.specifications.cold_start_time_seconds === null
+        ? "Non communiqué"
+        : `${gpsModule.specifications.cold_start_time_seconds} s`,
+    hotStart:
+      gpsModule.specifications.hot_start_time_seconds === null
+        ? "Non communiqué"
+        : `${gpsModule.specifications.hot_start_time_seconds} s`,
+    voltageRange:
+      gpsModule.specifications.min_input_voltage_volts === null ||
+      gpsModule.specifications.max_input_voltage_volts === null
+        ? "Non communiqué"
+        : formatVoltageRange(
+            gpsModule.specifications.min_input_voltage_volts,
+            gpsModule.specifications.max_input_voltage_volts,
+          ),
     compass: gpsModule.specifications.compass_supported ? "Oui" : "Non",
-    antenna: gpsModule.specifications.antenna_type,
-    weight: `${gpsModule.specifications.gps_weight_grams} g`,
+    antenna: gpsModule.specifications.antenna_type ?? "Non communiqué",
+    weight:
+      gpsModule.specifications.gps_weight_grams === null
+        ? "Non communiqué"
+        : `${gpsModule.specifications.gps_weight_grams} g`,
   };
 }
 

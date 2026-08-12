@@ -14,6 +14,8 @@ import { saveProviderProductFpvCameraStructuredSpecSourceAction } from "@/server
 import { saveProviderProductVideoTransmitterStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-video-transmitter-structured-spec-source-action";
 import { saveProviderProductVideoAntennaStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-video-antenna-structured-spec-source-action";
 import { saveProviderProductRadioReceiverStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-radio-receiver-structured-spec-source-action";
+import { saveProviderProductGpsModuleStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-gps-module-structured-spec-source-action";
+import { saveProviderProductBuzzerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-buzzer-structured-spec-source-action";
 import { saveProviderProductPropellerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-propeller-structured-spec-source-action";
 import { saveProviderProductEscStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-esc-structured-spec-source-action";
 import { saveProviderProductFlightControllerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-flight-controller-structured-spec-source-action";
@@ -21,6 +23,8 @@ import { buildFieldDefinitions } from "@/server/generic-component-publication/ge
 import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-transmitter-config";
 import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-antenna-config";
 import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/radio-receiver-config";
+import { GPS_MODULE_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/gps-module-config";
+import { BUZZER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/buzzer-config";
 import {
   analyzeFrameReviewVariants,
   frameReviewDraftFromExtraction,
@@ -274,6 +278,20 @@ export default async function ProviderProductReviewDetailPage({
       ? await runtime.structuredSpecSourceRepository.getSource(
           providerProductId,
           "radio-receiver",
+        )
+      : null;
+  const gpsModuleStructuredSource =
+    product.classification.category === "gps-module"
+      ? await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "gps-module",
+        )
+      : null;
+  const buzzerStructuredSource =
+    product.classification.category === "buzzer"
+      ? await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "buzzer",
         )
       : null;
   const escStructuredSource =
@@ -680,6 +698,32 @@ export default async function ProviderProductReviewDetailPage({
                       RADIO_RECEIVER_PUBLICATION_CONFIG,
                     )}
                     initialDraft={radioReceiverStructuredSource?.specs ?? null}
+                  />
+                </div>
+              ) : product.classification.category === "gps-module" ? (
+                <div className="mt-5">
+                  <GenericStructuredSpecSourceForm
+                    action={saveProviderProductGpsModuleStructuredSpecSourceAction}
+                    providerProductId={providerProductId}
+                    categoryDisplayName={
+                      GPS_MODULE_PUBLICATION_CONFIG.categoryDisplayName
+                    }
+                    fields={buildFieldDefinitions(
+                      GPS_MODULE_PUBLICATION_CONFIG,
+                    )}
+                    initialDraft={gpsModuleStructuredSource?.specs ?? null}
+                  />
+                </div>
+              ) : product.classification.category === "buzzer" ? (
+                <div className="mt-5">
+                  <GenericStructuredSpecSourceForm
+                    action={saveProviderProductBuzzerStructuredSpecSourceAction}
+                    providerProductId={providerProductId}
+                    categoryDisplayName={
+                      BUZZER_PUBLICATION_CONFIG.categoryDisplayName
+                    }
+                    fields={buildFieldDefinitions(BUZZER_PUBLICATION_CONFIG)}
+                    initialDraft={buzzerStructuredSource?.specs ?? null}
                   />
                 </div>
               ) : product.classification.category === "propeller" ? (

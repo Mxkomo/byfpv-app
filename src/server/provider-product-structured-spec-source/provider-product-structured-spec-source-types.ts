@@ -1,9 +1,11 @@
 import type { ProviderProductStructuredSpecExtraction } from "./provider-product-structured-spec-source-adapters";
 import type { BatterySpecifications } from "../../features/catalog/battery-specifications";
+import type { BuzzerSpecifications } from "../../features/catalog/buzzer-specifications";
 import type { EscSpecifications } from "../../features/catalog/esc-specifications";
 import type { FlightControllerSpecifications } from "../../features/catalog/flight-controller-specifications";
 import type { FpvCameraSpecifications } from "../../features/catalog/fpv-camera-specifications";
 import type { FrameSpecifications } from "../../features/catalog/frame-specifications";
+import type { GpsModuleSpecifications } from "../../features/catalog/gps-module-specifications";
 import type { PropellerSpecifications } from "../../features/catalog/propeller-specifications";
 import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
 import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
@@ -22,6 +24,8 @@ export const STRUCTURED_SPEC_SOURCE_VERSIONS = Object.freeze({
   "video-transmitter": "video-transmitter-draft-v1",
   "video-antenna": "video-antenna-draft-v1",
   "radio-receiver": "radio-receiver-draft-v1",
+  "gps-module": "gps-module-draft-v1",
+  buzzer: "buzzer-draft-v1",
 } as const);
 
 export type ProviderProductStructuredSpecSourceCategory =
@@ -66,6 +70,8 @@ export type ProviderProductStructuredSpecSourceDraftMap = Readonly<{
   "video-transmitter": VideoTransmitterSpecifications;
   "video-antenna": VideoAntennaSpecifications;
   "radio-receiver": RadioReceiverSpecifications;
+  "gps-module": GpsModuleSpecifications;
+  buzzer: BuzzerSpecifications;
 }>;
 
 export type ProviderProductStructuredSpecSourceDraft<

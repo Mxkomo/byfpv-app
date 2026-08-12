@@ -272,6 +272,12 @@ const evaluators:
     "radio-receiver": vi.fn(async () => {
       throw new Error("radio receiver evaluator sentinel");
     }),
+    "gps-module": vi.fn(async () => {
+      throw new Error("gps module evaluator sentinel");
+    }),
+    buzzer: vi.fn(async () => {
+      throw new Error("buzzer evaluator sentinel");
+    }),
     esc: vi.fn(async () => {
       throw new Error("esc evaluator sentinel");
     }),

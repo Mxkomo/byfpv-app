@@ -78,6 +78,22 @@ export function createProviderProductComponentLifecycleService(
               dependencies.publicationRepositories["radio-receiver"],
           },
         });
+      case "gps-module":
+        return publishRegisteredProviderProduct({
+          category: "gps-module",
+          publicationArguments: {
+            ...request.executionArguments,
+            repository: dependencies.publicationRepositories["gps-module"],
+          },
+        });
+      case "buzzer":
+        return publishRegisteredProviderProduct({
+          category: "buzzer",
+          publicationArguments: {
+            ...request.executionArguments,
+            repository: dependencies.publicationRepositories.buzzer,
+          },
+        });
       case "esc":
         return publishRegisteredProviderProduct({
           category: "esc",

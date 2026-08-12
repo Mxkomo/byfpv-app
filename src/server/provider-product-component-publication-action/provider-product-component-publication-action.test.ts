@@ -698,6 +698,12 @@ function createEvaluationService(): {
     "video-transmitter": vi.fn(async () => videoTransmitterEvaluation),
     "video-antenna": vi.fn(async () => videoAntennaEvaluation),
     "radio-receiver": vi.fn(async () => radioReceiverEvaluation),
+    "gps-module": vi.fn(async (): Promise<never> => {
+      throw new Error("gps-module evaluator not used in this test.");
+    }),
+    buzzer: vi.fn(async (): Promise<never> => {
+      throw new Error("buzzer evaluator not used in this test.");
+    }),
     esc: vi.fn(async () => escEvaluation),
     "flight-controller": vi.fn(async () => flightControllerEvaluation),
     frame: vi.fn(async () => frameEvaluation),
@@ -768,6 +774,8 @@ describe("types and states", () => {
       | "video-transmitter"
       | "video-antenna"
       | "radio-receiver"
+      | "gps-module"
+      | "buzzer"
       | "esc"
       | "flight-controller"
     >();

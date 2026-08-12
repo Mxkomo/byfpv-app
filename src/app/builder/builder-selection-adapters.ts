@@ -393,7 +393,7 @@ function getFallbackPrimaryDetails(
         { label: "Type", value: buzzer.specifications.buzzer_type },
         {
           label: "Plage cellules",
-          value: formatCellRange(
+          value: formatNullableCellRange(
             buzzer.specifications.min_battery_cells,
             buzzer.specifications.max_battery_cells,
           ),
@@ -861,9 +861,18 @@ function getGpsOptions({
         },
         {
           label: "Fréquence",
-          value: `${option.gpsModule.specifications.update_rate_hz} Hz`,
+          value:
+            option.gpsModule.specifications.update_rate_hz === null
+              ? "Non communiqué"
+              : `${option.gpsModule.specifications.update_rate_hz} Hz`,
         },
-        { label: "Poids", value: `${option.gpsModule.specifications.gps_weight_grams} g` },
+        {
+          label: "Poids",
+          value:
+            option.gpsModule.specifications.gps_weight_grams === null
+              ? "Non communiqué"
+              : `${option.gpsModule.specifications.gps_weight_grams} g`,
+        },
       ],
     }),
   );
@@ -889,20 +898,37 @@ function getBuzzerOptions(
         { label: "Type", value: option.buzzer.specifications.buzzer_type },
         {
           label: "Plage cellules",
-          value: formatCellRange(
+          value: formatNullableCellRange(
             option.buzzer.specifications.min_battery_cells,
             option.buzzer.specifications.max_battery_cells,
           ),
         },
-        { label: "Niveau sonore", value: `${option.buzzer.specifications.sound_level_db} dB` },
+        {
+          label: "Niveau sonore",
+          value:
+            option.buzzer.specifications.sound_level_db === null
+              ? "Non communiqué"
+              : `${option.buzzer.specifications.sound_level_db} dB`,
+        },
       ],
       secondaryDetails: [
-        { label: "Interface", value: option.buzzer.specifications.control_interface },
+        {
+          label: "Interface",
+          value:
+            option.buzzer.specifications.control_interface ??
+            "Non communiqué",
+        },
         {
           label: "Autonome",
           value: formatBoolean(option.buzzer.specifications.self_powered),
         },
-        { label: "Poids", value: `${option.buzzer.specifications.buzzer_weight_grams} g` },
+        {
+          label: "Poids",
+          value:
+            option.buzzer.specifications.buzzer_weight_grams === null
+              ? "Non communiqué"
+              : `${option.buzzer.specifications.buzzer_weight_grams} g`,
+        },
       ],
     }),
   );

@@ -42,6 +42,18 @@ import type {
   PublishRadioReceiverProviderProductResult,
   RadioReceiverPublicationRepository,
 } from "../generic-component-publication-configs/radio-receiver-publication";
+import type { publishGpsModuleProviderProduct } from "../generic-component-publication-configs/gps-module-publication";
+import type {
+  PublishGpsModuleProviderProductInput,
+  PublishGpsModuleProviderProductResult,
+  GpsModulePublicationRepository,
+} from "../generic-component-publication-configs/gps-module-publication";
+import type { publishBuzzerProviderProduct } from "../generic-component-publication-configs/buzzer-publication";
+import type {
+  PublishBuzzerProviderProductInput,
+  PublishBuzzerProviderProductResult,
+  BuzzerPublicationRepository,
+} from "../generic-component-publication-configs/buzzer-publication";
 import type {
   EscPublicationRepository,
   PublishEscProviderProductInput,
@@ -158,6 +170,20 @@ export type AvailableComponentPublicationContracts = {
     result: PublishRadioReceiverProviderProductResult;
     repository: RadioReceiverPublicationRepository;
     publish: typeof publishRadioReceiverProviderProduct;
+  };
+  "gps-module": {
+    specifications: GpsModuleSpecifications;
+    input: PublishGpsModuleProviderProductInput;
+    result: PublishGpsModuleProviderProductResult;
+    repository: GpsModulePublicationRepository;
+    publish: typeof publishGpsModuleProviderProduct;
+  };
+  buzzer: {
+    specifications: BuzzerSpecifications;
+    input: PublishBuzzerProviderProductInput;
+    result: PublishBuzzerProviderProductResult;
+    repository: BuzzerPublicationRepository;
+    publish: typeof publishBuzzerProviderProduct;
   };
 };
 

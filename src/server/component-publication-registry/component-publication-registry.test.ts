@@ -60,6 +60,18 @@ import type {
   RadioReceiverPublicationRepository,
 } from "../generic-component-publication-configs/radio-receiver-publication";
 import { publishRadioReceiverProviderProduct } from "../generic-component-publication-configs/radio-receiver-publication";
+import type {
+  PublishGpsModuleProviderProductInput,
+  PublishGpsModuleProviderProductResult,
+  GpsModulePublicationRepository,
+} from "../generic-component-publication-configs/gps-module-publication";
+import { publishGpsModuleProviderProduct } from "../generic-component-publication-configs/gps-module-publication";
+import type {
+  PublishBuzzerProviderProductInput,
+  PublishBuzzerProviderProductResult,
+  BuzzerPublicationRepository,
+} from "../generic-component-publication-configs/buzzer-publication";
+import { publishBuzzerProviderProduct } from "../generic-component-publication-configs/buzzer-publication";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
 import type {
   FramePublicationRepository,
@@ -89,7 +101,6 @@ import type {
   AvailableComponentPublicationCategory,
   AvailableComponentPublicationContracts,
   ComponentSpecificationContracts,
-  UnavailableComponentPublicationCategory,
 } from "./component-publication-registry-types";
 
 const publisherMocks = vi.hoisted(() => ({
@@ -98,6 +109,8 @@ const publisherMocks = vi.hoisted(() => ({
   videoTransmitter: vi.fn(),
   videoAntenna: vi.fn(),
   radioReceiver: vi.fn(),
+  gpsModule: vi.fn(),
+  buzzer: vi.fn(),
   esc: vi.fn(),
   flightController: vi.fn(),
   frame: vi.fn(),
@@ -119,6 +132,12 @@ vi.mock("../generic-component-publication-configs/video-antenna-publication", ()
 }));
 vi.mock("../generic-component-publication-configs/radio-receiver-publication", () => ({
   publishRadioReceiverProviderProduct: publisherMocks.radioReceiver,
+}));
+vi.mock("../generic-component-publication-configs/gps-module-publication", () => ({
+  publishGpsModuleProviderProduct: publisherMocks.gpsModule,
+}));
+vi.mock("../generic-component-publication-configs/buzzer-publication", () => ({
+  publishBuzzerProviderProduct: publisherMocks.buzzer,
 }));
 vi.mock("../esc-publication/esc-publication", () => ({
   publishEscProviderProduct: publisherMocks.esc,
@@ -145,14 +164,11 @@ const availableCategories = [
   "flight-controller",
   "radio-receiver",
   "video-transmitter",
+  "gps-module",
+  "buzzer",
   "fpv-camera",
   "video-antenna",
 ] as const satisfies readonly AvailableComponentPublicationCategory[];
-
-const unavailableCategories = [
-  "gps-module",
-  "buzzer",
-] as const satisfies readonly UnavailableComponentPublicationCategory[];
 
 const specificationSchemas = {
   frame: FrameSpecificationsSchema,
@@ -188,7 +204,7 @@ describe("component publication category registry structure", () => {
     expect(Object.isFrozen(COMPONENT_PUBLICATION_CATEGORY_REGISTRY)).toBe(true);
   });
 
-  it("marks exactly propeller, motor, frame, battery, esc, flight-controller, radio-receiver, video-transmitter, fpv-camera, and video-antenna as available", () => {
+  it("marks every canonical category as available", () => {
     const actual = BUILDER_COMPONENT_ROUTE_SLUGS.filter(
       (category) =>
         COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category].status ===
@@ -196,16 +212,6 @@ describe("component publication category registry structure", () => {
     );
 
     expect(actual).toEqual(availableCategories);
-  });
-
-  it("marks exactly the other two canonical categories as unavailable", () => {
-    const actual = BUILDER_COMPONENT_ROUTE_SLUGS.filter(
-      (category) =>
-        COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category].status ===
-        "unavailable",
-    );
-
-    expect(actual).toEqual(unavailableCategories);
   });
 
   it("does not duplicate categories across registry values", () => {
@@ -293,6 +299,28 @@ describe("available component publication contracts", () => {
     expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishRadioReceiverProviderProductInput>();
     expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishRadioReceiverProviderProductResult>();
     expectTypeOf<Contract["repository"]>().toEqualTypeOf<RadioReceiverPublicationRepository>();
+  });
+
+  it("references the exact gps-module publisher and correlated contracts", () => {
+    type Contract = AvailableComponentPublicationContracts["gps-module"];
+
+    expect(
+      COMPONENT_PUBLICATION_CATEGORY_REGISTRY["gps-module"].publish,
+    ).toBe(publishGpsModuleProviderProduct);
+    expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishGpsModuleProviderProductInput>();
+    expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishGpsModuleProviderProductResult>();
+    expectTypeOf<Contract["repository"]>().toEqualTypeOf<GpsModulePublicationRepository>();
+  });
+
+  it("references the exact buzzer publisher and correlated contracts", () => {
+    type Contract = AvailableComponentPublicationContracts["buzzer"];
+
+    expect(COMPONENT_PUBLICATION_CATEGORY_REGISTRY.buzzer.publish).toBe(
+      publishBuzzerProviderProduct,
+    );
+    expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishBuzzerProviderProductInput>();
+    expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishBuzzerProviderProductResult>();
+    expectTypeOf<Contract["repository"]>().toEqualTypeOf<BuzzerPublicationRepository>();
   });
 
   it("references the exact esc publisher and correlated contracts", () => {
@@ -444,21 +472,6 @@ describe("component publication category availability", () => {
     expect(definition.status).toBe("available");
   });
 
-  it("rejects every unavailable category with publication-unavailable", () => {
-    for (const category of unavailableCategories) {
-      try {
-        requireAvailableComponentPublicationCategoryDefinition(category);
-        throw new Error("Expected publication-unavailable.");
-      } catch (error) {
-        expect(error).toBeInstanceOf(ComponentPublicationRegistryError);
-        expect(error).toMatchObject({
-          code: "publication-unavailable",
-          message: "Publication indisponible pour cette categorie.",
-        });
-      }
-    }
-  });
-
   it("uses nominal registry errors and rejects a spoofed name and code", () => {
     const error = new ComponentPublicationRegistryError(
       "publication-unavailable",
@@ -475,14 +488,7 @@ describe("component publication category availability", () => {
     expect(spoofedError).not.toBeInstanceOf(ComponentPublicationDomainError);
   });
 
-  it("keeps unavailable entries publisher-free and never invokes publishers", () => {
-    for (const category of unavailableCategories) {
-      expect(
-        "publish" in COMPONENT_PUBLICATION_CATEGORY_REGISTRY[category],
-      ).toBe(false);
-      resolveComponentPublicationCategoryDefinition(category);
-    }
-
+  it("never invokes publishers merely by resolving or requiring definitions", () => {
     for (const category of availableCategories) {
       resolveComponentPublicationCategoryDefinition(category);
       requireAvailableComponentPublicationCategoryDefinition(category);
@@ -494,6 +500,8 @@ describe("component publication category availability", () => {
     expect(publisherMocks.videoTransmitter).not.toHaveBeenCalled();
     expect(publisherMocks.videoAntenna).not.toHaveBeenCalled();
     expect(publisherMocks.radioReceiver).not.toHaveBeenCalled();
+    expect(publisherMocks.gpsModule).not.toHaveBeenCalled();
+    expect(publisherMocks.buzzer).not.toHaveBeenCalled();
     expect(publisherMocks.esc).not.toHaveBeenCalled();
     expect(publisherMocks.motor).not.toHaveBeenCalled();
     expect(publisherMocks.propeller).not.toHaveBeenCalled();

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogBattery } from "@/features/catalog/battery-catalog";
 import type { CatalogBuzzer } from "@/features/catalog/buzzer-catalog";
+import { BATTERY_BUZZER_COMPATIBILITY_CODES } from "../../features/compatibility/battery-buzzer-compatibility";
 import {
   BUILDER_SELECTION_STEPS,
   getBuilderConfigurationCompleteness,
@@ -213,17 +214,29 @@ describe("builder buzzer integration", () => {
       selectedBuzzerId: "",
     });
 
-    expect(state.buzzerOptions[0]?.compatibility.compatible).toBe(false);
-    expect(state.buzzerOptions[0]?.compatibility.meetsMinimumCellCount).toBe(
-      false,
-    );
+    const compatibility = state.buzzerOptions[0]?.compatibility;
+    if (
+      !compatibility ||
+      compatibility.code === BATTERY_BUZZER_COMPATIBILITY_CODES.missingData
+    ) {
+      throw new Error("Unexpected missing-data verdict.");
+    }
+    expect(compatibility.compatible).toBe(false);
+    expect(compatibility.meetsMinimumCellCount).toBe(false);
   });
 
   it("expose une option incompatible au-dessus du maximum", () => {
     const option = getOption(aboveMaximumBuzzer.id);
+    const compatibility = option?.compatibility;
+    if (
+      !compatibility ||
+      compatibility.code === BATTERY_BUZZER_COMPATIBILITY_CODES.missingData
+    ) {
+      throw new Error("Unexpected missing-data verdict.");
+    }
 
-    expect(option?.compatibility.compatible).toBe(false);
-    expect(option?.compatibility.doesNotExceedMaximumCellCount).toBe(false);
+    expect(compatibility.compatible).toBe(false);
+    expect(compatibility.doesNotExceedMaximumCellCount).toBe(false);
   });
 
   it("active une option compatible", () => {
@@ -423,9 +436,15 @@ describe("builder buzzer integration", () => {
     expect(relation?.result.batteryCellCount).toBe(4);
     expect(relation?.result.buzzerMinBatteryCells).toBe(3);
     expect(relation?.result.buzzerMaxBatteryCells).toBe(6);
-    expect(relation?.result.meetsMinimumCellCount).toBe(true);
-    expect(relation?.result.doesNotExceedMaximumCellCount).toBe(true);
-    expect(relation?.result.isWithinSupportedCellRange).toBe(true);
+    if (
+      !relation ||
+      relation.result.code === BATTERY_BUZZER_COMPATIBILITY_CODES.missingData
+    ) {
+      throw new Error("Unexpected missing-data verdict.");
+    }
+    expect(relation.result.meetsMinimumCellCount).toBe(true);
+    expect(relation.result.doesNotExceedMaximumCellCount).toBe(true);
+    expect(relation.result.isWithinSupportedCellRange).toBe(true);
     expect(state.buzzerOptions.map((option) => option.buzzer)).toEqual(
       buzzers,
     );

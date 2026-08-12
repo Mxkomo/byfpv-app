@@ -135,6 +135,36 @@ const SPECIFICATION_FIELDS = Object.freeze({
     "failsafe_supported",
     "receiver_weight_grams",
   ]),
+  "gps-module": Object.freeze([
+    "module_type",
+    "fc_connection",
+    "uart_count_required",
+    "supported_constellations",
+    "update_rate_hz",
+    "position_accuracy_meters",
+    "cold_start_time_seconds",
+    "hot_start_time_seconds",
+    "min_input_voltage_volts",
+    "max_input_voltage_volts",
+    "compass_supported",
+    "antenna_type",
+    "gps_weight_grams",
+  ]),
+  buzzer: Object.freeze([
+    "buzzer_type",
+    "power_source",
+    "min_battery_cells",
+    "max_battery_cells",
+    "control_interface",
+    "self_powered",
+    "backup_battery_capacity_mah",
+    "backup_runtime_minutes",
+    "sound_level_db",
+    "lost_model_alarm_supported",
+    "low_voltage_alarm_supported",
+    "mounting_style",
+    "buzzer_weight_grams",
+  ]),
 } as const);
 
 function formError(
@@ -210,6 +240,10 @@ function specificationFields(
       return SPECIFICATION_FIELDS["video-antenna"];
     case "radio-receiver":
       return SPECIFICATION_FIELDS["radio-receiver"];
+    case "gps-module":
+      return SPECIFICATION_FIELDS["gps-module"];
+    case "buzzer":
+      return SPECIFICATION_FIELDS.buzzer;
     default:
       throw formError(
         "Cette catégorie ne prend pas encore en charge la source technique unique.",
@@ -438,6 +472,59 @@ export async function hydrateProviderProductComponentPublicationFormFromStructur
       });
 
       for (const field of SPECIFICATION_FIELDS["radio-receiver"]) {
+        setScalar(
+          hydrated,
+          field,
+          source.specs[field as keyof typeof source.specs],
+        );
+      }
+
+      return Object.freeze({ formData: hydrated, revision: source.revision });
+    }
+    case "gps-module": {
+      const source = await repository.getSource(
+        providerProductId,
+        "gps-module",
+      );
+
+      if (!source) {
+        throw formError(
+          "Enregistrez les données techniques du module GPS avant publication.",
+          "missing-structured-source",
+        );
+      }
+
+      assertCurrentRevision({
+        expectedRevision,
+        actualRevision: source.revision,
+      });
+
+      for (const field of SPECIFICATION_FIELDS["gps-module"]) {
+        setScalar(
+          hydrated,
+          field,
+          source.specs[field as keyof typeof source.specs],
+        );
+      }
+
+      return Object.freeze({ formData: hydrated, revision: source.revision });
+    }
+    case "buzzer": {
+      const source = await repository.getSource(providerProductId, "buzzer");
+
+      if (!source) {
+        throw formError(
+          "Enregistrez les données techniques du buzzer avant publication.",
+          "missing-structured-source",
+        );
+      }
+
+      assertCurrentRevision({
+        expectedRevision,
+        actualRevision: source.revision,
+      });
+
+      for (const field of SPECIFICATION_FIELDS.buzzer) {
         setScalar(
           hydrated,
           field,

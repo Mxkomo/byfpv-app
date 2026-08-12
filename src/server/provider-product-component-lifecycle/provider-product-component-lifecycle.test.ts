@@ -21,10 +21,14 @@ import {
 import type { VideoTransmitterPublicationRepository } from "../generic-component-publication-configs/video-transmitter-publication";
 import type { VideoAntennaPublicationRepository } from "../generic-component-publication-configs/video-antenna-publication";
 import type { RadioReceiverPublicationRepository } from "../generic-component-publication-configs/radio-receiver-publication";
+import type { GpsModulePublicationRepository } from "../generic-component-publication-configs/gps-module-publication";
+import type { BuzzerPublicationRepository } from "../generic-component-publication-configs/buzzer-publication";
 import type { GenericPublicationTransaction } from "../generic-component-publication";
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
 import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
 import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
+import type { GpsModuleSpecifications } from "../../features/catalog/gps-module-specifications";
+import type { BuzzerSpecifications } from "../../features/catalog/buzzer-specifications";
 import type {
   EscPublicationRepository,
   EscPublicationTransaction,
@@ -147,6 +151,8 @@ const repositoryExecutions = {
   videoTransmitterPublication: vi.fn(),
   videoAntennaPublication: vi.fn(),
   radioReceiverPublication: vi.fn(),
+  gpsModulePublication: vi.fn(),
+  buzzerPublication: vi.fn(),
   escPublication: vi.fn(),
   flightControllerPublication: vi.fn(),
   framePublication: vi.fn(),
@@ -261,6 +267,37 @@ function createRadioReceiverPublicationRepository(): RadioReceiverPublicationRep
   };
 }
 
+function createGpsModulePublicationRepository(): GpsModulePublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (
+        transaction: GenericPublicationTransaction<
+          "gps-module",
+          GpsModuleSpecifications
+        >,
+      ) => Promise<T>,
+    ): Promise<T> {
+      repositoryExecutions.gpsModulePublication();
+      void operation;
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
+
+function createBuzzerPublicationRepository(): BuzzerPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (
+        transaction: GenericPublicationTransaction<"buzzer", BuzzerSpecifications>,
+      ) => Promise<T>,
+    ): Promise<T> {
+      repositoryExecutions.buzzerPublication();
+      void operation;
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
+
 function createFramePublicationRepository(): FramePublicationRepository {
   return {
     withTransaction<T>(
@@ -315,6 +352,8 @@ function createDependencies() {
     videoTransmitterPublication: createVideoTransmitterPublicationRepository(),
     videoAntennaPublication: createVideoAntennaPublicationRepository(),
     radioReceiverPublication: createRadioReceiverPublicationRepository(),
+    gpsModulePublication: createGpsModulePublicationRepository(),
+    buzzerPublication: createBuzzerPublicationRepository(),
     escPublication: createEscPublicationRepository(),
     flightControllerPublication: createFlightControllerPublicationRepository(),
     framePublication: createFramePublicationRepository(),
@@ -346,6 +385,8 @@ function createDependencies() {
       "video-transmitter": repositories.videoTransmitterPublication,
       "video-antenna": repositories.videoAntennaPublication,
       "radio-receiver": repositories.radioReceiverPublication,
+      "gps-module": repositories.gpsModulePublication,
+      buzzer: repositories.buzzerPublication,
       esc: repositories.escPublication,
       "flight-controller": repositories.flightControllerPublication,
       frame: repositories.framePublication,
@@ -674,6 +715,8 @@ describe("provider product component lifecycle types and dependencies", () => {
       | "video-transmitter"
       | "video-antenna"
       | "radio-receiver"
+      | "gps-module"
+      | "buzzer"
       | "esc"
       | "flight-controller"
     >();
@@ -832,6 +875,15 @@ describe("provider product component lifecycle types and dependencies", () => {
             ComponentPublicationExecutionArguments<"radio-receiver">;
         }>
       | Readonly<{
+          category: "gps-module";
+          executionArguments:
+            ComponentPublicationExecutionArguments<"gps-module">;
+        }>
+      | Readonly<{
+          category: "buzzer";
+          executionArguments: ComponentPublicationExecutionArguments<"buzzer">;
+        }>
+      | Readonly<{
           category: "frame";
           executionArguments: ComponentPublicationExecutionArguments<"frame">;
         }>
@@ -961,6 +1013,8 @@ describe("provider product component lifecycle types and dependencies", () => {
       | "video-transmitter"
       | "video-antenna"
       | "radio-receiver"
+      | "gps-module"
+      | "buzzer"
       | "esc"
       | "flight-controller"
     >();

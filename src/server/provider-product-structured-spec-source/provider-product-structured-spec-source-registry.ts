@@ -1,9 +1,11 @@
 import type { z } from "zod";
 import { BatterySpecificationsSchema } from "../../features/catalog/battery-specifications";
+import { BuzzerSpecificationsSchema } from "../../features/catalog/buzzer-specifications";
 import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
 import { FlightControllerSpecificationsSchema } from "../../features/catalog/flight-controller-specifications";
 import { FpvCameraSpecificationsSchema } from "../../features/catalog/fpv-camera-specifications";
 import { FrameSpecificationsSchema } from "../../features/catalog/frame-specifications";
+import { GpsModuleSpecificationsSchema } from "../../features/catalog/gps-module-specifications";
 import { PropellerSpecificationsSchema } from "../../features/catalog/propeller-specifications";
 import { RadioReceiverSpecificationsSchema } from "../../features/catalog/radio-receiver-specifications";
 import { VideoAntennaSpecificationsSchema } from "../../features/catalog/video-antenna-specifications";
@@ -100,6 +102,18 @@ const definitions = {
     sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS["radio-receiver"],
     schema: RadioReceiverSpecificationsSchema,
     toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("radio-receiver", draft),
+  },
+  "gps-module": {
+    category: "gps-module",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS["gps-module"],
+    schema: GpsModuleSpecificationsSchema,
+    toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("gps-module", draft),
+  },
+  buzzer: {
+    category: "buzzer",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS.buzzer,
+    schema: BuzzerSpecificationsSchema,
+    toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("buzzer", draft),
   },
 } satisfies {
   [TCategory in ProviderProductStructuredSpecSourceCategory]:

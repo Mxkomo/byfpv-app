@@ -29,6 +29,12 @@ import {
 import {
   publishRadioReceiverProviderProduct,
 } from "../generic-component-publication-configs/radio-receiver-publication";
+import {
+  publishGpsModuleProviderProduct,
+} from "../generic-component-publication-configs/gps-module-publication";
+import {
+  publishBuzzerProviderProduct,
+} from "../generic-component-publication-configs/buzzer-publication";
 import { publishEscProviderProduct } from "../esc-publication/esc-publication";
 import { publishFlightControllerProviderProduct } from "../flight-controller-publication/flight-controller-publication";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
@@ -92,16 +98,16 @@ export const COMPONENT_PUBLICATION_CATEGORY_REGISTRY: Readonly<ComponentPublicat
       publish: publishVideoTransmitterProviderProduct,
     },
     "gps-module": {
-      status: "unavailable",
+      status: "available",
       category: "gps-module",
       specificationsSchema: GpsModuleSpecificationsSchema,
-      reason: "publication-not-implemented",
+      publish: publishGpsModuleProviderProduct,
     },
     buzzer: {
-      status: "unavailable",
+      status: "available",
       category: "buzzer",
       specificationsSchema: BuzzerSpecificationsSchema,
-      reason: "publication-not-implemented",
+      publish: publishBuzzerProviderProduct,
     },
     "fpv-camera": {
       status: "available",

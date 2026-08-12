@@ -154,6 +154,24 @@ vi.mock(
 );
 
 vi.mock(
+  "@/server/provider-product-review/provider-product-gps-module-structured-spec-source-action",
+  () => ({
+    saveProviderProductGpsModuleStructuredSpecSourceAction: vi.fn(),
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
+  "@/server/provider-product-review/provider-product-buzzer-structured-spec-source-action",
+  () => ({
+    saveProviderProductBuzzerStructuredSpecSourceAction: vi.fn(),
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
   "@/server/generic-component-publication/generic-component-publication-config",
   () => ({
     buildFieldDefinitions: vi.fn(() => []),
@@ -194,6 +212,32 @@ vi.mock(
     RADIO_RECEIVER_PUBLICATION_CONFIG: {
       category: "radio-receiver",
       categoryDisplayName: "récepteur radio",
+      specificationFields: [],
+    },
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
+  "@/server/generic-component-publication-configs/gps-module-config",
+  () => ({
+    GPS_MODULE_PUBLICATION_CONFIG: {
+      category: "gps-module",
+      categoryDisplayName: "module GPS",
+      specificationFields: [],
+    },
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
+  "@/server/generic-component-publication-configs/buzzer-config",
+  () => ({
+    BUZZER_PUBLICATION_CONFIG: {
+      category: "buzzer",
+      categoryDisplayName: "buzzer",
       specificationFields: [],
     },
   }),

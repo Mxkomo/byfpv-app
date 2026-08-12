@@ -199,12 +199,37 @@ export type VideoAntennaSpecs = {
 export type GpsModuleSpecs = {
   chipset?: ExtractedSpecValue<GpsChipset>;
   communicationInterfaces?: ExtractedSpecValue<readonly GpsCommunicationInterface[]>;
+  moduleType?: ExtractedSpecValue<string>;
+  fcConnectionText?: ExtractedSpecValue<string>;
+  uartCountRequired?: ExtractedSpecValue<number>;
+  supportedConstellationsText?: ExtractedSpecValue<string>;
+  updateRateHz?: ExtractedSpecValue<number>;
+  positionAccuracyMeters?: ExtractedSpecValue<number>;
+  coldStartTimeSeconds?: ExtractedSpecValue<number>;
+  hotStartTimeSeconds?: ExtractedSpecValue<number>;
+  minInputVoltageVolts?: ExtractedSpecValue<number>;
+  maxInputVoltageVolts?: ExtractedSpecValue<number>;
+  compassSupported?: ExtractedSpecValue<boolean>;
+  antennaTypeText?: ExtractedSpecValue<string>;
+  gpsWeightGrams?: ExtractedSpecValue<number>;
 };
 
 export type BuzzerSpecs = {
   selfPowered?: ExtractedSpecValue<boolean>;
   inputVoltageMinV?: ExtractedSpecValue<number>;
   inputVoltageMaxV?: ExtractedSpecValue<number>;
+  buzzerType?: ExtractedSpecValue<string>;
+  powerSourceText?: ExtractedSpecValue<string>;
+  minBatteryCells?: ExtractedSpecValue<number>;
+  maxBatteryCells?: ExtractedSpecValue<number>;
+  controlInterface?: ExtractedSpecValue<string>;
+  backupBatteryCapacityMah?: ExtractedSpecValue<number>;
+  backupRuntimeMinutes?: ExtractedSpecValue<number>;
+  soundLevelDb?: ExtractedSpecValue<number>;
+  lostModelAlarmSupported?: ExtractedSpecValue<boolean>;
+  lowVoltageAlarmSupported?: ExtractedSpecValue<boolean>;
+  mountingStyle?: ExtractedSpecValue<string>;
+  buzzerWeightGrams?: ExtractedSpecValue<number>;
 };
 
 export type FcEscStackCanonicalSpecs = {

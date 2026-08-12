@@ -90,6 +90,15 @@ function formatVoltageRange(minVolts: number, maxVolts: number) {
   return `${minVolts}–${maxVolts} V`;
 }
 
+function formatNullableVoltageRange(
+  minVolts: number | null,
+  maxVolts: number | null,
+) {
+  return minVolts === null || maxVolts === null
+    ? null
+    : formatVoltageRange(minVolts, maxVolts);
+}
+
 function formatDischargeRate(value: number | null) {
   return value === null ? "Non communiqué" : `${value}C`;
 }
@@ -341,14 +350,47 @@ export function getBuilderComponentSpecificationRows(
         row("fc-connection", "Connexion FC", spec.fc_connection),
         row("uart-required", "UART requis", `${spec.uart_count_required} UART`),
         row("constellations", "Constellations", spec.supported_constellations),
-        row("update-rate", "Fréquence de mise à jour", `${spec.update_rate_hz} Hz`),
-        row("accuracy", "Précision", `${spec.position_accuracy_meters} m`),
-        row("cold-start", "Démarrage à froid", `${spec.cold_start_time_seconds} s`),
-        row("hot-start", "Démarrage à chaud", `${spec.hot_start_time_seconds} s`),
-        row("voltage-range", "Plage de tension", formatVoltageRange(spec.min_input_voltage_volts, spec.max_input_voltage_volts)),
+        row(
+          "update-rate",
+          "Fréquence de mise à jour",
+          spec.update_rate_hz === null ? null : `${spec.update_rate_hz} Hz`,
+        ),
+        row(
+          "accuracy",
+          "Précision",
+          spec.position_accuracy_meters === null
+            ? null
+            : `${spec.position_accuracy_meters} m`,
+        ),
+        row(
+          "cold-start",
+          "Démarrage à froid",
+          spec.cold_start_time_seconds === null
+            ? null
+            : `${spec.cold_start_time_seconds} s`,
+        ),
+        row(
+          "hot-start",
+          "Démarrage à chaud",
+          spec.hot_start_time_seconds === null
+            ? null
+            : `${spec.hot_start_time_seconds} s`,
+        ),
+        row(
+          "voltage-range",
+          "Plage de tension",
+          formatNullableVoltageRange(
+            spec.min_input_voltage_volts,
+            spec.max_input_voltage_volts,
+          ),
+        ),
         row("compass", "Compas", spec.compass_supported),
         row("antenna-type", "Type d’antenne", spec.antenna_type),
-        row("weight", "Poids", `${spec.gps_weight_grams} g`),
+        row(
+          "weight",
+          "Poids",
+          spec.gps_weight_grams === null ? null : `${spec.gps_weight_grams} g`,
+        ),
       ]);
     }
     case "buzzer": {
@@ -357,16 +399,45 @@ export function getBuilderComponentSpecificationRows(
       return rows([
         row("type", "Type", spec.buzzer_type),
         row("power-source", "Alimentation", spec.power_source),
-        row("cell-range", "Plage de cellules", formatCellRange(spec.min_battery_cells, spec.max_battery_cells)),
+        row(
+          "cell-range",
+          "Plage de cellules",
+          formatNullableCellRange(
+            spec.min_battery_cells,
+            spec.max_battery_cells,
+          ),
+        ),
         row("control-interface", "Interface de commande", spec.control_interface),
         row("self-powered", "Alimentation autonome", spec.self_powered),
-        row("backup-capacity", "Capacité de secours", `${spec.backup_battery_capacity_mah} mAh`),
-        row("backup-runtime", "Autonomie de secours", `${spec.backup_runtime_minutes} min`),
-        row("sound-level", "Niveau sonore", `${spec.sound_level_db} dB`),
+        row(
+          "backup-capacity",
+          "Capacité de secours",
+          spec.backup_battery_capacity_mah === null
+            ? null
+            : `${spec.backup_battery_capacity_mah} mAh`,
+        ),
+        row(
+          "backup-runtime",
+          "Autonomie de secours",
+          spec.backup_runtime_minutes === null
+            ? null
+            : `${spec.backup_runtime_minutes} min`,
+        ),
+        row(
+          "sound-level",
+          "Niveau sonore",
+          spec.sound_level_db === null ? null : `${spec.sound_level_db} dB`,
+        ),
         row("lost-model-alarm", "Alarme de modèle perdu", spec.lost_model_alarm_supported),
         row("low-voltage-alarm", "Alarme de tension basse", spec.low_voltage_alarm_supported),
         row("mounting-style", "Montage", spec.mounting_style),
-        row("weight", "Poids", `${spec.buzzer_weight_grams} g`),
+        row(
+          "weight",
+          "Poids",
+          spec.buzzer_weight_grams === null
+            ? null
+            : `${spec.buzzer_weight_grams} g`,
+        ),
       ]);
     }
     case "fpv-camera": {

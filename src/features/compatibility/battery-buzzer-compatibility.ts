@@ -1,5 +1,7 @@
 import type { BatterySpecifications } from "@/features/catalog/battery-specifications";
 import type { BuzzerSpecifications } from "@/features/catalog/buzzer-specifications";
+import { findMissingCompatibilityFields } from "./compatibility-missing-data";
+import type { CompatibilityMissingField } from "./compatibility-verdict";
 
 export const BATTERY_BUZZER_COMPATIBILITY_CODES = {
   batteryCellCountWithinBuzzerRange:
@@ -8,13 +10,14 @@ export const BATTERY_BUZZER_COMPATIBILITY_CODES = {
     "BATTERY_CELL_COUNT_BELOW_BUZZER_MINIMUM",
   batteryCellCountAboveBuzzerMaximum:
     "BATTERY_CELL_COUNT_ABOVE_BUZZER_MAXIMUM",
+  missingData: "BATTERY_BUZZER_COMPATIBILITY_MISSING_DATA",
 } as const;
 
 type BatteryBuzzerCompatibilityBase = {
   message: string;
   batteryCellCount: number;
-  buzzerMinBatteryCells: number;
-  buzzerMaxBatteryCells: number;
+  buzzerMinBatteryCells: number | null;
+  buzzerMaxBatteryCells: number | null;
 };
 
 export type BatteryBuzzerCompatibilityResult =
@@ -41,6 +44,12 @@ export type BatteryBuzzerCompatibilityResult =
       doesNotExceedMaximumCellCount: false;
       isWithinSupportedCellRange: false;
       incompatibilityMessages: [string];
+    })
+  | (BatteryBuzzerCompatibilityBase & {
+      compatible: false;
+      code: typeof BATTERY_BUZZER_COMPATIBILITY_CODES.missingData;
+      missingFields: readonly CompatibilityMissingField[];
+      incompatibilityMessages: [];
     });
 
 function formatCellCount(cellCount: number) {
@@ -64,18 +73,48 @@ export function checkBatteryBuzzerCompatibility(
   const buzzerMinBatteryCells = buzzer.min_battery_cells;
   const buzzerMaxBatteryCells = buzzer.max_battery_cells;
 
+  const missingFields = findMissingCompatibilityFields([
+    {
+      component: "buzzer",
+      field: "min_battery_cells",
+      value: buzzerMinBatteryCells,
+    },
+    {
+      component: "buzzer",
+      field: "max_battery_cells",
+      value: buzzerMaxBatteryCells,
+    },
+  ]);
+
+  if (missingFields.length > 0) {
+    return {
+      compatible: false,
+      code: BATTERY_BUZZER_COMPATIBILITY_CODES.missingData,
+      message:
+        "La plage de cellules batterie du buzzer n'est pas renseignée : la compatibilité ne peut pas être vérifiée.",
+      batteryCellCount,
+      buzzerMinBatteryCells,
+      buzzerMaxBatteryCells,
+      missingFields,
+      incompatibilityMessages: [],
+    };
+  }
+
+  const confirmedMinBatteryCells = buzzerMinBatteryCells as number;
+  const confirmedMaxBatteryCells = buzzerMaxBatteryCells as number;
+
   const meetsMinimumCellCount =
-    batteryCellCount >= buzzerMinBatteryCells;
+    batteryCellCount >= confirmedMinBatteryCells;
 
   const doesNotExceedMaximumCellCount =
-    batteryCellCount <= buzzerMaxBatteryCells;
+    batteryCellCount <= confirmedMaxBatteryCells;
 
   const compatible =
     meetsMinimumCellCount && doesNotExceedMaximumCellCount;
 
   const buzzerCellRange = formatCellRange(
-    buzzerMinBatteryCells,
-    buzzerMaxBatteryCells,
+    confirmedMinBatteryCells,
+    confirmedMaxBatteryCells,
   );
 
   if (compatible) {
@@ -94,7 +133,7 @@ export function checkBatteryBuzzerCompatibility(
   }
 
   if (!meetsMinimumCellCount) {
-    const incompatibilityMessage = `La batterie ${formatCellCount(batteryCellCount)} est sous le minimum requis par le buzzer : ${formatCellCount(buzzerMinBatteryCells)}.`;
+    const incompatibilityMessage = `La batterie ${formatCellCount(batteryCellCount)} est sous le minimum requis par le buzzer : ${formatCellCount(confirmedMinBatteryCells)}.`;
 
     return {
       compatible: false,
@@ -110,7 +149,7 @@ export function checkBatteryBuzzerCompatibility(
     };
   }
 
-  const incompatibilityMessage = `La batterie ${formatCellCount(batteryCellCount)} dépasse le maximum supporté par le buzzer : ${formatCellCount(buzzerMaxBatteryCells)}.`;
+  const incompatibilityMessage = `La batterie ${formatCellCount(batteryCellCount)} dépasse le maximum supporté par le buzzer : ${formatCellCount(confirmedMaxBatteryCells)}.`;
 
   return {
     compatible: false,

@@ -17,6 +17,8 @@ const expectedCategories = [
   "video-transmitter",
   "video-antenna",
   "radio-receiver",
+  "gps-module",
+  "buzzer",
 ] as const;
 
 describe("provider product structured spec source registry", () => {

@@ -80,6 +80,12 @@ function evaluationService() {
           "radio-receiver": async () => {
             throw new Error("Unexpected radio receiver evaluation.");
           },
+          "gps-module": async () => {
+            throw new Error("Unexpected GPS module evaluation.");
+          },
+          buzzer: async () => {
+            throw new Error("Unexpected buzzer evaluation.");
+          },
           frame,
           motor,
           propeller,

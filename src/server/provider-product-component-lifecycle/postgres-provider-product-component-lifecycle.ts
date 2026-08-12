@@ -26,6 +26,14 @@ import {
   createPostgresRadioReceiverPublicationTransactionRepository,
 } from "../generic-component-publication-configs/postgres-radio-receiver-publication-repository";
 import {
+  createPostgresGpsModulePublicationRepository,
+  createPostgresGpsModulePublicationTransactionRepository,
+} from "../generic-component-publication-configs/postgres-gps-module-publication-repository";
+import {
+  createPostgresBuzzerPublicationRepository,
+  createPostgresBuzzerPublicationTransactionRepository,
+} from "../generic-component-publication-configs/postgres-buzzer-publication-repository";
+import {
   createPostgresEscPublicationRepository,
   createPostgresEscPublicationTransactionRepository,
 } from "../esc-publication";
@@ -114,6 +122,11 @@ export function createPostgresProviderProductComponentLifecycleService({
         config,
         sql,
       }),
+      "gps-module": createPostgresGpsModulePublicationRepository({
+        config,
+        sql,
+      }),
+      buzzer: createPostgresBuzzerPublicationRepository({ config, sql }),
       esc: createPostgresEscPublicationRepository({ config, sql }),
       "flight-controller":
         createPostgresFlightControllerPublicationRepository({ config, sql }),
@@ -174,6 +187,12 @@ export function createPostgresProviderProductComponentLifecycleTransactionServic
         createPostgresRadioReceiverPublicationTransactionRepository({
           transaction,
         }),
+      "gps-module": createPostgresGpsModulePublicationTransactionRepository({
+        transaction,
+      }),
+      buzzer: createPostgresBuzzerPublicationTransactionRepository({
+        transaction,
+      }),
       esc: createPostgresEscPublicationTransactionRepository({ transaction }),
       "flight-controller":
         createPostgresFlightControllerPublicationTransactionRepository({

@@ -53,6 +53,14 @@ export function publishRegisteredProviderProduct(
       return resolveRegisteredComponentPublisher("radio-receiver").publish(
         request.publicationArguments,
       );
+    case "gps-module":
+      return resolveRegisteredComponentPublisher("gps-module").publish(
+        request.publicationArguments,
+      );
+    case "buzzer":
+      return resolveRegisteredComponentPublisher("buzzer").publish(
+        request.publicationArguments,
+      );
     case "esc":
       return resolveRegisteredComponentPublisher("esc").publish(
         request.publicationArguments,

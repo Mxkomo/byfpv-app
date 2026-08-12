@@ -16,6 +16,8 @@ import {
 import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-transmitter-config";
 import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-antenna-config";
 import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/radio-receiver-config";
+import { GPS_MODULE_PUBLICATION_CONFIG } from "../generic-component-publication-configs/gps-module-config";
+import { BUZZER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/buzzer-config";
 import {
   BatteryPublicationFormPublishSchema,
   BatteryPublicationFormSchema,
@@ -1010,6 +1012,84 @@ function parseRadioReceiverForm({
   };
 }
 
+const gpsModuleFormSchemas = buildGenericPublicationFormSchemas(
+  GPS_MODULE_PUBLICATION_CONFIG,
+);
+
+function parseGpsModuleForm({
+  providerProductId,
+  formData,
+  intent,
+  confirmed,
+}: {
+  providerProductId: string;
+  formData: FormData;
+  intent: ProviderProductComponentPublicationFormIntent;
+  confirmed: boolean;
+}): ParsedProviderProductComponentPublicationFormFor<"gps-module"> {
+  const fields = parseGenericPublicationFormFields(
+    GPS_MODULE_PUBLICATION_CONFIG,
+    gpsModuleFormSchemas,
+    formData,
+    intent,
+  );
+
+  return {
+    category: "gps-module",
+    intent,
+    confirmed,
+    executionArguments: {
+      input: {
+        providerProductId,
+        overrides: buildGenericPublicationOverrides(
+          GPS_MODULE_PUBLICATION_CONFIG,
+          fields,
+        ),
+        acknowledgedQualityWarnings: fields.qualityWarningAcknowledgement,
+      },
+    },
+  };
+}
+
+const buzzerFormSchemas = buildGenericPublicationFormSchemas(
+  BUZZER_PUBLICATION_CONFIG,
+);
+
+function parseBuzzerForm({
+  providerProductId,
+  formData,
+  intent,
+  confirmed,
+}: {
+  providerProductId: string;
+  formData: FormData;
+  intent: ProviderProductComponentPublicationFormIntent;
+  confirmed: boolean;
+}): ParsedProviderProductComponentPublicationFormFor<"buzzer"> {
+  const fields = parseGenericPublicationFormFields(
+    BUZZER_PUBLICATION_CONFIG,
+    buzzerFormSchemas,
+    formData,
+    intent,
+  );
+
+  return {
+    category: "buzzer",
+    intent,
+    confirmed,
+    executionArguments: {
+      input: {
+        providerProductId,
+        overrides: buildGenericPublicationOverrides(
+          BUZZER_PUBLICATION_CONFIG,
+          fields,
+        ),
+        acknowledgedQualityWarnings: fields.qualityWarningAcknowledgement,
+      },
+    },
+  };
+}
+
 function parseEscForm({
   providerProductId,
   formData,
@@ -1224,6 +1304,20 @@ export function parseProviderProductComponentPublicationForm({
       });
     case "radio-receiver":
       return parseRadioReceiverForm({
+        providerProductId: normalizedProviderProductId,
+        formData,
+        intent,
+        confirmed,
+      });
+    case "gps-module":
+      return parseGpsModuleForm({
+        providerProductId: normalizedProviderProductId,
+        formData,
+        intent,
+        confirmed,
+      });
+    case "buzzer":
+      return parseBuzzerForm({
         providerProductId: normalizedProviderProductId,
         formData,
         intent,

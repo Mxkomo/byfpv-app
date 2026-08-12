@@ -37,6 +37,10 @@ const factoryMocks = vi.hoisted(() => ({
   videoAntennaPublicationTransaction: vi.fn(),
   radioReceiverPublication: vi.fn(),
   radioReceiverPublicationTransaction: vi.fn(),
+  gpsModulePublication: vi.fn(),
+  gpsModulePublicationTransaction: vi.fn(),
+  buzzerPublication: vi.fn(),
+  buzzerPublicationTransaction: vi.fn(),
   escPublication: vi.fn(),
   escPublicationTransaction: vi.fn(),
   flightControllerPublication: vi.fn(),
@@ -111,6 +115,20 @@ vi.mock("../generic-component-publication-configs/postgres-radio-receiver-public
     factoryMocks.radioReceiverPublication,
   createPostgresRadioReceiverPublicationTransactionRepository:
     factoryMocks.radioReceiverPublicationTransaction,
+}));
+
+vi.mock("../generic-component-publication-configs/postgres-gps-module-publication-repository", () => ({
+  createPostgresGpsModulePublicationRepository:
+    factoryMocks.gpsModulePublication,
+  createPostgresGpsModulePublicationTransactionRepository:
+    factoryMocks.gpsModulePublicationTransaction,
+}));
+
+vi.mock("../generic-component-publication-configs/postgres-buzzer-publication-repository", () => ({
+  createPostgresBuzzerPublicationRepository:
+    factoryMocks.buzzerPublication,
+  createPostgresBuzzerPublicationTransactionRepository:
+    factoryMocks.buzzerPublicationTransaction,
 }));
 
 vi.mock("../battery-publication-withdrawal", () => ({
@@ -253,6 +271,8 @@ const repositories = {
   videoTransmitterPublication: repositoryDouble("video-transmitter-publication"),
   videoAntennaPublication: repositoryDouble("video-antenna-publication"),
   radioReceiverPublication: repositoryDouble("radio-receiver-publication"),
+  gpsModulePublication: repositoryDouble("gps-module-publication"),
+  buzzerPublication: repositoryDouble("buzzer-publication"),
   escPublication: repositoryDouble("esc-publication"),
   flightControllerPublication: repositoryDouble(
     "flight-controller-publication",
@@ -282,6 +302,12 @@ const repositories = {
   ),
   radioReceiverPublicationTransaction: repositoryDouble(
     "radio-receiver-publication-transaction",
+  ),
+  gpsModulePublicationTransaction: repositoryDouble(
+    "gps-module-publication-transaction",
+  ),
+  buzzerPublicationTransaction: repositoryDouble(
+    "buzzer-publication-transaction",
   ),
   escPublicationTransaction: repositoryDouble("esc-publication-transaction"),
   flightControllerPublicationTransaction: repositoryDouble(
@@ -352,6 +378,12 @@ function configureFactoryReturns() {
   factoryMocks.radioReceiverPublication.mockReturnValue(
     repositories.radioReceiverPublication,
   );
+  factoryMocks.gpsModulePublication.mockReturnValue(
+    repositories.gpsModulePublication,
+  );
+  factoryMocks.buzzerPublication.mockReturnValue(
+    repositories.buzzerPublication,
+  );
   factoryMocks.escPublication.mockReturnValue(repositories.escPublication);
   factoryMocks.flightControllerPublication.mockReturnValue(
     repositories.flightControllerPublication,
@@ -400,6 +432,12 @@ function configureFactoryReturns() {
   );
   factoryMocks.radioReceiverPublicationTransaction.mockReturnValue(
     repositories.radioReceiverPublicationTransaction,
+  );
+  factoryMocks.gpsModulePublicationTransaction.mockReturnValue(
+    repositories.gpsModulePublicationTransaction,
+  );
+  factoryMocks.buzzerPublicationTransaction.mockReturnValue(
+    repositories.buzzerPublicationTransaction,
   );
   factoryMocks.escPublicationTransaction.mockReturnValue(
     repositories.escPublicationTransaction,
@@ -606,6 +644,8 @@ describe("autonomous postgres lifecycle construction", () => {
       factoryMocks.videoTransmitterPublication,
       factoryMocks.videoAntennaPublication,
       factoryMocks.radioReceiverPublication,
+      factoryMocks.gpsModulePublication,
+      factoryMocks.buzzerPublication,
       factoryMocks.escPublication,
       factoryMocks.flightControllerPublication,
       factoryMocks.framePublication,
@@ -632,6 +672,8 @@ describe("autonomous postgres lifecycle construction", () => {
         "video-transmitter": repositories.videoTransmitterPublication,
         "video-antenna": repositories.videoAntennaPublication,
         "radio-receiver": repositories.radioReceiverPublication,
+        "gps-module": repositories.gpsModulePublication,
+        buzzer: repositories.buzzerPublication,
         esc: repositories.escPublication,
         "flight-controller": repositories.flightControllerPublication,
         frame: repositories.framePublication,
@@ -754,6 +796,8 @@ describe("transaction-bound postgres lifecycle construction", () => {
       factoryMocks.videoTransmitterPublicationTransaction,
       factoryMocks.videoAntennaPublicationTransaction,
       factoryMocks.radioReceiverPublicationTransaction,
+      factoryMocks.gpsModulePublicationTransaction,
+      factoryMocks.buzzerPublicationTransaction,
       factoryMocks.escPublicationTransaction,
       factoryMocks.flightControllerPublicationTransaction,
       factoryMocks.framePublicationTransaction,
@@ -786,6 +830,8 @@ describe("transaction-bound postgres lifecycle construction", () => {
           repositories.videoAntennaPublicationTransaction,
         "radio-receiver":
           repositories.radioReceiverPublicationTransaction,
+        "gps-module": repositories.gpsModulePublicationTransaction,
+        buzzer: repositories.buzzerPublicationTransaction,
         esc: repositories.escPublicationTransaction,
         "flight-controller":
           repositories.flightControllerPublicationTransaction,

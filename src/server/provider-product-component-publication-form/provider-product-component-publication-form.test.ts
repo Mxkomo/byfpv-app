@@ -234,6 +234,8 @@ describe("provider product component publication form types and contracts", () =
       | "video-transmitter"
       | "video-antenna"
       | "radio-receiver"
+      | "gps-module"
+      | "buzzer"
       | "esc"
       | "flight-controller"
     >();
@@ -307,6 +309,8 @@ describe("provider product component publication form types and contracts", () =
       | ParsedProviderProductComponentPublicationFormFor<"video-transmitter">
       | ParsedProviderProductComponentPublicationFormFor<"video-antenna">
       | ParsedProviderProductComponentPublicationFormFor<"radio-receiver">
+      | ParsedProviderProductComponentPublicationFormFor<"gps-module">
+      | ParsedProviderProductComponentPublicationFormFor<"buzzer">
       | ParsedProviderProductComponentPublicationFormFor<"esc">
       | ParsedProviderProductComponentPublicationFormFor<"flight-controller">
       | ParsedProviderProductComponentPublicationFormFor<"frame">
@@ -1466,18 +1470,9 @@ describe("provider product component publication form security and errors", () =
     );
   });
 
-  it("rejects unavailable and arbitrary runtime categories before form parsing", () => {
+  it("rejects arbitrary runtime categories before form parsing", () => {
     const data = formData({ intent: "publish" });
 
-    expect(
-      captureFormError(() =>
-        parseRuntime({
-          category: "gps-module",
-          providerProductId: "provider-product-1",
-          formData: data,
-        }),
-      ).code,
-    ).toBe("invalid-category");
     expect(
       captureFormError(() =>
         parseRuntime({

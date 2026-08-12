@@ -29,6 +29,10 @@ import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "../generic-component-publicati
 import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
 import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/radio-receiver-config";
 import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
+import { GPS_MODULE_PUBLICATION_CONFIG } from "../generic-component-publication-configs/gps-module-config";
+import type { GpsModuleSpecifications } from "../../features/catalog/gps-module-specifications";
+import { BUZZER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/buzzer-config";
+import type { BuzzerSpecifications } from "../../features/catalog/buzzer-specifications";
 import type {
   loadEscPublicationSource,
   narrowEscPublicationExtraction,
@@ -137,6 +141,18 @@ type RadioReceiverLoadSource = (
   GenericPublicationSource<"radio-receiver", RadioReceiverSpecifications>
 >;
 
+type GpsModuleLoadSource = (
+  input: Readonly<{ providerProductId: string }>,
+) => Promise<
+  GenericPublicationSource<"gps-module", GpsModuleSpecifications>
+>;
+
+type BuzzerLoadSource = (
+  input: Readonly<{ providerProductId: string }>,
+) => Promise<
+  GenericPublicationSource<"buzzer", BuzzerSpecifications>
+>;
+
 type PropellerLoadDraftWithSource = (
   input: Omit<
     Parameters<
@@ -181,6 +197,12 @@ export type ProviderProductComponentPublicationEvaluatorDependencies =
     }>;
     "radio-receiver": Readonly<{
       loadSource: RadioReceiverLoadSource;
+    }>;
+    "gps-module": Readonly<{
+      loadSource: GpsModuleLoadSource;
+    }>;
+    buzzer: Readonly<{
+      loadSource: BuzzerLoadSource;
     }>;
     "flight-controller": Readonly<{
       loadSource: FlightControllerLoadSource;
@@ -385,6 +407,77 @@ export function createProviderProductComponentPublicationEvaluators(
       return { category: "radio-receiver", draft, quality };
     };
 
+  const gpsModule: ProviderProductComponentPublicationEvaluator<"gps-module"> =
+    async (request) => {
+      const input = request.parsedForm.executionArguments.input;
+      const source = await dependencies["gps-module"].loadSource({
+        providerProductId: input.providerProductId,
+      });
+      const extraction = narrowGenericPublicationExtraction(
+        GPS_MODULE_PUBLICATION_CONFIG,
+        source.extraction,
+      );
+      const providerProduct = toGenericPublicationDraftProviderProduct(
+        GPS_MODULE_PUBLICATION_CONFIG,
+        {
+          providerProduct: source.providerProduct,
+          providerProductId: input.providerProductId,
+        },
+      );
+      const draft = prepareGenericPublicationDraft(
+        GPS_MODULE_PUBLICATION_CONFIG,
+        { providerProduct, extraction, overrides: input.overrides },
+      );
+      const quality = evaluateGenericPublicationQuality(
+        GPS_MODULE_PUBLICATION_CONFIG,
+        {
+          providerTitle: source.providerProduct.title,
+          classification: source.providerProduct.classification,
+          draft,
+          extraction,
+          acknowledgedWarnings: input.acknowledgedQualityWarnings,
+        },
+      );
+
+      return { category: "gps-module", draft, quality };
+    };
+
+  const buzzer: ProviderProductComponentPublicationEvaluator<"buzzer"> =
+    async (request) => {
+      const input = request.parsedForm.executionArguments.input;
+      const source = await dependencies.buzzer.loadSource({
+        providerProductId: input.providerProductId,
+      });
+      const extraction = narrowGenericPublicationExtraction(
+        BUZZER_PUBLICATION_CONFIG,
+        source.extraction,
+      );
+      const providerProduct = toGenericPublicationDraftProviderProduct(
+        BUZZER_PUBLICATION_CONFIG,
+        {
+          providerProduct: source.providerProduct,
+          providerProductId: input.providerProductId,
+        },
+      );
+      const draft = prepareGenericPublicationDraft(BUZZER_PUBLICATION_CONFIG, {
+        providerProduct,
+        extraction,
+        overrides: input.overrides,
+      });
+      const quality = evaluateGenericPublicationQuality(
+        BUZZER_PUBLICATION_CONFIG,
+        {
+          providerTitle: source.providerProduct.title,
+          classification: source.providerProduct.classification,
+          draft,
+          extraction,
+          acknowledgedWarnings: input.acknowledgedQualityWarnings,
+        },
+      );
+
+      return { category: "buzzer", draft, quality };
+    };
+
   const esc: ProviderProductComponentPublicationEvaluator<"esc"> =
     async (request) => {
       const input = request.parsedForm.executionArguments.input;
@@ -551,6 +644,8 @@ export function createProviderProductComponentPublicationEvaluators(
     "video-transmitter": videoTransmitter,
     "video-antenna": videoAntenna,
     "radio-receiver": radioReceiver,
+    "gps-module": gpsModule,
+    buzzer,
     esc,
     "flight-controller": flightController,
     frame,

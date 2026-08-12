@@ -134,6 +134,9 @@ describe("checkBatteryBuzzerCompatibility", () => {
       createBuzzerSpecifications({ min_battery_cells: 2, max_battery_cells: 6 }),
     );
 
+    if (result.code === BATTERY_BUZZER_COMPATIBILITY_CODES.missingData) {
+      throw new Error("Unexpected missing-data verdict.");
+    }
     expect(result.meetsMinimumCellCount).toBe(true);
     expect(result.doesNotExceedMaximumCellCount).toBe(true);
     expect(result.isWithinSupportedCellRange).toBe(true);
@@ -145,6 +148,9 @@ describe("checkBatteryBuzzerCompatibility", () => {
       createBuzzerSpecifications({ min_battery_cells: 2, max_battery_cells: 6 }),
     );
 
+    if (result.code === BATTERY_BUZZER_COMPATIBILITY_CODES.missingData) {
+      throw new Error("Unexpected missing-data verdict.");
+    }
     expect(result.meetsMinimumCellCount).toBe(false);
     expect(result.doesNotExceedMaximumCellCount).toBe(true);
     expect(result.isWithinSupportedCellRange).toBe(false);
@@ -156,6 +162,9 @@ describe("checkBatteryBuzzerCompatibility", () => {
       createBuzzerSpecifications({ min_battery_cells: 2, max_battery_cells: 6 }),
     );
 
+    if (result.code === BATTERY_BUZZER_COMPATIBILITY_CODES.missingData) {
+      throw new Error("Unexpected missing-data verdict.");
+    }
     expect(result.meetsMinimumCellCount).toBe(true);
     expect(result.doesNotExceedMaximumCellCount).toBe(false);
     expect(result.isWithinSupportedCellRange).toBe(false);

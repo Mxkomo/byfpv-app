@@ -32,23 +32,42 @@ export const GpsModuleSpecificationsSchema = z
   .object({
     module_type: nonEmptyText("module_type"),
     fc_connection: nonEmptyText("fc_connection"),
+    // Compat-critique (budget UART FC/récepteur/VTX/GPS) : aucun gap de
+    // données connu pour l'instant, reste obligatoire.
     uart_count_required: positiveInteger("uart_count_required"),
     supported_constellations: nonEmptyText("supported_constellations"),
-    update_rate_hz: positiveNumber("update_rate_hz"),
-    position_accuracy_meters: positiveNumber("position_accuracy_meters"),
-    cold_start_time_seconds: positiveNumber("cold_start_time_seconds"),
-    hot_start_time_seconds: positiveNumber("hot_start_time_seconds"),
-    min_input_voltage_volts: positiveNumber("min_input_voltage_volts"),
-    max_input_voltage_volts: positiveNumber("max_input_voltage_volts"),
+    // Nullable : spécification datasheet, quasi jamais publiée sur une
+    // fiche produit AliExpress — non consommée par le moteur de
+    // compatibilité.
+    update_rate_hz: positiveNumber("update_rate_hz").nullable(),
+    position_accuracy_meters: positiveNumber(
+      "position_accuracy_meters",
+    ).nullable(),
+    cold_start_time_seconds: positiveNumber(
+      "cold_start_time_seconds",
+    ).nullable(),
+    hot_start_time_seconds: positiveNumber(
+      "hot_start_time_seconds",
+    ).nullable(),
+    min_input_voltage_volts: positiveNumber(
+      "min_input_voltage_volts",
+    ).nullable(),
+    max_input_voltage_volts: positiveNumber(
+      "max_input_voltage_volts",
+    ).nullable(),
     compass_supported: booleanValue("compass_supported"),
-    antenna_type: nonEmptyText("antenna_type"),
-    gps_weight_grams: positiveNumber("gps_weight_grams"),
+    antenna_type: nonEmptyText("antenna_type").nullable(),
+    // Nullable : poids rarement publié sur les fiches AliExpress pour les
+    // petits modules GPS — non consommé par le moteur de compatibilité.
+    gps_weight_grams: positiveNumber("gps_weight_grams").nullable(),
   })
   .strict()
   .refine(
     (specifications) =>
+      specifications.max_input_voltage_volts === null ||
+      specifications.min_input_voltage_volts === null ||
       specifications.max_input_voltage_volts >=
-      specifications.min_input_voltage_volts,
+        specifications.min_input_voltage_volts,
     {
       message:
         "max_input_voltage_volts doit être supérieur ou égal à min_input_voltage_volts.",

@@ -80,6 +80,30 @@ function presentPublishedState(
         ),
         result: state.result,
       };
+    case "gps-module":
+      return {
+        kind: "published",
+        category: "gps-module",
+        title: PUBLISHED_TITLE,
+        message: PUBLISHED_MESSAGE,
+        publicHref: createBuilderComponentDetailPath(
+          "gps-module",
+          state.result.slug,
+        ),
+        result: state.result,
+      };
+    case "buzzer":
+      return {
+        kind: "published",
+        category: "buzzer",
+        title: PUBLISHED_TITLE,
+        message: PUBLISHED_MESSAGE,
+        publicHref: createBuilderComponentDetailPath(
+          "buzzer",
+          state.result.slug,
+        ),
+        result: state.result,
+      };
     case "esc":
       return {
         kind: "published",
@@ -186,6 +210,22 @@ export function presentProviderProductComponentPublicationActionState(
           return {
             kind: "preview",
             category: "radio-receiver",
+            title: PREVIEW_TITLE,
+            message: PREVIEW_MESSAGE,
+            parsedForm: state.parsedForm,
+          };
+        case "gps-module":
+          return {
+            kind: "preview",
+            category: "gps-module",
+            title: PREVIEW_TITLE,
+            message: PREVIEW_MESSAGE,
+            parsedForm: state.parsedForm,
+          };
+        case "buzzer":
+          return {
+            kind: "preview",
+            category: "buzzer",
             title: PREVIEW_TITLE,
             message: PREVIEW_MESSAGE,
             parsedForm: state.parsedForm,

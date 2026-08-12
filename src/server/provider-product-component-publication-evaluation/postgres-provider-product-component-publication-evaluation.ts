@@ -24,6 +24,8 @@ import {
 import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-transmitter-config";
 import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-antenna-config";
 import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/radio-receiver-config";
+import { GPS_MODULE_PUBLICATION_CONFIG } from "../generic-component-publication-configs/gps-module-config";
+import { BUZZER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/buzzer-config";
 import {
   createGenericPublicationPostgresErrors,
   createGenericPublicationPostgresMessages,
@@ -128,6 +130,22 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
       messages: createGenericPublicationPostgresMessages(RADIO_RECEIVER_PUBLICATION_CONFIG),
     },
   );
+  const gpsModuleReadModel = createPostgresGenericPublicationSourceReadModel(
+    GPS_MODULE_PUBLICATION_CONFIG,
+    {
+      sql,
+      errors: createGenericPublicationPostgresErrors(GPS_MODULE_PUBLICATION_CONFIG),
+      messages: createGenericPublicationPostgresMessages(GPS_MODULE_PUBLICATION_CONFIG),
+    },
+  );
+  const buzzerReadModel = createPostgresGenericPublicationSourceReadModel(
+    BUZZER_PUBLICATION_CONFIG,
+    {
+      sql,
+      errors: createGenericPublicationPostgresErrors(BUZZER_PUBLICATION_CONFIG),
+      messages: createGenericPublicationPostgresMessages(BUZZER_PUBLICATION_CONFIG),
+    },
+  );
   const escReadModel = createPostgresEscPublicationSourceReadModel({ sql });
   const flightControllerReadModel =
     createPostgresFlightControllerPublicationSourceReadModel({ sql });
@@ -188,6 +206,22 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
         loadSource({ providerProductId }) {
           return loadGenericPublicationSource(RADIO_RECEIVER_PUBLICATION_CONFIG, {
             reader: radioReceiverReadModel,
+            providerProductId,
+          });
+        },
+      },
+      "gps-module": {
+        loadSource({ providerProductId }) {
+          return loadGenericPublicationSource(GPS_MODULE_PUBLICATION_CONFIG, {
+            reader: gpsModuleReadModel,
+            providerProductId,
+          });
+        },
+      },
+      buzzer: {
+        loadSource({ providerProductId }) {
+          return loadGenericPublicationSource(BUZZER_PUBLICATION_CONFIG, {
+            reader: buzzerReadModel,
             providerProductId,
           });
         },

@@ -290,6 +290,42 @@ export async function executeProviderProductComponentPublicationAction({
             revalidationPaths: [],
           };
         }
+        case "gps-module": {
+          const evaluation = await evaluationService.evaluate({
+            category: "gps-module",
+            parsedForm,
+          });
+          return {
+            state: {
+              kind: "validated-preview",
+              category: "gps-module",
+              parsedForm,
+              evaluation,
+              ...(structuredSourceHydration
+                ? { structuredSourceRevision: structuredSourceHydration.revision }
+                : {}),
+            },
+            revalidationPaths: [],
+          };
+        }
+        case "buzzer": {
+          const evaluation = await evaluationService.evaluate({
+            category: "buzzer",
+            parsedForm,
+          });
+          return {
+            state: {
+              kind: "validated-preview",
+              category: "buzzer",
+              parsedForm,
+              evaluation,
+              ...(structuredSourceHydration
+                ? { structuredSourceRevision: structuredSourceHydration.revision }
+                : {}),
+            },
+            revalidationPaths: [],
+          };
+        }
         case "esc": {
           const evaluation = await evaluationService.evaluate({
             category: "esc",
@@ -608,6 +644,84 @@ export async function executeProviderProductComponentPublicationAction({
           revalidationPaths:
             createProviderProductComponentPublicationRevalidationPaths({
               category: "radio-receiver",
+              providerProductId:
+                parsedForm.executionArguments.input.providerProductId,
+              result,
+            }),
+        };
+      }
+      case "gps-module": {
+        const evaluation = await evaluationService.evaluate({
+          category: "gps-module",
+          parsedForm,
+        });
+
+        if (!evaluation.quality.canProceedToPublicationValidation) {
+          return {
+            state: {
+              kind: "error",
+              category: "gps-module",
+              code: "publication-failed",
+              message:
+                "La validation du brouillon module GPS ne permet pas la publication.",
+              issues: [],
+            },
+            revalidationPaths: [],
+          };
+        }
+
+        const result = await lifecycleService.executePublication({
+          category: "gps-module",
+          executionArguments: publicationExecutionArguments(
+            parsedForm,
+            structuredSourceHydration?.revision,
+          ),
+        });
+
+        return {
+          state: { kind: "published", category: "gps-module", result },
+          revalidationPaths:
+            createProviderProductComponentPublicationRevalidationPaths({
+              category: "gps-module",
+              providerProductId:
+                parsedForm.executionArguments.input.providerProductId,
+              result,
+            }),
+        };
+      }
+      case "buzzer": {
+        const evaluation = await evaluationService.evaluate({
+          category: "buzzer",
+          parsedForm,
+        });
+
+        if (!evaluation.quality.canProceedToPublicationValidation) {
+          return {
+            state: {
+              kind: "error",
+              category: "buzzer",
+              code: "publication-failed",
+              message:
+                "La validation du brouillon buzzer ne permet pas la publication.",
+              issues: [],
+            },
+            revalidationPaths: [],
+          };
+        }
+
+        const result = await lifecycleService.executePublication({
+          category: "buzzer",
+          executionArguments: publicationExecutionArguments(
+            parsedForm,
+            structuredSourceHydration?.revision,
+          ),
+        });
+
+        return {
+          state: { kind: "published", category: "buzzer", result },
+          revalidationPaths:
+            createProviderProductComponentPublicationRevalidationPaths({
+              category: "buzzer",
               providerProductId:
                 parsedForm.executionArguments.input.providerProductId,
               result,

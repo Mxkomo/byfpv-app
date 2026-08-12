@@ -427,6 +427,8 @@ describe("presentation types", () => {
       | "video-transmitter"
       | "video-antenna"
       | "radio-receiver"
+      | "gps-module"
+      | "buzzer"
       | "esc"
       | "flight-controller"
     >();

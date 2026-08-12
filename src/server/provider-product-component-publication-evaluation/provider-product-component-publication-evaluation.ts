@@ -33,6 +33,10 @@ export function createProviderProductComponentPublicationEvaluationService(
         return dependencies.evaluators["video-antenna"](request);
       case "radio-receiver":
         return dependencies.evaluators["radio-receiver"](request);
+      case "gps-module":
+        return dependencies.evaluators["gps-module"](request);
+      case "buzzer":
+        return dependencies.evaluators.buzzer(request);
       case "esc":
         return dependencies.evaluators.esc(request);
       case "flight-controller":

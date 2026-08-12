@@ -909,6 +909,8 @@ function createHarness() {
     videoTransmitterLoad: vi.fn(),
     videoAntennaLoad: vi.fn(),
     radioReceiverLoad: vi.fn(),
+    gpsModuleLoad: vi.fn(),
+    buzzerLoad: vi.fn(),
     escLoad: vi.fn(),
     escNarrow: vi.fn(),
     escAdapt: vi.fn(),
@@ -1062,6 +1064,18 @@ function createHarness() {
       async loadSource(input) {
         calls.radioReceiverLoad(input);
         return sources.radioReceiver;
+      },
+    },
+    "gps-module": {
+      async loadSource(input) {
+        calls.gpsModuleLoad(input);
+        throw new Error("gps-module loadSource not used in this test.");
+      },
+    },
+    buzzer: {
+      async loadSource(input) {
+        calls.buzzerLoad(input);
+        throw new Error("buzzer loadSource not used in this test.");
       },
     },
     esc: {
@@ -1219,6 +1233,8 @@ describe("provider product component publication evaluator contracts", () => {
       "video-transmitter",
       "video-antenna",
       "radio-receiver",
+      "gps-module",
+      "buzzer",
       "esc",
       "flight-controller",
       "frame",
