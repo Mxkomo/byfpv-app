@@ -88,12 +88,12 @@ export async function generateMetadata({
 function ComponentImage({ detail }: { detail: BuilderComponentDetail }) {
   return (
     <div
-      className="flex aspect-[16/9] w-full items-center justify-center rounded-md bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
+      className="h-[120px] w-[120px] shrink-0 overflow-hidden rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] bg-contain bg-center bg-no-repeat"
       role={detail.imageUrl ? "img" : undefined}
       aria-label={
         detail.imageUrl
           ? `Image de ${detail.brand} ${detail.model}`
-          : "Image à venir"
+          : undefined
       }
       style={
         detail.imageUrl ? { backgroundImage: `url(${detail.imageUrl})` } : {}
@@ -104,7 +104,9 @@ function ComponentImage({ detail }: { detail: BuilderComponentDetail }) {
           Image de {detail.brand} {detail.model}
         </span>
       ) : (
-        "Image à venir"
+        <span className="flex h-full items-center justify-center px-2 text-center text-xs font-medium leading-tight text-[var(--byfpv-muted)]">
+          Image à venir
+        </span>
       )}
     </div>
   );
@@ -160,14 +162,15 @@ export default async function BuilderComponentDetailPage({
         detail.componentId,
       )
     ] ?? null;
+  const headerPriceCents = marketOffer?.priceCents ?? detail.priceCents;
 
   return (
     <main className="byfpv-builder-page px-6 py-10 sm:px-10">
       <section className="mx-auto flex max-w-6xl flex-col gap-8">
-        <header className="max-w-3xl">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={detail.selectionRoute}
-            className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+            className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
           >
             Retour à la sélection
           </Link>
@@ -179,82 +182,43 @@ export default async function BuilderComponentDetailPage({
               model: detail.model,
             }}
           />
-          <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
-            {detail.categoryLabel}
-          </p>
-          <h1 className="mt-2 break-words text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
-            {detail.brand} — {detail.model}
-          </h1>
+        </div>
+
+        <header className="flex flex-col gap-5 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5 sm:flex-row sm:items-center">
+          <ComponentImage detail={detail} />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
+              {detail.brand}
+            </p>
+            <h1 className="mt-1 break-words text-3xl font-bold text-[var(--byfpv-text)] sm:text-4xl">
+              {detail.model}
+            </h1>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center rounded-md bg-[var(--byfpv-surface)] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
+                {detail.categoryLabel}
+              </span>
+              {headerPriceCents !== null ? (
+                <span className="text-2xl font-bold text-[var(--byfpv-accent)]">
+                  {formatComponentPrice(headerPriceCents)}
+                </span>
+              ) : (
+                <span className="text-sm font-semibold text-[var(--byfpv-muted)]">
+                  Prix indisponible
+                </span>
+              )}
+            </div>
+          </div>
         </header>
 
-        <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
-          <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
-            <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
-              Identité
-            </h2>
-            <ComponentImage detail={detail} />
-            <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Marque</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {detail.brand}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Modèle</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {detail.model}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Catégorie</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {detail.categoryLabel}
-                </dd>
-              </div>
-            </dl>
-          </article>
-
-          <aside className="min-w-0 rounded-md border border-zinc-200 bg-zinc-50 p-5">
-            <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
-              Données principales
-            </h2>
-            <dl className="mt-5 grid gap-4 text-sm">
-              {detail.priceCents !== null ? (
-                <div className="min-w-0">
-                  <dt className="font-medium text-zinc-500">Prix</dt>
-                  <dd className="mt-1 break-words font-semibold text-zinc-950">
-                    {formatComponentPrice(detail.priceCents)}
-                  </dd>
-                </div>
-              ) : null}
-              {detail.formattedWeight !== null ? (
-                <div className="min-w-0">
-                  <dt className="font-medium text-zinc-500">Poids unitaire</dt>
-                  <dd className="mt-1 break-words font-semibold text-zinc-950">
-                    {detail.formattedWeight}
-                  </dd>
-                </div>
-              ) : null}
-              <div className="min-w-0">
-                <dt className="font-medium text-zinc-500">Catégorie</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
-                  {detail.categoryLabel}
-                </dd>
-              </div>
-            </dl>
-          </aside>
-        </section>
-
-        <section className="rounded-md border border-zinc-200 bg-white p-5">
-          <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+        <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
+          <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
             Caractéristiques techniques
           </h2>
           <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
             {detail.specificationRows.map((row) => (
               <div key={row.key} className="min-w-0">
-                <dt className="font-medium text-zinc-500">{row.label}</dt>
-                <dd className="mt-1 break-words font-semibold text-zinc-950">
+                <dt className="font-medium text-[var(--byfpv-muted)]">{row.label}</dt>
+                <dd className="mt-1 break-words font-bold text-[var(--byfpv-text)]">
                   {row.value}
                 </dd>
               </div>
@@ -262,11 +226,11 @@ export default async function BuilderComponentDetailPage({
           </dl>
         </section>
 
-        <section className="rounded-md border border-zinc-200 bg-white p-5">
-          <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+        <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
+          <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
             Meilleure offre publique
           </h2>
-          <p className="mt-2 text-sm leading-6 text-zinc-600">
+          <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
             Marché {activeMarket}. Le lien sortant est vérifié côté serveur.
           </p>
           <div className="mt-5">

@@ -46,11 +46,12 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
     offers[
       createBuilderPublicMarketOfferTargetKey("bundle", stack.id)
     ] ?? null;
+  const headerPriceCents = marketOffer?.priceCents ?? stack.priceCents;
   const fc = stack.flightControllerSpecifications;
   const esc = stack.escSpecifications;
-  return <main className="byfpv-builder-page px-5 py-8 sm:px-8"><article className="byfpv-builder-container max-w-5xl">
-    <div className="flex flex-wrap items-center gap-4">
-      <Link href="/builder/select/fc-esc-stack" className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:underline">Retour aux stacks</Link>
+  return <main className="byfpv-builder-page px-5 py-8 sm:px-8"><article className="byfpv-builder-container max-w-5xl flex flex-col gap-8">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <Link href="/builder/select/fc-esc-stack" className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline">Retour aux stacks</Link>
       <BuilderComparisonToggle
         product={{
           category: "fc-esc-stack",
@@ -60,21 +61,40 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
         }}
       />
     </div>
-    <header className="mt-6">
-      <p className="text-sm font-semibold uppercase tracking-wide text-[var(--byfpv-accent)]">Stack FC + ESC</p>
-      <h1 className="mt-2 text-[30px] font-bold sm:text-[34px]">{stack.brand} — {stack.model}</h1>
-      <p className="mt-4 text-lg font-semibold">
-        {stack.priceCents !== null ? `${formatComponentPrice(stack.priceCents)} · ` : ""}
-        {stack.totalWeightGrams} g
-      </p>
+    <header className="flex flex-col gap-5 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5 sm:flex-row sm:items-center">
+      <div
+        className="h-[120px] w-[120px] shrink-0 overflow-hidden rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] bg-contain bg-center bg-no-repeat"
+        role={stack.imageUrl ? "img" : undefined}
+        aria-label={stack.imageUrl ? `Image de ${stack.brand} ${stack.model}` : undefined}
+        style={stack.imageUrl ? { backgroundImage: `url(${stack.imageUrl})` } : {}}
+      >
+        {stack.imageUrl ? (
+          <span className="sr-only">Image de {stack.brand} {stack.model}</span>
+        ) : (
+          <span className="flex h-full items-center justify-center px-2 text-center text-xs font-medium leading-tight text-[var(--byfpv-muted)]">Image à venir</span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">{stack.brand}</p>
+        <h1 className="mt-1 break-words text-3xl font-bold text-[var(--byfpv-text)] sm:text-4xl">{stack.model}</h1>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center rounded-md bg-[var(--byfpv-surface)] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">Stack FC + ESC</span>
+          <span className="inline-flex items-center rounded-md bg-[var(--byfpv-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--byfpv-muted)]">{stack.totalWeightGrams} g</span>
+          {headerPriceCents !== null ? (
+            <span className="text-2xl font-bold text-[var(--byfpv-accent)]">{formatComponentPrice(headerPriceCents)}</span>
+          ) : (
+            <span className="text-sm font-semibold text-[var(--byfpv-muted)]">Prix indisponible</span>
+          )}
+        </div>
+      </div>
     </header>
-    <div className="mt-8 grid gap-5 md:grid-cols-3">
-      <section className="byfpv-builder-panel p-5"><h2 className="text-xl font-bold">Bundle</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{stack.mountPatternMm} · {stack.fcEscConnection} · {stack.stackHeightMm ?? "Hauteur non renseignée"} mm</p></section>
-      <section className="byfpv-builder-panel p-5"><h2 className="text-xl font-bold">Flight Controller</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{fc.mcu} · {fc.gyro} · {fc.uart_count ?? "UART non renseigné"}{fc.uart_count !== null ? " UART" : ""} · {fc.motor_output_count} sorties · {fc.firmware}</p></section>
-      <section className="byfpv-builder-panel p-5"><h2 className="text-xl font-bold">ESC</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{esc.esc_type} · {esc.continuous_current_amps} A · {esc.burst_current_amps} A · {esc.firmware}</p></section>
+    <div className="grid gap-5 md:grid-cols-3">
+      <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5"><h2 className="text-xl font-bold text-[var(--byfpv-text)]">Bundle</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{stack.mountPatternMm} · {stack.fcEscConnection} · {stack.stackHeightMm ?? "Hauteur non renseignée"} mm</p></section>
+      <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5"><h2 className="text-xl font-bold text-[var(--byfpv-text)]">Flight Controller</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{fc.mcu} · {fc.gyro} · {fc.uart_count ?? "UART non renseigné"}{fc.uart_count !== null ? " UART" : ""} · {fc.motor_output_count} sorties · {fc.firmware}</p></section>
+      <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5"><h2 className="text-xl font-bold text-[var(--byfpv-text)]">ESC</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{esc.esc_type} · {esc.continuous_current_amps} A · {esc.burst_current_amps} A · {esc.firmware}</p></section>
     </div>
-    <section className="byfpv-builder-panel mt-5 p-5">
-      <h2 className="text-xl font-bold">Meilleure offre publique</h2>
+    <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
+      <h2 className="text-xl font-bold text-[var(--byfpv-text)]">Meilleure offre publique</h2>
       <p className="mt-2 text-sm text-[var(--byfpv-muted)]">
         Marché {market}. Le lien sortant est vérifié côté serveur.
       </p>
@@ -82,8 +102,6 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
         <BuilderPublicMarketOfferCard offer={marketOffer} />
       </div>
     </section>
-    <div className="mt-5">
-      <BuilderPublicMarketOfferComparisonTable offers={allOffers} />
-    </div>
+    <BuilderPublicMarketOfferComparisonTable offers={allOffers} />
   </article></main>;
 }

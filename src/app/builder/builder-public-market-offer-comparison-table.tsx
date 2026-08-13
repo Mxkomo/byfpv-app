@@ -31,41 +31,43 @@ export function BuilderPublicMarketOfferComparisonTable({
   if (offers.length < 2) return null;
 
   return (
-    <section className="rounded-md border border-zinc-200 bg-white p-5">
-      <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+    <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
+      <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
         Comparer les prix
       </h2>
-      <p className="mt-2 text-sm leading-6 text-zinc-600">
+      <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
         {offers.length} offres disponibles pour ce marché, triées par prix.
       </p>
-      <div className="mt-5 overflow-x-auto">
+      <div className="mt-5 overflow-x-auto rounded-lg border border-[var(--byfpv-border)]">
         <table className="w-full min-w-[420px] text-left text-sm">
           <thead>
-            <tr className="border-b border-zinc-200 text-zinc-500">
-              <th scope="col" className="py-2 pr-4 font-medium">
+            <tr className="border-b border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] text-[var(--byfpv-muted)]">
+              <th scope="col" className="py-2 pr-4 pl-4 font-medium">
                 Vendeur
               </th>
               <th scope="col" className="py-2 pr-4 font-medium">
                 Prix
               </th>
-              <th scope="col" className="py-2 font-medium">
+              <th scope="col" className="py-2 pr-4 font-medium">
                 Lien
               </th>
             </tr>
           </thead>
           <tbody>
-            {offers.map((offer) => (
+            {offers.map((offer, index) => (
               <tr
                 key={offer.id}
-                className="border-b border-zinc-100 last:border-0"
+                className={`border-b border-[var(--byfpv-border)] last:border-0 ${
+                  index % 2 === 1 ? "bg-[var(--byfpv-surface)]" : ""
+                }`}
               >
-                <td className="py-3 pr-4 font-semibold text-zinc-950">
+                <td className="py-3 pr-4 pl-4 font-semibold text-[var(--byfpv-text)]">
                   {offer.provider}
                 </td>
-                <td className="py-3 pr-4 font-semibold text-zinc-950">
+                <td className="py-3 pr-4 font-semibold text-[var(--byfpv-text)]">
                   {formatOfferPrice(offer)}
                 </td>
-                <td className="py-3">
+                <td className="py-3 pr-4">
                   {isOfferLinkable(offer) ? (
                     <Link
                       href={`/out/offer/${encodeURIComponent(offer.id)}`}
@@ -76,7 +78,7 @@ export function BuilderPublicMarketOfferComparisonTable({
                       Voir l’offre
                     </Link>
                   ) : (
-                    <span className="text-zinc-400">Indisponible</span>
+                    <span className="text-[var(--byfpv-muted)]">Indisponible</span>
                   )}
                 </td>
               </tr>
