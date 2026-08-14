@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import byfpvLogo from "./logos/ByFPV_logo_white.png";
+import { SiteFooter } from "./site-footer";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -58,6 +59,7 @@ export default function RootLayout({
           </div>
         </header>
         {children}
+        <SiteFooter />
       </body>
     </html>
   );
