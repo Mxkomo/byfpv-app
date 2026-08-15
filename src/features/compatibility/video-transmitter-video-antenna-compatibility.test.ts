@@ -6,9 +6,25 @@ import {
   checkVideoTransmitterVideoAntennaCompatibility,
 } from "./video-transmitter-video-antenna-compatibility";
 
+type VideoTransmitterWithNullableFrequencyAndConnector = Omit<
+  VideoTransmitterSpecifications,
+  "frequency_band" | "antenna_connector"
+> & {
+  frequency_band: string | null;
+  antenna_connector: string | null;
+};
+
+type VideoAntennaWithNullableFrequencyAndConnector = Omit<
+  VideoAntennaSpecifications,
+  "frequency_band" | "connector_type"
+> & {
+  frequency_band: string | null;
+  connector_type: string | null;
+};
+
 const createVideoTransmitterSpecifications = (
-  overrides: Partial<VideoTransmitterSpecifications> = {},
-): VideoTransmitterSpecifications => ({
+  overrides: Partial<VideoTransmitterWithNullableFrequencyAndConnector> = {},
+): VideoTransmitterWithNullableFrequencyAndConnector => ({
   transmitter_type: "Standalone VTX",
   video_system: "Analog",
   frequency_band: "5.8 GHz",
@@ -26,8 +42,8 @@ const createVideoTransmitterSpecifications = (
 });
 
 const createVideoAntennaSpecifications = (
-  overrides: Partial<VideoAntennaSpecifications> = {},
-): VideoAntennaSpecifications => ({
+  overrides: Partial<VideoAntennaWithNullableFrequencyAndConnector> = {},
+): VideoAntennaWithNullableFrequencyAndConnector => ({
   antenna_type: "Omnidirectional",
   frequency_band: "5.8 GHz",
   polarization: "RHCP",
@@ -463,6 +479,84 @@ describe("checkVideoTransmitterVideoAntennaCompatibility", () => {
 
       expect(result.verdict).toBe("missing-data");
       expect(result.compatible).toBe(false);
+    });
+
+    it("retourne missing-data quand la bande du VTX est null", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ frequency_band: null }),
+        createVideoAntennaSpecifications(),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      if (result.verdict !== "missing-data") throw new Error("unreachable");
+      expect(result.missingFields).toContainEqual({
+        component: "videoTransmitter",
+        field: "frequency_band",
+      });
+    });
+
+    it("retourne missing-data quand la bande de l'antenne est null", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications(),
+        createVideoAntennaSpecifications({ frequency_band: null }),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      if (result.verdict !== "missing-data") throw new Error("unreachable");
+      expect(result.missingFields).toContainEqual({
+        component: "videoAntenna",
+        field: "frequency_band",
+      });
+    });
+
+    it("retourne missing-data quand le connecteur de l'antenne est null", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications(),
+        createVideoAntennaSpecifications({ connector_type: null }),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      if (result.verdict !== "missing-data") throw new Error("unreachable");
+      expect(result.missingFields).toContainEqual({
+        component: "videoAntenna",
+        field: "connector_type",
+      });
+    });
+
+    it("cumule tous les champs manquants quand plusieurs sont absents", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({
+          frequency_band: null,
+          antenna_connector: null,
+        }),
+        createVideoAntennaSpecifications({
+          frequency_band: null,
+          connector_type: null,
+        }),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      if (result.verdict !== "missing-data") throw new Error("unreachable");
+      expect(result.missingFields).toHaveLength(4);
+    });
+
+    it("ne retombe jamais sur incompatible quand une donnée manque, même en cas de double différence par ailleurs", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({
+          frequency_band: null,
+          antenna_connector: "U.FL",
+        }),
+        createVideoAntennaSpecifications({
+          frequency_band: "1.3 GHz",
+          connector_type: "MMCX",
+        }),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.verdict).not.toBe("incompatible");
     });
   });
 });

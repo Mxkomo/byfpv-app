@@ -20,20 +20,34 @@ type VideoTransmitterVideoAntennaCompatibilityCode =
 /** `antenna_connector` has no reliable source on many AliExpress VTX
  * listings (see docs/video-transmitter-import-blocked-missing-specs.md) —
  * widened independently of the catalog schema, which still requires it
- * today. See Priority 5 design in compatibility-verdict.ts. */
-type VideoTransmitterWithNullableAntennaConnector = Omit<
+ * today. See Priority 5 design in compatibility-verdict.ts.
+ * `frequency_band` (both sides) and the antenna's `connector_type` are
+ * required in every catalog schema today with no documented sourcing gap,
+ * but are widened the same defensive way as every other cell-range/mount
+ * check in this engine (see motor-battery-compatibility.ts) so a future
+ * gap doesn't silently misclassify missing data as incompatible. */
+type VideoTransmitterWithNullableFrequencyAndConnector = Omit<
   VideoTransmitterSpecifications,
-  "antenna_connector"
+  "frequency_band" | "antenna_connector"
 > & {
+  frequency_band: string | null;
   antenna_connector: string | null;
+};
+
+type VideoAntennaWithNullableFrequencyAndConnector = Omit<
+  VideoAntennaSpecifications,
+  "frequency_band" | "connector_type"
+> & {
+  frequency_band: string | null;
+  connector_type: string | null;
 };
 
 type VideoTransmitterVideoAntennaCompatibilityContext = {
   code: VideoTransmitterVideoAntennaCompatibilityCode;
-  videoTransmitterFrequencyBand: string;
-  videoAntennaFrequencyBand: string;
+  videoTransmitterFrequencyBand: string | null;
+  videoAntennaFrequencyBand: string | null;
   videoTransmitterAntennaConnector: string | null;
-  videoAntennaConnector: string;
+  videoAntennaConnector: string | null;
   frequencyBandMatches: boolean;
   connectorMatches: boolean;
   /** Kept on every verdict (including "compatible") for backward
@@ -70,8 +84,8 @@ function buildConnectorMismatchMessage(
 // la puissance du VTX et son système vidéo sont ignorés.
 // Les entrées doivent déjà avoir été validées avec les schémas Zod du catalogue.
 export function checkVideoTransmitterVideoAntennaCompatibility(
-  videoTransmitter: VideoTransmitterWithNullableAntennaConnector,
-  videoAntenna: VideoAntennaSpecifications,
+  videoTransmitter: VideoTransmitterWithNullableFrequencyAndConnector,
+  videoAntenna: VideoAntennaWithNullableFrequencyAndConnector,
 ): VideoTransmitterVideoAntennaCompatibilityResult {
   const videoTransmitterFrequencyBand = videoTransmitter.frequency_band;
   const videoAntennaFrequencyBand = videoAntenna.frequency_band;
@@ -81,8 +95,23 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
   const missingFields = findMissingCompatibilityFields([
     {
       component: "videoTransmitter",
+      field: "frequency_band",
+      value: videoTransmitterFrequencyBand,
+    },
+    {
+      component: "videoTransmitter",
       field: "antenna_connector",
       value: videoTransmitterAntennaConnector,
+    },
+    {
+      component: "videoAntenna",
+      field: "frequency_band",
+      value: videoAntennaFrequencyBand,
+    },
+    {
+      component: "videoAntenna",
+      field: "connector_type",
+      value: videoAntennaConnector,
     },
   ]);
 
@@ -92,30 +121,37 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
       compatible: false,
       code: VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES.missingData,
       message:
-        "Le connecteur d'antenne du VTX n'est pas renseigné : la compatibilité " +
-        "avec l'antenne vidéo ne peut pas être vérifiée.",
+        "La bande de fréquence ou le connecteur d'antenne du VTX ou de " +
+        "l'antenne vidéo n'est pas renseigné : la compatibilité ne peut " +
+        "pas être vérifiée.",
       missingFields,
       videoTransmitterFrequencyBand,
       videoAntennaFrequencyBand,
       videoTransmitterAntennaConnector,
       videoAntennaConnector,
-      frequencyBandMatches: videoTransmitterFrequencyBand === videoAntennaFrequencyBand,
+      frequencyBandMatches: false,
       connectorMatches: false,
       incompatibilityMessages: [],
     };
   }
 
+  // Non-null: findMissingCompatibilityFields already returned above otherwise.
+  const confirmedVideoTransmitterFrequencyBand = videoTransmitterFrequencyBand as string;
+  const confirmedVideoAntennaFrequencyBand = videoAntennaFrequencyBand as string;
+  const confirmedVideoTransmitterAntennaConnector = videoTransmitterAntennaConnector as string;
+  const confirmedVideoAntennaConnector = videoAntennaConnector as string;
+
   const frequencyBandMatches =
-    videoTransmitterFrequencyBand === videoAntennaFrequencyBand;
+    confirmedVideoTransmitterFrequencyBand === confirmedVideoAntennaFrequencyBand;
   const connectorMatches =
-    videoTransmitterAntennaConnector === videoAntennaConnector;
+    confirmedVideoTransmitterAntennaConnector === confirmedVideoAntennaConnector;
   const compatible = frequencyBandMatches && connectorMatches;
 
   const baseResult = {
-    videoTransmitterFrequencyBand,
-    videoAntennaFrequencyBand,
-    videoTransmitterAntennaConnector,
-    videoAntennaConnector,
+    videoTransmitterFrequencyBand: confirmedVideoTransmitterFrequencyBand,
+    videoAntennaFrequencyBand: confirmedVideoAntennaFrequencyBand,
+    videoTransmitterAntennaConnector: confirmedVideoTransmitterAntennaConnector,
+    videoAntennaConnector: confirmedVideoAntennaConnector,
   };
 
   if (compatible) {
@@ -128,21 +164,18 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
       connectorMatches: true,
       incompatibilityMessages: [],
       message:
-        `Le VTX et l'antenne vidéo utilisent la bande ${videoTransmitterFrequencyBand} ` +
-        `et le connecteur ${videoTransmitterAntennaConnector}.`,
+        `Le VTX et l'antenne vidéo utilisent la bande ${confirmedVideoTransmitterFrequencyBand} ` +
+        `et le connecteur ${confirmedVideoTransmitterAntennaConnector}.`,
     };
   }
 
-  // Non-null: findMissingCompatibilityFields already returned above when null.
-  const confirmedVideoTransmitterAntennaConnector = videoTransmitterAntennaConnector as string;
-
   const frequencyMismatchMessage = buildFrequencyMismatchMessage(
-    videoTransmitterFrequencyBand,
-    videoAntennaFrequencyBand,
+    confirmedVideoTransmitterFrequencyBand,
+    confirmedVideoAntennaFrequencyBand,
   );
   const connectorMismatchMessage = buildConnectorMismatchMessage(
     confirmedVideoTransmitterAntennaConnector,
-    videoAntennaConnector,
+    confirmedVideoAntennaConnector,
   );
 
   if (!frequencyBandMatches && connectorMatches) {
@@ -155,8 +188,8 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
       connectorMatches: true,
       incompatibilityMessages: [frequencyMismatchMessage],
       message:
-        `Le VTX utilise la bande ${videoTransmitterFrequencyBand}, ` +
-        `mais l'antenne vidéo utilise ${videoAntennaFrequencyBand}. ` +
+        `Le VTX utilise la bande ${confirmedVideoTransmitterFrequencyBand}, ` +
+        `mais l'antenne vidéo utilise ${confirmedVideoAntennaFrequencyBand}. ` +
         `Le connecteur ${confirmedVideoTransmitterAntennaConnector} correspond.`,
     };
   }
@@ -171,9 +204,9 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
       connectorMatches: false,
       incompatibilityMessages: [connectorMismatchMessage],
       message:
-        `Le VTX et l'antenne vidéo utilisent la bande ${videoTransmitterFrequencyBand}, ` +
+        `Le VTX et l'antenne vidéo utilisent la bande ${confirmedVideoTransmitterFrequencyBand}, ` +
         `mais le VTX fournit le connecteur ${confirmedVideoTransmitterAntennaConnector} ` +
-        `et l'antenne vidéo attend ${videoAntennaConnector}.`,
+        `et l'antenne vidéo attend ${confirmedVideoAntennaConnector}.`,
     };
   }
 
@@ -189,8 +222,8 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
       connectorMismatchMessage,
     ],
     message:
-      `Le VTX utilise la bande ${videoTransmitterFrequencyBand} et le connecteur ` +
+      `Le VTX utilise la bande ${confirmedVideoTransmitterFrequencyBand} et le connecteur ` +
       `${confirmedVideoTransmitterAntennaConnector}, tandis que l'antenne vidéo utilise ` +
-      `la bande ${videoAntennaFrequencyBand} et le connecteur ${videoAntennaConnector}.`,
+      `la bande ${confirmedVideoAntennaFrequencyBand} et le connecteur ${confirmedVideoAntennaConnector}.`,
   };
 }
