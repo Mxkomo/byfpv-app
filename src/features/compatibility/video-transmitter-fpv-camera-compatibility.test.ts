@@ -6,9 +6,23 @@ import {
   checkVideoTransmitterFpvCameraCompatibility,
 } from "./video-transmitter-fpv-camera-compatibility";
 
+type VideoTransmitterWithNullableVideoSystem = Omit<
+  VideoTransmitterSpecifications,
+  "video_system"
+> & {
+  video_system: string | null;
+};
+
+type FpvCameraWithNullableVideoSystem = Omit<
+  FpvCameraSpecifications,
+  "video_system"
+> & {
+  video_system: string | null;
+};
+
 const createVideoTransmitterSpecifications = (
-  overrides: Partial<VideoTransmitterSpecifications> = {},
-): VideoTransmitterSpecifications => ({
+  overrides: Partial<VideoTransmitterWithNullableVideoSystem> = {},
+): VideoTransmitterWithNullableVideoSystem => ({
   transmitter_type: "Standalone VTX",
   video_system: "Analog",
   frequency_band: "5.8 GHz",
@@ -26,8 +40,8 @@ const createVideoTransmitterSpecifications = (
 });
 
 const createFpvCameraSpecifications = (
-  overrides: Partial<FpvCameraSpecifications> = {},
-): FpvCameraSpecifications => ({
+  overrides: Partial<FpvCameraWithNullableVideoSystem> = {},
+): FpvCameraWithNullableVideoSystem => ({
   camera_type: "FPV camera",
   video_system: "Analog",
   sensor_type: "CMOS",
@@ -286,6 +300,71 @@ describe("checkVideoTransmitterFpvCameraCompatibility", () => {
     expect(incompatibleResult).toMatchObject({
       compatible: false,
       code: VIDEO_TRANSMITTER_FPV_CAMERA_COMPATIBILITY_CODES.videoSystemDiffers,
+    });
+  });
+
+  describe("données manquantes", () => {
+    it("retourne missing-data quand le système vidéo du VTX est null", () => {
+      const result = checkVideoTransmitterFpvCameraCompatibility(
+        createVideoTransmitterSpecifications({ video_system: null }),
+        createFpvCameraSpecifications(),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      expect(result.code).toBe(
+        VIDEO_TRANSMITTER_FPV_CAMERA_COMPATIBILITY_CODES.missingData,
+      );
+      if (result.verdict !== "missing-data") throw new Error("unreachable");
+      expect(result.missingFields).toContainEqual({
+        component: "videoTransmitter",
+        field: "video_system",
+      });
+    });
+
+    it("retourne missing-data quand le système vidéo de la caméra est null", () => {
+      const result = checkVideoTransmitterFpvCameraCompatibility(
+        createVideoTransmitterSpecifications(),
+        createFpvCameraSpecifications({ video_system: null }),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      if (result.verdict !== "missing-data") throw new Error("unreachable");
+      expect(result.missingFields).toContainEqual({
+        component: "fpvCamera",
+        field: "video_system",
+      });
+    });
+
+    it("cumule les deux champs manquants quand les deux sont absents", () => {
+      const result = checkVideoTransmitterFpvCameraCompatibility(
+        createVideoTransmitterSpecifications({ video_system: null }),
+        createFpvCameraSpecifications({ video_system: null }),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      if (result.verdict !== "missing-data") throw new Error("unreachable");
+      expect(result.missingFields).toHaveLength(2);
+    });
+
+    it("pose verdict compatible sur le cas compatible", () => {
+      const result = checkVideoTransmitterFpvCameraCompatibility(
+        createVideoTransmitterSpecifications({ video_system: "Analog" }),
+        createFpvCameraSpecifications({ video_system: "Analog" }),
+      );
+
+      expect(result.verdict).toBe("compatible");
+    });
+
+    it("pose verdict incompatible sur des systèmes différents, jamais missing-data à tort", () => {
+      const result = checkVideoTransmitterFpvCameraCompatibility(
+        createVideoTransmitterSpecifications({ video_system: "Analog" }),
+        createFpvCameraSpecifications({ video_system: "Digital" }),
+      );
+
+      expect(result.verdict).toBe("incompatible");
+      expect(result.verdict).not.toBe("missing-data");
     });
   });
 });
