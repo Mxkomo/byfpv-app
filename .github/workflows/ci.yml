@@ -20,7 +20,7 @@ jobs:
       - name: Installation de Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
 
       - name: Cache des dépendances npm
         uses: actions/cache@v4
@@ -32,6 +32,16 @@ jobs:
 
       - name: Installation des dépendances
         run: npm ci
+
+      - name: Génération de next-env.d.ts
+        run: |
+          cat > next-env.d.ts << 'EOF'
+          /// <reference types="next" />
+          /// <reference types="next/image-types/global" />
+
+          // NOTE: This file should not be edited
+          // see https://nextjs.org/docs/app/api-reference/config/typescript for more information.
+          EOF
 
       - name: Vérification des types
         run: npm run typecheck
