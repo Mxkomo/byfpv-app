@@ -6,9 +6,21 @@ import {
   checkBatteryFlightControllerCompatibility,
 } from "./battery-flight-controller-compatibility";
 
+type BatteryWithNullableCellCount = Omit<BatterySpecifications, "cell_count"> & {
+  cell_count: number | null;
+};
+
+type FlightControllerWithNullableBatteryRange = Omit<
+  FlightControllerSpecifications,
+  "min_battery_cells" | "max_battery_cells"
+> & {
+  min_battery_cells: number | null;
+  max_battery_cells: number | null;
+};
+
 const createBatterySpecifications = (
-  overrides: Partial<BatterySpecifications> = {},
-): BatterySpecifications => ({
+  overrides: Partial<BatteryWithNullableCellCount> = {},
+): BatteryWithNullableCellCount => ({
   chemistry: "LiPo",
   cell_count: 4,
   capacity_mah: 1500,
@@ -20,8 +32,8 @@ const createBatterySpecifications = (
 });
 
 const createFlightControllerSpecifications = (
-  overrides: Partial<FlightControllerSpecifications> = {},
-): FlightControllerSpecifications => ({
+  overrides: Partial<FlightControllerWithNullableBatteryRange> = {},
+): FlightControllerWithNullableBatteryRange => ({
   controller_type: "Standalone FC",
   mcu: "F405",
   gyro: "MPU6000",
@@ -280,5 +292,79 @@ describe("checkBatteryFlightControllerCompatibility", () => {
     expect(incompatibleResult.code).toBe(
       BATTERY_FLIGHT_CONTROLLER_COMPATIBILITY_CODES.outsideFlightControllerRange,
     );
+  });
+
+  describe("données manquantes", () => {
+    it("retourne missing-data quand cell_count de la batterie est null", () => {
+      const result = checkBatteryFlightControllerCompatibility(
+        createBatterySpecifications({ cell_count: null }),
+        createFlightControllerSpecifications(),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      expect(result.code).toBe(
+        BATTERY_FLIGHT_CONTROLLER_COMPATIBILITY_CODES.missingData,
+      );
+      if (result.verdict !== "missing-data") throw new Error("unreachable");
+      expect(result.missingFields).toContainEqual({
+        component: "battery",
+        field: "cell_count",
+      });
+    });
+
+    it("retourne missing-data quand min_battery_cells du FC est null", () => {
+      const result = checkBatteryFlightControllerCompatibility(
+        createBatterySpecifications(),
+        createFlightControllerSpecifications({ min_battery_cells: null }),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      if (result.verdict !== "missing-data") throw new Error("unreachable");
+      expect(result.missingFields).toContainEqual({
+        component: "flightController",
+        field: "min_battery_cells",
+      });
+    });
+
+    it("retourne missing-data quand max_battery_cells du FC est null", () => {
+      const result = checkBatteryFlightControllerCompatibility(
+        createBatterySpecifications(),
+        createFlightControllerSpecifications({ max_battery_cells: null }),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      if (result.verdict !== "missing-data") throw new Error("unreachable");
+      expect(result.missingFields).toContainEqual({
+        component: "flightController",
+        field: "max_battery_cells",
+      });
+    });
+
+    it("pose verdict compatible sur le cas compatible", () => {
+      const result = checkBatteryFlightControllerCompatibility(
+        createBatterySpecifications({ cell_count: 4 }),
+        createFlightControllerSpecifications({
+          min_battery_cells: 3,
+          max_battery_cells: 6,
+        }),
+      );
+
+      expect(result.verdict).toBe("compatible");
+    });
+
+    it("pose verdict incompatible sur le cas hors plage", () => {
+      const result = checkBatteryFlightControllerCompatibility(
+        createBatterySpecifications({ cell_count: 2 }),
+        createFlightControllerSpecifications({
+          min_battery_cells: 3,
+          max_battery_cells: 6,
+        }),
+      );
+
+      expect(result.verdict).toBe("incompatible");
+    });
   });
 });

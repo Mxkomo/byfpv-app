@@ -17,6 +17,7 @@ import type { CatalogVideoTransmitter } from "../catalog/video-transmitter-catal
 import type { CatalogFcEscStack } from "../catalog/get-fc-esc-stacks";
 import { checkBatteryBuzzerCompatibility } from "../compatibility/battery-buzzer-compatibility";
 import { checkBatteryEscCompatibility } from "../compatibility/battery-esc-compatibility";
+import { checkBatteryFcEscStackCompatibility } from "../compatibility/battery-fc-esc-stack-compatibility";
 import { checkBatteryFlightControllerCompatibility } from "../compatibility/battery-flight-controller-compatibility";
 import { checkBatteryVideoTransmitterCompatibility } from "../compatibility/battery-video-transmitter-compatibility";
 import { checkEscFlightControllerCompatibility } from "../compatibility/esc-flight-controller-compatibility";
@@ -602,7 +603,17 @@ function getCompatibilityChecks(
   components: CompleteBuilderResultResolvedComponents,
 ): BuilderResultCompatibilityCheck[] {
   if (components.fcEscStack) {
-    return [];
+    return [
+      buildCheck(
+        "battery-fc-esc-stack",
+        "Batterie - Stack FC + ESC",
+        checkBatteryFcEscStackCompatibility(
+          components.battery.specifications,
+          components.fcEscStack.flightControllerSpecifications,
+          components.fcEscStack.escSpecifications,
+        ),
+      ),
+    ];
   }
 
   return [
