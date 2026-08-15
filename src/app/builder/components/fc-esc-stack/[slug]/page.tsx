@@ -14,6 +14,7 @@ import {
 } from "@/server/builder-public-market-offers";
 import { getBuilderPublicMarketOffersRuntime } from "@/server/builder-public-market-offers/builder-public-market-offers-runtime";
 import { BuilderComparisonToggle } from "../../../builder-comparison-entrypoints";
+import { ConfigureWithComponentButton } from "../../../configure-with-component-button";
 import { BuilderPublicMarketOfferCard } from "../../../builder-public-market-offer-card";
 import { BuilderPublicMarketOfferComparisonTable } from "../../../builder-public-market-offer-comparison-table";
 
@@ -51,7 +52,10 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
   const esc = stack.escSpecifications;
   return <main className="byfpv-builder-page px-5 py-8 sm:px-8"><article className="byfpv-builder-container max-w-5xl flex flex-col gap-8">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <Link href="/builder/select/fc-esc-stack" className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline">Retour aux stacks</Link>
+      <div className="flex flex-wrap items-center gap-4">
+        <Link href="/builder/select/fc-esc-stack" className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline">Retour aux stacks</Link>
+        <ConfigureWithComponentButton target={{ kind: "fc-esc-stack", fcEscStackId: stack.id }} />
+      </div>
       <BuilderComparisonToggle
         product={{
           category: "fc-esc-stack",

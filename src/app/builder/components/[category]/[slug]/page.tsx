@@ -24,6 +24,7 @@ import {
   type BuilderComponentDetail,
 } from "../../../builder-component-detail";
 import { BuilderComparisonToggle } from "../../../builder-comparison-entrypoints";
+import { ConfigureWithComponentButton } from "../../../configure-with-component-button";
 import { BuilderPublicMarketOfferCard } from "../../../builder-public-market-offer-card";
 import { BuilderPublicMarketOfferComparisonTable } from "../../../builder-public-market-offer-comparison-table";
 import { loadBuilderCatalogs } from "../../../load-builder-catalogs";
@@ -168,12 +169,26 @@ export default async function BuilderComponentDetailPage({
     <main className="byfpv-builder-page px-6 py-10 sm:px-10">
       <section className="mx-auto flex max-w-6xl flex-col gap-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href={detail.selectionRoute}
-            className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
-          >
-            Retour à la sélection
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href={detail.selectionRoute}
+              className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+            >
+              Retour à la sélection
+            </Link>
+            {detail.categorySlug === "frame" ? (
+              <ConfigureWithComponentButton
+                target={{ kind: "frame", componentId: detail.componentId }}
+              />
+            ) : (
+              <Link
+                href={detail.selectionRoute}
+                className="byfpv-accent-button inline-flex min-h-9 items-center justify-center px-4 text-sm"
+              >
+                Configurer avec ce composant
+              </Link>
+            )}
+          </div>
           <BuilderComparisonToggle
             product={{
               category: detail.categorySlug,
