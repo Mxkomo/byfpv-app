@@ -1,8 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { removeFcEscStack, selectFcEscStack } from "../../builder-fc-esc-stack-selection";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  removeFcEscStack,
+  selectFcEscStack,
+} from "../../builder-fc-esc-stack-selection";
 import type { BuilderCatalogs } from "../../load-builder-catalogs";
 import { useBuilderSelection } from "../../builder-selection-provider";
 import { useSanitizedBuilderSelection } from "../../use-sanitized-builder-selection";
@@ -15,8 +19,35 @@ import {
 } from "../../../../features/builder/builder-public-market-offer";
 import { FcEscStackSelectionEmptyState } from "./stack-selection-empty-state";
 import { BuilderComparisonToggle } from "../../builder-comparison-entrypoints";
+import { FilterBar } from "../filter-bar";
+import {
+  clearFilterValues,
+  hasActiveFilterValues,
+  parseFilterValuesFromSearchParams,
+  setRangeValue,
+  toggleChipValue,
+  writeFilterValuesToUrl,
+  type FilterBarValues,
+} from "../filter-bar-state";
+import {
+  buildFilterBarFilters,
+  itemMatchesFilters,
+} from "../component-facet-filters";
+import { STACK_FILTER_DEFINITIONS } from "./stack-selection-filters";
 
-export function FcEscStackSelectionPage({
+function FcEscStackSelectionLoading() {
+  return (
+    <main className="byfpv-builder-page px-5 py-8 sm:px-8">
+      <section className="byfpv-builder-container">
+        <p role="status" className="text-[var(--byfpv-muted)]">
+          Chargement des stacks…
+        </p>
+      </section>
+    </main>
+  );
+}
+
+function FcEscStackSelectionContent({
   catalogs,
   marketOffers = {},
 }: {
@@ -24,22 +55,52 @@ export function FcEscStackSelectionPage({
   marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
   const { selection, isReady } = useSanitizedBuilderSelection(catalogs);
+  const [filterValues, setFilterValues] = useState<FilterBarValues>(() =>
+    parseFilterValuesFromSearchParams(searchParams, STACK_FILTER_DEFINITIONS),
+  );
   const blocked = selection.escId !== "" || selection.flightControllerId !== "";
   const stacks = catalogs.fcEscStacks;
 
   if (!isReady) {
-    return (
-      <main className="byfpv-builder-page px-5 py-8 sm:px-8">
-        <section className="byfpv-builder-container">
-          <p role="status" className="text-[var(--byfpv-muted)]">
-            Chargement des stacks…
-          </p>
-        </section>
-      </main>
-    );
+    return <FcEscStackSelectionLoading />;
   }
+
+  const filterBarFilters = buildFilterBarFilters(
+    STACK_FILTER_DEFINITIONS,
+    stacks,
+  );
+  const visibleStacks = stacks.filter((stack) =>
+    itemMatchesFilters(stack, STACK_FILTER_DEFINITIONS, filterValues),
+  );
+
+  const handleToggleChip = (key: string, value: string) => {
+    setFilterValues((current) => {
+      const next = toggleChipValue(current, key, value);
+      writeFilterValuesToUrl(next);
+      return next;
+    });
+  };
+
+  const handleRangeChange = (
+    key: string,
+    bound: "min" | "max",
+    value: string,
+  ) => {
+    setFilterValues((current) => {
+      const next = setRangeValue(current, key, bound, value);
+      writeFilterValuesToUrl(next);
+      return next;
+    });
+  };
+
+  const handleClearFilters = () => {
+    const next = clearFilterValues();
+    setFilterValues(next);
+    writeFilterValuesToUrl(next);
+  };
 
   return (
     <main className="byfpv-builder-page px-5 py-8 sm:px-8">
@@ -54,8 +115,8 @@ export function FcEscStackSelectionPage({
           Choisir une stack FC + ESC
         </h1>
         <p className="mt-2 max-w-3xl text-base text-[var(--byfpv-muted)]">
-          Une stack remplace l&apos;ESC et le contrôleur de vol autonomes par
-          un ensemble cohérent.
+          Une stack remplace l&apos;ESC et le contrôleur de vol autonomes par un
+          ensemble cohérent.
         </p>
         {blocked ? (
           <p className="byfpv-builder-panel mt-5 p-4 text-sm text-[var(--byfpv-muted)]">
@@ -75,151 +136,188 @@ export function FcEscStackSelectionPage({
         {stacks.length === 0 ? (
           <FcEscStackSelectionEmptyState />
         ) : (
-          <div className="mt-8 grid gap-4 md:grid-cols-2">
-            {stacks.map((stack) => {
-              const compatibility = evaluateFcEscStackCompatibility({
-                stack,
-                selection,
-                catalogs,
-              });
-              const isIncompatible = compatibility.status === "incompatible";
-              const isSelected = selection.fcEscStackId === stack.id;
-              const statusLabel =
-                compatibility.status === "compatible"
-                  ? "Compatible"
-                  : compatibility.status === "incompatible"
-                    ? "Incompatible"
-                    : "À vérifier";
-              const statusBadgeClassName =
-                compatibility.status === "compatible"
-                  ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-success)]"
-                  : compatibility.status === "incompatible"
-                    ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-danger)]"
-                    : "bg-[var(--byfpv-surface-raised)] text-amber-400";
-              const offer =
-                marketOffers[
-                  createBuilderPublicMarketOfferTargetKey("bundle", stack.id)
-                ] ?? null;
-              const offerPriceCents =
-                getBestKnownBuilderPublicMarketOfferPriceCents(offer);
-              const isListingPrice =
-                offerPriceCents !== null && offer?.scope === "listing";
-              const keySpecsLine = `${stack.mountPatternMm} · ${stack.fcEscConnection} · ${stack.totalWeightGrams} g`;
+          <>
+            <div className="mt-5">
+              <FilterBar
+                filters={filterBarFilters}
+                values={filterValues}
+                resultCount={visibleStacks.length}
+                hasActiveFilters={hasActiveFilterValues(filterValues)}
+                onToggleChip={handleToggleChip}
+                onRangeChange={handleRangeChange}
+                onClear={handleClearFilters}
+              />
+            </div>
 
-              return (
-                <article
-                  key={stack.id}
-                  className="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4"
-                >
-                  <div className="flex gap-3">
-                    <div
-                      className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--byfpv-surface-raised)] bg-cover bg-center sm:h-24 sm:w-24"
-                      role={stack.imageUrl ? "img" : undefined}
-                      aria-label={
-                        stack.imageUrl
-                          ? `Image de ${stack.brand} ${stack.model}`
-                          : undefined
-                      }
-                      style={
-                        stack.imageUrl
-                          ? { backgroundImage: `url(${stack.imageUrl})` }
-                          : {}
-                      }
+            {visibleStacks.length === 0 ? (
+              <p className="byfpv-builder-panel mt-5 p-4 text-sm text-[var(--byfpv-muted)]">
+                Aucune stack ne correspond à ces filtres.
+              </p>
+            ) : (
+              <div className="mt-8 grid gap-4 md:grid-cols-2">
+                {visibleStacks.map((stack) => {
+                  const compatibility = evaluateFcEscStackCompatibility({
+                    stack,
+                    selection,
+                    catalogs,
+                  });
+                  const isIncompatible =
+                    compatibility.status === "incompatible";
+                  const isSelected = selection.fcEscStackId === stack.id;
+                  const statusLabel =
+                    compatibility.status === "compatible"
+                      ? "Compatible"
+                      : compatibility.status === "incompatible"
+                        ? "Incompatible"
+                        : "À vérifier";
+                  const statusBadgeClassName =
+                    compatibility.status === "compatible"
+                      ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-success)]"
+                      : compatibility.status === "incompatible"
+                        ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-danger)]"
+                        : "bg-[var(--byfpv-surface-raised)] text-amber-400";
+                  const offer =
+                    marketOffers[
+                      createBuilderPublicMarketOfferTargetKey(
+                        "bundle",
+                        stack.id,
+                      )
+                    ] ?? null;
+                  const offerPriceCents =
+                    getBestKnownBuilderPublicMarketOfferPriceCents(offer);
+                  const isListingPrice =
+                    offerPriceCents !== null && offer?.scope === "listing";
+                  const keySpecsLine = `${stack.mountPatternMm} · ${stack.fcEscConnection} · ${stack.totalWeightGrams} g`;
+
+                  return (
+                    <article
+                      key={stack.id}
+                      className="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4"
                     >
-                      {stack.imageUrl ? (
-                        <span className="sr-only">
-                          Image de {stack.brand} {stack.model}
-                        </span>
-                      ) : (
-                        <span className="flex h-full items-center justify-center px-1 text-center text-[10px] font-medium leading-tight text-[var(--byfpv-muted)]">
-                          Image à venir
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
-                            {stack.brand}
-                          </p>
-                          <h2 className="mt-0.5 truncate text-base font-bold text-[var(--byfpv-text)]">
-                            {stack.model}
-                          </h2>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold ${statusBadgeClassName}`}
+                      <div className="flex gap-3">
+                        <div
+                          className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--byfpv-surface-raised)] bg-cover bg-center sm:h-24 sm:w-24"
+                          role={stack.imageUrl ? "img" : undefined}
+                          aria-label={
+                            stack.imageUrl
+                              ? `Image de ${stack.brand} ${stack.model}`
+                              : undefined
+                          }
+                          style={
+                            stack.imageUrl
+                              ? { backgroundImage: `url(${stack.imageUrl})` }
+                              : {}
+                          }
                         >
-                          {statusLabel}
-                        </span>
+                          {stack.imageUrl ? (
+                            <span className="sr-only">
+                              Image de {stack.brand} {stack.model}
+                            </span>
+                          ) : (
+                            <span className="flex h-full items-center justify-center px-1 text-center text-[10px] font-medium leading-tight text-[var(--byfpv-muted)]">
+                              Image à venir
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
+                                {stack.brand}
+                              </p>
+                              <h2 className="mt-0.5 truncate text-base font-bold text-[var(--byfpv-text)]">
+                                {stack.model}
+                              </h2>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold ${statusBadgeClassName}`}
+                            >
+                              {statusLabel}
+                            </span>
+                          </div>
+
+                          <div className="mt-2 flex items-baseline gap-2">
+                            <span className="text-lg font-bold text-[var(--byfpv-accent)]">
+                              {formatComponentPrice(
+                                offerPriceCents ?? stack.priceCents,
+                              )}
+                            </span>
+                          </div>
+                          {isListingPrice ? (
+                            <p className="text-xs text-[var(--byfpv-muted)]">
+                              Prix de l’annonce
+                            </p>
+                          ) : null}
+
+                          <p className="mt-1 truncate text-xs text-[var(--byfpv-muted)]">
+                            {keySpecsLine}
+                          </p>
+                        </div>
                       </div>
 
-                      <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-lg font-bold text-[var(--byfpv-accent)]">
-                          {formatComponentPrice(offerPriceCents ?? stack.priceCents)}
-                        </span>
-                      </div>
-                      {isListingPrice ? (
-                        <p className="text-xs text-[var(--byfpv-muted)]">
-                          Prix de l’annonce
-                        </p>
+                      {compatibility.messages.length > 0 ? (
+                        <ul className="space-y-1 text-xs leading-5 text-[var(--byfpv-muted)]">
+                          {compatibility.messages.map((message) => (
+                            <li key={message} className="break-words">
+                              {message}
+                            </li>
+                          ))}
+                        </ul>
                       ) : null}
 
-                      <p className="mt-1 truncate text-xs text-[var(--byfpv-muted)]">
-                        {keySpecsLine}
-                      </p>
-                    </div>
-                  </div>
-
-                  {compatibility.messages.length > 0 ? (
-                    <ul className="space-y-1 text-xs leading-5 text-[var(--byfpv-muted)]">
-                      {compatibility.messages.map((message) => (
-                        <li key={message} className="break-words">
-                          {message}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-
-                  <div className="flex items-center gap-2 border-t border-[var(--byfpv-border)] pt-3">
-                    <button
-                      type="button"
-                      disabled={blocked || isIncompatible}
-                      aria-pressed={isSelected}
-                      onClick={() => {
-                        setSelection(selectFcEscStack(selection, stack.id));
-                        router.push("/builder");
-                      }}
-                      className={`flex min-h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${
-                        isSelected
-                          ? "bg-[var(--byfpv-accent)] text-[var(--byfpv-bg)]"
-                          : "border border-[var(--byfpv-border)] text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)]"
-                      }`}
-                    >
-                      {isSelected ? "Sélectionné" : "Sélectionner"}
-                    </button>
-                    <Link
-                      href={`/builder/components/fc-esc-stack/${stack.slug}`}
-                      className="flex min-h-10 items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
-                    >
-                      Voir la fiche
-                    </Link>
-                    <BuilderComparisonToggle
-                      iconOnly
-                      product={{
-                        category: "fc-esc-stack",
-                        slug: stack.slug,
-                        brand: stack.brand,
-                        model: stack.model,
-                      }}
-                    />
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                      <div className="flex items-center gap-2 border-t border-[var(--byfpv-border)] pt-3">
+                        <button
+                          type="button"
+                          disabled={blocked || isIncompatible}
+                          aria-pressed={isSelected}
+                          onClick={() => {
+                            setSelection(selectFcEscStack(selection, stack.id));
+                            router.push("/builder");
+                          }}
+                          className={`flex min-h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${
+                            isSelected
+                              ? "bg-[var(--byfpv-accent)] text-[var(--byfpv-bg)]"
+                              : "border border-[var(--byfpv-border)] text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)]"
+                          }`}
+                        >
+                          {isSelected ? "Sélectionné" : "Sélectionner"}
+                        </button>
+                        <Link
+                          href={`/builder/components/fc-esc-stack/${stack.slug}`}
+                          className="flex min-h-10 items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+                        >
+                          Voir la fiche
+                        </Link>
+                        <BuilderComparisonToggle
+                          iconOnly
+                          product={{
+                            category: "fc-esc-stack",
+                            slug: stack.slug,
+                            brand: stack.brand,
+                            model: stack.model,
+                          }}
+                        />
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
       </section>
     </main>
+  );
+}
+
+export function FcEscStackSelectionPage(props: {
+  catalogs: BuilderCatalogs;
+  marketOffers?: Record<string, BuilderPublicMarketOffer>;
+}) {
+  return (
+    <Suspense fallback={<FcEscStackSelectionLoading />}>
+      <FcEscStackSelectionContent {...props} />
+    </Suspense>
   );
 }

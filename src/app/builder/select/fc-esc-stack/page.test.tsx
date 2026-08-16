@@ -36,6 +36,7 @@ vi.mock("@/server/builder-public-market-offers/builder-public-market-offers-runt
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: clientState.push }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("../../builder-selection-provider", () => ({
   useBuilderSelection: () => ({ setSelection: clientState.setSelection }),

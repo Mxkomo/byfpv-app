@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { formatComponentPrice } from "../../../features/builder/format-component-price";
 import {
   createBuilderPublicMarketOfferTargetKey,
@@ -21,6 +21,21 @@ import type { BuilderCatalogs } from "../load-builder-catalogs";
 import { useSanitizedBuilderSelection } from "../use-sanitized-builder-selection";
 import { useBuilderSelection } from "../builder-selection-provider";
 import { BuilderComparisonToggle } from "../builder-comparison-entrypoints";
+import { FilterBar } from "./filter-bar";
+import {
+  clearFilterValues,
+  hasActiveFilterValues,
+  parseFilterValuesFromSearchParams,
+  setRangeValue,
+  toggleChipValue,
+  writeFilterValuesToUrl,
+  type FilterBarValues,
+} from "./filter-bar-state";
+import {
+  buildSelectionFilterBarFilters,
+  filterSelectionOptionsByFilterValues,
+  getSelectionFilterDefinitions,
+} from "./component-selection-filters";
 
 function ComponentCardImage({ option }: { option: SelectionPageOption }) {
   const component = option.component;
@@ -62,7 +77,9 @@ function DetailList({
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
       {details.map((detail) => (
         <div key={detail.label} className="min-w-0">
-          <dt className="font-medium text-[var(--byfpv-muted)]">{detail.label}</dt>
+          <dt className="font-medium text-[var(--byfpv-muted)]">
+            {detail.label}
+          </dt>
           <dd className="mt-1 break-words font-semibold text-[var(--byfpv-text)]">
             {detail.value}
           </dd>
@@ -86,7 +103,10 @@ export function ComponentCard({
   const component = option.component;
   const offerPriceCents = getBestKnownBuilderPublicMarketOfferPriceCents(offer);
   const isListingPrice = offerPriceCents !== null && offer?.scope === "listing";
-  const detailPath = createBuilderComponentDetailPath(componentType, component.slug);
+  const detailPath = createBuilderComponentDetailPath(
+    componentType,
+    component.slug,
+  );
   const isIncompatible = option.compatibilityStatus === "incompatible";
   const status =
     option.compatibilityStatus === "compatible"
@@ -137,7 +157,9 @@ export function ComponentCard({
             </span>
           </div>
           {isListingPrice ? (
-            <p className="text-xs text-[var(--byfpv-muted)]">Prix de l’annonce</p>
+            <p className="text-xs text-[var(--byfpv-muted)]">
+              Prix de l’annonce
+            </p>
           ) : null}
 
           {keySpecsLine ? (
@@ -211,7 +233,33 @@ export function ComponentCard({
   );
 }
 
-export function ComponentSelectionPage({
+function ComponentSelectionPageLoading() {
+  return (
+    <main className="byfpv-builder-page px-5 py-8 sm:px-8">
+      <section className="byfpv-builder-container flex flex-col gap-8">
+        <header className="max-w-3xl">
+          <Link
+            href="/builder"
+            className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+          >
+            Retour à la configuration
+          </Link>
+          <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+            Sélection du composant
+          </h1>
+          <p
+            aria-live="polite"
+            className="mt-6 rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700"
+          >
+            Restauration de la configuration…
+          </p>
+        </header>
+      </section>
+    </main>
+  );
+}
+
+function ComponentSelectionPageContent({
   componentType,
   catalogs,
   marketOffers = {},
@@ -221,34 +269,28 @@ export function ComponentSelectionPage({
   marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
   const { selection, isReady } = useSanitizedBuilderSelection(catalogs);
   const [searchQuery, setSearchQuery] = useState("");
+  const filterDefinitions = getSelectionFilterDefinitions(componentType);
+  const [filterValues, setFilterValues] = useState<FilterBarValues>(() =>
+    parseFilterValuesFromSearchParams(searchParams, filterDefinitions),
+  );
+  const previousComponentTypeRef = useRef(componentType);
+
+  useEffect(() => {
+    if (previousComponentTypeRef.current === componentType) {
+      return;
+    }
+
+    previousComponentTypeRef.current = componentType;
+    setSearchQuery("");
+    setFilterValues(clearFilterValues());
+  }, [componentType]);
 
   if (!isReady) {
-    return (
-      <main className="byfpv-builder-page px-5 py-8 sm:px-8">
-        <section className="byfpv-builder-container flex flex-col gap-8">
-          <header className="max-w-3xl">
-            <Link
-              href="/builder"
-              className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
-            >
-              Retour à la configuration
-            </Link>
-            <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
-              Sélection du composant
-            </h1>
-            <p
-              aria-live="polite"
-              className="mt-6 rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700"
-            >
-              Restauration de la configuration…
-            </p>
-          </header>
-        </section>
-      </main>
-    );
+    return <ComponentSelectionPageLoading />;
   }
 
   const pageState = getSelectionPageState({
@@ -256,9 +298,18 @@ export function ComponentSelectionPage({
     selection,
     catalogs,
   });
-  const visibleOptions = filterSelectionOptionsBySearch(
+  const filterBarFilters = buildSelectionFilterBarFilters(
+    filterDefinitions,
+    pageState.options,
+  );
+  const searchedOptions = filterSelectionOptionsBySearch(
     pageState.options,
     searchQuery,
+  );
+  const visibleOptions = filterSelectionOptionsByFilterValues(
+    searchedOptions,
+    filterDefinitions,
+    filterValues,
   );
 
   const handleSelect = (componentId: string) => {
@@ -270,6 +321,32 @@ export function ComponentSelectionPage({
 
     setSelection(nextSelection);
     router.push("/builder");
+  };
+
+  const handleToggleChip = (key: string, value: string) => {
+    setFilterValues((current) => {
+      const next = toggleChipValue(current, key, value);
+      writeFilterValuesToUrl(next);
+      return next;
+    });
+  };
+
+  const handleRangeChange = (
+    key: string,
+    bound: "min" | "max",
+    value: string,
+  ) => {
+    setFilterValues((current) => {
+      const next = setRangeValue(current, key, bound, value);
+      writeFilterValuesToUrl(next);
+      return next;
+    });
+  };
+
+  const handleClearFilters = () => {
+    const next = clearFilterValues();
+    setFilterValues(next);
+    writeFilterValuesToUrl(next);
   };
 
   return (
@@ -318,6 +395,16 @@ export function ComponentSelectionPage({
           />
         </div>
 
+        <FilterBar
+          filters={filterBarFilters}
+          values={filterValues}
+          resultCount={visibleOptions.length}
+          hasActiveFilters={hasActiveFilterValues(filterValues)}
+          onToggleChip={handleToggleChip}
+          onRangeChange={handleRangeChange}
+          onClear={handleClearFilters}
+        />
+
         {visibleOptions.length === 0 ? (
           <p className="rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold text-zinc-700">
             {pageState.emptySearchMessage}
@@ -344,5 +431,17 @@ export function ComponentSelectionPage({
         )}
       </section>
     </main>
+  );
+}
+
+export function ComponentSelectionPage(props: {
+  componentType: BuilderComponentRouteSlug;
+  catalogs: BuilderCatalogs;
+  marketOffers?: Record<string, BuilderPublicMarketOffer>;
+}) {
+  return (
+    <Suspense fallback={<ComponentSelectionPageLoading />}>
+      <ComponentSelectionPageContent {...props} />
+    </Suspense>
   );
 }
