@@ -32,7 +32,8 @@ function defaultSort(a: string, b: string) {
 /**
  * Derives the chip options / range bounds actually present in `items`, so a
  * filter only ever offers values that exist in the catalog right now — and
- * is omitted entirely when the underlying field is null for every item.
+ * is omitted entirely when fewer than 2 distinct values are available (null
+ * for every item, or a single value with nothing to discriminate against).
  */
 export function buildFilterBarFilters<T>(
   definitions: FieldDefinition<T>[],
@@ -58,7 +59,7 @@ export function buildFilterBarFilters<T>(
         }
       }
 
-      if (distinctValues.size === 0) {
+      if (distinctValues.size < 2) {
         continue;
       }
 

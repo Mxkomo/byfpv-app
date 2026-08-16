@@ -1,5 +1,11 @@
 import type { CatalogFrame } from "@/features/catalog/frame-catalog";
 import type { CatalogMotor } from "@/features/catalog/motor-catalog";
+import type { CatalogPropeller } from "@/features/catalog/propeller-catalog";
+import type { CatalogBattery } from "@/features/catalog/battery-catalog";
+import type { CatalogVideoTransmitter } from "@/features/catalog/video-transmitter-catalog";
+import type { CatalogFpvCamera } from "@/features/catalog/fpv-camera-catalog";
+import type { CatalogRadioReceiver } from "@/features/catalog/radio-receiver-catalog";
+import type { CatalogVideoAntenna } from "@/features/catalog/video-antenna-catalog";
 import type { BuilderComponentRouteSlug } from "@/features/builder/builder-component-routes";
 import type {
   BuilderCatalogComponent,
@@ -73,11 +79,143 @@ const MOTOR_FILTER_DEFINITIONS: FieldDefinition<CatalogMotor>[] = [
   },
 ];
 
+const PROPELLER_FILTER_DEFINITIONS: FieldDefinition<CatalogPropeller>[] = [
+  {
+    kind: "chip",
+    key: "diameter",
+    label: "Diamètre",
+    getValues: (propeller) => [
+      String(propeller.specifications.diameter_inches),
+    ],
+    formatValueLabel: (value) => `${value}"`,
+    sortValues: (a, b) => Number(a) - Number(b),
+  },
+  {
+    kind: "chip",
+    key: "blade_count",
+    label: "Nombre de pales",
+    getValues: (propeller) => [String(propeller.specifications.blade_count)],
+    sortValues: (a, b) => Number(a) - Number(b),
+  },
+  {
+    kind: "chip",
+    key: "material",
+    label: "Matériau",
+    getValues: (propeller) => [propeller.specifications.material],
+  },
+];
+
+const BATTERY_FILTER_DEFINITIONS: FieldDefinition<CatalogBattery>[] = [
+  {
+    kind: "chip",
+    key: "cell_count",
+    label: "Cellules",
+    getValues: (battery) => [String(battery.specifications.cell_count)],
+    formatValueLabel: (value) => `${value}S`,
+    sortValues: (a, b) => Number(a) - Number(b),
+  },
+  {
+    kind: "chip",
+    key: "capacity",
+    label: "Capacité",
+    getValues: (battery) => [String(battery.specifications.capacity_mah)],
+    formatValueLabel: (value) => `${value} mAh`,
+    sortValues: (a, b) => Number(a) - Number(b),
+  },
+  {
+    kind: "chip",
+    key: "connector",
+    label: "Connecteur",
+    getValues: (battery) => [battery.specifications.connector_type],
+  },
+];
+
+function formatOutputPower(rawMilliwatts: string) {
+  const milliwatts = Number(rawMilliwatts);
+
+  return milliwatts >= 1000 ? `${milliwatts / 1000}W` : `${milliwatts}mW`;
+}
+
+const VIDEO_TRANSMITTER_FILTER_DEFINITIONS: FieldDefinition<CatalogVideoTransmitter>[] =
+  [
+    {
+      kind: "chip",
+      key: "max_output_power",
+      label: "Puissance max",
+      getValues: (vtx) => [String(vtx.specifications.max_output_power_mw)],
+      formatValueLabel: formatOutputPower,
+      sortValues: (a, b) => Number(a) - Number(b),
+    },
+    {
+      kind: "chip",
+      key: "antenna_connector",
+      label: "Connecteur antenne",
+      getValues: (vtx) =>
+        vtx.specifications.antenna_connector
+          ? [vtx.specifications.antenna_connector]
+          : [],
+    },
+  ];
+
+const FPV_CAMERA_FILTER_DEFINITIONS: FieldDefinition<CatalogFpvCamera>[] = [
+  {
+    kind: "chip",
+    key: "video_system",
+    label: "Système vidéo",
+    getValues: (camera) => [camera.specifications.video_system],
+  },
+  {
+    kind: "chip",
+    key: "video_resolution",
+    label: "Résolution",
+    getValues: (camera) => [camera.specifications.video_resolution],
+  },
+];
+
+const RADIO_RECEIVER_FILTER_DEFINITIONS: FieldDefinition<CatalogRadioReceiver>[] =
+  [
+    {
+      kind: "chip",
+      key: "radio_protocol",
+      label: "Protocole",
+      getValues: (receiver) => [receiver.specifications.radio_protocol],
+    },
+    {
+      kind: "chip",
+      key: "frequency_band",
+      label: "Fréquence",
+      getValues: (receiver) => [receiver.specifications.frequency_band],
+    },
+  ];
+
+const VIDEO_ANTENNA_FILTER_DEFINITIONS: FieldDefinition<CatalogVideoAntenna>[] =
+  [
+    {
+      kind: "chip",
+      key: "frequency_band",
+      label: "Fréquence",
+      getValues: (antenna) => [antenna.specifications.frequency_band],
+    },
+    {
+      kind: "chip",
+      key: "polarization",
+      label: "Polarisation",
+      getValues: (antenna) => [antenna.specifications.polarization],
+    },
+    {
+      kind: "chip",
+      key: "connector",
+      label: "Connecteur",
+      getValues: (antenna) => [antenna.specifications.connector_type],
+    },
+  ];
+
 const EMPTY_FILTER_DEFINITIONS: FieldDefinition<BuilderCatalogComponent>[] = [];
 
 // Chaque tableau n'est lu que pour la clé de registre correspondante
-// (componentType === "frame" | "motor"), qui garantit le type concret réel
-// de `component` — cast nécessaire car BuilderCatalogComponent est une union.
+// (componentType garantit le type concret), qui garantit le type concret
+// réel de `component` — cast nécessaire car BuilderCatalogComponent est une
+// union.
 const SELECTION_FILTER_DEFINITIONS: Partial<
   Record<BuilderComponentRouteSlug, FieldDefinition<BuilderCatalogComponent>[]>
 > = {
@@ -85,6 +223,18 @@ const SELECTION_FILTER_DEFINITIONS: Partial<
     FRAME_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
   motor:
     MOTOR_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
+  propeller:
+    PROPELLER_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
+  battery:
+    BATTERY_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
+  "video-transmitter":
+    VIDEO_TRANSMITTER_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
+  "fpv-camera":
+    FPV_CAMERA_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
+  "radio-receiver":
+    RADIO_RECEIVER_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
+  "video-antenna":
+    VIDEO_ANTENNA_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
 };
 
 export function getSelectionFilterDefinitions(
