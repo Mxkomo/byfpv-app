@@ -1,0 +1,54 @@
+name: Rafraîchissement des prix AliExpress
+
+# Secrets GitHub requis (Settings > Secrets and variables > Actions > New
+# repository secret) — voir aussi le README, section "GitHub Actions —
+# rafraîchissement des prix" :
+#
+#   - ALIEXPRESS_APP_KEY     : clé d'application AliExpress Affiliate.
+#   - ALIEXPRESS_APP_SECRET  : secret associé à la clé d'application.
+#   - ALIEXPRESS_TRACKING_ID : identifiant de tracking affilié AliExpress.
+#   - DATABASE_URL           : chaîne de connexion Postgres COMPLETE (avec
+#     mot de passe) vers la base cloud Supabase — PAS la clé publique/anon
+#     NEXT_PUBLIC_SUPABASE_*, qui est en lecture seule sur ces tables (RLS).
+#     Dashboard Supabase > Project Settings > Database > Connection string
+#     (onglet "URI"), puis remplacer [YOUR-PASSWORD] par le mot de passe de
+#     la base (même page, "Database password" — ou en régénérer un si
+#     besoin).
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  refresh-prices:
+    name: Rafraîchissement des prix AliExpress
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Installation de Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Cache des dépendances npm
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+
+      - name: Installation des dépendances
+        run: npm ci
+
+      - name: Rafraîchissement des prix
+        run: npm run market-offers:refresh -- --execute --allow-remote --confirm-local-write REFRESH-MARKET-OFFERS
+        env:
+          ALIEXPRESS_APP_KEY: ${{ secrets.ALIEXPRESS_APP_KEY }}
+          ALIEXPRESS_APP_SECRET: ${{ secrets.ALIEXPRESS_APP_SECRET }}
+          ALIEXPRESS_TRACKING_ID: ${{ secrets.ALIEXPRESS_TRACKING_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

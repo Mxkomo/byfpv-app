@@ -33,6 +33,7 @@ type OfferRow = {
 
 type CliArgs = {
   execute: boolean;
+  allowRemote: boolean;
 };
 
 function loadLocalEnvironment() {
@@ -56,6 +57,7 @@ function parseCliArgs(argv: readonly string[]): CliArgs {
   const flags = new Set(argv);
   const dryRun = flags.has("--dry-run");
   const execute = flags.has("--execute");
+  const allowRemote = flags.has("--allow-remote");
 
   if (dryRun && execute) {
     throw new Error("Choisissez soit --dry-run, soit --execute, pas les deux.");
@@ -72,7 +74,7 @@ function parseCliArgs(argv: readonly string[]): CliArgs {
     }
   }
 
-  return { execute };
+  return { execute, allowRemote };
 }
 
 function sleep(milliseconds: number) {
@@ -176,8 +178,10 @@ async function main() {
   const cli = parseCliArgs(process.argv.slice(2));
   const dbConfig = loadProductIngestionDatabaseConfig(process.env);
 
-  if (!isLocalProductIngestionDatabase(dbConfig)) {
-    throw new Error("Rafraîchissement refusé : DATABASE_URL doit être locale.");
+  if (!isLocalProductIngestionDatabase(dbConfig) && !cli.allowRemote) {
+    throw new Error(
+      "Rafraîchissement refusé : DATABASE_URL doit être locale (ou passer --allow-remote explicitement).",
+    );
   }
 
   const aliexpressConfig = loadAliExpressConfig(process.env);

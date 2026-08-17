@@ -65,6 +65,32 @@ sans afficher de secret ni d'URL complète.
 - `npm run lint` : execute ESLint.
 - `npm run typecheck` : verifie le typage TypeScript sans generer de fichiers.
 - `npm test` : execute la suite Vitest.
+- `npm run market-offers:refresh` : rafraîchit `price_amount`/`affiliate_url`
+  dans `public.component_market_offers` et `component_bundle_market_offers`
+  depuis l'API AliExpress. `--dry-run` par défaut ; `--execute
+  --confirm-local-write REFRESH-MARKET-OFFERS` pour appliquer (base locale
+  uniquement, sauf `--allow-remote` explicite — voir la section GitHub
+  Actions ci-dessous).
+
+## GitHub Actions — rafraîchissement des prix
+
+Le workflow [`refresh-prices.yml`](.github/workflows/refresh-prices.yml)
+exécute `market-offers:refresh --execute --allow-remote` contre la base
+cloud tous les lundis à 6h UTC (déclenchement manuel possible via
+`workflow_dispatch`). Il faut configurer 4 secrets dans **Settings > Secrets
+and variables > Actions** du dépôt GitHub :
+
+| Secret | Où le trouver |
+|---|---|
+| `ALIEXPRESS_APP_KEY` | Console développeur AliExpress Affiliate, même valeur que `.env.local`. |
+| `ALIEXPRESS_APP_SECRET` | Idem. |
+| `ALIEXPRESS_TRACKING_ID` | Idem. |
+| `DATABASE_URL` | Dashboard Supabase du projet cloud > **Project Settings > Database > Connection string** (onglet **URI**). Copier la chaîne `postgresql://postgres:[YOUR-PASSWORD]@...` et remplacer `[YOUR-PASSWORD]` par le mot de passe de la base, visible (ou régénérable) sur la même page, section **Database password**. |
+
+`DATABASE_URL` doit être une connexion Postgres directe avec les droits
+d'écriture — **pas** `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` :
+la clé publique n'a qu'un accès `SELECT` (RLS) sur les tables d'offres, elle
+ne peut pas écrire les prix rafraîchis.
 
 ## Tests
 
