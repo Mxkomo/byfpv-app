@@ -1,0 +1,218 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+type AuthMode = "sign-in" | "sign-up";
+
+function translateAuthErrorMessage(message: string) {
+  const normalized = message.toLowerCase();
+
+  if (normalized.includes("invalid login credentials")) {
+    return "Email ou mot de passe incorrect.";
+  }
+
+  if (normalized.includes("user already registered")) {
+    return "Un compte existe déjà avec cet email.";
+  }
+
+  if (normalized.includes("password should be at least")) {
+    return "Le mot de passe est trop court.";
+  }
+
+  if (normalized.includes("email not confirmed")) {
+    return "Confirme ton email avant de te connecter (vérifie ta boîte mail).";
+  }
+
+  return message;
+}
+
+export default function AuthPage() {
+  const router = useRouter();
+  const [mode, setMode] = useState<AuthMode>("sign-in");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [isPending, setIsPending] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setInfo(null);
+    setIsPending(true);
+
+    const supabase = createClient();
+
+    if (mode === "sign-in") {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      setIsPending(false);
+
+      if (signInError) {
+        setError(translateAuthErrorMessage(signInError.message));
+        return;
+      }
+
+      router.push("/builder");
+      router.refresh();
+      return;
+    }
+
+    const { error: signUpError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+
+    setIsPending(false);
+
+    if (signUpError) {
+      setError(translateAuthErrorMessage(signUpError.message));
+      return;
+    }
+
+    setInfo(
+      "Compte créé. Vérifie ta boîte mail pour confirmer ton adresse avant de te connecter.",
+    );
+  };
+
+  return (
+    <main className="byfpv-builder-page flex items-center justify-center px-6 py-12 sm:px-10">
+      <section className="mx-auto flex w-full max-w-md flex-col gap-6">
+        <div className="text-center">
+          <h1 className="text-3xl font-bold text-[var(--byfpv-text)] sm:text-4xl">
+            {mode === "sign-in" ? "Connexion" : "Créer un compte"}
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
+            {mode === "sign-in"
+              ? "Retrouve tes configurations enregistrées."
+              : "Sauvegarde tes configurations et retrouve-les sur tous tes appareils."}
+          </p>
+        </div>
+
+        <form
+          onSubmit={handleSubmit}
+          className="byfpv-builder-panel flex flex-col gap-4 p-6"
+        >
+          <div className="flex flex-col gap-2">
+            <label
+              htmlFor="auth-email"
+              className="text-sm font-semibold text-[var(--byfpv-text)]"
+            >
+              Email
+            </label>
+            <input
+              id="auth-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className="min-h-12 w-full rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-base text-[var(--byfpv-text)] outline-none focus:border-[var(--byfpv-accent)]"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label
+              htmlFor="auth-password"
+              className="text-sm font-semibold text-[var(--byfpv-text)]"
+            >
+              Mot de passe
+            </label>
+            <input
+              id="auth-password"
+              type="password"
+              required
+              minLength={6}
+              autoComplete={
+                mode === "sign-in" ? "current-password" : "new-password"
+              }
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="min-h-12 w-full rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-base text-[var(--byfpv-text)] outline-none focus:border-[var(--byfpv-accent)]"
+            />
+          </div>
+
+          {error ? (
+            <p
+              role="alert"
+              className="rounded-md border border-[var(--byfpv-danger)] bg-[var(--byfpv-surface-raised)] p-3 text-sm text-[var(--byfpv-danger)]"
+            >
+              {error}
+            </p>
+          ) : null}
+
+          {info ? (
+            <p
+              role="status"
+              className="rounded-md border border-[var(--byfpv-success)] bg-[var(--byfpv-surface-raised)] p-3 text-sm text-[var(--byfpv-success)]"
+            >
+              {info}
+            </p>
+          ) : null}
+
+          <button
+            type="submit"
+            disabled={isPending}
+            className="byfpv-accent-button mt-2 inline-flex min-h-12 items-center justify-center px-6 text-sm"
+          >
+            {isPending
+              ? "Un instant…"
+              : mode === "sign-in"
+                ? "Se connecter"
+                : "Créer mon compte"}
+          </button>
+        </form>
+
+        <p className="text-center text-sm text-[var(--byfpv-muted)]">
+          {mode === "sign-in" ? (
+            <>
+              Pas encore de compte ?{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("sign-up");
+                  setError(null);
+                  setInfo(null);
+                }}
+                className="font-semibold text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
+              >
+                Créer un compte
+              </button>
+            </>
+          ) : (
+            <>
+              Déjà un compte ?{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("sign-in");
+                  setError(null);
+                  setInfo(null);
+                }}
+                className="font-semibold text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
+              >
+                Se connecter
+              </button>
+            </>
+          )}
+        </p>
+
+        <Link
+          href="/builder"
+          className="text-center text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline"
+        >
+          Continuer sans compte
+        </Link>
+      </section>
+    </main>
+  );
+}

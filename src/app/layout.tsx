@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import byfpvLogo from "./logos/ByFPV_logo_white.png";
+import { HeaderAuthStatus } from "./header-auth-status";
 import { SiteFooter } from "./site-footer";
 import "./globals.css";
 
@@ -55,6 +56,7 @@ export default function RootLayout({
               >
                 Configurations
               </Link>
+              <HeaderAuthStatus />
             </nav>
           </div>
         </header>

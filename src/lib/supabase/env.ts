@@ -15,8 +15,22 @@ export type SupabaseEnvStatus = {
   missingKeys: SupabaseEnvKey[];
 };
 
+function readRawEnvValues(): Record<SupabaseEnvKey, string | undefined> {
+  // Next.js inlines NEXT_PUBLIC_* vars into the client bundle only for
+  // static, literal `process.env.X` property access. A dynamic
+  // `process.env[key]` lookup is invisible to that build-time
+  // substitution and silently resolves to undefined in the browser —
+  // this indirection keeps the static accesses in one place while still
+  // letting `readEnvValue` look values up by key.
+  return {
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  };
+}
+
 function readEnvValue(key: SupabaseEnvKey) {
-  return process.env[key]?.trim() ?? "";
+  return readRawEnvValues()[key]?.trim() ?? "";
 }
 
 export function getSupabaseEnvStatus(): SupabaseEnvStatus {
