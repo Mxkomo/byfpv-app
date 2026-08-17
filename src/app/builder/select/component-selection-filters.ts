@@ -6,6 +6,10 @@ import type { CatalogVideoTransmitter } from "@/features/catalog/video-transmitt
 import type { CatalogFpvCamera } from "@/features/catalog/fpv-camera-catalog";
 import type { CatalogRadioReceiver } from "@/features/catalog/radio-receiver-catalog";
 import type { CatalogVideoAntenna } from "@/features/catalog/video-antenna-catalog";
+import type { CatalogGpsModule } from "@/features/catalog/gps-module-catalog";
+import type { CatalogBuzzer } from "@/features/catalog/buzzer-catalog";
+import type { CatalogFlightController } from "@/features/catalog/flight-controller-catalog";
+import type { CatalogEsc } from "@/features/catalog/esc-catalog";
 import type { BuilderComponentRouteSlug } from "@/features/builder/builder-component-routes";
 import type {
   BuilderCatalogComponent,
@@ -210,6 +214,99 @@ const VIDEO_ANTENNA_FILTER_DEFINITIONS: FieldDefinition<CatalogVideoAntenna>[] =
     },
   ];
 
+function formatBooleanLabel(value: string) {
+  return value === "true" ? "Oui" : "Non";
+}
+
+function sortBooleanValues(a: string, b: string) {
+  if (a === b) {
+    return 0;
+  }
+
+  return a === "true" ? -1 : 1;
+}
+
+const GPS_MODULE_FILTER_DEFINITIONS: FieldDefinition<CatalogGpsModule>[] = [
+  {
+    kind: "chip",
+    key: "fc_connection",
+    label: "Protocole",
+    getValues: (gpsModule) => [gpsModule.specifications.fc_connection],
+  },
+  {
+    kind: "chip",
+    key: "compass_supported",
+    label: "Boussole intégrée",
+    getValues: (gpsModule) => [
+      String(gpsModule.specifications.compass_supported),
+    ],
+    formatValueLabel: formatBooleanLabel,
+    sortValues: sortBooleanValues,
+  },
+];
+
+const BUZZER_FILTER_DEFINITIONS: FieldDefinition<CatalogBuzzer>[] = [
+  {
+    kind: "chip",
+    key: "buzzer_type",
+    label: "Type",
+    getValues: (buzzer) => [buzzer.specifications.buzzer_type],
+  },
+  {
+    kind: "chip",
+    key: "power_source",
+    label: "Alimentation",
+    getValues: (buzzer) => [buzzer.specifications.power_source],
+  },
+];
+
+const FLIGHT_CONTROLLER_FILTER_DEFINITIONS: FieldDefinition<CatalogFlightController>[] =
+  [
+    {
+      kind: "chip",
+      key: "mcu",
+      label: "MCU",
+      getValues: (flightController) => [flightController.specifications.mcu],
+    },
+    {
+      kind: "chip",
+      key: "gyro",
+      label: "Gyro",
+      getValues: (flightController) => [flightController.specifications.gyro],
+    },
+    {
+      kind: "chip",
+      key: "mount_pattern",
+      label: "Montage",
+      getValues: (flightController) => [
+        flightController.specifications.mount_pattern_mm,
+      ],
+    },
+  ];
+
+const ESC_FILTER_DEFINITIONS: FieldDefinition<CatalogEsc>[] = [
+  {
+    kind: "chip",
+    key: "continuous_current",
+    label: "Courant continu",
+    getValues: (esc) => [String(esc.specifications.continuous_current_amps)],
+    formatValueLabel: (value) => `${value}A`,
+    sortValues: (a, b) => Number(a) - Number(b),
+  },
+  {
+    kind: "chip",
+    key: "mount_pattern",
+    label: "Montage",
+    getValues: (esc) => [esc.specifications.mount_pattern_mm],
+  },
+  {
+    kind: "chip",
+    key: "firmware",
+    label: "Firmware",
+    getValues: (esc) => [esc.specifications.firmware],
+  },
+];
+
 const EMPTY_FILTER_DEFINITIONS: FieldDefinition<BuilderCatalogComponent>[] = [];
 
 // Chaque tableau n'est lu que pour la clé de registre correspondante
@@ -235,6 +332,13 @@ const SELECTION_FILTER_DEFINITIONS: Partial<
     RADIO_RECEIVER_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
   "video-antenna":
     VIDEO_ANTENNA_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
+  "gps-module":
+    GPS_MODULE_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
+  buzzer:
+    BUZZER_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
+  "flight-controller":
+    FLIGHT_CONTROLLER_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
+  esc: ESC_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
 };
 
 export function getSelectionFilterDefinitions(
