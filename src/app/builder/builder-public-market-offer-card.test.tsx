@@ -1,6 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { BuilderPublicMarketOffer } from "../../features/builder/builder-public-market-offer";
+
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/lib/supabase/client", () => ({ createClient: vi.fn() }));
+
 import { BuilderPublicMarketOfferCard } from "./builder-public-market-offer-card";
 import { ResultLineCard } from "./result/result-page";
 import {

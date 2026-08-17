@@ -10,6 +10,8 @@ const { loadBuilderCatalogs, getActiveMarketCountryCode, getBuilderPublicMarketO
 
 vi.mock("../load-builder-catalogs", () => ({ loadBuilderCatalogs }));
 vi.mock("@/lib/market/market-server", () => ({ getActiveMarketCountryCode }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/lib/supabase/client", () => ({ createClient: vi.fn() }));
 vi.mock("@/server/builder-public-market-offers", () => ({
   loadBestBuilderPublicMarketOffers: vi.fn().mockResolvedValue({}),
 }));

@@ -24,6 +24,12 @@ import {
 } from "./saved-builder-configurations";
 import { isBuilderSelectionEmpty } from "./builder-selection-state";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import { loadCloudSavedBuilds } from "./cloud-saved-builds-actions";
+import {
+  mergeSavedBuilds,
+  parseCloudSavedBuildRecords,
+} from "./saved-builder-configurations-cloud-merge";
+import { useSyncBuildsToCloud } from "./use-sync-builds-to-cloud";
 
 type SavedBuilderConfigurationActionResult =
   | { ok: true }
@@ -87,23 +93,54 @@ export function SavedBuilderConfigurationsProvider({
     setBuilds(nextBuilds);
   }, []);
 
+  const getBuilds = useCallback(() => buildsRef.current, []);
+
   useEffect(() => {
     let isActive = true;
 
-    queueMicrotask(() => {
+    queueMicrotask(async () => {
       if (!isActive) {
         return;
       }
 
       const storage = getBrowserStorage();
-      commitBuilds(storage ? readSavedBuilderConfigurations(storage, catalogs) : []);
+      const localBuilds = storage
+        ? readSavedBuilderConfigurations(storage, catalogs)
+        : [];
+
+      commitBuilds(localBuilds);
       setIsHydrated(true);
+
+      try {
+        const cloudRecords = await loadCloudSavedBuilds();
+
+        if (!isActive || cloudRecords.length <= localBuilds.length) {
+          return;
+        }
+
+        const cloudBuilds = parseCloudSavedBuildRecords(cloudRecords, catalogs);
+
+        if (!isActive || cloudBuilds.length === 0) {
+          return;
+        }
+
+        commitBuilds(mergeSavedBuilds(localBuilds, cloudBuilds));
+      } catch {
+        // Le localStorage reste la source de vérité si le chargement cloud échoue.
+      }
     });
 
     return () => {
       isActive = false;
     };
   }, [catalogs, commitBuilds]);
+
+  useSyncBuildsToCloud({
+    isHydrated,
+    catalogs,
+    getBuilds,
+    commitBuilds,
+  });
 
   useEffect(() => {
     if (!isHydrated) {
