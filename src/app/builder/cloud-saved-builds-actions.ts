@@ -48,3 +48,42 @@ export async function loadCloudSavedBuilds(): Promise<CloudSavedBuildRecord[]> {
     updatedAt: row.updated_at,
   }));
 }
+
+export type ShareSavedBuilderConfigurationResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+export async function shareSavedBuilderConfiguration(build: {
+  id: string;
+  name: string;
+  selection: unknown;
+}): Promise<ShareSavedBuilderConfigurationResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      ok: false,
+      error: "Connecte-toi pour partager cette configuration.",
+    };
+  }
+
+  const { error } = await supabase.from(USER_SAVED_BUILDS_TABLE).upsert(
+    {
+      user_id: user.id,
+      build_id: build.id,
+      name: build.name,
+      selection: build.selection,
+      is_public: true,
+    },
+    { onConflict: "user_id,build_id" },
+  );
+
+  if (error) {
+    return { ok: false, error: "Échec du partage de la configuration." };
+  }
+
+  return { ok: true };
+}

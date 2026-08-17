@@ -19,6 +19,7 @@ import {
 } from "../saved-builder-configurations";
 import { useSavedBuilderConfigurations } from "../saved-builder-configurations-provider";
 import { useBuilderShareCopy } from "../use-builder-share-copy";
+import { shareSavedBuilderConfiguration } from "../cloud-saved-builds-actions";
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("fr-FR", {
@@ -104,9 +105,11 @@ function RenameForm({
 function SavedBuildCard({
   build,
   catalogs,
+  isSignedIn,
 }: {
   build: SavedBuilderConfiguration;
   catalogs: BuilderCatalogs;
+  isSignedIn: boolean;
 }) {
   const router = useRouter();
   const { setSelection } = useBuilderSelection();
@@ -115,6 +118,10 @@ function SavedBuildCard({
   const { copyStatus, manualShareUrl, copyShareUrl } = useBuilderShareCopy();
   const [isRenaming, setIsRenaming] = useState(false);
   const [duplicateStatus, setDuplicateStatus] = useState("");
+  const [shareStatus, setShareStatus] = useState<
+    "idle" | "pending" | "shared" | "error"
+  >("idle");
+  const [shareError, setShareError] = useState("");
   const resolution = resolveSavedBuilderConfiguration(build, catalogs);
   const result = getBuilderResult(resolution.sanitizedSelection, catalogs);
   const progress = getBuilderSelectionProgress(resolution.sanitizedSelection);
@@ -151,6 +158,26 @@ function SavedBuildCard({
   const handleDuplicate = () => {
     const result = duplicateBuild(build.id);
     setDuplicateStatus(result.ok ? "" : result.error);
+  };
+
+  const handleShare = async () => {
+    setShareStatus("pending");
+    setShareError("");
+
+    const result = await shareSavedBuilderConfiguration({
+      id: build.id,
+      name: build.name,
+      selection: build.selection,
+    });
+
+    if (!result.ok) {
+      setShareStatus("error");
+      setShareError(result.error);
+      return;
+    }
+
+    setShareStatus("shared");
+    await copyShareUrl(`/build/${build.id}`);
   };
 
   return (
@@ -235,6 +262,19 @@ function SavedBuildCard({
         </button>
         <button
           type="button"
+          disabled={!isSignedIn || shareStatus === "pending"}
+          onClick={handleShare}
+          title={
+            isSignedIn
+              ? undefined
+              : "Connecte-toi pour partager cette configuration."
+          }
+          className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500"
+        >
+          Partager
+        </button>
+        <button
+          type="button"
           onClick={() => setIsRenaming(true)}
           className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300"
         >
@@ -264,6 +304,16 @@ function SavedBuildCard({
           {duplicateStatus}
         </p>
       ) : null}
+      {shareStatus === "shared" ? (
+        <p aria-live="polite" className="mt-3 text-sm font-semibold text-zinc-800">
+          Configuration partagée publiquement. Lien copié.
+        </p>
+      ) : null}
+      {shareStatus === "error" ? (
+        <p role="alert" className="mt-3 text-sm font-semibold text-zinc-800">
+          {shareError}
+        </p>
+      ) : null}
       {copyStatus === "manual" ? (
         <input
           readOnly
@@ -291,8 +341,10 @@ function SavedBuildCard({
 
 export function SavedBuilderConfigurationsPage({
   catalogs,
+  isSignedIn,
 }: {
   catalogs: BuilderCatalogs;
+  isSignedIn: boolean;
 }) {
   const { builds, isHydrated } = useSavedBuilderConfigurations();
 
@@ -335,7 +387,12 @@ export function SavedBuilderConfigurationsPage({
         ) : (
           <div className="grid gap-5 lg:grid-cols-2">
             {builds.map((build) => (
-              <SavedBuildCard key={build.id} build={build} catalogs={catalogs} />
+              <SavedBuildCard
+                key={build.id}
+                build={build}
+                catalogs={catalogs}
+                isSignedIn={isSignedIn}
+              />
             ))}
           </div>
         )}
