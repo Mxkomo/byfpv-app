@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BuilderPublicMarketOfferRow } from "../../../../server/builder-public-market-offers/builder-public-market-offers";
-import { createPublicMarketOfferRedirectHandler } from "./route";
+import { createPublicMarketOfferRedirectHandler } from "./public-market-offer-redirect-handler";
 
 const { getBuilderPublicMarketOffersRuntime, getActiveMarketCountryCode } = vi.hoisted(() => ({
   getBuilderPublicMarketOffersRuntime: vi.fn(),

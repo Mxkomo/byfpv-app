@@ -159,3 +159,5 @@ supabase/config.toml
 
 # Local dev server launch config (Claude Code preview tooling)
 .claude/launch.json
+.vercel
+.env*
