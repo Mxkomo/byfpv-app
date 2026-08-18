@@ -21,6 +21,15 @@ import { useSavedBuilderConfigurations } from "../saved-builder-configurations-p
 import { useBuilderShareCopy } from "../use-builder-share-copy";
 import { shareSavedBuilderConfiguration } from "../cloud-saved-builds-actions";
 
+const PANEL_CLASSNAME =
+  "rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5";
+const SECONDARY_BUTTON_CLASSNAME =
+  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
+const DESTRUCTIVE_BUTTON_CLASSNAME =
+  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-danger)] transition-colors hover:border-[var(--byfpv-danger)]";
+const INPUT_CLASSNAME =
+  "w-full rounded-md !border-[#444444] !bg-[#333333] !text-white px-3 py-2 outline-none focus:border-[var(--byfpv-accent)]";
+
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("fr-FR", {
     dateStyle: "medium",
@@ -48,8 +57,8 @@ function RenameForm({
   const errorId = useId();
 
   return (
-    <div className="mt-4 rounded-md border border-zinc-200 p-4">
-      <label className="text-sm font-semibold text-zinc-700">
+    <div className={`mt-4 ${PANEL_CLASSNAME}`}>
+      <label className="text-sm font-semibold text-[var(--byfpv-muted)]">
         Nouveau nom
         <input
           value={name}
@@ -59,15 +68,11 @@ function RenameForm({
           }}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="mt-2 min-h-11 w-full rounded-md border border-zinc-300 px-3 py-2 text-base text-zinc-950 outline-none focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300"
+          className={`mt-2 min-h-11 text-base ${INPUT_CLASSNAME}`}
         />
       </label>
       {error ? (
-        <p
-          id={errorId}
-          role="alert"
-          className="mt-2 text-sm font-semibold text-zinc-800"
-        >
+        <p id={errorId} role="alert" className="mt-2 text-sm font-semibold text-[var(--byfpv-danger)]">
           {error}
         </p>
       ) : null}
@@ -86,15 +91,11 @@ function RenameForm({
             const result = onSubmit(name);
             if (result) setError(result);
           }}
-          className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
+          className="byfpv-accent-button inline-flex min-h-10 items-center justify-center px-4 text-sm"
         >
           Enregistrer le nom
         </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300"
-        >
+        <button type="button" onClick={onCancel} className={SECONDARY_BUTTON_CLASSNAME}>
           Annuler
         </button>
       </div>
@@ -181,23 +182,23 @@ function SavedBuildCard({
   };
 
   return (
-    <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5 shadow-sm">
+    <article className={`min-w-0 shadow-sm ${PANEL_CLASSNAME}`}>
       <header>
-        <h2 className="break-words text-2xl font-bold tracking-normal text-zinc-950">
+        <h2 className="break-words text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
           {build.name}
         </h2>
-        <p className="mt-2 text-sm text-zinc-600">
+        <p className="mt-2 text-sm text-[var(--byfpv-muted)]">
           Modifiée le {formatDate(build.updatedAt)}
         </p>
       </header>
       <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
         <div>
-          <dt className="font-medium text-zinc-500">Progression</dt>
-          <dd className="font-semibold text-zinc-950">{progress.label}</dd>
+          <dt className="font-medium text-[var(--byfpv-muted)]">Progression</dt>
+          <dd className="font-semibold text-[var(--byfpv-text)]">{progress.label}</dd>
         </div>
         <div>
-          <dt className="font-medium text-zinc-500">Statut</dt>
-          <dd className="font-semibold text-zinc-950">
+          <dt className="font-medium text-[var(--byfpv-muted)]">Statut</dt>
+          <dd className="font-semibold text-[var(--byfpv-text)]">
             {resolution.withdrawnStack
               ? "Stack retirée"
               : resolution.isUnavailable
@@ -206,24 +207,24 @@ function SavedBuildCard({
           </dd>
         </div>
         <div>
-          <dt className="font-medium text-zinc-500">Prix</dt>
-          <dd className="font-semibold text-zinc-950">{priceLabel}</dd>
+          <dt className="font-medium text-[var(--byfpv-muted)]">Prix</dt>
+          <dd className="font-semibold text-[var(--byfpv-text)]">{priceLabel}</dd>
         </div>
         <div>
-          <dt className="font-medium text-zinc-500">Poids</dt>
-          <dd className="font-semibold text-zinc-950">
+          <dt className="font-medium text-[var(--byfpv-muted)]">Poids</dt>
+          <dd className="font-semibold text-[var(--byfpv-text)]">
             {formatBuilderWeight(result.weight.totalGrams)}
           </dd>
         </div>
       </dl>
       {resolution.isPartiallySanitized ? (
-        <p className="mt-4 text-sm font-semibold leading-6 text-zinc-800">
+        <p className="mt-4 text-sm font-semibold leading-6 text-[var(--byfpv-text)]">
           Certains composants ne sont plus disponibles ou compatibles.
         </p>
       ) : null}
       {resolution.withdrawnStack ? (
         <p
-          className="mt-4 rounded-md border border-amber-500/40 bg-[var(--byfpv-surface-raised)] p-3 text-sm font-semibold leading-6 text-amber-300"
+          className="mt-4 rounded-md border border-amber-500/40 bg-[var(--byfpv-surface)] p-3 text-sm font-semibold leading-6 text-amber-300"
           role="status"
         >
           Stack retirée — {resolution.withdrawnStack.bundleModel}. Cette
@@ -236,19 +237,16 @@ function SavedBuildCard({
           type="button"
           disabled={!canUse}
           onClick={handleLoad}
-          className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500"
+          className="byfpv-accent-button inline-flex min-h-10 items-center justify-center px-4 text-sm"
         >
           Charger dans le builder
         </button>
         {sharePath ? (
-          <Link
-            href={sharePath}
-            className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300"
-          >
+          <Link href={sharePath} className={SECONDARY_BUTTON_CLASSNAME}>
             Voir le résultat
           </Link>
         ) : (
-          <button type="button" disabled className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-200 bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-500">
+          <button type="button" disabled className={SECONDARY_BUTTON_CLASSNAME}>
             Voir le résultat
           </button>
         )}
@@ -256,7 +254,7 @@ function SavedBuildCard({
           type="button"
           disabled={!canUse || !canShareBuilderSelection(resolution.sanitizedSelection)}
           onClick={handleCopy}
-          className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500"
+          className={SECONDARY_BUTTON_CLASSNAME}
         >
           Copier le lien
         </button>
@@ -269,48 +267,40 @@ function SavedBuildCard({
               ? undefined
               : "Connecte-toi pour partager cette configuration."
           }
-          className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500"
+          className={SECONDARY_BUTTON_CLASSNAME}
         >
           Partager
         </button>
         <button
           type="button"
           onClick={() => setIsRenaming(true)}
-          className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300"
+          className={SECONDARY_BUTTON_CLASSNAME}
         >
           Renommer
         </button>
-        <button
-          type="button"
-          onClick={handleDuplicate}
-          className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300"
-        >
+        <button type="button" onClick={handleDuplicate} className={SECONDARY_BUTTON_CLASSNAME}>
           Dupliquer
         </button>
-        <button
-          type="button"
-          onClick={handleDelete}
-          className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300"
-        >
+        <button type="button" onClick={handleDelete} className={DESTRUCTIVE_BUTTON_CLASSNAME}>
           Supprimer
         </button>
       </div>
-      <p aria-live="polite" className="mt-3 text-sm font-semibold text-zinc-800">
+      <p aria-live="polite" className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
         {copyStatus === "copied" ? "Lien copié." : null}
         {copyStatus === "manual" ? "Copiez manuellement ce lien." : null}
       </p>
       {duplicateStatus ? (
-        <p role="alert" className="mt-3 text-sm font-semibold text-zinc-800">
+        <p role="alert" className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
           {duplicateStatus}
         </p>
       ) : null}
       {shareStatus === "shared" ? (
-        <p aria-live="polite" className="mt-3 text-sm font-semibold text-zinc-800">
+        <p aria-live="polite" className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
           Configuration partagée publiquement. Lien copié.
         </p>
       ) : null}
       {shareStatus === "error" ? (
-        <p role="alert" className="mt-3 text-sm font-semibold text-zinc-800">
+        <p role="alert" className="mt-3 text-sm font-semibold text-[var(--byfpv-danger)]">
           {shareError}
         </p>
       ) : null}
@@ -319,7 +309,7 @@ function SavedBuildCard({
           readOnly
           value={manualShareUrl}
           onFocus={(event) => event.currentTarget.select()}
-          className="mt-2 min-h-11 w-full rounded-md border border-zinc-300 px-3 py-2 text-sm text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300"
+          className={`mt-2 min-h-11 text-sm ${INPUT_CLASSNAME}`}
           aria-label="Lien à copier manuellement"
         />
       ) : null}
@@ -352,13 +342,10 @@ export function SavedBuilderConfigurationsPage({
     return (
       <main className="byfpv-builder-page px-5 py-8 sm:px-8">
         <section className="mx-auto max-w-6xl">
-          <h1 className="text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+          <h1 className="text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
             Configurations enregistrées
           </h1>
-          <p
-            aria-live="polite"
-            className="mt-6 rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700"
-          >
+          <p aria-live="polite" className={`mt-6 text-sm font-semibold leading-6 text-[var(--byfpv-muted)] ${PANEL_CLASSNAME}`}>
             Restauration des configurations enregistrées…
           </p>
         </section>
@@ -372,16 +359,16 @@ export function SavedBuilderConfigurationsPage({
         <header className="max-w-3xl">
           <Link
             href="/builder"
-            className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+            className="text-sm font-semibold !text-[var(--byfpv-muted)] underline-offset-4 hover:!text-[var(--byfpv-text)] hover:underline"
           >
             Retour au builder
           </Link>
-          <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+          <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
             Configurations enregistrées
           </h1>
         </header>
         {builds.length === 0 ? (
-          <p className="rounded-md border border-zinc-200 bg-white p-5 text-sm font-semibold text-zinc-700">
+          <p className={`text-sm font-semibold text-[var(--byfpv-muted)] ${PANEL_CLASSNAME}`}>
             Aucune configuration enregistrée.
           </p>
         ) : (

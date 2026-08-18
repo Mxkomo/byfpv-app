@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Supabase CLI local runtime state (regenerated on `supabase start`).
     "supabase/.temp/**",
+    // Vercel CLI build output (regenerated on `vercel build`), analogous to .next/.
+    ".vercel/**",
   ]),
 ]);
 

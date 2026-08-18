@@ -20,8 +20,8 @@ export async function HeaderAuthStatus() {
   }
 
   return (
-    <div className="flex items-center gap-3">
-      <span className="hidden max-w-[180px] truncate text-sm text-[var(--byfpv-muted)] sm:inline">
+    <div className="flex flex-wrap items-center gap-3">
+      <span className="max-w-[220px] truncate text-sm text-[var(--byfpv-muted)]">
         {user.email ?? "Connecté"}
       </span>
       <form action={signOutAction}>

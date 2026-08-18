@@ -31,6 +31,11 @@ import { useBuilderShareCopy } from "../use-builder-share-copy";
 import { useSavedBuilderConfigurations } from "../saved-builder-configurations-provider";
 import { getSavedBuilderConfigurationNameValidationError } from "../saved-builder-configurations";
 
+const SECONDARY_BUTTON_CLASSNAME =
+  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
+const PANEL_CLASSNAME =
+  "rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5";
+
 function formatNullablePrice(priceCents: number | null) {
   return priceCents === null ? "Prix inconnu" : formatComponentPrice(priceCents);
 }
@@ -52,62 +57,65 @@ export function ResultLineCard({
   const listingPrice = offer?.scope === "listing" ? offer.priceCents : null;
 
   return (
-    <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
+    <article className={`min-w-0 ${PANEL_CLASSNAME}`}>
       <header>
-        <p className="text-sm font-semibold text-zinc-500">{line.category}</p>
-        <h3 className="mt-1 break-words text-lg font-bold tracking-normal text-zinc-950">
+        <p className="text-sm font-semibold text-[var(--byfpv-muted)]">
+          {line.category}
+        </p>
+        <h3 className="mt-1 break-words text-lg font-bold tracking-normal text-[var(--byfpv-text)]">
           {line.brand} — {line.model}
         </h3>
       </header>
       <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
         <div>
-          <dt className="font-medium text-zinc-500">Quantité</dt>
-          <dd className="mt-1 font-semibold text-zinc-950">
+          <dt className="font-medium text-[var(--byfpv-muted)]">Quantité</dt>
+          <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
             {line.quantity}
           </dd>
         </div>
         {offer?.scope === "listing" ? (
           <div>
-            <dt className="font-medium text-zinc-500">Prix de l’annonce</dt>
-            <dd className="mt-1 font-semibold text-zinc-950">
+            <dt className="font-medium text-[var(--byfpv-muted)]">
+              Prix de l’annonce
+            </dt>
+            <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
               {formatNullablePrice(listingPrice)}
             </dd>
-            <p className="mt-1 text-xs leading-5 text-zinc-500">
+            <p className="mt-1 text-xs leading-5 text-[var(--byfpv-muted)]">
               Information fournisseur non incluse comme prix exact de cette
               variante.
             </p>
           </div>
         ) : null}
         <div>
-          <dt className="font-medium text-zinc-500">Prix unitaire</dt>
-          <dd className="mt-1 font-semibold text-zinc-950">
+          <dt className="font-medium text-[var(--byfpv-muted)]">Prix unitaire</dt>
+          <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
             {formatNullablePrice(publicUnitPrice)}
           </dd>
         </div>
         <div>
-          <dt className="font-medium text-zinc-500">Sous-total prix</dt>
-          <dd className="mt-1 font-semibold text-zinc-950">
+          <dt className="font-medium text-[var(--byfpv-muted)]">Sous-total prix</dt>
+          <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
             {formatNullablePrice(line.subtotalPriceCents)}
           </dd>
         </div>
         <div>
-          <dt className="font-medium text-zinc-500">Poids unitaire</dt>
-          <dd className="mt-1 font-semibold text-zinc-950">
+          <dt className="font-medium text-[var(--byfpv-muted)]">Poids unitaire</dt>
+          <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
             {formatBuilderWeight(line.unitWeightGrams)}
           </dd>
         </div>
         <div>
-          <dt className="font-medium text-zinc-500">Sous-total poids</dt>
-          <dd className="mt-1 font-semibold text-zinc-950">
+          <dt className="font-medium text-[var(--byfpv-muted)]">
+            Sous-total poids
+          </dt>
+          <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
             {formatBuilderWeight(line.subtotalWeightGrams)}
           </dd>
         </div>
       </dl>
       {detailPath ? (
-        <Link
-          href={detailPath}
-          className="mt-4 inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
-        >
+        <Link href={detailPath} className={`mt-4 ${SECONDARY_BUTTON_CLASSNAME}`}>
           Voir la fiche
         </Link>
       ) : null}
@@ -116,12 +124,12 @@ export function ResultLineCard({
           href={offerPath}
           target="_blank"
           rel="sponsored noopener noreferrer"
-          className="ml-0 mt-3 inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--byfpv-accent)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-bg)] outline-none transition-opacity hover:opacity-90 focus:ring-2 focus:ring-[var(--byfpv-accent)] sm:ml-3"
+          className="byfpv-accent-button ml-0 mt-3 inline-flex min-h-10 items-center justify-center px-4 text-sm sm:ml-3"
         >
           Voir l’offre
         </Link>
       ) : (
-        <p className="mt-3 text-sm font-medium text-zinc-500">
+        <p className="mt-3 text-sm font-medium text-[var(--byfpv-muted)]">
           Aucune offre disponible pour ce marché.
         </p>
       )}
@@ -154,17 +162,14 @@ export function BuilderResultPage({
           <header className="max-w-3xl">
             <Link
               href="/builder"
-              className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+              className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline"
             >
               Retour à la configuration
             </Link>
-            <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+            <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
               Résultat
             </h1>
-            <p
-              aria-live="polite"
-              className="mt-6 rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700"
-            >
+            <p aria-live="polite" className={`mt-6 text-sm font-semibold leading-6 text-[var(--byfpv-muted)] ${PANEL_CLASSNAME}`}>
               Restauration de la configuration…
             </p>
           </header>
@@ -255,46 +260,43 @@ export function BuilderResultPage({
         <header className="max-w-3xl">
           <Link
             href="/builder"
-            className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+            className="text-sm font-semibold !text-[var(--byfpv-muted)] underline-offset-4 hover:!text-[var(--byfpv-text)] hover:underline"
           >
             Retour à la configuration
           </Link>
-          <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+          <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
             Résultat
           </h1>
-          <p className="mt-5 text-lg leading-8 text-zinc-700">
+          <p className="mt-5 text-lg leading-8 text-[var(--byfpv-muted)]">
             Estimation pour un quadricoptère : quatre moteurs et quatre
             hélices.
           </p>
         </header>
 
         {sharedResolution.kind === "invalid" ? (
-          <section
-            role="alert"
-            className="rounded-md border border-zinc-300 bg-white p-5 text-sm font-semibold leading-6 text-zinc-800"
-          >
+          <section role="alert" className={`text-sm font-semibold leading-6 text-[var(--byfpv-text)] ${PANEL_CLASSNAME}`}>
             Ce lien de configuration est invalide ou n’est plus pris en charge.
           </section>
         ) : null}
 
         {sharedResolution.kind === "shared" ? (
-          <section className="rounded-md border border-zinc-200 bg-zinc-50 p-5">
-            <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+          <section className={PANEL_CLASSNAME}>
+            <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
               Configuration partagée
             </h2>
-            <p className="mt-3 text-sm leading-6 text-zinc-700">
+            <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
               Cette configuration est prévisualisée sans modifier celle
               enregistrée sur cet appareil.
             </p>
             {sharedResolution.isSanitizedSharedSelection ? (
-              <p className="mt-3 text-sm font-semibold leading-6 text-zinc-800">
+              <p className="mt-3 text-sm font-semibold leading-6 text-[var(--byfpv-text)]">
                 Certains composants partagés ne sont plus disponibles ou
                 compatibles.
               </p>
             ) : null}
             {sharedResolution.withdrawnStack ? (
               <p
-                className="mt-3 rounded-md border border-amber-500/40 bg-[var(--byfpv-surface-raised)] p-3 text-sm font-semibold leading-6 text-amber-300"
+                className="mt-3 rounded-md border border-amber-500/40 bg-[var(--byfpv-surface)] p-3 text-sm font-semibold leading-6 text-amber-300"
                 role="status"
               >
                 Stack retirée — {sharedResolution.withdrawnStack.bundleModel}.
@@ -307,13 +309,13 @@ export function BuilderResultPage({
                 type="button"
                 disabled={sharedResolution.withdrawnStack !== null}
                 onClick={handleImportSharedSelection}
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none transition-colors hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500"
+                className="byfpv-accent-button inline-flex min-h-10 items-center justify-center px-4 text-sm"
               >
                 Utiliser cette configuration
               </button>
               <Link
                 href={getBuilderResultPathWithoutShareParam()}
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
+                className={SECONDARY_BUTTON_CLASSNAME}
               >
                 Voir ma configuration enregistrée
               </Link>
@@ -321,11 +323,11 @@ export function BuilderResultPage({
           </section>
         ) : null}
 
-        <section className="rounded-md border border-zinc-200 bg-white p-5">
-          <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+        <section className={PANEL_CLASSNAME}>
+          <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
             Partage
           </h2>
-          <p className="mt-3 text-sm leading-6 text-zinc-700">
+          <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
             Génère un lien de prévisualisation pour cette configuration sans
             modifier la configuration enregistrée d’un autre appareil.
           </p>
@@ -333,11 +335,11 @@ export function BuilderResultPage({
             type="button"
             disabled={!canShare}
             onClick={handleCopyShareLink}
-            className="mt-5 inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none transition-colors hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500"
+            className="byfpv-accent-button mt-5 inline-flex min-h-10 items-center justify-center px-4 text-sm"
           >
             Copier le lien de partage
           </button>
-          <p aria-live="polite" className="mt-3 text-sm font-semibold text-zinc-800">
+          <p aria-live="polite" className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
             {copyStatus === "copied" ? "Lien copié." : null}
             {copyStatus === "manual" ? "Copiez manuellement ce lien." : null}
           </p>
@@ -346,28 +348,25 @@ export function BuilderResultPage({
               readOnly
               value={manualShareUrl}
               onFocus={(event) => event.currentTarget.select()}
-              className="mt-3 min-h-12 w-full rounded-md border border-zinc-300 px-4 py-2 text-sm text-zinc-950 outline-none focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300"
+              className="mt-3 min-h-12 w-full rounded-md !border-[#444444] !bg-[#333333] !text-white px-4 py-2 text-sm outline-none focus:border-[var(--byfpv-accent)]"
               aria-label="Lien de partage à copier manuellement"
             />
           ) : null}
         </section>
 
-        <section className="rounded-md border border-zinc-200 bg-white p-5">
-          <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+        <section className={PANEL_CLASSNAME}>
+          <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
             Enregistrer cette configuration
           </h2>
           {!areSavedBuildsHydrated ? (
-            <p
-              aria-live="polite"
-              className="mt-3 text-sm font-semibold leading-6 text-zinc-700"
-            >
+            <p aria-live="polite" className="mt-3 text-sm font-semibold leading-6 text-[var(--byfpv-muted)]">
               Restauration des configurations enregistrées…
             </p>
           ) : null}
           <div className="mt-4 max-w-xl">
             <label
               htmlFor="saved-build-name"
-              className="text-sm font-semibold text-zinc-700"
+              className="text-sm font-semibold text-[var(--byfpv-muted)]"
             >
               Nom de la configuration
             </label>
@@ -383,14 +382,14 @@ export function BuilderResultPage({
                 setSaveName(event.target.value);
                 if (saveStatus) setSaveStatus("");
               }}
-              className="mt-2 min-h-12 w-full rounded-md border border-zinc-300 px-4 py-2 text-base text-zinc-950 outline-none focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300"
+              className="mt-2 min-h-12 w-full rounded-md !border-[#444444] !bg-[#333333] !text-white px-4 py-2 text-base outline-none focus:border-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
           <button
             type="button"
             disabled={!areSavedBuildsHydrated || !canShareBuilderSelection(selection)}
             onClick={handleSaveBuild}
-            className="mt-4 inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none transition-colors hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-500"
+            className="byfpv-accent-button mt-4 inline-flex min-h-10 items-center justify-center px-4 text-sm"
           >
             Enregistrer
           </button>
@@ -398,27 +397,27 @@ export function BuilderResultPage({
             id="saved-build-name-status"
             role={saveStatus.startsWith("Le nom") ? "alert" : undefined}
             aria-live="polite"
-            className="mt-3 text-sm font-semibold text-zinc-800"
+            className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]"
           >
             {saveStatus}
           </p>
           <Link
             href="/builder/saved"
-            className="mt-3 inline-flex text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+            className="mt-3 inline-flex text-sm font-semibold !text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
           >
             Voir les configurations enregistrées
           </Link>
         </section>
 
         {result.status === "incomplete" ? (
-          <section className="rounded-md border border-zinc-200 bg-white p-5">
-            <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+          <section className={PANEL_CLASSNAME}>
+            <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
               Configuration incomplète
             </h2>
-            <p className="mt-3 text-sm leading-6 text-zinc-700">
+            <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
               Termine les sélections suivantes avant de lire un verdict global.
             </p>
-            <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-zinc-700">
+            <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-[var(--byfpv-muted)]">
               {result.missingComponents.map((component) => (
                 <li key={component}>{component}</li>
               ))}
@@ -427,35 +426,35 @@ export function BuilderResultPage({
         ) : (
           <>
             <section className="grid gap-4 lg:grid-cols-3">
-              <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
-                <h2 className="text-xl font-bold tracking-normal text-zinc-950">
+              <article className={`min-w-0 ${PANEL_CLASSNAME}`}>
+                <h2 className="text-xl font-bold tracking-normal text-[var(--byfpv-text)]">
                   Compatibilité
                 </h2>
-                <p className="mt-3 text-sm font-semibold text-zinc-800">
+                <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
                   {statusLabel}
                 </p>
               </article>
-              <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
-                <h2 className="text-xl font-bold tracking-normal text-zinc-950">
+              <article className={`min-w-0 ${PANEL_CLASSNAME}`}>
+                <h2 className="text-xl font-bold tracking-normal text-[var(--byfpv-text)]">
                   Poids total
                 </h2>
-                <p className="mt-3 text-sm font-semibold text-zinc-800">
+                <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
                   {formatBuilderWeightSummary(result.weight)}
                 </p>
               </article>
-              <article className="min-w-0 rounded-md border border-zinc-200 bg-white p-5">
-                <h2 className="text-xl font-bold tracking-normal text-zinc-950">
+              <article className={`min-w-0 ${PANEL_CLASSNAME}`}>
+                <h2 className="text-xl font-bold tracking-normal text-[var(--byfpv-text)]">
                   {result.price.totalCents === null
                     ? "Prix total"
                     : result.price.isExact
                       ? "Prix total exact"
                       : "Prix total informatif"}
                 </h2>
-                <p className="mt-3 text-sm font-semibold text-zinc-800">
+                <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
                   {formatNullablePrice(result.price.totalCents)}
                 </p>
                 {result.price.totalCents !== null && !result.price.isExact ? (
-                  <p className="mt-2 text-sm leading-6 text-zinc-600">
+                  <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
                     Basé sur les prix d’annonce fournisseur, pas sur le prix
                     exact de la variante commandée
                     {result.price.exactSubtotalCents > 0
@@ -465,7 +464,7 @@ export function BuilderResultPage({
                   </p>
                 ) : null}
                 {result.price.unavailableCategories.length > 0 ? (
-                  <p className="mt-2 text-sm leading-6 text-zinc-600">
+                  <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
                     Exclu du total, aucune offre disponible :{" "}
                     {result.price.unavailableCategories.join(", ")}.
                   </p>
@@ -474,25 +473,22 @@ export function BuilderResultPage({
             </section>
 
             <section>
-              <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+              <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
                 Contrôles de compatibilité
               </h2>
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 {result.compatibilityChecks.map((check) => (
-                  <article
-                    key={check.id}
-                    className="min-w-0 rounded-md border border-zinc-200 bg-white p-5"
-                  >
-                    <h3 className="break-words text-lg font-bold tracking-normal text-zinc-950">
+                  <article key={check.id} className={`min-w-0 ${PANEL_CLASSNAME}`}>
+                    <h3 className="break-words text-lg font-bold tracking-normal text-[var(--byfpv-text)]">
                       {check.label}
                     </h3>
                     <p
                       className={`mt-2 inline-flex rounded-md px-2 py-1 text-sm font-semibold ${
                         check.compatibilityStatus === "compatible"
-                          ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-success)]"
+                          ? "bg-[var(--byfpv-surface)] text-[var(--byfpv-success)]"
                           : check.compatibilityStatus === "missing-data"
-                            ? "bg-[var(--byfpv-surface-raised)] text-amber-400"
-                            : "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-danger)]"
+                            ? "bg-[var(--byfpv-surface)] text-amber-400"
+                            : "bg-[var(--byfpv-surface)] text-[var(--byfpv-danger)]"
                       }`}
                     >
                       {check.compatibilityStatus === "compatible"
@@ -502,7 +498,7 @@ export function BuilderResultPage({
                           : "Incompatible"}
                     </p>
                     {check.reasons.length > 0 ? (
-                      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-zinc-700">
+                      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-[var(--byfpv-muted)]">
                         {check.reasons.map((reason) => (
                           <li key={reason} className="break-words">
                             {reason}
@@ -516,10 +512,10 @@ export function BuilderResultPage({
             </section>
 
             <section>
-              <h2 className="text-2xl font-bold tracking-normal text-zinc-950">
+              <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
                 Détail des composants
               </h2>
-              <p className="mt-2 text-sm font-semibold text-zinc-700">
+              <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
                 {offerCoverageLabel}
               </p>
               <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
