@@ -4,10 +4,12 @@ import { useEffect, useState, type ReactNode } from "react";
 
 export function SiteHeaderNav({
   navLinks,
-  authStatus,
+  desktopAuthStatus,
+  mobileAuthStatus,
 }: {
   navLinks: ReactNode;
-  authStatus: ReactNode;
+  desktopAuthStatus: ReactNode;
+  mobileAuthStatus: ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -30,7 +32,7 @@ export function SiteHeaderNav({
     <nav aria-label="Navigation principale" className="flex min-w-0 flex-1 items-center justify-end">
       <div className="hidden min-w-0 items-center gap-6 md:flex">
         {navLinks}
-        {authStatus}
+        {desktopAuthStatus}
       </div>
 
       <button
@@ -72,10 +74,10 @@ export function SiteHeaderNav({
           />
           <div
             id="byfpv-mobile-nav"
-            className="absolute inset-x-4 top-full z-20 mt-2 flex flex-col gap-4 rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4 md:hidden"
+            className="absolute inset-x-4 top-full z-20 mt-2 flex flex-col gap-4 rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 md:hidden"
           >
             <div className="flex flex-col items-start gap-4">{navLinks}</div>
-            <div className="border-t border-[var(--byfpv-border)] pt-4">{authStatus}</div>
+            <div className="border-t border-[var(--byfpv-border)] pt-4">{mobileAuthStatus}</div>
           </div>
         </>
       ) : null}

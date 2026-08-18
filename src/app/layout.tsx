@@ -57,7 +57,8 @@ export default function RootLayout({
                   </Link>
                 </>
               }
-              authStatus={<HeaderAuthStatus />}
+              desktopAuthStatus={<HeaderAuthStatus variant="desktop" />}
+              mobileAuthStatus={<HeaderAuthStatus variant="mobile" />}
             />
           </div>
         </header>
