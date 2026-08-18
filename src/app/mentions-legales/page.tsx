@@ -5,6 +5,7 @@ import { LegalPageSection } from "../legal-page-section";
 export const metadata: Metadata = {
   title: "Mentions légales | ByFPV",
   description: "Mentions légales du site ByFPV.",
+  robots: { index: false, follow: true },
 };
 
 export default function MentionsLegalesPage() {

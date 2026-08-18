@@ -1,45 +1,262 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import byfpvIcon from "./logos/ByFPV_logo_white2.png";
+import {
+  getCatalogStats,
+  getRecentComponents,
+} from "@/features/catalog/get-recent-components";
+import { createBuilderComponentDetailPath } from "./builder/builder-component-detail";
+import { CatalogComponentCard } from "./components/catalog-component-card";
 
-export default function Home() {
+export const metadata: Metadata = {
+  title: "ByFPV — Configurateur de drone FPV",
+  description:
+    "Configure ton drone FPV étape par étape. Vérifie la compatibilité des composants et trouve les meilleures offres AliExpress.",
+  alternates: { canonical: "/" },
+};
+
+function FrameIcon() {
   return (
-    <main className="byfpv-builder-page flex items-center justify-center px-6 py-12 sm:px-10">
-      <section className="mx-auto flex w-full max-w-3xl flex-col items-center gap-8 text-center">
-        <Image
-          src={byfpvIcon}
-          alt="ByFPV"
-          priority
-          className="h-32 w-32 sm:h-40 sm:w-40"
-        />
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
+      <path
+        d="M4 4l16 16M20 4L4 20"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <circle cx="4" cy="4" r="2.25" fill="currentColor" />
+      <circle cx="20" cy="4" r="2.25" fill="currentColor" />
+      <circle cx="4" cy="20" r="2.25" fill="currentColor" />
+      <circle cx="20" cy="20" r="2.25" fill="currentColor" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.25" stroke="currentColor" strokeWidth="2" />
+      <path
+        d="M8 12.5l2.75 2.75L16.5 9"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function CartIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
+      <path
+        d="M3 4h2l2.4 12.2a2 2 0 0 0 2 1.6h7.2a2 2 0 0 0 2-1.6L20 8H6"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="10" cy="21" r="1.5" fill="currentColor" />
+      <circle cx="17" cy="21" r="1.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+const HOW_IT_WORKS_STEPS: {
+  title: string;
+  description: string;
+  Icon: () => ReactNode;
+}[] = [
+  {
+    title: "Choisis tes composants",
+    description:
+      "Frame, moteurs, batterie, électronique : sélectionne chaque pièce dans le catalogue.",
+    Icon: FrameIcon,
+  },
+  {
+    title: "On vérifie la compatibilité",
+    description:
+      "Chaque combinaison est contrôlée automatiquement : montage, tension, connecteurs.",
+    Icon: CheckIcon,
+  },
+  {
+    title: "Commande sur AliExpress",
+    description:
+      "Accède directement aux meilleures offres disponibles pour chaque composant choisi.",
+    Icon: CartIcon,
+  },
+];
+
+function HowItWorksSection() {
+  return (
+    <section className="byfpv-builder-container px-6 py-16 sm:px-10">
+      <h2 className="text-center text-3xl font-bold text-[var(--byfpv-text)] sm:text-4xl">
+        Comment ça marche
+      </h2>
+      <div className="mt-10 grid gap-6 md:grid-cols-3">
+        {HOW_IT_WORKS_STEPS.map((step, index) => (
+          <article
+            key={step.title}
+            className="flex flex-col items-center gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-6 text-center"
+          >
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--byfpv-bg)] text-[var(--byfpv-accent)]">
+              <step.Icon />
+            </span>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
+              Étape {index + 1}
+            </p>
+            <h3 className="text-xl font-bold text-[var(--byfpv-text)]">
+              {step.title}
+            </h3>
+            <p className="text-sm leading-6 text-[var(--byfpv-muted)]">
+              {step.description}
+            </p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function RecentComponentsSection({
+  components,
+}: {
+  components: Awaited<ReturnType<typeof getRecentComponents>>;
+}) {
+  if (components.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className="byfpv-builder-container px-6 py-16 sm:px-10">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-3xl font-bold text-[var(--byfpv-text)] sm:text-4xl">
+          Derniers composants ajoutés
+        </h2>
+        <Link
+          href="/components"
+          className="text-sm font-semibold !text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
+        >
+          Voir tout
+        </Link>
+      </div>
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {components.map((component) => (
+          <CatalogComponentCard
+            key={component.id}
+            categoryLabel={component.categoryLabel}
+            brand={component.brand}
+            model={component.model}
+            imageUrl={component.imageUrl}
+            imageLabel={`Image de ${component.brand} ${component.model}`}
+            priceCents={component.priceCents}
+            isListingPrice={false}
+            specs={[]}
+            detailHref={createBuilderComponentDetailPath(
+              component.categorySlug,
+              component.slug,
+            )}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function StatsSection({
+  componentCount,
+  brandCount,
+}: {
+  componentCount: number;
+  brandCount: number;
+}) {
+  return (
+    <section className="byfpv-builder-container px-6 py-16 sm:px-10">
+      <div className="grid gap-6 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-8 text-center sm:grid-cols-3">
         <div>
-          <p className="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
-            Configurateur FPV
+          <p className="text-4xl font-bold text-[var(--byfpv-accent)]">
+            {componentCount}
           </p>
-          <h1 className="text-5xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-6xl">
-            Construis ton drone FPV
-          </h1>
-          <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-[var(--byfpv-muted)] sm:text-xl">
-            Choisis tes composants, on vérifie qu’ils matchent. Fini les
-            surprises à la réception.
+          <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
+            composants dans le catalogue
           </p>
         </div>
+        <div>
+          <p className="text-4xl font-bold text-[var(--byfpv-accent)]">
+            {brandCount}
+          </p>
+          <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
+            marques référencées
+          </p>
+        </div>
+        <div>
+          <p className="text-4xl font-bold text-[var(--byfpv-accent)]">
+            Chaque semaine
+          </p>
+          <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
+            catalogue et prix mis à jour automatiquement
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
 
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Link
-            href="/builder"
-            className="byfpv-accent-button inline-flex min-h-12 items-center justify-center px-6 py-3 text-sm"
-          >
-            Commencer une configuration
-          </Link>
-          <Link
-            href="/components"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--byfpv-text)] px-6 py-3 text-sm font-semibold text-[var(--byfpv-text)] transition-colors hover:bg-[var(--byfpv-surface-raised)]"
-          >
-            Voir les composants
-          </Link>
+export default async function Home() {
+  const [recentComponents, stats] = await Promise.all([
+    getRecentComponents(6),
+    getCatalogStats(),
+  ]);
+
+  return (
+    <main className="byfpv-builder-page">
+      <section className="flex items-center justify-center px-6 py-12 sm:px-10">
+        <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-8 text-center">
+          <Image
+            src={byfpvIcon}
+            alt="ByFPV"
+            priority
+            className="h-32 w-32 sm:h-40 sm:w-40"
+          />
+          <div>
+            <p className="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
+              Configurateur FPV
+            </p>
+            <h1 className="text-5xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-6xl">
+              Construis ton drone FPV
+            </h1>
+            <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-[var(--byfpv-muted)] sm:text-xl">
+              Choisis tes composants, on vérifie qu’ils matchent. Fini les
+              surprises à la réception.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link
+              href="/builder"
+              className="byfpv-accent-button inline-flex min-h-12 items-center justify-center px-6 py-3 text-sm"
+            >
+              Commencer une configuration
+            </Link>
+            <Link
+              href="/components"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--byfpv-text)] px-6 py-3 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:bg-[var(--byfpv-surface-raised)]"
+            >
+              Voir les composants
+            </Link>
+          </div>
         </div>
       </section>
+
+      <HowItWorksSection />
+      <RecentComponentsSection components={recentComponents} />
+      <StatsSection
+        componentCount={stats.componentCount}
+        brandCount={stats.brandCount}
+      />
     </main>
   );
 }

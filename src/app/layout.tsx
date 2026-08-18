@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import byfpvLogo from "./logos/ByFPV_logo_white.png";
@@ -7,10 +7,24 @@ import { SiteHeaderNav } from "./site-header-nav";
 import { SiteFooter } from "./site-footer";
 import "./globals.css";
 
+const SITE_DESCRIPTION =
+  "ByFPV aide à construire une configuration de drone FPV compatible.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://byfpv.app"),
   title: "ByFPV",
-  description:
-    "ByFPV aide à construire une configuration de drone FPV compatible.",
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    locale: "fr_FR",
+    siteName: "ByFPV",
+    title: "ByFPV",
+    description: SITE_DESCRIPTION,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#e8520a",
 };
 
 const NAV_LINK_CLASSNAME =

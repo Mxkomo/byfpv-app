@@ -5,6 +5,7 @@ import { LegalPageSection } from "../legal-page-section";
 export const metadata: Metadata = {
   title: "Politique de confidentialité | ByFPV",
   description: "Politique de confidentialité du site ByFPV.",
+  robots: { index: false, follow: true },
 };
 
 export default function ConfidentialitePage() {
