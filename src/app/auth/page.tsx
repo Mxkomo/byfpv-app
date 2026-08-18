@@ -80,7 +80,7 @@ export default function AuthPage() {
     }
 
     setInfo(
-      "Compte créé. Vérifie ta boîte mail pour confirmer ton adresse avant de te connecter.",
+      `Un email de confirmation a été envoyé à ${email}. Clique sur le lien pour activer ton compte.`,
     );
   };
 
@@ -140,6 +140,15 @@ export default function AuthPage() {
               className="min-h-12 w-full rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-base text-[var(--byfpv-text)] outline-none focus:border-[var(--byfpv-accent)]"
             />
           </div>
+
+          {mode === "sign-in" ? (
+            <Link
+              href="/auth/forgot-password"
+              className="self-end text-sm font-semibold !text-[var(--byfpv-muted)] underline-offset-4 hover:!text-[var(--byfpv-text)] hover:underline"
+            >
+              Mot de passe oublié ?
+            </Link>
+          ) : null}
 
           {error ? (
             <p
@@ -208,7 +217,7 @@ export default function AuthPage() {
 
         <Link
           href="/builder"
-          className="text-center text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline"
+          className="text-center text-sm font-semibold !text-[var(--byfpv-muted)] underline-offset-4 hover:!text-[var(--byfpv-text)] hover:underline"
         >
           Continuer sans compte
         </Link>
