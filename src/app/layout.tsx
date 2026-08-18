@@ -13,6 +13,9 @@ export const metadata: Metadata = {
     "ByFPV aide à construire une configuration de drone FPV compatible.",
 };
 
+const NAV_LINK_CLASSNAME =
+  "rounded-[10px] bg-[var(--byfpv-surface-raised)] px-3 py-2.5 text-sm font-semibold !text-[var(--byfpv-text)]";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -37,22 +40,13 @@ export default function RootLayout({
             <SiteHeaderNav
               navLinks={
                 <>
-                  <Link
-                    href="/builder"
-                    className="text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:underline"
-                  >
+                  <Link href="/builder" className={NAV_LINK_CLASSNAME}>
                     Builder
                   </Link>
-                  <Link
-                    href="/components"
-                    className="text-sm font-medium !text-[var(--byfpv-muted)] underline-offset-4 hover:!text-[var(--byfpv-text)] hover:underline"
-                  >
+                  <Link href="/components" className={NAV_LINK_CLASSNAME}>
                     Composants
                   </Link>
-                  <Link
-                    href="/builder/saved"
-                    className="rounded-[10px] bg-[var(--byfpv-surface-raised)] px-3 py-2.5 text-sm font-semibold text-[var(--byfpv-text)]"
-                  >
+                  <Link href="/builder/saved" className={NAV_LINK_CLASSNAME}>
                     Configurations
                   </Link>
                 </>
