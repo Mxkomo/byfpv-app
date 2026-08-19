@@ -161,3 +161,55 @@ a {
     min-height: calc(100vh - 64px);
   }
 }
+
+.byfpv-scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.6s ease-out,
+    transform 0.6s ease-out;
+}
+
+.byfpv-scroll-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.byfpv-home-more-link {
+  transition: transform 0.2s ease-out;
+}
+
+.byfpv-home-more-link:hover .byfpv-home-more-link-arrow,
+.byfpv-home-more-link:focus-visible .byfpv-home-more-link-arrow {
+  transform: translateX(4px);
+}
+
+.byfpv-home-more-link-arrow {
+  display: inline-block;
+  transition: transform 0.2s ease-out;
+}
+
+.byfpv-home-more-link-underline {
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease-out;
+}
+
+.byfpv-home-more-link:hover .byfpv-home-more-link-underline,
+.byfpv-home-more-link:focus-visible .byfpv-home-more-link-underline {
+  border-color: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .byfpv-scroll-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
