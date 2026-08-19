@@ -21,6 +21,7 @@ export type CheckUsernameAvailabilityResult =
 
 export async function checkUsernameAvailability(
   username: string,
+  excludeUserId?: string,
 ): Promise<CheckUsernameAvailabilityResult> {
   const trimmed = username.trim();
 
@@ -35,11 +36,13 @@ export async function checkUsernameAvailability(
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id")
-    .eq("username", trimmed)
-    .maybeSingle();
+  let query = supabase.from("profiles").select("id").eq("username", trimmed);
+
+  if (excludeUserId) {
+    query = query.neq("id", excludeUserId);
+  }
+
+  const { data, error } = await query.maybeSingle();
 
   if (error) {
     return { status: "invalid", error: "Vérification impossible pour le moment." };

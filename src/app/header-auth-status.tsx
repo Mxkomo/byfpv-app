@@ -33,6 +33,9 @@ export async function HeaderAuthStatus({
         <span className="max-w-[160px] truncate text-sm !text-[var(--byfpv-muted)]">
           {displayName}
         </span>
+        <Link href="/profile" className={DESKTOP_SIGN_OUT_BUTTON_CLASSNAME}>
+          Mon profil
+        </Link>
         <form action={signOutAction}>
           <button type="submit" className={DESKTOP_SIGN_OUT_BUTTON_CLASSNAME}>
             Se déconnecter
@@ -47,6 +50,9 @@ export async function HeaderAuthStatus({
       <span className="max-w-[180px] truncate text-sm !text-[var(--byfpv-muted)]">
         {displayName}
       </span>
+      <Link href="/profile" className={MOBILE_SIGN_OUT_BUTTON_CLASSNAME}>
+        Mon profil
+      </Link>
       <form action={signOutAction}>
         <button type="submit" className={MOBILE_SIGN_OUT_BUTTON_CLASSNAME}>
           Se déconnecter

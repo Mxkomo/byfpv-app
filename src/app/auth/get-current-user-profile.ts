@@ -4,6 +4,8 @@ export type CurrentUserProfile = {
   id: string;
   email: string | null;
   username: string | null;
+  flyingStyle: string | null;
+  countryCode: string | null;
 };
 
 export async function getCurrentUserProfile(): Promise<CurrentUserProfile | null> {
@@ -18,7 +20,7 @@ export async function getCurrentUserProfile(): Promise<CurrentUserProfile | null
 
   const { data } = await supabase
     .from("profiles")
-    .select("username")
+    .select("username, flying_style, country_code")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -26,5 +28,7 @@ export async function getCurrentUserProfile(): Promise<CurrentUserProfile | null
     id: user.id,
     email: user.email ?? null,
     username: data?.username ?? null,
+    flyingStyle: data?.flying_style ?? null,
+    countryCode: data?.country_code ?? null,
   };
 }
