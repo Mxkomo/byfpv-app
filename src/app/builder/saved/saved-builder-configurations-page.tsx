@@ -358,10 +358,12 @@ export function SavedBuilderConfigurationsPage({
   catalogs,
   marketOffers,
   isSignedIn,
+  username,
 }: {
   catalogs: BuilderCatalogs;
   marketOffers: Record<string, BuilderPublicMarketOffer>;
   isSignedIn: boolean;
+  username: string | null;
 }) {
   const { builds, isHydrated } = useSavedBuilderConfigurations();
 
@@ -393,6 +395,11 @@ export function SavedBuilderConfigurationsPage({
           <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
             Configurations enregistrées
           </h1>
+          {username ? (
+            <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
+              Bonjour {username}
+            </p>
+          ) : null}
         </header>
         {builds.length === 0 ? (
           <p className={`text-sm font-semibold text-[var(--byfpv-muted)] ${PANEL_CLASSNAME}`}>

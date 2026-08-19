@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUserProfile } from "./auth/get-current-user-profile";
 import { signOutAction } from "./auth/actions";
 
 const DESKTOP_SIGN_OUT_BUTTON_CLASSNAME =
@@ -12,12 +12,9 @@ export async function HeaderAuthStatus({
 }: {
   variant?: "desktop" | "mobile";
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const profile = await getCurrentUserProfile();
 
-  if (!user) {
+  if (!profile) {
     return (
       <Link
         href="/auth"
@@ -28,20 +25,27 @@ export async function HeaderAuthStatus({
     );
   }
 
+  const displayName = profile.username ?? profile.email ?? "Connecté";
+
   if (variant === "desktop") {
     return (
-      <form action={signOutAction}>
-        <button type="submit" className={DESKTOP_SIGN_OUT_BUTTON_CLASSNAME}>
-          Se déconnecter
-        </button>
-      </form>
+      <div className="flex items-center gap-3">
+        <span className="max-w-[160px] truncate text-sm !text-[var(--byfpv-muted)]">
+          {displayName}
+        </span>
+        <form action={signOutAction}>
+          <button type="submit" className={DESKTOP_SIGN_OUT_BUTTON_CLASSNAME}>
+            Se déconnecter
+          </button>
+        </form>
+      </div>
     );
   }
 
   return (
     <div className="flex flex-wrap items-center gap-3">
       <span className="max-w-[180px] truncate text-sm !text-[var(--byfpv-muted)]">
-        {user.email ?? "Connecté"}
+        {displayName}
       </span>
       <form action={signOutAction}>
         <button type="submit" className={MOBILE_SIGN_OUT_BUTTON_CLASSNAME}>

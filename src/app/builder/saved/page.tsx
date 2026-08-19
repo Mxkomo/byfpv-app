@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUserProfile } from "@/app/auth/get-current-user-profile";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import { loadBestBuilderPublicMarketOffers } from "@/server/builder-public-market-offers";
 import { getBuilderPublicMarketOffersRuntime } from "@/server/builder-public-market-offers/builder-public-market-offers-runtime";
@@ -13,14 +13,11 @@ export const metadata: Metadata = {
 };
 
 export default async function SavedBuilderConfigurationsRoute() {
-  const [catalogs, supabase, market] = await Promise.all([
+  const [catalogs, profile, market] = await Promise.all([
     loadBuilderCatalogs(),
-    createClient(),
+    getCurrentUserProfile(),
     getActiveMarketCountryCode(),
   ]);
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   let marketOffers: Record<string, BuilderPublicMarketOffer> = {};
   try {
@@ -37,7 +34,8 @@ export default async function SavedBuilderConfigurationsRoute() {
     <SavedBuilderConfigurationsPage
       catalogs={catalogs}
       marketOffers={marketOffers}
-      isSignedIn={user !== null}
+      isSignedIn={profile !== null}
+      username={profile?.username ?? null}
     />
   );
 }
