@@ -68,6 +68,17 @@ export function getBestKnownBuilderPublicMarketOfferPriceCents(
   return offer?.scope === "listing" ? offer.priceCents : null;
 }
 
+export function formatBuilderPublicMarketOfferProviderLabel(
+  provider: string | null | undefined,
+) {
+  const trimmed = provider?.trim();
+
+  if (!trimmed) return "Vendeur inconnu";
+  if (trimmed.toLowerCase() === "aliexpress") return "AliExpress";
+
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
 export function createBuilderPublicMarketOfferTargetKey(
   targetType: BuilderPublicMarketOfferTarget,
   targetId: string,

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatBuilderPublicMarketOfferProviderLabel } from "../../features/builder/builder-public-market-offer";
 import type { BuilderPublicComponentMarketOffer } from "@/server/builder-public-market-offers";
 
 function formatOfferPrice(
@@ -62,7 +63,7 @@ export function BuilderPublicMarketOfferComparisonTable({
                 }`}
               >
                 <td className="py-3 pr-4 pl-4 font-semibold text-[var(--byfpv-text)]">
-                  {offer.provider}
+                  {formatBuilderPublicMarketOfferProviderLabel(offer.provider)}
                 </td>
                 <td className="py-3 pr-4 font-semibold text-[var(--byfpv-text)]">
                   {formatOfferPrice(offer)}

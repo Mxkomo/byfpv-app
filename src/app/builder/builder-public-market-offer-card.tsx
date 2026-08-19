@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   createBuilderPublicMarketOfferPath,
+  formatBuilderPublicMarketOfferProviderLabel,
   type BuilderPublicMarketOffer,
 } from "../../features/builder/builder-public-market-offer";
 import { formatComponentPrice } from "../../features/builder/format-component-price";
@@ -81,7 +82,8 @@ export function BuilderPublicMarketOfferCard({
             <div>
               <dt className="text-[var(--byfpv-muted)]">Vendeur</dt>
               <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-                {offer.sellerName ?? offer.provider}
+                {offer.sellerName ??
+                  formatBuilderPublicMarketOfferProviderLabel(offer.provider)}
               </dd>
             </div>
           ) : null}

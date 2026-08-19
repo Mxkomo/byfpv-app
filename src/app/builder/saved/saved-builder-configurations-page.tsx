@@ -3,9 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { formatBuilderWeight, getBuilderResult } from "@/features/builder/builder-result";
+import {
+  applyBuilderPublicMarketOfferPrices,
+  formatBuilderWeightSummary,
+  getBuilderResult,
+} from "@/features/builder/builder-result";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
+import type { BuilderPublicMarketOffer } from "@/features/builder/builder-public-market-offer";
 import { useBuilderSelection } from "../builder-selection-provider";
+import { resolveBuilderResultLineOffer } from "../builder-selection-adapters";
 import {
   canShareBuilderSelection,
   createBuilderSharePath,
@@ -106,10 +112,12 @@ function RenameForm({
 function SavedBuildCard({
   build,
   catalogs,
+  marketOffers,
   isSignedIn,
 }: {
   build: SavedBuilderConfiguration;
   catalogs: BuilderCatalogs;
+  marketOffers: Record<string, BuilderPublicMarketOffer>;
   isSignedIn: boolean;
 }) {
   const router = useRouter();
@@ -124,7 +132,14 @@ function SavedBuildCard({
   >("idle");
   const [shareError, setShareError] = useState("");
   const resolution = resolveSavedBuilderConfiguration(build, catalogs);
-  const result = getBuilderResult(resolution.sanitizedSelection, catalogs);
+  const baseResult = getBuilderResult(resolution.sanitizedSelection, catalogs);
+  const resultLineOffers = baseResult.lines.map((line) =>
+    resolveBuilderResultLineOffer({ line, catalogs, marketOffers }),
+  );
+  const result = applyBuilderPublicMarketOfferPrices({
+    result: baseResult,
+    offers: resultLineOffers,
+  });
   const progress = getBuilderSelectionProgress(resolution.sanitizedSelection);
   const sharePath = createBuilderSharePath(resolution.sanitizedSelection);
   const canUse =
@@ -213,7 +228,7 @@ function SavedBuildCard({
         <div>
           <dt className="font-medium text-[var(--byfpv-muted)]">Poids</dt>
           <dd className="font-semibold text-[var(--byfpv-text)]">
-            {formatBuilderWeight(result.weight.totalGrams)}
+            {formatBuilderWeightSummary(result.weight)}
           </dd>
         </div>
       </dl>
@@ -250,27 +265,37 @@ function SavedBuildCard({
             Voir le résultat
           </button>
         )}
-        <button
-          type="button"
-          disabled={!canUse || !canShareBuilderSelection(resolution.sanitizedSelection)}
-          onClick={handleCopy}
-          className={SECONDARY_BUTTON_CLASSNAME}
-        >
-          Copier le lien
-        </button>
-        <button
-          type="button"
-          disabled={!isSignedIn || shareStatus === "pending"}
-          onClick={handleShare}
-          title={
-            isSignedIn
-              ? undefined
-              : "Connecte-toi pour partager cette configuration."
-          }
-          className={SECONDARY_BUTTON_CLASSNAME}
-        >
-          Partager
-        </button>
+        <div className="flex flex-col gap-1">
+          <button
+            type="button"
+            disabled={!canUse || !canShareBuilderSelection(resolution.sanitizedSelection)}
+            onClick={handleCopy}
+            className={SECONDARY_BUTTON_CLASSNAME}
+          >
+            Copier le lien actuel
+          </button>
+          <p className="max-w-[220px] text-xs leading-5 text-[var(--byfpv-muted)]">
+            Lien privé, visible uniquement sur cet appareil.
+          </p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <button
+            type="button"
+            disabled={!isSignedIn || shareStatus === "pending"}
+            onClick={handleShare}
+            title={
+              isSignedIn
+                ? undefined
+                : "Connecte-toi pour partager cette configuration."
+            }
+            className={SECONDARY_BUTTON_CLASSNAME}
+          >
+            Créer un lien public
+          </button>
+          <p className="max-w-[220px] text-xs leading-5 text-[var(--byfpv-muted)]">
+            Accessible à tous via une URL permanente.
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => setIsRenaming(true)}
@@ -331,9 +356,11 @@ function SavedBuildCard({
 
 export function SavedBuilderConfigurationsPage({
   catalogs,
+  marketOffers,
   isSignedIn,
 }: {
   catalogs: BuilderCatalogs;
+  marketOffers: Record<string, BuilderPublicMarketOffer>;
   isSignedIn: boolean;
 }) {
   const { builds, isHydrated } = useSavedBuilderConfigurations();
@@ -378,6 +405,7 @@ export function SavedBuilderConfigurationsPage({
                 key={build.id}
                 build={build}
                 catalogs={catalogs}
+                marketOffers={marketOffers}
                 isSignedIn={isSignedIn}
               />
             ))}
