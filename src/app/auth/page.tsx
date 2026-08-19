@@ -2,10 +2,39 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { checkUsernameAvailability, completeUserProfile } from "./actions";
 
 type AuthMode = "sign-in" | "sign-up";
+type UsernameStatus = "idle" | "checking" | "available" | "taken" | "invalid";
+
+const FLYING_STYLE_OPTIONS = [
+  { value: "freestyle", label: "Freestyle" },
+  { value: "racing", label: "Racing" },
+  { value: "cinematic", label: "Cinématique" },
+  { value: "long-range", label: "Long range" },
+  { value: "autre", label: "Autre" },
+];
+
+const COUNTRY_OPTIONS = [
+  { code: "FR", label: "France" },
+  { code: "BE", label: "Belgique" },
+  { code: "CH", label: "Suisse" },
+  { code: "DE", label: "Allemagne" },
+  { code: "ES", label: "Espagne" },
+  { code: "IT", label: "Italie" },
+  { code: "GB", label: "Royaume-Uni" },
+  { code: "NL", label: "Pays-Bas" },
+  { code: "PT", label: "Portugal" },
+  { code: "LU", label: "Luxembourg" },
+  { code: "US", label: "États-Unis" },
+  { code: "CA", label: "Canada" },
+  { code: "AU", label: "Australie" },
+  { code: "OTHER", label: "Autre pays" },
+];
+
+const USERNAME_CHECK_DEBOUNCE_MS = 400;
 
 function translateAuthErrorMessage(message: string) {
   const normalized = message.toLowerCase();
@@ -34,19 +63,78 @@ export default function AuthPage() {
   const [mode, setMode] = useState<AuthMode>("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
+  const [flyingStyle, setFlyingStyle] = useState("");
+  const [countryCode, setCountryCode] = useState("FR");
+  const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>("idle");
+  const [usernameError, setUsernameError] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const usernameCheckRef = useRef(0);
+  const usernameTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (usernameTimeoutRef.current) {
+        clearTimeout(usernameTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleUsernameChange = (value: string) => {
+    setUsername(value);
+
+    if (usernameTimeoutRef.current) {
+      clearTimeout(usernameTimeoutRef.current);
+    }
+
+    const trimmed = value.trim();
+
+    if (trimmed.length === 0) {
+      setUsernameStatus("idle");
+      setUsernameError("");
+      return;
+    }
+
+    if (trimmed.length < 3 || trimmed.length > 30) {
+      setUsernameStatus("invalid");
+      setUsernameError("Le pseudo doit contenir entre 3 et 30 caractères.");
+      return;
+    }
+
+    setUsernameStatus("checking");
+    setUsernameError("");
+
+    const requestId = ++usernameCheckRef.current;
+    usernameTimeoutRef.current = setTimeout(async () => {
+      const result = await checkUsernameAvailability(trimmed);
+
+      if (usernameCheckRef.current !== requestId) {
+        return;
+      }
+
+      if (result.status === "available") {
+        setUsernameStatus("available");
+      } else if (result.status === "taken") {
+        setUsernameStatus("taken");
+        setUsernameError("Ce pseudo est déjà pris.");
+      } else {
+        setUsernameStatus("invalid");
+        setUsernameError(result.error);
+      }
+    }, USERNAME_CHECK_DEBOUNCE_MS);
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
     setInfo(null);
-    setIsPending(true);
 
     const supabase = createClient();
 
     if (mode === "sign-in") {
+      setIsPending(true);
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -64,25 +152,49 @@ export default function AuthPage() {
       return;
     }
 
-    const { error: signUpError } = await supabase.auth.signUp({
+    if (usernameStatus !== "available") {
+      setError("Choisis un pseudo disponible avant de continuer.");
+      return;
+    }
+
+    setIsPending(true);
+
+    const trimmedUsername = username.trim();
+    const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
       options: {
         emailRedirectTo: `${window.location.origin}/auth/callback`,
+        data: {
+          username: trimmedUsername,
+          flying_style: flyingStyle || null,
+          country_code: countryCode || null,
+        },
       },
     });
 
-    setIsPending(false);
-
     if (signUpError) {
+      setIsPending(false);
       setError(translateAuthErrorMessage(signUpError.message));
       return;
     }
 
+    if (signUpData.session) {
+      await completeUserProfile({
+        username: trimmedUsername,
+        flyingStyle: flyingStyle || null,
+        countryCode: countryCode || null,
+      });
+    }
+
+    setIsPending(false);
     setInfo(
       `Un email de confirmation a été envoyé à ${email}. Clique sur le lien pour activer ton compte.`,
     );
   };
+
+  const isSignUpSubmitDisabled =
+    mode === "sign-up" && (isPending || usernameStatus !== "available");
 
   return (
     <main className="byfpv-builder-page flex items-center justify-center px-6 py-12 sm:px-10">
@@ -141,6 +253,89 @@ export default function AuthPage() {
             />
           </div>
 
+          {mode === "sign-up" ? (
+            <>
+              <div className="flex flex-col gap-2">
+                <label
+                  htmlFor="auth-username"
+                  className="text-sm font-semibold text-[var(--byfpv-text)]"
+                >
+                  Pseudo
+                </label>
+                <input
+                  id="auth-username"
+                  type="text"
+                  required
+                  minLength={3}
+                  maxLength={30}
+                  autoComplete="username"
+                  value={username}
+                  onChange={(event) => handleUsernameChange(event.target.value)}
+                  className="min-h-12 w-full rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-base text-[var(--byfpv-text)] outline-none focus:border-[var(--byfpv-accent)]"
+                />
+                {usernameStatus === "checking" ? (
+                  <p className="text-xs font-semibold text-[var(--byfpv-muted)]">
+                    Vérification de la disponibilité…
+                  </p>
+                ) : null}
+                {usernameStatus === "available" ? (
+                  <p className="text-xs font-semibold text-[var(--byfpv-success)]">
+                    Pseudo disponible.
+                  </p>
+                ) : null}
+                {(usernameStatus === "taken" || usernameStatus === "invalid") &&
+                usernameError ? (
+                  <p className="text-xs font-semibold text-[var(--byfpv-danger)]">
+                    {usernameError}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <label
+                  htmlFor="auth-flying-style"
+                  className="text-sm font-semibold text-[var(--byfpv-text)]"
+                >
+                  Style de vol
+                </label>
+                <select
+                  id="auth-flying-style"
+                  value={flyingStyle}
+                  onChange={(event) => setFlyingStyle(event.target.value)}
+                  className="min-h-12 w-full rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-base text-[var(--byfpv-text)] outline-none focus:border-[var(--byfpv-accent)]"
+                >
+                  <option value="">Non renseigné</option>
+                  {FLYING_STYLE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <label
+                  htmlFor="auth-country"
+                  className="text-sm font-semibold text-[var(--byfpv-text)]"
+                >
+                  Pays
+                </label>
+                <select
+                  id="auth-country"
+                  value={countryCode}
+                  onChange={(event) => setCountryCode(event.target.value)}
+                  className="min-h-12 w-full rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-base text-[var(--byfpv-text)] outline-none focus:border-[var(--byfpv-accent)]"
+                >
+                  {COUNTRY_OPTIONS.map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          ) : null}
+
           {mode === "sign-in" ? (
             <Link
               href="/auth/forgot-password"
@@ -170,7 +365,7 @@ export default function AuthPage() {
 
           <button
             type="submit"
-            disabled={isPending}
+            disabled={mode === "sign-in" ? isPending : isSignUpSubmitDisabled}
             className="byfpv-accent-button mt-2 inline-flex min-h-12 items-center justify-center px-6 text-sm"
           >
             {isPending
