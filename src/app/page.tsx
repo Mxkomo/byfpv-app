@@ -198,7 +198,7 @@ function StatsSection({
         </div>
         <div>
           <p className="text-4xl font-bold text-[var(--byfpv-accent)]">
-            Chaque semaine
+            Chaque jour
           </p>
           <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
             catalogue et prix mis à jour automatiquement
