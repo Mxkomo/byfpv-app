@@ -6,7 +6,16 @@ import byfpvIcon from "./logos/ByFPV_logo_white2.png";
 import {
   getCatalogStats,
   getRecentComponents,
+  type RecentCatalogComponent,
 } from "@/features/catalog/get-recent-components";
+import { getActiveMarketCountryCode } from "@/lib/market/market-server";
+import {
+  createBuilderPublicMarketOfferTargetKey,
+  getBestKnownBuilderPublicMarketOfferPriceCents,
+  type BuilderPublicMarketOffer,
+} from "@/features/builder/builder-public-market-offer";
+import { loadBestBuilderPublicMarketOffers } from "@/server/builder-public-market-offers";
+import { getBuilderPublicMarketOffersRuntime } from "@/server/builder-public-market-offers/builder-public-market-offers-runtime";
 import { createBuilderComponentDetailPath } from "./builder/builder-component-detail";
 import { CatalogComponentCard } from "./components/catalog-component-card";
 import { ScrollReveal } from "./scroll-reveal";
@@ -122,10 +131,30 @@ function HowItWorksSection() {
   );
 }
 
+function resolveRecentComponentPrice({
+  marketOffers,
+  component,
+}: {
+  marketOffers: Record<string, BuilderPublicMarketOffer>;
+  component: RecentCatalogComponent;
+}) {
+  const offer =
+    marketOffers[createBuilderPublicMarketOfferTargetKey("component", component.id)] ??
+    null;
+  const offerPriceCents = getBestKnownBuilderPublicMarketOfferPriceCents(offer);
+
+  return {
+    priceCents: offerPriceCents ?? component.priceCents,
+    isListingPrice: offerPriceCents !== null && offer?.scope === "listing",
+  };
+}
+
 function RecentComponentsSection({
   components,
+  marketOffers,
 }: {
   components: Awaited<ReturnType<typeof getRecentComponents>>;
+  marketOffers: Record<string, BuilderPublicMarketOffer>;
 }) {
   if (components.length === 0) {
     return null;
@@ -148,23 +177,27 @@ function RecentComponentsSection({
         </Link>
       </div>
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {components.map((component) => (
-          <CatalogComponentCard
-            key={component.id}
-            categoryLabel={component.categoryLabel}
-            brand={component.brand}
-            model={component.model}
-            imageUrl={component.imageUrl}
-            imageLabel={`Image de ${component.brand} ${component.model}`}
-            priceCents={component.priceCents}
-            isListingPrice={false}
-            specs={[]}
-            detailHref={createBuilderComponentDetailPath(
-              component.categorySlug,
-              component.slug,
-            )}
-          />
-        ))}
+        {components.map((component) => {
+          const price = resolveRecentComponentPrice({ marketOffers, component });
+
+          return (
+            <CatalogComponentCard
+              key={component.id}
+              categoryLabel={component.categoryLabel}
+              brand={component.brand}
+              model={component.model}
+              imageUrl={component.imageUrl}
+              imageLabel={`Image de ${component.brand} ${component.model}`}
+              priceCents={price.priceCents}
+              isListingPrice={price.isListingPrice}
+              specs={[]}
+              detailHref={createBuilderComponentDetailPath(
+                component.categorySlug,
+                component.slug,
+              )}
+            />
+          );
+        })}
       </div>
     </section>
   );
@@ -210,9 +243,19 @@ function StatsSection({
 }
 
 export default async function Home() {
-  const [recentComponents, stats] = await Promise.all([
+  const activeMarket = await getActiveMarketCountryCode();
+  const [recentComponents, stats, marketOffers] = await Promise.all([
     getRecentComponents(6),
     getCatalogStats(),
+    Promise.resolve()
+      .then(() => getBuilderPublicMarketOffersRuntime())
+      .then((runtime) =>
+        loadBestBuilderPublicMarketOffers({
+          repository: runtime.repository,
+          market: activeMarket,
+        }),
+      )
+      .catch(() => ({}) as Record<string, BuilderPublicMarketOffer>),
   ]);
 
   return (
@@ -261,7 +304,10 @@ export default async function Home() {
         <HowItWorksSection />
       </ScrollReveal>
       <ScrollReveal delayMs={200}>
-        <RecentComponentsSection components={recentComponents} />
+        <RecentComponentsSection
+          components={recentComponents}
+          marketOffers={marketOffers}
+        />
       </ScrollReveal>
       <ScrollReveal delayMs={300}>
         <StatsSection
