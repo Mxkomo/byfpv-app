@@ -30,32 +30,34 @@ type MotorStructuredSpecField = Readonly<{
     | "max_battery_cells";
   label: string;
   type: "text" | "number";
-  min?: string;
-  step?: string;
+  inputMode?: "decimal" | "numeric";
   placeholder?: string;
 }>;
 
+// Champs numériques en type="text" + inputMode plutôt que type="number" :
+// un <input type="number"> rejette silencieusement la virgule décimale
+// (ex. "22,5" tapé devient "22" dans le DOM, sans erreur ni avertissement),
+// ce qui fait passer un champ pourtant rempli pour manquant. Le parsing
+// serveur (formNumber) gère déjà la virgule comme le point ; il suffit que
+// le champ la laisse passer.
 const FIELDS: readonly MotorStructuredSpecField[] = [
   {
     name: "stator_width_mm",
     label: "Largeur du stator (mm)",
-    type: "number",
-    min: "0.01",
-    step: "any",
+    type: "text",
+    inputMode: "decimal",
   },
   {
     name: "stator_height_mm",
     label: "Hauteur du stator (mm)",
-    type: "number",
-    min: "0.01",
-    step: "any",
+    type: "text",
+    inputMode: "decimal",
   },
   {
     name: "kv",
     label: "KV",
-    type: "number",
-    min: "1",
-    step: "1",
+    type: "text",
+    inputMode: "numeric",
   },
   {
     name: "mount_pattern_mm",
@@ -71,30 +73,26 @@ const FIELDS: readonly MotorStructuredSpecField[] = [
   {
     name: "shaft_diameter_mm",
     label: "Diamètre de l’axe (mm)",
-    type: "number",
-    min: "0.01",
-    step: "any",
+    type: "text",
+    inputMode: "decimal",
   },
   {
     name: "motor_weight_grams",
     label: "Poids du moteur (g)",
-    type: "number",
-    min: "0.01",
-    step: "any",
+    type: "text",
+    inputMode: "decimal",
   },
   {
     name: "min_battery_cells",
     label: "Cellules batterie minimales (S)",
-    type: "number",
-    min: "1",
-    step: "1",
+    type: "text",
+    inputMode: "numeric",
   },
   {
     name: "max_battery_cells",
     label: "Cellules batterie maximales (S)",
-    type: "number",
-    min: "1",
-    step: "1",
+    type: "text",
+    inputMode: "numeric",
   },
 ];
 
@@ -186,8 +184,7 @@ export function ProviderProductMotorStructuredSpecSourceForm({
               id={`motor-structured-source-${field.name}`}
               name={field.name}
               type={field.type}
-              min={field.min}
-              step={field.step}
+              inputMode={field.inputMode}
               placeholder={field.placeholder}
               defaultValue={initialDraft?.[field.name] ?? ""}
               className="mt-2 min-h-11 w-full rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-3 py-2 text-sm text-[var(--byfpv-text)] outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"

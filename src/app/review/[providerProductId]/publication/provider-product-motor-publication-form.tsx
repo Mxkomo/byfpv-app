@@ -646,7 +646,6 @@ export function ProviderProductMotorPublicationForm({
       setConfirmedTechnicalReference(
         confirmationState.confirmedTechnicalReference,
       );
-      setConfirmPublication(false);
       setAcknowledgedWarnings(
         successfulPreview.parsedForm.executionArguments.input
           .acknowledgedQualityWarnings ?? [],
