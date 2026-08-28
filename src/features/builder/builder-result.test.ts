@@ -415,7 +415,7 @@ describe("builder result completeness", () => {
     ).toBe("incomplete");
   });
 
-  it("liste les douze composants manquants dans l'ordre du builder", () => {
+  it("liste les dix composants requis manquants dans l'ordre du builder (GPS et buzzer sont optionnels)", () => {
     expect(
       getBuilderResult(createEmptyBuilderSelectionIds(), catalogs)
         .missingComponents,
@@ -428,8 +428,6 @@ describe("builder result completeness", () => {
       "un contrôleur de vol compatible",
       "un récepteur radio compatible",
       "un émetteur vidéo compatible",
-      "un module GPS compatible",
-      "un buzzer compatible",
       "une caméra FPV compatible",
       "une antenne vidéo compatible",
     ]);
@@ -449,6 +447,24 @@ describe("builder result completeness", () => {
     expect(
       getBuilderResult(createEmptyBuilderSelectionIds(), catalogs).status,
     ).not.toBe("compatible");
+  });
+
+  it("marque une configuration sans GPS ni buzzer comme complète et compatible (composants optionnels)", () => {
+    const result = getBuilderResult(
+      { ...completeSelection, gpsModuleId: "", buzzerId: "" },
+      catalogs,
+    );
+
+    expect(result.status).toBe("compatible");
+    expect(result.missingComponents).toEqual([]);
+    expect(
+      result.compatibilityChecks.map((check) => check.id),
+    ).not.toEqual(
+      expect.arrayContaining([
+        "flight-controller-radio-receiver-video-transmitter-gps-module",
+        "battery-buzzer",
+      ]),
+    );
   });
 
   it("marque une configuration complète et valide comme compatible", () => {
@@ -572,7 +588,7 @@ describe("builder result completeness", () => {
       title: "Résultat",
       status: "incomplete",
       statusLabel: "Configuration incomplète",
-      missingComponentCount: 12,
+      missingComponentCount: 10,
       href: "/builder/result",
     });
   });

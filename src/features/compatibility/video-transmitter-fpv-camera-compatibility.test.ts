@@ -303,6 +303,87 @@ describe("checkVideoTransmitterFpvCameraCompatibility", () => {
     });
   });
 
+  describe("PAL/NTSC sont des formats de diffusion analogique, pas des systèmes vidéo distincts", () => {
+    it("accepte un VTX Analog et une caméra PAL", () => {
+      const result = checkVideoTransmitterFpvCameraCompatibility(
+        createVideoTransmitterSpecifications({ video_system: "Analog" }),
+        createFpvCameraSpecifications({ video_system: "PAL" }),
+      );
+
+      expect(result.compatible).toBe(true);
+      expect(result.verdict).toBe("compatible");
+    });
+
+    it("accepte un VTX PAL et une caméra Analog", () => {
+      const result = checkVideoTransmitterFpvCameraCompatibility(
+        createVideoTransmitterSpecifications({ video_system: "PAL" }),
+        createFpvCameraSpecifications({ video_system: "Analog" }),
+      );
+
+      expect(result.compatible).toBe(true);
+    });
+
+    it("accepte un VTX PAL et une caméra NTSC", () => {
+      const result = checkVideoTransmitterFpvCameraCompatibility(
+        createVideoTransmitterSpecifications({ video_system: "PAL" }),
+        createFpvCameraSpecifications({ video_system: "NTSC" }),
+      );
+
+      expect(result.compatible).toBe(true);
+    });
+
+    it("accepte un VTX NTSC/PAL et une caméra PAL", () => {
+      const result = checkVideoTransmitterFpvCameraCompatibility(
+        createVideoTransmitterSpecifications({ video_system: "NTSC/PAL" }),
+        createFpvCameraSpecifications({ video_system: "PAL" }),
+      );
+
+      expect(result.compatible).toBe(true);
+    });
+
+    it("mentionne les deux libellés d'origine dans le message compatible quand ils diffèrent", () => {
+      const result = checkVideoTransmitterFpvCameraCompatibility(
+        createVideoTransmitterSpecifications({ video_system: "PAL" }),
+        createFpvCameraSpecifications({ video_system: "Analog" }),
+      );
+
+      expect(result.message).toContain("PAL");
+      expect(result.message).toContain("Analog");
+    });
+
+    it("refuse toujours un VTX PAL et une caméra Digital", () => {
+      const result = checkVideoTransmitterFpvCameraCompatibility(
+        createVideoTransmitterSpecifications({ video_system: "PAL" }),
+        createFpvCameraSpecifications({ video_system: "Digital" }),
+      );
+
+      expect(result.compatible).toBe(false);
+      expect(result.verdict).toBe("incompatible");
+    });
+
+    it("refuse un système explicitement numérique même s'il mentionne NTSC/PAL en négation", () => {
+      const result = checkVideoTransmitterFpvCameraCompatibility(
+        createVideoTransmitterSpecifications({ video_system: "NTSC/PAL" }),
+        createFpvCameraSpecifications({
+          video_system: "Numérique HD (DJI Digital System, non NTSC/PAL)",
+        }),
+      );
+
+      expect(result.compatible).toBe(false);
+      expect(result.verdict).toBe("incompatible");
+    });
+
+    it("conserve les libellés d'origine (pas la famille canonique) dans le contexte du résultat", () => {
+      const result = checkVideoTransmitterFpvCameraCompatibility(
+        createVideoTransmitterSpecifications({ video_system: "PAL" }),
+        createFpvCameraSpecifications({ video_system: "NTSC" }),
+      );
+
+      expect(result.videoTransmitterVideoSystem).toBe("PAL");
+      expect(result.fpvCameraVideoSystem).toBe("NTSC");
+    });
+  });
+
   describe("données manquantes", () => {
     it("retourne missing-data quand le système vidéo du VTX est null", () => {
       const result = checkVideoTransmitterFpvCameraCompatibility(

@@ -75,6 +75,11 @@ export type BuilderConfigurationCompleteness = {
   missingCompatibleComponents: string[];
 };
 
+// GPS et buzzer sont acceptés dans BuilderConfigurationCompletenessInput
+// pour compatibilité, mais optionnels sur un build FPV : leur absence ne
+// rend pas la configuration incomplète (voir RESULT_COMPONENT_ORDER,
+// required: false, dans builder-result.ts), donc ils ne sont pas
+// destructurés/utilisés ci-dessous.
 export function getBuilderConfigurationCompleteness({
   selectedFrame,
   selectedMotor,
@@ -84,8 +89,6 @@ export function getBuilderConfigurationCompleteness({
   selectedFlightController,
   selectedRadioReceiver,
   selectedVideoTransmitter,
-  selectedGpsModule,
-  selectedBuzzer,
   selectedFpvCamera,
   selectedVideoAntenna,
   fcEscStackId,
@@ -103,8 +106,6 @@ export function getBuilderConfigurationCompleteness({
     electronicsComplete ? null : "un ensemble ESC + contrôleur de vol compatible",
     selectedRadioReceiver ? null : "un récepteur radio compatible",
     selectedVideoTransmitter ? null : "un émetteur vidéo compatible",
-    selectedGpsModule ? null : "un module GPS compatible",
-    selectedBuzzer ? null : "un buzzer compatible",
     selectedFpvCamera ? null : "une caméra FPV compatible",
     selectedVideoAntenna ? null : "une antenne vidéo compatible",
   ].filter((value): value is string => value !== null);

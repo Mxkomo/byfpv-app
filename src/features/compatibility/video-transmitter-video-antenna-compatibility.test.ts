@@ -559,4 +559,71 @@ describe("checkVideoTransmitterVideoAntennaCompatibility", () => {
       expect(result.verdict).not.toBe("incompatible");
     });
   });
+
+  describe("connecteur d'antenne manquant des deux côtés", () => {
+    it("retourne un code et un message dédiés, moins alarmistes, quand le connecteur manque des deux côtés", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ antenna_connector: null }),
+        createVideoAntennaSpecifications({ connector_type: null }),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.compatible).toBe(false);
+      expect(result.code).toBe(
+        VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES
+          .missingConnectorDataBothSides,
+      );
+      expect(result.message).not.toContain("bande de fréquence");
+      expect(result.message).toContain("connecteur");
+      expect(result.message).not.toMatch(/incompatibles? ?$/);
+    });
+
+    it("garde le code générique de donnée manquante quand seul un côté n'a pas de connecteur", () => {
+      const vtxOnlyMissing = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ antenna_connector: null }),
+        createVideoAntennaSpecifications(),
+      );
+      const antennaOnlyMissing = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications(),
+        createVideoAntennaSpecifications({ connector_type: null }),
+      );
+
+      expect(vtxOnlyMissing.code).toBe(
+        VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES.missingData,
+      );
+      expect(antennaOnlyMissing.code).toBe(
+        VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES.missingData,
+      );
+    });
+
+    it("garde le code générique de donnée manquante quand le connecteur ET la bande manquent, même des deux côtés", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({
+          frequency_band: null,
+          antenna_connector: null,
+        }),
+        createVideoAntennaSpecifications({
+          frequency_band: null,
+          connector_type: null,
+        }),
+      );
+
+      expect(result.code).toBe(
+        VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES.missingData,
+      );
+    });
+
+    it("liste bien les deux champs manquants dans missingFields", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ antenna_connector: null }),
+        createVideoAntennaSpecifications({ connector_type: null }),
+      );
+
+      if (result.verdict !== "missing-data") throw new Error("unreachable");
+      expect(result.missingFields).toEqual([
+        { component: "videoTransmitter", field: "antenna_connector" },
+        { component: "videoAntenna", field: "connector_type" },
+      ]);
+    });
+  });
 });

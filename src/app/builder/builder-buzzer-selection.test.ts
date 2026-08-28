@@ -381,7 +381,7 @@ describe("builder buzzer integration", () => {
     expect(afterAntennaChange.fpvCameraId).toBe("camera-1");
   });
 
-  it("changer le buzzer conserve GPS, caméra et antenne, et la complétude exige seulement le buzzer", () => {
+  it("changer le buzzer conserve GPS, caméra et antenne ; le buzzer est optionnel et n'affecte jamais la complétude", () => {
     const nextSelection = updateSelectionAfterBuzzerChange(
       completeSelection,
       "buzzer-2",
@@ -400,7 +400,7 @@ describe("builder buzzer integration", () => {
       selectedFpvCamera: { id: "camera-1" },
       selectedVideoAntenna: { id: "antenna-1" },
     };
-    const incompleteConfiguration = getBuilderConfigurationCompleteness({
+    const configurationWithoutBuzzer = getBuilderConfigurationCompleteness({
       ...selectedComponentsBeforeBuzzer,
       selectedBuzzer: undefined,
     });
@@ -413,10 +413,8 @@ describe("builder buzzer integration", () => {
     expect(nextSelection.gpsModuleId).toBe("gps-1");
     expect(nextSelection.fpvCameraId).toBe("camera-1");
     expect(nextSelection.videoAntennaId).toBe("antenna-1");
-    expect(incompleteConfiguration.isComplete).toBe(false);
-    expect(incompleteConfiguration.missingCompatibleComponents).toEqual([
-      "un buzzer compatible",
-    ]);
+    expect(configurationWithoutBuzzer.isComplete).toBe(true);
+    expect(configurationWithoutBuzzer.missingCompatibleComponents).toEqual([]);
     expect(completeConfiguration.isComplete).toBe(true);
     expect(completeConfiguration.missingCompatibleComponents).not.toContain(
       "un buzzer compatible",

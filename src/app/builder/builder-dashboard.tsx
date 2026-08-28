@@ -129,7 +129,11 @@ export function BuilderDashboard({
                       : "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-accent)]"
                 }`}
               >
-                {slot.status === "À sélectionner" ? "Requis" : slot.status}
+                {slot.status === "À sélectionner"
+                  ? slot.required
+                    ? "Requis"
+                    : "Optionnel"
+                  : slot.status}
               </span>
               {slot.href ? (
                 <Link

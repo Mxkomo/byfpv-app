@@ -12,6 +12,8 @@ export const VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES = {
   frequencyAndConnectorDiffer:
     "VIDEO_TRANSMITTER_FREQUENCY_AND_CONNECTOR_DIFFER_FROM_VIDEO_ANTENNA",
   missingData: "VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_MISSING_DATA",
+  missingConnectorDataBothSides:
+    "VIDEO_TRANSMITTER_VIDEO_ANTENNA_MISSING_CONNECTOR_DATA_BOTH_SIDES",
 } as const;
 
 type VideoTransmitterVideoAntennaCompatibilityCode =
@@ -116,6 +118,51 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
   ]);
 
   if (missingFields.length > 0) {
+    // Cas fréquent : la bande de fréquence est connue des deux côtés mais le
+    // connecteur d'antenne n'est renseigné ni côté VTX ni côté antenne
+    // (sourcing gap connu sur de nombreuses fiches AliExpress, voir
+    // docs/video-transmitter-import-blocked-missing-specs.md). Afficher le
+    // même message générique que pour une bande de fréquence manquante
+    // laisserait croire à une incompatibilité potentielle, alors que les
+    // connecteurs RF (U.FL, MMCX, SMA, RP-SMA…) sont en pratique adaptables
+    // avec un câble ou un connecteur de rechange. On distingue donc ce cas
+    // (et uniquement celui-ci — s'il manque aussi la bande d'un côté, le
+    // doute porte sur plus que le connecteur et le message générique reste
+    // approprié) pour un message moins alarmiste, tout en gardant le verdict
+    // "missing-data" (ne bloque pas la progression, n'affiche jamais
+    // "compatible" pour une donnée non vérifiée — voir Priority 5 dans
+    // compatibility-verdict.ts).
+    const connectorDataMissingOnBothSidesOnly =
+      videoTransmitterAntennaConnector === null &&
+      videoAntennaConnector === null &&
+      videoTransmitterFrequencyBand !== null &&
+      videoAntennaFrequencyBand !== null;
+
+    if (connectorDataMissingOnBothSidesOnly) {
+      return {
+        verdict: "missing-data",
+        compatible: false,
+        code: VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES
+          .missingConnectorDataBothSides,
+        message:
+          "Le connecteur d'antenne n'est renseigné ni pour le VTX ni pour " +
+          "l'antenne vidéo : cette information ne peut pas être vérifiée " +
+          "automatiquement. Les connecteurs RF (U.FL, MMCX, SMA, RP-SMA…) " +
+          "sont généralement adaptables avec un câble ou un connecteur de " +
+          "rechange, donc cela ne signifie pas que le VTX et l'antenne " +
+          "sont incompatibles.",
+        missingFields,
+        videoTransmitterFrequencyBand,
+        videoAntennaFrequencyBand,
+        videoTransmitterAntennaConnector,
+        videoAntennaConnector,
+        frequencyBandMatches:
+          videoTransmitterFrequencyBand === videoAntennaFrequencyBand,
+        connectorMatches: false,
+        incompatibilityMessages: [],
+      };
+    }
+
     return {
       verdict: "missing-data",
       compatible: false,

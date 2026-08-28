@@ -90,7 +90,7 @@ describe("slots du dashboard builder", () => {
     const progress = getBuilderSelectionProgress(selection);
 
     expect(progress.selectedCount).toBe(expectedCount);
-    expect(progress.totalCount).toBe(11);
+    expect(progress.totalCount).toBe(9);
   });
 
   it("conserve les tokens critiques et le shell responsive du frame Figma", () => {

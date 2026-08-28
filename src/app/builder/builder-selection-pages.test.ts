@@ -181,8 +181,8 @@ describe("builder selection pages", () => {
   it("calcule une progression à zéro sur une sélection vide", () => {
     expect(getBuilderSelectionProgress(createEmptyBuilderSelectionIds())).toEqual({
       selectedCount: 0,
-      totalCount: 11,
-      label: "0 / 11 composants sélectionnés",
+      totalCount: 9,
+      label: "0 / 9 composants sélectionnés",
     });
   });
 
@@ -191,13 +191,13 @@ describe("builder selection pages", () => {
     selection.frameId = "frame-alpha";
 
     expect(getBuilderSelectionProgress(selection).label).toBe(
-      "1 / 11 composants sélectionnés",
+      "1 / 9 composants sélectionnés",
     );
   });
 
-  it("calcule une progression à douze avec tous les IDs renseignés", () => {
+  it("calcule une progression complète avec tous les IDs renseignés (GPS et buzzer exclus du décompte, optionnels)", () => {
     expect(getBuilderSelectionProgress(createCompleteSelection()).label).toBe(
-      "11 / 11 composants sélectionnés",
+      "9 / 9 composants sélectionnés",
     );
   });
 

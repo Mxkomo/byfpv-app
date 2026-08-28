@@ -3,6 +3,7 @@ import {
   formatBuilderWeightSummary,
   applyBuilderPublicMarketOfferPrices,
   getBuilderResult,
+  isBuilderCategoryOptional,
   type BuilderResultStatus,
 } from "../../features/builder/builder-result";
 import {
@@ -51,6 +52,9 @@ export type BuilderDashboardSlotState = {
   isDisabled: boolean;
   message: string | null;
   selectedComponent: BuilderCatalogComponent | undefined;
+  /** GPS et buzzer sont optionnels sur un build FPV — false pour ces deux
+   * catégories, true partout ailleurs (voir isBuilderCategoryOptional). */
+  required: boolean;
 };
 
 export type BuilderDashboardResultCardState = {
@@ -67,6 +71,9 @@ export type BuilderDashboardResultCardState = {
   href: "/builder/result";
 };
 
+// GPS et buzzer sont optionnels sur un build FPV : ils ne comptent pas
+// dans le dénominateur de progression (voir RESULT_COMPONENT_ORDER,
+// required: false, dans builder-result.ts).
 const INDEPENDENT_SELECTION_ID_KEYS = [
   "frameId",
   "propellerId",
@@ -74,8 +81,6 @@ const INDEPENDENT_SELECTION_ID_KEYS = [
   "batteryId",
   "radioReceiverId",
   "videoTransmitterId",
-  "gpsModuleId",
-  "buzzerId",
   "fpvCameraId",
   "videoAntennaId",
 ] as const satisfies readonly (keyof BuilderSelectionIds)[];
@@ -159,6 +164,7 @@ function resolveStackDashboardSlot({
         ? "Un ESC ou un contrôleur de vol séparé est déjà sélectionné."
         : null,
     selectedComponent: undefined,
+    required: !isBuilderCategoryOptional(slot.slug),
   };
 }
 
@@ -207,6 +213,7 @@ function resolveUnitDashboardSlot({
     isDisabled,
     message: missingPrerequisiteMessage,
     selectedComponent,
+    required: !isBuilderCategoryOptional(slot.slug),
   };
 
   return selection.fcEscStackId !== "" &&

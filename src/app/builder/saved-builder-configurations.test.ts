@@ -855,7 +855,7 @@ describe("saved builder configurations catalog resolution", () => {
     );
 
     expect(getBuilderSelectionProgress(resolved.sanitizedSelection).selectedCount).toBe(
-      10,
+      8,
     );
     expect(getBuilderResult(resolved.sanitizedSelection, catalogs).status).toBe(
       "incomplete",

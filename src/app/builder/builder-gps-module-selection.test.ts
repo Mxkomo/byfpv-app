@@ -438,7 +438,7 @@ describe("builder GPS module integration", () => {
     expect(afterAntennaChange.fpvCameraId).toBe("camera-1");
   });
 
-  it("exige exactement un module GPS compatible lorsqu'il est le seul manquant", () => {
+  it("le module GPS est optionnel : son absence n'affecte jamais la complétude", () => {
     const selectedComponentsBeforeGps = {
       fcEscStackId: "",
       selectedFrame: { id: "frame-1" },
@@ -453,7 +453,7 @@ describe("builder GPS module integration", () => {
       selectedFpvCamera: { id: "camera-1" },
       selectedVideoAntenna: { id: "antenna-1" },
     };
-    const incompleteConfiguration = getBuilderConfigurationCompleteness({
+    const configurationWithoutGps = getBuilderConfigurationCompleteness({
       ...selectedComponentsBeforeGps,
       selectedGpsModule: undefined,
     });
@@ -462,10 +462,8 @@ describe("builder GPS module integration", () => {
       selectedGpsModule: compatibleGpsModule,
     });
 
-    expect(incompleteConfiguration.isComplete).toBe(false);
-    expect(incompleteConfiguration.missingCompatibleComponents).toEqual([
-      "un module GPS compatible",
-    ]);
+    expect(configurationWithoutGps.isComplete).toBe(true);
+    expect(configurationWithoutGps.missingCompatibleComponents).toEqual([]);
     expect(completeConfiguration.isComplete).toBe(true);
     expect(completeConfiguration.missingCompatibleComponents).not.toContain(
       "un module GPS compatible",

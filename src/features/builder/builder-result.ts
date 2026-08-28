@@ -126,8 +126,10 @@ type CompleteBuilderResultResolvedComponents = {
   flightController: CatalogFlightController;
   radioReceiver: CatalogRadioReceiver;
   videoTransmitter: CatalogVideoTransmitter;
-  gpsModule: CatalogGpsModule;
-  buzzer: CatalogBuzzer;
+  // Optionnels : un build peut être complet sans GPS ni buzzer, voir
+  // `required: false` sur ces entrées dans RESULT_COMPONENT_ORDER.
+  gpsModule: CatalogGpsModule | undefined;
+  buzzer: CatalogBuzzer | undefined;
   fpvCamera: CatalogFpvCamera;
   videoAntenna: CatalogVideoAntenna;
   fcEscStack: CatalogFcEscStack | null;
@@ -190,6 +192,7 @@ const RESULT_COMPONENT_ORDER = [
     selectionKey: "frameId",
     catalogKey: "frames",
     componentKey: "frame",
+    required: true,
   },
   {
     slug: "propeller",
@@ -198,6 +201,7 @@ const RESULT_COMPONENT_ORDER = [
     selectionKey: "propellerId",
     catalogKey: "propellers",
     componentKey: "propeller",
+    required: true,
   },
   {
     slug: "motor",
@@ -206,6 +210,7 @@ const RESULT_COMPONENT_ORDER = [
     selectionKey: "motorId",
     catalogKey: "motors",
     componentKey: "motor",
+    required: true,
   },
   {
     slug: "battery",
@@ -214,6 +219,7 @@ const RESULT_COMPONENT_ORDER = [
     selectionKey: "batteryId",
     catalogKey: "batteries",
     componentKey: "battery",
+    required: true,
   },
   {
     slug: "esc",
@@ -222,6 +228,7 @@ const RESULT_COMPONENT_ORDER = [
     selectionKey: "escId",
     catalogKey: "escs",
     componentKey: "esc",
+    required: true,
   },
   {
     slug: "flight-controller",
@@ -230,6 +237,7 @@ const RESULT_COMPONENT_ORDER = [
     selectionKey: "flightControllerId",
     catalogKey: "flightControllers",
     componentKey: "flightController",
+    required: true,
   },
   {
     slug: "radio-receiver",
@@ -238,6 +246,7 @@ const RESULT_COMPONENT_ORDER = [
     selectionKey: "radioReceiverId",
     catalogKey: "radioReceivers",
     componentKey: "radioReceiver",
+    required: true,
   },
   {
     slug: "video-transmitter",
@@ -246,6 +255,7 @@ const RESULT_COMPONENT_ORDER = [
     selectionKey: "videoTransmitterId",
     catalogKey: "videoTransmitters",
     componentKey: "videoTransmitter",
+    required: true,
   },
   {
     slug: "gps-module",
@@ -254,6 +264,7 @@ const RESULT_COMPONENT_ORDER = [
     selectionKey: "gpsModuleId",
     catalogKey: "gpsModules",
     componentKey: "gpsModule",
+    required: false,
   },
   {
     slug: "buzzer",
@@ -262,6 +273,7 @@ const RESULT_COMPONENT_ORDER = [
     selectionKey: "buzzerId",
     catalogKey: "buzzers",
     componentKey: "buzzer",
+    required: false,
   },
   {
     slug: "fpv-camera",
@@ -270,6 +282,7 @@ const RESULT_COMPONENT_ORDER = [
     selectionKey: "fpvCameraId",
     catalogKey: "fpvCameras",
     componentKey: "fpvCamera",
+    required: true,
   },
   {
     slug: "video-antenna",
@@ -278,10 +291,24 @@ const RESULT_COMPONENT_ORDER = [
     selectionKey: "videoAntennaId",
     catalogKey: "videoAntennas",
     componentKey: "videoAntenna",
+    required: true,
   },
 ] as const;
 
 type ResultComponentConfig = (typeof RESULT_COMPONENT_ORDER)[number];
+
+const OPTIONAL_RESULT_COMPONENT_SLUGS = new Set<string>(
+  RESULT_COMPONENT_ORDER.filter((config) => config.required === false).map(
+    (config) => config.slug,
+  ),
+);
+
+/** Un drone FPV peut voler sans GPS ni buzzer — ces catégories ne bloquent
+ * jamais la complétude d'un build (voir `required: false` ci-dessus). Sert
+ * à adapter l'affichage ("Optionnel" plutôt que "Requis") côté dashboard. */
+export function isBuilderCategoryOptional(slug: string): boolean {
+  return OPTIONAL_RESULT_COMPONENT_SLUGS.has(slug);
+}
 
 type CatalogComponent =
   | CatalogFrame
@@ -342,6 +369,7 @@ function getMissingComponents(
   const missingComponents: string[] = [];
 
   for (const config of RESULT_COMPONENT_ORDER) {
+    if (config.required === false) continue;
     if (
       resolvedComponents.fcEscStack &&
       (config.slug === "esc" || config.slug === "flight-controller")
@@ -698,24 +726,35 @@ function getCompatibilityChecks(
         components.videoTransmitter.specifications,
       ),
     ),
-    buildCheck(
-      "flight-controller-radio-receiver-video-transmitter-gps-module",
-      "Contrôleur de vol - Récepteur radio - Émetteur vidéo - Module GPS",
-      checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility(
-        components.flightController.specifications,
-        components.radioReceiver.specifications,
-        components.videoTransmitter.specifications,
-        components.gpsModule.specifications,
-      ),
-    ),
-    buildCheck(
-      "battery-buzzer",
-      "Batterie - Buzzer",
-      checkBatteryBuzzerCompatibility(
-        components.battery.specifications,
-        components.buzzer.specifications,
-      ),
-    ),
+    // GPS et buzzer sont optionnels : si absents du build, on ne construit
+    // simplement pas leur check plutôt que de bloquer ou d'inventer un
+    // résultat "non applicable".
+    ...(components.gpsModule
+      ? [
+          buildCheck(
+            "flight-controller-radio-receiver-video-transmitter-gps-module",
+            "Contrôleur de vol - Récepteur radio - Émetteur vidéo - Module GPS",
+            checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility(
+              components.flightController.specifications,
+              components.radioReceiver.specifications,
+              components.videoTransmitter.specifications,
+              components.gpsModule.specifications,
+            ),
+          ),
+        ]
+      : []),
+    ...(components.buzzer
+      ? [
+          buildCheck(
+            "battery-buzzer",
+            "Batterie - Buzzer",
+            checkBatteryBuzzerCompatibility(
+              components.battery.specifications,
+              components.buzzer.specifications,
+            ),
+          ),
+        ]
+      : []),
     buildCheck(
       "video-transmitter-fpv-camera",
       "Émetteur vidéo - Caméra FPV",
@@ -746,7 +785,9 @@ function hasAllComponents(
   return RESULT_COMPONENT_ORDER
     .filter(
       (config) =>
-        config.slug !== "esc" && config.slug !== "flight-controller",
+        config.required !== false &&
+        config.slug !== "esc" &&
+        config.slug !== "flight-controller",
     )
     .every((config) => Boolean(getComponentFromResolved(config, components)));
 }

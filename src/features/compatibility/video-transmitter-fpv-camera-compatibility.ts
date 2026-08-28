@@ -43,7 +43,34 @@ type VideoTransmitterFpvCameraCompatibilityContext = {
 export type VideoTransmitterFpvCameraCompatibilityResult =
   CompatibilityCheckOutcome<VideoTransmitterFpvCameraCompatibilityContext>;
 
-// Vérifie uniquement l'égalité stricte du système vidéo entre le VTX et la caméra FPV.
+const DIGITAL_VIDEO_SYSTEM_PATTERN = /digital|num[ée]rique/i;
+const ANALOG_BROADCAST_FORMAT_PATTERN = /\b(pal|ntsc|secam)\b/i;
+
+/**
+ * PAL/NTSC/SECAM sont des standards de diffusion analogique (une
+ * résolution/fréquence de rafraîchissement historique), pas des systèmes
+ * vidéo distincts du "Analog" générique : une caméra PAL fonctionne
+ * normalement avec n'importe quel VTX analogique, sans restriction de
+ * format. `video_system` étant un champ texte libre du catalogue, on y
+ * trouve indifféremment "Analog", "PAL", "NTSC/PAL" pour des produits
+ * pourtant tous analogiques. On recode donc les libellés de diffusion
+ * analogique connus vers la valeur canonique "Analog" avant de comparer,
+ * pour qu'ils ne produisent jamais une incompatibilité artificielle face
+ * à "Analog" (ou entre eux). Un système explicitement qualifié de
+ * numérique (ex. "Numérique HD (DJI Digital System, non NTSC/PAL)")
+ * n'est jamais recodé, même s'il mentionne NTSC/PAL en négation.
+ */
+function canonicalizeVideoSystem(value: string): string {
+  if (DIGITAL_VIDEO_SYSTEM_PATTERN.test(value)) {
+    return value;
+  }
+
+  return ANALOG_BROADCAST_FORMAT_PATTERN.test(value) ? "Analog" : value;
+}
+
+// Vérifie l'égalité du système vidéo (analogique/numérique) entre le VTX
+// et la caméra FPV, après avoir replié les standards de diffusion
+// analogique (PAL/NTSC/SECAM) sur "Analog" — voir canonicalizeVideoSystem.
 // La fréquence, la puissance, la résolution, le frame rate, le ratio d'image,
 // les tensions, le format mécanique et la largeur de caméra sont ignorés.
 // Les entrées doivent déjà avoir été validées avec les schémas Zod du catalogue.
@@ -83,13 +110,25 @@ export function checkVideoTransmitterFpvCameraCompatibility(
 
   const confirmedVideoTransmitterVideoSystem = videoTransmitterVideoSystem as string;
   const confirmedFpvCameraVideoSystem = fpvCameraVideoSystem as string;
+  const videoTransmitterVideoSystemFamily = canonicalizeVideoSystem(
+    confirmedVideoTransmitterVideoSystem,
+  );
+  const fpvCameraVideoSystemFamily = canonicalizeVideoSystem(
+    confirmedFpvCameraVideoSystem,
+  );
 
-  if (confirmedVideoTransmitterVideoSystem === confirmedFpvCameraVideoSystem) {
+  if (videoTransmitterVideoSystemFamily === fpvCameraVideoSystemFamily) {
+    const message =
+      confirmedVideoTransmitterVideoSystem === confirmedFpvCameraVideoSystem
+        ? `Le VTX et la caméra FPV utilisent tous les deux le système vidéo ${confirmedVideoTransmitterVideoSystem}.`
+        : `Le VTX (${confirmedVideoTransmitterVideoSystem}) et la caméra FPV (${confirmedFpvCameraVideoSystem}) ` +
+          `utilisent tous les deux un système vidéo ${videoTransmitterVideoSystemFamily}.`;
+
     return {
       verdict: "compatible",
       compatible: true,
       code: VIDEO_TRANSMITTER_FPV_CAMERA_COMPATIBILITY_CODES.videoSystemMatches,
-      message: `Le VTX et la caméra FPV utilisent tous les deux le système vidéo ${confirmedVideoTransmitterVideoSystem}.`,
+      message,
       videoTransmitterVideoSystem: confirmedVideoTransmitterVideoSystem,
       fpvCameraVideoSystem: confirmedFpvCameraVideoSystem,
     };
