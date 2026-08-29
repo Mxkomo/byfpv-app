@@ -1,8 +1,15 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createInMemoryRateLimiter } from "../../server/rate-limit/in-memory-rate-limiter";
 
 const USER_SAVED_BUILDS_TABLE = "user_saved_builds";
+
+// Anti-abus avant l'ouverture publique de ByFPV (voir audit sécurité) : un
+// utilisateur authentifié ne peut pas saturer user_saved_builds en boucle.
+const SHARE_SAVED_BUILDER_CONFIGURATION_RATE_LIMIT = createInMemoryRateLimiter(
+  { windowMs: 60_000, maxRequests: 60 },
+);
 
 // Cohérent avec MAX_SAVED_BUILDER_CONFIGURATIONS (saved-builder-configurations.ts)
 // et avec le trigger public.enforce_user_saved_builds_limit (voir migration
@@ -74,6 +81,16 @@ export async function shareSavedBuilderConfiguration(build: {
     return {
       ok: false,
       error: "Connecte-toi pour partager cette configuration.",
+    };
+  }
+
+  const rateLimitResult =
+    SHARE_SAVED_BUILDER_CONFIGURATION_RATE_LIMIT.consume(user.id);
+
+  if (!rateLimitResult.allowed) {
+    return {
+      ok: false,
+      error: "Trop de sauvegardes en peu de temps : réessaie dans une minute.",
     };
   }
 

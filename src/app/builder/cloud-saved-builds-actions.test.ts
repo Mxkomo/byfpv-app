@@ -101,10 +101,12 @@ describe("shareSavedBuilderConfiguration", () => {
   });
 
   function mockSupabaseForShare({
+    userId = "user-1",
     existingBuilds,
     existingBuildsError = null,
     upsertError = null,
   }: {
+    userId?: string;
     existingBuilds: { build_id: string }[];
     existingBuildsError?: unknown;
     upsertError?: unknown;
@@ -117,9 +119,7 @@ describe("shareSavedBuilderConfiguration", () => {
 
     vi.mocked(createClient).mockResolvedValue({
       auth: {
-        getUser: vi
-          .fn()
-          .mockResolvedValue({ data: { user: { id: "user-1" } } }),
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } } }),
       },
       from: vi.fn().mockReturnValue({ select, upsert }),
     } as never);
@@ -214,5 +214,38 @@ describe("shareSavedBuilderConfiguration", () => {
       error:
         "La limite de 30 configurations sauvegardées dans le cloud est atteinte.",
     });
+  });
+
+  it("rate-limits repeated calls from the same authenticated user beyond 60 per minute", async () => {
+    const userId = "user-rate-limit-target";
+    const { upsert } = mockSupabaseForShare({ userId, existingBuilds: [] });
+
+    for (let i = 0; i < 60; i += 1) {
+      const result = await shareSavedBuilderConfiguration(build);
+      expect(result).toEqual({ ok: true });
+    }
+
+    const result = await shareSavedBuilderConfiguration(build);
+
+    expect(result).toEqual({
+      ok: false,
+      error:
+        "Trop de sauvegardes en peu de temps : réessaie dans une minute.",
+    });
+    expect(upsert).toHaveBeenCalledTimes(60);
+  });
+
+  it("does not rate-limit a different user even after another user is limited", async () => {
+    const limitedUserId = "user-rate-limit-other";
+    mockSupabaseForShare({ userId: limitedUserId, existingBuilds: [] });
+    for (let i = 0; i < 60; i += 1) {
+      await shareSavedBuilderConfiguration(build);
+    }
+    expect((await shareSavedBuilderConfiguration(build)).ok).toBe(false);
+
+    mockSupabaseForShare({ userId: "user-not-limited", existingBuilds: [] });
+    const result = await shareSavedBuilderConfiguration(build);
+
+    expect(result).toEqual({ ok: true });
   });
 });

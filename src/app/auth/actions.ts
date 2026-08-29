@@ -2,6 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createInMemoryRateLimiter } from "../../server/rate-limit/in-memory-rate-limiter";
+import { getRequestIp } from "../../server/rate-limit/request-ip";
+
+// Anti-abus avant l'ouverture publique de ByFPV (voir audit sécurité) :
+// une seule IP ne peut pas créer/mettre à jour un profil en boucle.
+const COMPLETE_USER_PROFILE_RATE_LIMIT = createInMemoryRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 10,
+});
 
 export async function signOutAction() {
   const supabase = await createClient();
@@ -62,6 +71,16 @@ export async function completeUserProfile({
   flyingStyle: string | null;
   countryCode: string | null;
 }): Promise<CompleteUserProfileResult> {
+  const requestIp = await getRequestIp();
+  const rateLimitResult = COMPLETE_USER_PROFILE_RATE_LIMIT.consume(requestIp);
+
+  if (!rateLimitResult.allowed) {
+    return {
+      ok: false,
+      error: "Trop de tentatives : réessaie dans une minute.",
+    };
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
