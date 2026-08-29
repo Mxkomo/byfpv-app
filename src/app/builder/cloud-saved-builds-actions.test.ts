@@ -100,8 +100,20 @@ describe("shareSavedBuilderConfiguration", () => {
     });
   });
 
-  it("upserts the build as public for the authenticated user", async () => {
-    const upsert = vi.fn().mockResolvedValue({ error: null });
+  function mockSupabaseForShare({
+    existingBuilds,
+    existingBuildsError = null,
+    upsertError = null,
+  }: {
+    existingBuilds: { build_id: string }[];
+    existingBuildsError?: unknown;
+    upsertError?: unknown;
+  }) {
+    const upsert = vi.fn().mockResolvedValue({ error: upsertError });
+    const eq = vi
+      .fn()
+      .mockResolvedValue({ data: existingBuilds, error: existingBuildsError });
+    const select = vi.fn().mockReturnValue({ eq });
 
     vi.mocked(createClient).mockResolvedValue({
       auth: {
@@ -109,8 +121,14 @@ describe("shareSavedBuilderConfiguration", () => {
           .fn()
           .mockResolvedValue({ data: { user: { id: "user-1" } } }),
       },
-      from: vi.fn().mockReturnValue({ upsert }),
+      from: vi.fn().mockReturnValue({ select, upsert }),
     } as never);
+
+    return { upsert, select, eq };
+  }
+
+  it("upserts the build as public for the authenticated user", async () => {
+    const { upsert } = mockSupabaseForShare({ existingBuilds: [] });
 
     const result = await shareSavedBuilderConfiguration(build);
 
@@ -128,22 +146,73 @@ describe("shareSavedBuilderConfiguration", () => {
   });
 
   it("returns an error when the upsert fails", async () => {
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi
-          .fn()
-          .mockResolvedValue({ data: { user: { id: "user-1" } } }),
-      },
-      from: vi.fn().mockReturnValue({
-        upsert: vi.fn().mockResolvedValue({ error: new Error("boom") }),
-      }),
-    } as never);
+    mockSupabaseForShare({
+      existingBuilds: [],
+      upsertError: new Error("boom"),
+    });
 
     const result = await shareSavedBuilderConfiguration(build);
 
     expect(result).toEqual({
       ok: false,
       error: "Échec du partage de la configuration.",
+    });
+  });
+
+  it("returns an error when the existing-builds lookup fails", async () => {
+    mockSupabaseForShare({
+      existingBuilds: [],
+      existingBuildsError: new Error("boom"),
+    });
+
+    const result = await shareSavedBuilderConfiguration(build);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Échec du partage de la configuration.",
+    });
+  });
+
+  it("allows updating an already-saved build even once the limit is reached", async () => {
+    const existingBuilds = Array.from({ length: 30 }, (_, index) => ({
+      build_id: index === 0 ? build.id : `build-${index}`,
+    }));
+    const { upsert } = mockSupabaseForShare({ existingBuilds });
+
+    const result = await shareSavedBuilderConfiguration(build);
+
+    expect(result).toEqual({ ok: true });
+    expect(upsert).toHaveBeenCalled();
+  });
+
+  it("refuses a new build once the user already has 30 saved builds", async () => {
+    const existingBuilds = Array.from({ length: 30 }, (_, index) => ({
+      build_id: `other-build-${index}`,
+    }));
+    const { upsert } = mockSupabaseForShare({ existingBuilds });
+
+    const result = await shareSavedBuilderConfiguration(build);
+
+    expect(result).toEqual({
+      ok: false,
+      error:
+        "La limite de 30 configurations sauvegardées dans le cloud est atteinte.",
+    });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the limit message when the database trigger rejects the insert", async () => {
+    mockSupabaseForShare({
+      existingBuilds: [],
+      upsertError: { code: "23514", message: "check_violation" },
+    });
+
+    const result = await shareSavedBuilderConfiguration(build);
+
+    expect(result).toEqual({
+      ok: false,
+      error:
+        "La limite de 30 configurations sauvegardées dans le cloud est atteinte.",
     });
   });
 });

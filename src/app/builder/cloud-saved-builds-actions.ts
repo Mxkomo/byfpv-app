@@ -4,6 +4,13 @@ import { createClient } from "@/lib/supabase/server";
 
 const USER_SAVED_BUILDS_TABLE = "user_saved_builds";
 
+// Cohérent avec MAX_SAVED_BUILDER_CONFIGURATIONS (saved-builder-configurations.ts)
+// et avec le trigger public.enforce_user_saved_builds_limit (voir migration
+// 20260829120000_limit_user_saved_builds_per_user.sql), qui applique la même
+// limite au niveau base de données comme filet de sécurité.
+const USER_SAVED_BUILDS_LIMIT = 30;
+const USER_SAVED_BUILDS_LIMIT_REACHED_ERROR = `La limite de ${USER_SAVED_BUILDS_LIMIT} configurations sauvegardées dans le cloud est atteinte.`;
+
 export type CloudSavedBuildRecord = {
   id: string;
   name: string;
@@ -70,6 +77,23 @@ export async function shareSavedBuilderConfiguration(build: {
     };
   }
 
+  const { data: existingBuilds, error: existingBuildsError } = await supabase
+    .from(USER_SAVED_BUILDS_TABLE)
+    .select("build_id")
+    .eq("user_id", user.id);
+
+  if (existingBuildsError) {
+    return { ok: false, error: "Échec du partage de la configuration." };
+  }
+
+  const isExistingBuild = existingBuilds.some(
+    (row) => row.build_id === build.id,
+  );
+
+  if (!isExistingBuild && existingBuilds.length >= USER_SAVED_BUILDS_LIMIT) {
+    return { ok: false, error: USER_SAVED_BUILDS_LIMIT_REACHED_ERROR };
+  }
+
   const { error } = await supabase.from(USER_SAVED_BUILDS_TABLE).upsert(
     {
       user_id: user.id,
@@ -82,6 +106,13 @@ export async function shareSavedBuilderConfiguration(build: {
   );
 
   if (error) {
+    // Filet de sécurité si la limite a été atteinte entre la vérification
+    // ci-dessus et l'upsert (ex. requêtes concurrentes) : le trigger
+    // public.enforce_user_saved_builds_limit lève un check_violation (23514).
+    if (error.code === "23514") {
+      return { ok: false, error: USER_SAVED_BUILDS_LIMIT_REACHED_ERROR };
+    }
+
     return { ok: false, error: "Échec du partage de la configuration." };
   }
 
