@@ -289,6 +289,18 @@ function ComponentSelectionPageContent({
     setFilterValues(clearFilterValues());
   }, [componentType]);
 
+  // Synchronise l'URL avec l'état des filtres après le rendu, jamais depuis
+  // l'intérieur d'un updater passé à setFilterValues : window.history.
+  // replaceState y était auparavant appelé synchronement à l'intérieur de
+  // l'updater (voir handleToggleChip/handleRangeChange plus bas), un effet
+  // de bord qui déclenchait une mise à jour du routeur Next.js pendant le
+  // traitement de la mise à jour d'état de ce composant — d'où l'avertissement
+  // React "Cannot update a component (Router) while rendering a different
+  // component (ComponentSelectionPageContent)" observé lors de l'audit.
+  useEffect(() => {
+    writeFilterValuesToUrl(filterValues);
+  }, [filterValues]);
+
   if (!isReady) {
     return <ComponentSelectionPageLoading />;
   }
@@ -324,11 +336,7 @@ function ComponentSelectionPageContent({
   };
 
   const handleToggleChip = (key: string, value: string) => {
-    setFilterValues((current) => {
-      const next = toggleChipValue(current, key, value);
-      writeFilterValuesToUrl(next);
-      return next;
-    });
+    setFilterValues((current) => toggleChipValue(current, key, value));
   };
 
   const handleRangeChange = (
@@ -336,17 +344,11 @@ function ComponentSelectionPageContent({
     bound: "min" | "max",
     value: string,
   ) => {
-    setFilterValues((current) => {
-      const next = setRangeValue(current, key, bound, value);
-      writeFilterValuesToUrl(next);
-      return next;
-    });
+    setFilterValues((current) => setRangeValue(current, key, bound, value));
   };
 
   const handleClearFilters = () => {
-    const next = clearFilterValues();
-    setFilterValues(next);
-    writeFilterValuesToUrl(next);
+    setFilterValues(clearFilterValues());
   };
 
   return (

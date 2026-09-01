@@ -1,9 +1,18 @@
+// @vitest-environment happy-dom
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CatalogFrame } from "@/features/catalog/frame-catalog";
+import type { CatalogVideoTransmitter } from "@/features/catalog/video-transmitter-catalog";
 import type { BuilderPublicMarketOffer } from "../../../features/builder/builder-public-market-offer";
 import type { SelectionPageOption } from "../builder-selection-adapters";
-import { ComponentCard } from "./component-selection-page";
+import { createBuilderCatalogsFixture } from "../builder-test-fixtures";
+import { createEmptyBuilderSelectionIds } from "../builder-selection-state";
+import { ComponentCard, ComponentSelectionPage } from "./component-selection-page";
 
 vi.mock("../builder-comparison-selection-provider", () => ({
   useBuilderComparisonSelection: () => ({
@@ -12,6 +21,25 @@ vi.mock("../builder-comparison-selection-provider", () => ({
     toggleProduct: vi.fn(),
   }),
 }));
+
+const routerPush = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: routerPush }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("../builder-selection-provider", () => ({
+  useBuilderSelection: () => ({ setSelection: vi.fn() }),
+}));
+vi.mock("../use-sanitized-builder-selection", () => ({
+  useSanitizedBuilderSelection: () => ({
+    selection: createEmptyBuilderSelectionIds(),
+    isReady: true,
+  }),
+}));
+
+(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
+  .IS_REACT_ACT_ENVIRONMENT = true;
 
 const frame: CatalogFrame = {
   id: "frame-good",
@@ -119,6 +147,122 @@ describe("carte de sélection de composant — prix", () => {
         style: "currency",
         currency: "EUR",
       }).format(63.39),
+    );
+  });
+});
+
+function videoTransmitter(
+  overrides: Partial<CatalogVideoTransmitter> = {},
+): CatalogVideoTransmitter {
+  return {
+    id: "vtx-good",
+    brand: "ByFPV Demo",
+    model: "VTX",
+    slug: "vtx-good",
+    description: "Demo",
+    imageUrl: null,
+    priceCents: 2499,
+    specifications: {
+      transmitter_type: "Standalone VTX",
+      video_system: "Analog",
+      frequency_band: "5.8 GHz",
+      channel_count: 8,
+      min_battery_cells: 2,
+      max_battery_cells: 6,
+      max_output_power_mw: 200,
+      fc_connection: "UART",
+      uart_count_required: 1,
+      antenna_connector: "U.FL",
+      pit_mode_supported: true,
+      microphone_supported: false,
+      vtx_weight_grams: 4.5,
+    },
+    ...overrides,
+  };
+}
+
+describe("filtres de la page de sélection — clic sur un chip", () => {
+  afterEach(() => {
+    routerPush.mockClear();
+  });
+
+  it("met à jour l'URL et le rendu sans planter en cliquant un chip de filtre", async () => {
+    const catalogs = createBuilderCatalogsFixture({
+      videoTransmitters: [
+        videoTransmitter({ id: "vtx-1", slug: "vtx-1" }),
+        videoTransmitter({
+          id: "vtx-2",
+          slug: "vtx-2",
+          specifications: {
+            ...videoTransmitter().specifications,
+            max_output_power_mw: 600,
+          },
+        }),
+      ],
+    });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    try {
+      await act(async () => {
+        root.render(
+          <ComponentSelectionPage
+            componentType="video-transmitter"
+            catalogs={catalogs}
+          />,
+        );
+      });
+
+      const chipButton = [...container.querySelectorAll("button")].find(
+        (button) => button.textContent?.includes("200mW"),
+      );
+      expect(chipButton).not.toBeUndefined();
+
+      await act(async () => {
+        chipButton!.click();
+      });
+
+      expect(window.location.search).toContain("max_output_power=200");
+      expect(chipButton!.getAttribute("aria-pressed")).toBe("true");
+    } finally {
+      act(() => {
+        root.unmount();
+      });
+      container.remove();
+    }
+  });
+});
+
+describe("filtres de la page de sélection — pas d'effet de bord dans un updater setFilterValues", () => {
+  // Le bug (audit du 2026-09-01, erreur React "Cannot update a component
+  // (Router) while rendering a different component") venait de
+  // writeFilterValuesToUrl (window.history.replaceState, qui déclenche une
+  // mise à jour interne du routeur Next.js réel) appelé À L'INTÉRIEUR de
+  // l'updater passé à setFilterValues, un effet de bord dans une fonction
+  // que React peut invoquer pendant le rendu. Le routeur Next.js étant mocké
+  // dans ce fichier de test (comme le reste de la suite), un rendu DOM ne
+  // peut pas reproduire l'avertissement lui-même — seul un vrai navigateur
+  // avec le routeur App Router réel le déclenche (reproduit et vérifié
+  // manuellement pendant l'audit et la correction). On vérifie donc
+  // directement l'invariant structurel de la correction : la source ne doit
+  // plus jamais appeler writeFilterValuesToUrl depuis l'intérieur d'un
+  // updater setFilterValues, et doit la synchroniser via un useEffect séparé.
+  const source = readFileSync(
+    join(import.meta.dirname, "component-selection-page.tsx"),
+    "utf8",
+  );
+
+  it("n'appelle pas writeFilterValuesToUrl à l'intérieur d'un updater setFilterValues", () => {
+    const sideEffectInsideUpdater =
+      /setFilterValues\(\s*\(current\)\s*=>\s*\{[^}]*writeFilterValuesToUrl/;
+
+    expect(sideEffectInsideUpdater.test(source)).toBe(false);
+  });
+
+  it("synchronise l'URL des filtres via un useEffect dépendant de filterValues", () => {
+    expect(source).toMatch(
+      /useEffect\(\(\) => \{\s*writeFilterValuesToUrl\(filterValues\);\s*\}, \[filterValues\]\);/,
     );
   });
 });
