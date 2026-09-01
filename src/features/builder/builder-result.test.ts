@@ -3,6 +3,7 @@ import type { BuilderSelectionIds } from "../../app/builder/builder-battery-sele
 import { createEmptyBuilderSelectionIds } from "../../app/builder/builder-selection-state";
 import { getBuilderDashboardResultCardState } from "../../app/builder/builder-dashboard-state";
 import type { BuilderCatalogs } from "../../app/builder/load-builder-catalogs";
+import type { CatalogFcEscStack } from "../catalog/get-fc-esc-stacks";
 import {
   createBuilderPublicMarketOfferTargetKey,
   type BuilderPublicMarketOffer,
@@ -378,6 +379,48 @@ const stackFlightController = {
     currency: "EUR",
     catalogStatus: "active" as const,
   },
+};
+
+// Stack native (route `fcEscStackId`), distincte des fixtures
+// `stackEsc`/`stackFlightController` ci-dessus qui simulent l'ancienne
+// sélection par membres synthétiques `escId`/`flightControllerId` partageant
+// un `bundleMembership`. Ici, `escId`/`flightControllerId` restent vides et
+// le FC/ESC ne sont connus que via les snapshots `fcEscStack`, exactement
+// comme une vraie sélection de stack persistée en localStorage.
+const fcEscStack: CatalogFcEscStack = {
+  id: "native-stack-good",
+  brand: "ByFPV Demo",
+  model: "Native Stack",
+  slug: "native-stack-good",
+  description: "Demo",
+  imageUrl: null,
+  mountPatternMm: "20x20",
+  fcEscConnection: "Soudé",
+  stackHeightMm: 22,
+  totalWeightGrams: 24,
+  priceCents: 9_490,
+  market: "FR",
+  catalogStatus: "active",
+  flightControllerSpecifications: {
+    ...flightController.specifications,
+    fc_weight_grams: 8,
+  },
+  escSpecifications: {
+    ...esc.specifications,
+    esc_weight_grams: 16,
+  },
+};
+
+const stackSelection: BuilderSelectionIds = {
+  ...completeSelection,
+  fcEscStackId: fcEscStack.id,
+  escId: "",
+  flightControllerId: "",
+};
+
+const catalogsWithStack: BuilderCatalogs = {
+  ...catalogs,
+  fcEscStacks: [fcEscStack],
 };
 
 function getCompleteResult() {
@@ -969,6 +1012,83 @@ describe("builder result compatibility checks", () => {
           "flight-controller-gps-module",
         ]),
       );
+  });
+});
+
+describe("builder result compatibility checks — build avec stack FC+ESC native", () => {
+  const independentCheckIds = [
+    "frame-propeller",
+    "frame-motor",
+    "motor-propeller",
+    "motor-battery",
+    "esc-flight-controller",
+    "flight-controller-radio-receiver",
+    "battery-video-transmitter",
+    "flight-controller-radio-receiver-video-transmitter",
+    "flight-controller-radio-receiver-video-transmitter-gps-module",
+    "battery-buzzer",
+    "video-transmitter-fpv-camera",
+    "video-transmitter-video-antenna",
+  ];
+
+  it("agrège toutes les vérifications indépendantes du FC/ESC, pas seulement le contrôle batterie-stack", () => {
+    const result = getBuilderResult(stackSelection, catalogsWithStack);
+    const ids = result.compatibilityChecks.map((check) => check.id);
+
+    expect(ids).toEqual(expect.arrayContaining(independentCheckIds));
+    expect(ids).toContain("battery-fc-esc-stack");
+    expect(result.compatibilityChecks).toHaveLength(
+      independentCheckIds.length + 1,
+    );
+  });
+
+  it("ne duplique pas la vérification batterie × FC/ESC en checks séparés", () => {
+    const ids = getBuilderResult(
+      stackSelection,
+      catalogsWithStack,
+    ).compatibilityChecks.map((check) => check.id);
+
+    expect(ids).not.toContain("battery-esc");
+    expect(ids).not.toContain("battery-flight-controller");
+  });
+
+  it("marque le build compatible quand la stack et le reste de la sélection le sont", () => {
+    expect(getBuilderResult(stackSelection, catalogsWithStack).status).toBe(
+      "compatible",
+    );
+  });
+
+  it("détecte une incompatibilité indépendante de la stack (frame-hélice) au lieu de l'ignorer", () => {
+    const result = getBuilderResult(
+      { ...stackSelection, propellerId: incompatiblePropeller.id },
+      catalogsWithStack,
+    );
+    const framePropellerCheck = result.compatibilityChecks.find(
+      (check) => check.id === "frame-propeller",
+    );
+
+    expect(framePropellerCheck?.compatible).toBe(false);
+    expect(result.status).toBe("incompatible");
+  });
+
+  it("vérifie ESC-FC de la stack via les specs snapshotées, pas les entrées catalogue autonomes", () => {
+    const mismatchedStack: CatalogFcEscStack = {
+      ...fcEscStack,
+      flightControllerSpecifications: {
+        ...fcEscStack.flightControllerSpecifications,
+        mount_pattern_mm: "30.5x30.5",
+      },
+    };
+    const result = getBuilderResult(stackSelection, {
+      ...catalogsWithStack,
+      fcEscStacks: [mismatchedStack],
+    });
+    const escFlightControllerCheck = result.compatibilityChecks.find(
+      (check) => check.id === "esc-flight-controller",
+    );
+
+    expect(escFlightControllerCheck?.compatible).toBe(false);
+    expect(result.status).toBe("incompatible");
   });
 });
 

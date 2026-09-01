@@ -627,22 +627,45 @@ function buildCheck(
   };
 }
 
+/**
+ * Un stack FC+ESC fournit ses propres snapshots de specs FC/ESC
+ * (`fcEscStack.flightControllerSpecifications`/`escSpecifications`), à la
+ * place des entrées catalogue autonomes `components.flightController`/`esc`
+ * — qui, dans ce cas, ne sont pas résolues (voir `hasAllComponents`, qui
+ * exclut délibérément "esc" et "flight-controller" de la vérification de
+ * complétude quand une stack est sélectionnée). Toute vérification portant
+ * sur le FC ou l'ESC doit donc lire ces specs "effectives" plutôt que
+ * `components.flightController`/`components.esc` directement, qui peuvent
+ * être `undefined` à l'exécution malgré leur typage non-optionnel sur
+ * `CompleteBuilderResultResolvedComponents`.
+ */
+function getEffectiveFlightControllerAndEscSpecifications(
+  components: CompleteBuilderResultResolvedComponents,
+) {
+  if (components.fcEscStack) {
+    return {
+      flightController: components.fcEscStack.flightControllerSpecifications,
+      esc: components.fcEscStack.escSpecifications,
+    };
+  }
+
+  return {
+    flightController: components.flightController.specifications,
+    esc: components.esc.specifications,
+  };
+}
+
+// Retourne TOUTES les vérifications de compatibilité applicables à la
+// sélection actuelle. Que le FC et l'ESC proviennent d'une stack ou de
+// composants autonomes ne change que la source de leurs specs (voir
+// getEffectiveFlightControllerAndEscSpecifications) — les paires
+// frame/moteur/hélice/batterie/récepteur/VTX/caméra/antenne sont
+// indépendantes de ce choix et doivent toujours être vérifiées.
 function getCompatibilityChecks(
   components: CompleteBuilderResultResolvedComponents,
 ): BuilderResultCompatibilityCheck[] {
-  if (components.fcEscStack) {
-    return [
-      buildCheck(
-        "battery-fc-esc-stack",
-        "Batterie - Stack FC + ESC",
-        checkBatteryFcEscStackCompatibility(
-          components.battery.specifications,
-          components.fcEscStack.flightControllerSpecifications,
-          components.fcEscStack.escSpecifications,
-        ),
-      ),
-    ];
-  }
+  const { flightController: flightControllerSpecs, esc: escSpecs } =
+    getEffectiveFlightControllerAndEscSpecifications(components);
 
   return [
     buildCheck(
@@ -677,35 +700,50 @@ function getCompatibilityChecks(
         components.battery.specifications,
       ),
     ),
-    buildCheck(
-      "battery-esc",
-      "Batterie - ESC",
-      checkBatteryEscCompatibility(
-        components.battery.specifications,
-        components.esc.specifications,
-      ),
-    ),
-    buildCheck(
-      "battery-flight-controller",
-      "Batterie - Contrôleur de vol",
-      checkBatteryFlightControllerCompatibility(
-        components.battery.specifications,
-        components.flightController.specifications,
-      ),
-    ),
+    // Batterie × FC × ESC : un seul verdict combiné (message dédié "stack")
+    // quand le FC+ESC vient d'une stack, deux verdicts séparés sinon — dans
+    // les deux cas, la même information (plage FC, plage ESC) est vérifiée
+    // et affichée, jamais sautée.
+    ...(components.fcEscStack
+      ? [
+          buildCheck(
+            "battery-fc-esc-stack",
+            "Batterie - Stack FC + ESC",
+            checkBatteryFcEscStackCompatibility(
+              components.battery.specifications,
+              flightControllerSpecs,
+              escSpecs,
+            ),
+          ),
+        ]
+      : [
+          buildCheck(
+            "battery-esc",
+            "Batterie - ESC",
+            checkBatteryEscCompatibility(
+              components.battery.specifications,
+              escSpecs,
+            ),
+          ),
+          buildCheck(
+            "battery-flight-controller",
+            "Batterie - Contrôleur de vol",
+            checkBatteryFlightControllerCompatibility(
+              components.battery.specifications,
+              flightControllerSpecs,
+            ),
+          ),
+        ]),
     buildCheck(
       "esc-flight-controller",
       "ESC - Contrôleur de vol",
-      checkEscFlightControllerCompatibility(
-        components.esc.specifications,
-        components.flightController.specifications,
-      ),
+      checkEscFlightControllerCompatibility(escSpecs, flightControllerSpecs),
     ),
     buildCheck(
       "flight-controller-radio-receiver",
       "Contrôleur de vol - Récepteur radio",
       checkFlightControllerRadioReceiverCompatibility(
-        components.flightController.specifications,
+        flightControllerSpecs,
         components.radioReceiver.specifications,
       ),
     ),
@@ -721,7 +759,7 @@ function getCompatibilityChecks(
       "flight-controller-radio-receiver-video-transmitter",
       "Contrôleur de vol - Récepteur radio - Émetteur vidéo",
       checkFlightControllerRadioReceiverVideoTransmitterCompatibility(
-        components.flightController.specifications,
+        flightControllerSpecs,
         components.radioReceiver.specifications,
         components.videoTransmitter.specifications,
       ),
@@ -735,7 +773,7 @@ function getCompatibilityChecks(
             "flight-controller-radio-receiver-video-transmitter-gps-module",
             "Contrôleur de vol - Récepteur radio - Émetteur vidéo - Module GPS",
             checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility(
-              components.flightController.specifications,
+              flightControllerSpecs,
               components.radioReceiver.specifications,
               components.videoTransmitter.specifications,
               components.gpsModule.specifications,
