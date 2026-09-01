@@ -56,8 +56,10 @@ export const FpvCameraSpecificationsSchema = z
     // par une vérification de compatibilité.
     camera_format: nonEmptyText("camera_format").nullable(),
     // Nullable : idem — même source que camera_format ("22x22mm"), absente
-    // de cette annonce. Non consommé par une vérification de compatibilité
-    // (seul camera_widths_mm PLURIEL sur le Frame l'est — un champ distinct).
+    // de cette annonce. Consommé par checkFrameFpvCameraCompatibility
+    // (src/features/compatibility/), comparé à camera_widths_mm PLURIEL sur
+    // le Frame : la donnée manquante produit un verdict "missing-data"
+    // explicite plutôt qu'un faux compatible/incompatible.
     camera_width_mm: positiveNumber("camera_width_mm").nullable(),
     // Nullable : les revendications basse lumière sont souvent vagues côté
     // vendeur (marketing sans confirmation nette) — aucune valeur inventée

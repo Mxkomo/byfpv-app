@@ -30,7 +30,7 @@ const frame = {
     max_prop_size_inches: 5,
     motor_mount_patterns_mm: ["16x16"],
     stack_mount_patterns_mm: ["20x20"],
-    camera_widths_mm: [19],
+    camera_widths_mm: [14, 19],
     frame_weight_grams: 118,
     frame_format: "freestyle-x",
   },
@@ -954,6 +954,7 @@ describe("builder result quantities, prices and weights", () => {
 const canonicalChecks = [
   ["frame-propeller", "Frame - Hélice"],
   ["frame-motor", "Frame - Moteur"],
+  ["frame-fpv-camera", "Frame - Caméra FPV"],
   ["motor-propeller", "Moteur - Hélice"],
   ["motor-battery", "Moteur - Batterie"],
   ["battery-esc", "Batterie - ESC"],
@@ -1019,6 +1020,7 @@ describe("builder result compatibility checks — build avec stack FC+ESC native
   const independentCheckIds = [
     "frame-propeller",
     "frame-motor",
+    "frame-fpv-camera",
     "motor-propeller",
     "motor-battery",
     "esc-flight-controller",

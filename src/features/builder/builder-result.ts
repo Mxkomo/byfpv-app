@@ -24,6 +24,7 @@ import { checkEscFlightControllerCompatibility } from "../compatibility/esc-flig
 import { checkFlightControllerRadioReceiverCompatibility } from "../compatibility/flight-controller-radio-receiver-compatibility";
 import { checkFlightControllerRadioReceiverVideoTransmitterCompatibility } from "../compatibility/flight-controller-radio-receiver-video-transmitter-compatibility";
 import { checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility } from "../compatibility/flight-controller-radio-receiver-video-transmitter-gps-module-compatibility";
+import { checkFrameFpvCameraCompatibility } from "../compatibility/frame-fpv-camera-compatibility";
 import { checkFrameMotorCompatibility } from "../compatibility/frame-motor-compatibility";
 import { checkFramePropellerCompatibility } from "../compatibility/frame-propeller-compatibility";
 import { checkMotorBatteryCompatibility } from "../compatibility/motor-battery-compatibility";
@@ -698,6 +699,14 @@ function getCompatibilityChecks(
       checkMotorBatteryCompatibility(
         components.motor.specifications,
         components.battery.specifications,
+      ),
+    ),
+    buildCheck(
+      "frame-fpv-camera",
+      "Frame - Caméra FPV",
+      checkFrameFpvCameraCompatibility(
+        components.frame.specifications,
+        components.fpvCamera.specifications,
       ),
     ),
     // Batterie × FC × ESC : un seul verdict combiné (message dédié "stack")

@@ -30,8 +30,10 @@ export const FrameSpecificationsSchema = z
       })
       .nonempty("stack_mount_patterns_mm doit contenir au moins une valeur."),
     // Nullable : aucune source fiable (AliExpress ni fabricant) trouvée pour
-    // ce champ sur certains modèles (ex. Diatone Roma F5 V2). Non consommé
-    // par une vérification de compatibilité — affichage uniquement.
+    // ce champ sur certains modèles (ex. Diatone Roma F5 V2). Consommé par
+    // checkFrameFpvCameraCompatibility (src/features/compatibility/) : la
+    // donnée manquante produit un verdict "missing-data" explicite plutôt
+    // qu'un faux compatible/incompatible.
     camera_widths_mm: z
       .array(positiveNumber("camera_widths_mm"), {
         error: "camera_widths_mm doit être un tableau.",
