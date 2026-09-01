@@ -1,5 +1,6 @@
 import type { FrameSpecifications } from "@/features/catalog/frame-specifications";
 import type { MotorSpecifications } from "@/features/catalog/motor-specifications";
+import { normalizeCompatibilityString } from "./normalize-compatibility-string";
 
 export const FRAME_MOTOR_COMPATIBILITY_CODES = {
   fitsFrame: "MOTOR_MOUNT_PATTERN_FITS_FRAME",
@@ -41,7 +42,15 @@ export function checkFrameMotorCompatibility(
   const motorMountPatternMm = motor.mount_pattern_mm;
   const frameMotorMountPatternsMm = [...frame.motor_mount_patterns_mm];
 
-  if (frame.motor_mount_patterns_mm.includes(motorMountPatternMm)) {
+  const normalizedMotorMountPatternMm =
+    normalizeCompatibilityString(motorMountPatternMm);
+
+  if (
+    frame.motor_mount_patterns_mm.some(
+      (pattern) =>
+        normalizeCompatibilityString(pattern) === normalizedMotorMountPatternMm,
+    )
+  ) {
     return {
       compatible: true,
       code: FRAME_MOTOR_COMPATIBILITY_CODES.fitsFrame,

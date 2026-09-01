@@ -1,6 +1,7 @@
 import type { FpvCameraSpecifications } from "@/features/catalog/fpv-camera-specifications";
 import type { VideoTransmitterSpecifications } from "@/features/catalog/video-transmitter-specifications";
 import { findMissingCompatibilityFields } from "./compatibility-missing-data";
+import { normalizeCompatibilityString } from "./normalize-compatibility-string";
 import type { CompatibilityCheckOutcome } from "./compatibility-verdict";
 
 export const VIDEO_TRANSMITTER_FPV_CAMERA_COMPATIBILITY_CODES = {
@@ -117,7 +118,10 @@ export function checkVideoTransmitterFpvCameraCompatibility(
     confirmedFpvCameraVideoSystem,
   );
 
-  if (videoTransmitterVideoSystemFamily === fpvCameraVideoSystemFamily) {
+  if (
+    normalizeCompatibilityString(videoTransmitterVideoSystemFamily) ===
+    normalizeCompatibilityString(fpvCameraVideoSystemFamily)
+  ) {
     const message =
       confirmedVideoTransmitterVideoSystem === confirmedFpvCameraVideoSystem
         ? `Le VTX et la caméra FPV utilisent tous les deux le système vidéo ${confirmedVideoTransmitterVideoSystem}.`

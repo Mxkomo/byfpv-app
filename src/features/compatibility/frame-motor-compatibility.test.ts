@@ -229,12 +229,12 @@ describe("checkFrameMotorCompatibility", () => {
     expect(motor).toEqual(initialMotor);
   });
 
-  it('utilise une comparaison exacte entre "16X16" et "16x16"', () => {
+  it('ignore une différence de casse entre "16X16" et "16x16"', () => {
     const result = checkFrameMotorCompatibility(
       createFrameSpecifications({ motor_mount_patterns_mm: ["16x16"] }),
       createMotorSpecifications({ mount_pattern_mm: "16X16" }),
     );
 
-    expect(result.compatible).toBe(false);
+    expect(result.compatible).toBe(true);
   });
 });

@@ -377,4 +377,63 @@ describe("golden path Builder avec stack FC + ESC", () => {
       }).status,
     ).toBe("incompatible");
   });
+
+  it("ignore une différence de casse/espacement sur le motif de montage FC/ESC/bundle", () => {
+    const differentlyCasedStack: CatalogFcEscStack = {
+      ...stack,
+      id: "10000000-0000-4000-8000-000000000003",
+      mountPatternMm: "30.5X30.5",
+      flightControllerSpecifications: {
+        ...stack.flightControllerSpecifications,
+        mount_pattern_mm: "30.5 x 30.5",
+      },
+      escSpecifications: {
+        ...stack.escSpecifications,
+        mount_pattern_mm: "30.5x30.5",
+      },
+    };
+
+    const result = evaluateFcEscStackCompatibility({
+      stack: differentlyCasedStack,
+      selection: createBuilderSelectionFixture({
+        frameId: frame.id,
+        motorId: motor.id,
+        batteryId: battery.id,
+      }),
+      catalogs,
+    });
+
+    expect(result.status).not.toBe("incompatible");
+    expect(result.messages).not.toContain(
+      "Les montages FC, ESC et bundle ne sont pas cohérents.",
+    );
+  });
+
+  it("ignore une différence de casse entre le motif de la stack et celui de la frame", () => {
+    const upperCaseFrame = {
+      ...frame,
+      id: "frame-apex-upper",
+      specifications: {
+        ...frame.specifications,
+        stack_mount_patterns_mm: ["30.5X30.5"],
+      },
+    };
+
+    const result = evaluateFcEscStackCompatibility({
+      stack,
+      selection: createBuilderSelectionFixture({
+        frameId: upperCaseFrame.id,
+        motorId: motor.id,
+        batteryId: battery.id,
+      }),
+      catalogs: createBuilderCatalogsFixture({
+        ...catalogs,
+        frames: [upperCaseFrame],
+      }),
+    });
+
+    expect(result.messages).not.toContain(
+      `La frame ne prend pas en charge le montage ${stack.mountPatternMm} de la stack.`,
+    );
+  });
 });

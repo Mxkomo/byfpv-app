@@ -306,24 +306,44 @@ describe("checkVideoTransmitterVideoAntennaCompatibility", () => {
     expect(result.incompatibilityMessages[1]).toContain("MMCX");
   });
 
-  it("refuse une différence de casse sur la bande", () => {
+  it("ignore une différence de casse sur la bande", () => {
     const result = checkVideoTransmitterVideoAntennaCompatibility(
       createVideoTransmitterSpecifications({ frequency_band: "5.8 GHz" }),
       createVideoAntennaSpecifications({ frequency_band: "5.8 ghz" }),
     );
 
-    expect(result.compatible).toBe(false);
-    expect(result.frequencyBandMatches).toBe(false);
+    expect(result.compatible).toBe(true);
+    expect(result.frequencyBandMatches).toBe(true);
   });
 
-  it("refuse une différence de casse sur le connecteur", () => {
+  it("ignore une différence de casse sur le connecteur", () => {
     const result = checkVideoTransmitterVideoAntennaCompatibility(
       createVideoTransmitterSpecifications({ antenna_connector: "U.FL" }),
       createVideoAntennaSpecifications({ connector_type: "u.fl" }),
     );
 
-    expect(result.compatible).toBe(false);
-    expect(result.connectorMatches).toBe(false);
+    expect(result.compatible).toBe(true);
+    expect(result.connectorMatches).toBe(true);
+  });
+
+  it("ignore un espacement différent entre la fréquence du VTX et de l'antenne (5.8GHz vs 5.8 GHz)", () => {
+    const result = checkVideoTransmitterVideoAntennaCompatibility(
+      createVideoTransmitterSpecifications({ frequency_band: "5.8GHz" }),
+      createVideoAntennaSpecifications({ frequency_band: "5.8 GHz" }),
+    );
+
+    expect(result.compatible).toBe(true);
+    expect(result.frequencyBandMatches).toBe(true);
+  });
+
+  it("ignore une casse différente sur le connecteur (u.FL vs U.FL)", () => {
+    const result = checkVideoTransmitterVideoAntennaCompatibility(
+      createVideoTransmitterSpecifications({ antenna_connector: "u.FL" }),
+      createVideoAntennaSpecifications({ connector_type: "U.FL" }),
+    );
+
+    expect(result.compatible).toBe(true);
+    expect(result.connectorMatches).toBe(true);
   });
 
   it("ignore la polarisation", () => {

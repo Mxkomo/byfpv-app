@@ -165,13 +165,13 @@ describe("checkVideoTransmitterFpvCameraCompatibility", () => {
     expect(result.compatible).toBe(true);
   });
 
-  it("refuse une différence de casse", () => {
+  it("ignore une différence de casse", () => {
     const result = checkVideoTransmitterFpvCameraCompatibility(
       createVideoTransmitterSpecifications({ video_system: "Analog" }),
       createFpvCameraSpecifications({ video_system: "analog" }),
     );
 
-    expect(result.compatible).toBe(false);
+    expect(result.compatible).toBe(true);
   });
 
   it("ignore la fréquence du VTX", () => {

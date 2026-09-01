@@ -1,6 +1,7 @@
 import type { VideoAntennaSpecifications } from "@/features/catalog/video-antenna-specifications";
 import type { VideoTransmitterSpecifications } from "@/features/catalog/video-transmitter-specifications";
 import { findMissingCompatibilityFields } from "./compatibility-missing-data";
+import { normalizeCompatibilityString } from "./normalize-compatibility-string";
 import type { CompatibilityCheckOutcome } from "./compatibility-verdict";
 
 export const VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES = {
@@ -157,7 +158,10 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
         videoTransmitterAntennaConnector,
         videoAntennaConnector,
         frequencyBandMatches:
-          videoTransmitterFrequencyBand === videoAntennaFrequencyBand,
+          videoTransmitterFrequencyBand !== null &&
+          videoAntennaFrequencyBand !== null &&
+          normalizeCompatibilityString(videoTransmitterFrequencyBand) ===
+            normalizeCompatibilityString(videoAntennaFrequencyBand),
         connectorMatches: false,
         incompatibilityMessages: [],
       };
@@ -189,9 +193,11 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
   const confirmedVideoAntennaConnector = videoAntennaConnector as string;
 
   const frequencyBandMatches =
-    confirmedVideoTransmitterFrequencyBand === confirmedVideoAntennaFrequencyBand;
+    normalizeCompatibilityString(confirmedVideoTransmitterFrequencyBand) ===
+    normalizeCompatibilityString(confirmedVideoAntennaFrequencyBand);
   const connectorMatches =
-    confirmedVideoTransmitterAntennaConnector === confirmedVideoAntennaConnector;
+    normalizeCompatibilityString(confirmedVideoTransmitterAntennaConnector) ===
+    normalizeCompatibilityString(confirmedVideoAntennaConnector);
   const compatible = frequencyBandMatches && connectorMatches;
 
   const baseResult = {

@@ -1,6 +1,7 @@
 import type { MotorSpecifications } from "@/features/catalog/motor-specifications";
 import type { PropellerSpecifications } from "@/features/catalog/propeller-specifications";
 import { findMissingCompatibilityFields } from "./compatibility-missing-data";
+import { normalizeCompatibilityString } from "./normalize-compatibility-string";
 import type { CompatibilityCheckOutcome } from "./compatibility-verdict";
 
 export const MOTOR_PROPELLER_COMPATIBILITY_CODES = {
@@ -82,7 +83,13 @@ export function checkMotorPropellerCompatibility(
     };
   }
 
-  if (motorPropellerMountType === propellerMountType) {
+  const confirmedMotorPropellerMountType = motorPropellerMountType as string;
+  const confirmedPropellerMountType = propellerMountType as string;
+
+  if (
+    normalizeCompatibilityString(confirmedMotorPropellerMountType) ===
+    normalizeCompatibilityString(confirmedPropellerMountType)
+  ) {
     return {
       verdict: "compatible",
       compatible: true,

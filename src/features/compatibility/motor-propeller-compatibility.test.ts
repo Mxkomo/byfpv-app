@@ -131,13 +131,13 @@ describe("checkMotorPropellerCompatibility", () => {
     expect(result.message).toContain("ne correspondent pas");
   });
 
-  it("utilise une comparaison exacte entre T-MOUNT et t-mount", () => {
+  it("ignore une différence de casse entre T-MOUNT et t-mount", () => {
     const result = checkMotorPropellerCompatibility(
       createMotorSpecifications({ propeller_mount_type: "T-MOUNT" }),
       createPropellerSpecifications({ mount_type: "t-mount" }),
     );
 
-    expect(result.compatible).toBe(false);
+    expect(result.compatible).toBe(true);
   });
 
   it("ignore le KV lorsque le type de montage moteur ne change pas", () => {

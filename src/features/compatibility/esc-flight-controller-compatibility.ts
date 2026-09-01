@@ -1,5 +1,6 @@
 import type { EscSpecifications } from "@/features/catalog/esc-specifications";
 import type { FlightControllerSpecifications } from "@/features/catalog/flight-controller-specifications";
+import { normalizeCompatibilityString } from "./normalize-compatibility-string";
 
 export const ESC_FLIGHT_CONTROLLER_COMPATIBILITY_CODES = {
   compatible: "ESC_FLIGHT_CONTROLLER_COMPATIBLE",
@@ -61,7 +62,8 @@ export function checkEscFlightControllerCompatibility(
   const flightControllerMotorOutputCount =
     flightController.motor_output_count;
   const mountPatternMatches =
-    escMountPatternMm === flightControllerMountPatternMm;
+    normalizeCompatibilityString(escMountPatternMm) ===
+    normalizeCompatibilityString(flightControllerMountPatternMm);
   const motorOutputCountFits =
     flightControllerMotorOutputCount >= escMotorOutputCount;
   const baseResult = {
