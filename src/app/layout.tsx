@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import Image from "next/image";
 import Link from "next/link";
 import byfpvLogo from "./logos/ByFPV_logo_white.png";
@@ -72,6 +73,7 @@ export default function RootLayout({
         </header>
         {children}
         <SiteFooter />
+        <Analytics />
       </body>
     </html>
   );
