@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
 import { createClient } from "@/lib/supabase/server";
-import { submitComponentSuggestion } from "./component-suggestion-actions";
+import {
+  loadMyComponentSuggestions,
+  submitComponentSuggestion,
+} from "./component-suggestion-actions";
 
 const validInput = {
   productUrl: "https://www.aliexpress.com/item/1005001234567890.html",
@@ -194,5 +197,69 @@ describe("submitComponentSuggestion", () => {
 
     expect(result).toEqual({ ok: true });
     expect(insert).toHaveBeenCalled();
+  });
+});
+
+describe("loadMyComponentSuggestions", () => {
+  it("returns an empty list when no user is authenticated", async () => {
+    vi.mocked(createClient).mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
+    } as never);
+
+    expect(await loadMyComponentSuggestions()).toEqual([]);
+  });
+
+  it("maps rows for the authenticated user into suggestion records", async () => {
+    const order = vi.fn().mockResolvedValue({
+      data: [
+        {
+          id: "suggestion-1",
+          product_url: "https://www.aliexpress.com/item/1.html",
+          suggested_category: "motor",
+          comment: "Super moteur",
+          status: "pending",
+          created_at: "2026-01-01T00:00:00.000Z",
+        },
+      ],
+      error: null,
+    });
+    const eq = vi.fn().mockReturnValue({ order });
+    const select = vi.fn().mockReturnValue({ eq });
+
+    vi.mocked(createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: "user-1" } } }),
+      },
+      from: vi.fn().mockReturnValue({ select }),
+    } as never);
+
+    const result = await loadMyComponentSuggestions();
+
+    expect(result).toEqual([
+      {
+        id: "suggestion-1",
+        productUrl: "https://www.aliexpress.com/item/1.html",
+        suggestedCategory: "motor",
+        comment: "Super moteur",
+        status: "pending",
+        createdAt: "2026-01-01T00:00:00.000Z",
+      },
+    ]);
+    expect(eq).toHaveBeenCalledWith("user_id", "user-1");
+  });
+
+  it("returns an empty list when the query fails", async () => {
+    const order = vi.fn().mockResolvedValue({ data: null, error: new Error("boom") });
+    const eq = vi.fn().mockReturnValue({ order });
+    const select = vi.fn().mockReturnValue({ eq });
+
+    vi.mocked(createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: "user-1" } } }),
+      },
+      from: vi.fn().mockReturnValue({ select }),
+    } as never);
+
+    expect(await loadMyComponentSuggestions()).toEqual([]);
   });
 });

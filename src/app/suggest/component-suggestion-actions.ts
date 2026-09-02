@@ -30,6 +30,62 @@ function isAliExpressProductUrl(value: string): boolean {
   );
 }
 
+export type ComponentSuggestionStatus =
+  | "pending"
+  | "reviewed"
+  | "added"
+  | "rejected";
+
+export type ComponentSuggestionRecord = {
+  id: string;
+  productUrl: string;
+  suggestedCategory: string;
+  comment: string | null;
+  status: ComponentSuggestionStatus;
+  createdAt: string;
+};
+
+type ComponentSuggestionRow = {
+  id: string;
+  product_url: string;
+  suggested_category: string;
+  comment: string | null;
+  status: ComponentSuggestionStatus;
+  created_at: string;
+};
+
+export async function loadMyComponentSuggestions(): Promise<
+  ComponentSuggestionRecord[]
+> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from(COMPONENT_SUGGESTIONS_TABLE)
+    .select("id, product_url, suggested_category, comment, status, created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+
+  if (error || !data) {
+    return [];
+  }
+
+  return (data as ComponentSuggestionRow[]).map((row) => ({
+    id: row.id,
+    productUrl: row.product_url,
+    suggestedCategory: row.suggested_category,
+    comment: row.comment,
+    status: row.status,
+    createdAt: row.created_at,
+  }));
+}
+
 export type SubmitComponentSuggestionResult =
   | { ok: true }
   | { ok: false; error: string };

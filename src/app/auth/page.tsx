@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { checkUsernameAvailability, completeUserProfile } from "./actions";
 import { COUNTRY_OPTIONS, FLYING_STYLE_OPTIONS } from "./profile-field-options";
@@ -11,6 +11,12 @@ type AuthMode = "sign-in" | "sign-up";
 type UsernameStatus = "idle" | "checking" | "available" | "taken" | "invalid";
 
 const USERNAME_CHECK_DEBOUNCE_MS = 400;
+
+// Messages affichés quand une page protégée redirige ici avec ?reason=...
+// (voir /suggest, qui redirige les visiteurs non connectés).
+const AUTH_REDIRECT_REASON_MESSAGES: Record<string, string> = {
+  suggest: "Connecte-toi pour proposer un composant.",
+};
 
 function translateAuthErrorMessage(message: string) {
   const normalized = message.toLowerCase();
@@ -34,8 +40,11 @@ function translateAuthErrorMessage(message: string) {
   return message;
 }
 
-export default function AuthPage() {
+function AuthPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectReasonMessage =
+    AUTH_REDIRECT_REASON_MESSAGES[searchParams.get("reason") ?? ""] ?? null;
   const [mode, setMode] = useState<AuthMode>("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -185,6 +194,15 @@ export default function AuthPage() {
               : "Sauvegarde tes configurations et retrouve-les sur tous tes appareils."}
           </p>
         </div>
+
+        {redirectReasonMessage ? (
+          <p
+            role="status"
+            className="rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-3 text-center text-sm font-semibold text-[var(--byfpv-text)]"
+          >
+            {redirectReasonMessage}
+          </p>
+        ) : null}
 
         <form
           onSubmit={handleSubmit}
@@ -394,5 +412,13 @@ export default function AuthPage() {
         </Link>
       </section>
     </main>
+  );
+}
+
+export default function AuthPage() {
+  return (
+    <Suspense fallback={null}>
+      <AuthPageContent />
+    </Suspense>
   );
 }
