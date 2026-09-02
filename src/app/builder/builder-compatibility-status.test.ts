@@ -12,10 +12,10 @@ describe("classifyCompatibilityResult", () => {
     ).toBe("compatible");
   });
 
-  it("classifies a migrated warning verdict as compatible", () => {
+  it("classifies a migrated warning verdict as warning, not compatible", () => {
     expect(
       classifyCompatibilityResult({ compatible: true, verdict: "warning" }),
-    ).toBe("compatible");
+    ).toBe("warning");
   });
 
   it("classifies a migrated unknown verdict as compatible", () => {
@@ -89,6 +89,24 @@ describe("aggregateCompatibilityStatuses", () => {
         "incompatible",
         "missing-data",
       ]),
+    ).toBe("incompatible");
+  });
+
+  it("returns warning when one check is a warning and the rest are compatible", () => {
+    expect(
+      aggregateCompatibilityStatuses(["warning", "compatible"]),
+    ).toBe("warning");
+  });
+
+  it("lets missing-data outrank a warning (less is known)", () => {
+    expect(
+      aggregateCompatibilityStatuses(["warning", "missing-data"]),
+    ).toBe("missing-data");
+  });
+
+  it("never lets a warning mask a real incompatible", () => {
+    expect(
+      aggregateCompatibilityStatuses(["warning", "incompatible"]),
     ).toBe("incompatible");
   });
 });

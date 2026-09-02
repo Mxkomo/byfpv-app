@@ -70,13 +70,86 @@ describe("checkFramePropellerCompatibility", () => {
     expect(result.compatible).toBe(true);
   });
 
-  it("refuse une valeur décimale supérieure à la limite", () => {
+  it("accepte avec avertissement une valeur décimale légèrement supérieure à la limite", () => {
     const result = checkFramePropellerCompatibility(
       createFrameSpecifications({ max_prop_size_inches: 3.5 }),
       createPropellerSpecifications({ diameter_inches: 3.51 }),
     );
 
-    expect(result.compatible).toBe(false);
+    expect(result.compatible).toBe(true);
+    expect(result.verdict).toBe("warning");
+  });
+
+  describe("marge de tolérance de +0.3 pouce", () => {
+    it("reste compatible sans avertissement exactement à la limite officielle", () => {
+      const result = checkFramePropellerCompatibility(
+        createFrameSpecifications({ max_prop_size_inches: 5 }),
+        createPropellerSpecifications({ diameter_inches: 5 }),
+      );
+
+      expect(result.compatible).toBe(true);
+      expect(result.verdict).toBe("compatible");
+      expect(result.code).toBe(FRAME_PROPELLER_COMPATIBILITY_CODES.fitsFrame);
+    });
+
+    it("accepte avec avertissement une hélice 5.1\" sur une frame 5\" (dans la marge)", () => {
+      const result = checkFramePropellerCompatibility(
+        createFrameSpecifications({ max_prop_size_inches: 5 }),
+        createPropellerSpecifications({ diameter_inches: 5.1 }),
+      );
+
+      expect(result.compatible).toBe(true);
+      expect(result.verdict).toBe("warning");
+      expect(result.code).toBe(
+        FRAME_PROPELLER_COMPATIBILITY_CODES.exceedsFrameLimitWithinTolerance,
+      );
+      if (result.verdict !== "warning") throw new Error("unreachable");
+      expect(result.warningMessages[0]).toContain("5 pouces");
+      expect(result.warningMessages[0]).toContain("montage moteur");
+    });
+
+    it("accepte avec avertissement une hélice pile à la limite haute de la marge (+0.3 pouce)", () => {
+      const result = checkFramePropellerCompatibility(
+        createFrameSpecifications({ max_prop_size_inches: 5 }),
+        createPropellerSpecifications({ diameter_inches: 5.3 }),
+      );
+
+      expect(result.compatible).toBe(true);
+      expect(result.verdict).toBe("warning");
+    });
+
+    it("refuse strictement une hélice juste au-dessus de la marge (+0.31 pouce)", () => {
+      const result = checkFramePropellerCompatibility(
+        createFrameSpecifications({ max_prop_size_inches: 5 }),
+        createPropellerSpecifications({ diameter_inches: 5.31 }),
+      );
+
+      expect(result.compatible).toBe(false);
+      expect(result.verdict).toBe("incompatible");
+    });
+
+    it("refuse strictement une hélice 5.5\" sur une frame 5\" (nettement hors marge)", () => {
+      const result = checkFramePropellerCompatibility(
+        createFrameSpecifications({ max_prop_size_inches: 5 }),
+        createPropellerSpecifications({ diameter_inches: 5.5 }),
+      );
+
+      expect(result.compatible).toBe(false);
+      expect(result.verdict).toBe("incompatible");
+      expect(result.code).toBe(
+        FRAME_PROPELLER_COMPATIBILITY_CODES.exceedsFrameLimit,
+      );
+    });
+
+    it("refuse toujours une hélice 6\" sur une frame 5\" (largement hors marge)", () => {
+      const result = checkFramePropellerCompatibility(
+        createFrameSpecifications({ max_prop_size_inches: 5 }),
+        createPropellerSpecifications({ diameter_inches: 6 }),
+      );
+
+      expect(result.compatible).toBe(false);
+      expect(result.verdict).toBe("incompatible");
+    });
   });
 
   it("retourne le code compatible attendu", () => {

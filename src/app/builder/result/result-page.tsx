@@ -486,16 +486,19 @@ export function BuilderResultPage({
                       className={`mt-2 inline-flex rounded-md px-2 py-1 text-sm font-semibold ${
                         check.compatibilityStatus === "compatible"
                           ? "bg-[var(--byfpv-surface)] text-[var(--byfpv-success)]"
-                          : check.compatibilityStatus === "missing-data"
+                          : check.compatibilityStatus === "warning" ||
+                              check.compatibilityStatus === "missing-data"
                             ? "bg-[var(--byfpv-surface)] text-amber-400"
                             : "bg-[var(--byfpv-surface)] text-[var(--byfpv-danger)]"
                       }`}
                     >
                       {check.compatibilityStatus === "compatible"
                         ? "Compatible"
-                        : check.compatibilityStatus === "missing-data"
-                          ? "Compatibilité partielle — données manquantes"
-                          : "Incompatible"}
+                        : check.compatibilityStatus === "warning"
+                          ? "Compatible — à vérifier"
+                          : check.compatibilityStatus === "missing-data"
+                            ? "Compatibilité partielle — données manquantes"
+                            : "Incompatible"}
                     </p>
                     {check.reasons.length > 0 ? (
                       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-[var(--byfpv-muted)]">

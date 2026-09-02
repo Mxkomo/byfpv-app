@@ -111,13 +111,16 @@ export function ComponentCard({
   const status =
     option.compatibilityStatus === "compatible"
       ? "Compatible"
-      : option.compatibilityStatus === "missing-data"
-        ? "Données manquantes"
-        : "Incompatible";
+      : option.compatibilityStatus === "warning"
+        ? "À vérifier"
+        : option.compatibilityStatus === "missing-data"
+          ? "Données manquantes"
+          : "Incompatible";
   const statusBadgeClassName =
     option.compatibilityStatus === "compatible"
       ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-success)]"
-      : option.compatibilityStatus === "missing-data"
+      : option.compatibilityStatus === "warning" ||
+          option.compatibilityStatus === "missing-data"
         ? "bg-[var(--byfpv-surface-raised)] text-amber-400"
         : "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-danger)]";
   const buttonLabel = option.isSelected ? "Sélectionné" : "Sélectionner";

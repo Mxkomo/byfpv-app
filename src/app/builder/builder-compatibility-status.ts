@@ -1,4 +1,8 @@
-export type CompatibilityStatus = "compatible" | "missing-data" | "incompatible";
+export type CompatibilityStatus =
+  | "compatible"
+  | "warning"
+  | "missing-data"
+  | "incompatible";
 
 type CompatibilityResultLike = {
   compatible: boolean;
@@ -6,10 +10,10 @@ type CompatibilityResultLike = {
 };
 
 /**
- * Classifies a single compatibility check result into the three-state
+ * Classifies a single compatibility check result into the four-state
  * status the Builder selection UI renders. Functions migrated to
  * CompatibilityCheckOutcome (see compatibility-verdict.ts) carry a
- * `verdict` field distinguishing "missing-data" from a real
+ * `verdict` field distinguishing "missing-data" and "warning" from a real
  * "incompatible" — older, unmigrated check functions only expose
  * `compatible`, so a null-eligible field can never desync `verdict` and
  * `compatible` (they simply omit `verdict`) and this always falls back to
@@ -22,6 +26,10 @@ export function classifyCompatibilityResult(
     return "missing-data";
   }
 
+  if (result.verdict === "warning") {
+    return "warning";
+  }
+
   if (result.verdict !== undefined) {
     return result.verdict === "incompatible" ? "incompatible" : "compatible";
   }
@@ -32,7 +40,8 @@ export function classifyCompatibilityResult(
 /**
  * Aggregates the per-check statuses that determine whether a single
  * catalog option is selectable. A real incompatible always wins; missing
- * data only downgrades the option to a warning, never to a hard block.
+ * data outranks a warning (less is known), and either only downgrades the
+ * option to a caveat badge, never to a hard block.
  */
 export function aggregateCompatibilityStatuses(
   statuses: readonly CompatibilityStatus[],
@@ -43,6 +52,10 @@ export function aggregateCompatibilityStatuses(
 
   if (statuses.some((status) => status === "missing-data")) {
     return "missing-data";
+  }
+
+  if (statuses.some((status) => status === "warning")) {
+    return "warning";
   }
 
   return "compatible";

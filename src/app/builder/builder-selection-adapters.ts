@@ -451,9 +451,8 @@ export function getPropellerSelectionOptions({
       compatibilityStatus,
       isSelected: isCompatible && propeller.id === selectedPropellerId,
       compatibilityMessages: [compatibility.message],
-      incompatibilityMessages: compatibility.compatible
-        ? []
-        : [compatibility.message],
+      incompatibilityMessages:
+        compatibilityStatus === "compatible" ? [] : [compatibility.message],
       primaryDetails: [
         {
           label: "Diamètre",
