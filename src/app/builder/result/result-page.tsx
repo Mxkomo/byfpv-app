@@ -162,9 +162,9 @@ export function BuilderResultPage({
           <header className="max-w-3xl">
             <Link
               href="/builder"
-              className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline"
             >
-              Retour à la configuration
+              <span aria-hidden="true">←</span> Retour à la configuration
             </Link>
             <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
               Résultat
@@ -260,9 +260,9 @@ export function BuilderResultPage({
         <header className="max-w-3xl">
           <Link
             href="/builder"
-            className="text-sm font-semibold !text-[var(--byfpv-muted)] underline-offset-4 hover:!text-[var(--byfpv-text)] hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold !text-[var(--byfpv-text)] underline-offset-4 hover:!text-[var(--byfpv-accent)] hover:underline"
           >
-            Retour à la configuration
+            <span aria-hidden="true">←</span> Retour à la configuration
           </Link>
           <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
             Résultat

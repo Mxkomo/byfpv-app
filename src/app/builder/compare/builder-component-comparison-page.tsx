@@ -749,9 +749,9 @@ export function BuilderComponentComparisonPage({
           <header className="max-w-3xl">
             <Link
               href="/builder"
-              className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
             >
-              Retour à la configuration
+              <span aria-hidden="true">←</span> Retour à la configuration
             </Link>
             <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
               Comparer des composants
@@ -774,9 +774,9 @@ export function BuilderComponentComparisonPage({
         <header className="max-w-3xl">
           <Link
             href="/builder"
-            className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
           >
-            Retour à la configuration
+            <span aria-hidden="true">←</span> Retour à la configuration
           </Link>
           <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
             Comparer des composants

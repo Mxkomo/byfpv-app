@@ -172,9 +172,9 @@ export default async function BuilderComponentDetailPage({
           <div className="flex flex-wrap items-center gap-4">
             <Link
               href={detail.selectionRoute}
-              className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
             >
-              Retour à la sélection
+              <span aria-hidden="true">←</span> Retour à la sélection
             </Link>
             {detail.categorySlug === "frame" ? (
               <ConfigureWithComponentButton
