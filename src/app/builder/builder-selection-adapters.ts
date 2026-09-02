@@ -25,6 +25,7 @@ import {
 } from "./builder-compatibility-status";
 import {
   getBatteryStepState,
+  NO_COMPATIBLE_BATTERY_MESSAGE,
   updateSelectionAfterFrameChange,
   updateSelectionAfterMotorChange,
   updateSelectionAfterPropellerChange,
@@ -32,10 +33,12 @@ import {
 } from "./builder-battery-selection";
 import {
   getBuzzerStepState,
+  NO_COMPATIBLE_BUZZER_MESSAGE,
   updateSelectionAfterBuzzerChange,
 } from "./builder-buzzer-selection";
 import {
   getEscStepState,
+  NO_COMPATIBLE_ESC_MESSAGE,
   updateSelectionAfterBatteryChange,
 } from "./builder-esc-selection";
 import {
@@ -44,6 +47,7 @@ import {
 } from "./builder-flight-controller-selection";
 import {
   getFpvCameraStepState,
+  NO_COMPATIBLE_FPV_CAMERA_MESSAGE,
   updateSelectionAfterFpvCameraChange,
 } from "./builder-fpv-camera-selection";
 import {
@@ -58,10 +62,12 @@ import type { BuilderResultComponentLine } from "../../features/builder/builder-
 import type { BuilderCatalogs } from "./load-builder-catalogs";
 import {
   getRadioReceiverStepState,
+  NO_COMPATIBLE_RADIO_RECEIVER_MESSAGE,
   updateSelectionAfterFlightControllerChange,
 } from "./builder-radio-receiver-selection";
 import {
   getVideoAntennaStepState,
+  NO_COMPATIBLE_VIDEO_ANTENNA_MESSAGE,
   updateSelectionAfterVideoAntennaChange,
 } from "./builder-video-antenna-selection";
 import {
@@ -127,7 +133,89 @@ export type SelectionPageState = {
   emptySearchMessage: string;
   isDisabled: boolean;
   message: string | null;
+  /** Set when every option is incompatible with an already-selected
+   * prerequisite component (e.g. no video antenna fits the chosen VTX) —
+   * lets the page offer a direct way back to that prerequisite's own
+   * selection page instead of forcing the user to navigate there manually.
+   * Only populated for categories with a single, unambiguous prerequisite
+   * (see NO_COMPATIBLE_OPTIONS_PREREQUISITE); other categories (e.g.
+   * flight-controller, which depends on both battery and ESC) keep this
+   * null even when every option is incompatible. */
+  changePrerequisiteRedirect: { label: string; path: string } | null;
   options: SelectionPageOption[];
+};
+
+type NoCompatibleOptionsPrerequisite = {
+  changeLabel: string;
+  prerequisiteSlug: BuilderComponentRouteSlug;
+  prerequisiteKey: Exclude<keyof SelectedBuilderComponents, "electronics">;
+  buildMessage: (prerequisiteComponent: { brand: string; model: string }) => string;
+};
+
+/** Maps a category to the single prerequisite category responsible for it
+ * having zero compatible options, when unambiguous. Categories with more
+ * than one prerequisite (flight-controller: battery + ESC;
+ * video-transmitter/gps-module: several upstream fields) are deliberately
+ * omitted — a single "change X" button would be misleading for them. */
+const NO_COMPATIBLE_OPTIONS_PREREQUISITE: Partial<
+  Record<BuilderComponentRouteSlug, NoCompatibleOptionsPrerequisite>
+> = {
+  battery: {
+    changeLabel: "Changer de moteur",
+    prerequisiteSlug: "motor",
+    prerequisiteKey: "motor",
+    buildMessage: (component) =>
+      `Aucune batterie compatible avec ${component.brand} ${component.model}`,
+  },
+  esc: {
+    changeLabel: "Changer de batterie",
+    prerequisiteSlug: "battery",
+    prerequisiteKey: "battery",
+    buildMessage: (component) =>
+      `Aucun ESC compatible avec ${component.brand} ${component.model}`,
+  },
+  "radio-receiver": {
+    changeLabel: "Changer de contrôleur de vol",
+    prerequisiteSlug: "flight-controller",
+    prerequisiteKey: "flightController",
+    buildMessage: (component) =>
+      `Aucun récepteur radio compatible avec ${component.brand} ${component.model}`,
+  },
+  buzzer: {
+    changeLabel: "Changer de batterie",
+    prerequisiteSlug: "battery",
+    prerequisiteKey: "battery",
+    buildMessage: (component) =>
+      `Aucun buzzer compatible avec ${component.brand} ${component.model}`,
+  },
+  "fpv-camera": {
+    changeLabel: "Changer d’émetteur vidéo",
+    prerequisiteSlug: "video-transmitter",
+    prerequisiteKey: "videoTransmitter",
+    buildMessage: (component) =>
+      `Aucune caméra FPV compatible avec ${component.brand} ${component.model}`,
+  },
+  "video-antenna": {
+    changeLabel: "Changer de VTX",
+    prerequisiteSlug: "video-transmitter",
+    prerequisiteKey: "videoTransmitter",
+    buildMessage: (component) =>
+      `Aucune antenne compatible avec ${component.brand} ${component.model}`,
+  },
+};
+
+/** Fallback wording used only if the prerequisite component is somehow
+ * unavailable when every option turns out incompatible (should not happen
+ * in practice, since a prerequisite must be selected to reach this state). */
+const NO_COMPATIBLE_OPTIONS_FALLBACK_MESSAGE: Partial<
+  Record<BuilderComponentRouteSlug, string>
+> = {
+  battery: NO_COMPATIBLE_BATTERY_MESSAGE,
+  esc: NO_COMPATIBLE_ESC_MESSAGE,
+  "radio-receiver": NO_COMPATIBLE_RADIO_RECEIVER_MESSAGE,
+  buzzer: NO_COMPATIBLE_BUZZER_MESSAGE,
+  "fpv-camera": NO_COMPATIBLE_FPV_CAMERA_MESSAGE,
+  "video-antenna": NO_COMPATIBLE_VIDEO_ANTENNA_MESSAGE,
 };
 
 const GENERIC_SEARCH_PLACEHOLDER = "Rechercher un composant";
@@ -1325,6 +1413,7 @@ export function getSelectionPageState({
       ...disabledState,
       isDisabled: true,
       message,
+      changePrerequisiteRedirect: null,
       options: getDisabledPrerequisiteOptions({ slug, catalogs, message }),
     };
   }
@@ -1334,6 +1423,7 @@ export function getSelectionPageState({
       ...disabledState,
       isDisabled: true,
       message: missingPrerequisiteMessage,
+      changePrerequisiteRedirect: null,
       options: getDisabledPrerequisiteOptions({
         slug,
         catalogs,
@@ -1445,10 +1535,43 @@ export function getSelectionPageState({
     }
   })();
 
+  const hasNoCompatibleOptions =
+    options.length > 0 &&
+    options.every((option) => option.compatibilityStatus === "incompatible");
+
+  let noCompatibleOptionsMessage: string | null = null;
+  let changePrerequisiteRedirect: { label: string; path: string } | null = null;
+
+  if (hasNoCompatibleOptions) {
+    const prerequisiteInfo = NO_COMPATIBLE_OPTIONS_PREREQUISITE[slug];
+
+    if (prerequisiteInfo) {
+      const prerequisiteComponent: { brand: string; model: string } | undefined =
+        selected[prerequisiteInfo.prerequisiteKey];
+
+      const prerequisiteRoute = getBuilderComponentRoute(
+        prerequisiteInfo.prerequisiteSlug,
+      );
+
+      if (prerequisiteComponent && prerequisiteRoute) {
+        noCompatibleOptionsMessage = prerequisiteInfo.buildMessage(prerequisiteComponent);
+        changePrerequisiteRedirect = {
+          label: prerequisiteInfo.changeLabel,
+          path: prerequisiteRoute.path,
+        };
+      }
+    }
+
+    if (noCompatibleOptionsMessage === null) {
+      noCompatibleOptionsMessage = NO_COMPATIBLE_OPTIONS_FALLBACK_MESSAGE[slug] ?? null;
+    }
+  }
+
   return {
     ...disabledState,
     isDisabled: false,
-    message: null,
+    message: noCompatibleOptionsMessage,
+    changePrerequisiteRedirect,
     options,
   };
 }

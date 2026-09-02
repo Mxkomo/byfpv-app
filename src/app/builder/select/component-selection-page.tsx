@@ -378,9 +378,19 @@ function ComponentSelectionPageContent({
         </header>
 
         {pageState.message ? (
-          <p className="rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700">
-            {pageState.message}
-          </p>
+          <div className="flex flex-col items-start gap-3 rounded-md border border-zinc-200 bg-zinc-50 p-5">
+            <p className="text-sm font-semibold leading-6 text-zinc-700">
+              {pageState.message}
+            </p>
+            {pageState.changePrerequisiteRedirect ? (
+              <Link
+                href={pageState.changePrerequisiteRedirect.path}
+                className="byfpv-accent-button inline-flex min-h-9 items-center justify-center px-4 text-sm"
+              >
+                {pageState.changePrerequisiteRedirect.label}
+              </Link>
+            ) : null}
+          </div>
         ) : null}
 
         <div>
