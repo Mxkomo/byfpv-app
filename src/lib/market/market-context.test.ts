@@ -5,6 +5,7 @@ import {
   isMarketCountryCode,
   parseMarketActionInput,
   parseMarketCountryCode,
+  PUBLIC_MARKET_SELECTOR_COUNTRY_CODES,
   resolveMarketCountryCodePreference,
   SUPPORTED_MARKETS,
 } from "./market-context";
@@ -180,5 +181,58 @@ describe("market selector presentation", () => {
     expect(serialized).not.toContain("DATABASE_URL");
     expect(serialized).not.toContain("token");
     expect(serialized).not.toContain("secret");
+  });
+
+  it("restreint les options à la liste fournie", () => {
+    const viewModel = createMarketSelectorViewModel("FR", {
+      countryCodes: PUBLIC_MARKET_SELECTOR_COUNTRY_CODES,
+    });
+
+    expect(viewModel.options.map((option) => option.value)).toEqual([
+      "FR",
+      "BE",
+      "DE",
+      "ES",
+      "IT",
+      "NL",
+    ]);
+  });
+
+  it("garde le marché actif même s'il est hors de la liste restreinte", () => {
+    const viewModel = createMarketSelectorViewModel("PL", {
+      countryCodes: PUBLIC_MARKET_SELECTOR_COUNTRY_CODES,
+    });
+
+    expect(viewModel.activeCountryCode).toBe("PL");
+    expect(viewModel.activeLabel).toBe("Pologne");
+    expect(viewModel.options.some((option) => option.value === "PL")).toBe(
+      false,
+    );
+  });
+});
+
+describe("marchés proposés dans le sélecteur public", () => {
+  it("se limite à la couverture AliExpress Europe actuelle", () => {
+    expect(PUBLIC_MARKET_SELECTOR_COUNTRY_CODES).toEqual([
+      "FR",
+      "BE",
+      "DE",
+      "ES",
+      "IT",
+      "NL",
+    ]);
+  });
+
+  it("ne propose pas PT ni PL pour l'instant", () => {
+    expect(PUBLIC_MARKET_SELECTOR_COUNTRY_CODES).not.toContain("PT");
+    expect(PUBLIC_MARKET_SELECTOR_COUNTRY_CODES).not.toContain("PL");
+  });
+
+  it("ne référence que des codes réellement supportés", () => {
+    const supportedCodes = SUPPORTED_MARKETS.map((market) => market.countryCode);
+
+    for (const code of PUBLIC_MARKET_SELECTOR_COUNTRY_CODES) {
+      expect(supportedCodes).toContain(code);
+    }
   });
 });

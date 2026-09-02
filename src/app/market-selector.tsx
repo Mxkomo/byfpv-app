@@ -8,13 +8,17 @@ export function MarketSelector({
   label = "Pays / Marché",
   returnTo,
   description,
+  countryCodes,
 }: {
   activeCountryCode: MarketCountryCode;
   label?: string;
   returnTo?: string;
   description?: string;
+  countryCodes?: readonly MarketCountryCode[];
 }) {
-  const viewModel = createMarketSelectorViewModel(activeCountryCode);
+  const viewModel = createMarketSelectorViewModel(activeCountryCode, {
+    countryCodes,
+  });
 
   return (
     <form action={changeMarketAction} className="flex flex-col gap-2">

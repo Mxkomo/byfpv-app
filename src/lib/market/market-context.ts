@@ -11,6 +11,19 @@ export const SUPPORTED_MARKETS = [
 
 export type MarketCountryCode = (typeof SUPPORTED_MARKETS)[number]["countryCode"];
 
+/** Markets actually covered by AliExpress Europe offers today. The public
+ * header selector only proposes these — the remaining SUPPORTED_MARKETS
+ * entries (e.g. PT, PL) stay selectable in the internal /review tooling for
+ * QA ahead of a future rollout. */
+export const PUBLIC_MARKET_SELECTOR_COUNTRY_CODES = [
+  "FR",
+  "BE",
+  "DE",
+  "ES",
+  "IT",
+  "NL",
+] as const satisfies readonly MarketCountryCode[];
+
 export const DEFAULT_MARKET_COUNTRY_CODE = "FR" satisfies MarketCountryCode;
 export const MARKET_COOKIE_NAME = "byfpv_market";
 export const MARKET_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
@@ -61,11 +74,18 @@ export function getSupportedMarketLabel(countryCode: MarketCountryCode) {
 
 export function createMarketSelectorViewModel(
   activeCountryCode: MarketCountryCode,
+  options?: { countryCodes?: readonly MarketCountryCode[] },
 ): MarketSelectorViewModel {
+  const allowedCountryCodes = options?.countryCodes;
+
   return {
     activeCountryCode,
     activeLabel: getSupportedMarketLabel(activeCountryCode),
-    options: SUPPORTED_MARKETS.map((market) => ({
+    options: SUPPORTED_MARKETS.filter(
+      (market) =>
+        allowedCountryCodes === undefined ||
+        allowedCountryCodes.includes(market.countryCode),
+    ).map((market) => ({
       value: market.countryCode,
       label: market.label,
       active: market.countryCode === activeCountryCode,

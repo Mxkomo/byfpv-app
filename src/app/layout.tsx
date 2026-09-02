@@ -2,8 +2,15 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import Image from "next/image";
 import Link from "next/link";
+import {
+  getSupportedMarketLabel,
+  PUBLIC_MARKET_SELECTOR_COUNTRY_CODES,
+} from "@/lib/market/market-context";
+import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import byfpvLogo from "./logos/ByFPV_logo_white.png";
 import { HeaderAuthStatus } from "./header-auth-status";
+import { MarketSelector } from "./market-selector";
+import { MarketSelectorMenu } from "./market-selector-menu";
 import { SiteHeaderNav } from "./site-header-nav";
 import { SiteFooter } from "./site-footer";
 import "./globals.css";
@@ -31,11 +38,21 @@ export const viewport: Viewport = {
 const NAV_LINK_CLASSNAME =
   "rounded-[10px] bg-[var(--byfpv-surface-raised)] px-3 py-2.5 text-sm font-semibold !text-[var(--byfpv-text)]";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const activeMarket = await getActiveMarketCountryCode();
+  const marketSelector = (
+    <MarketSelectorMenu activeLabel={getSupportedMarketLabel(activeMarket)}>
+      <MarketSelector
+        activeCountryCode={activeMarket}
+        countryCodes={PUBLIC_MARKET_SELECTOR_COUNTRY_CODES}
+      />
+    </MarketSelectorMenu>
+  );
+
   return (
     <html lang="fr">
       <body>
@@ -68,6 +85,7 @@ export default function RootLayout({
               }
               desktopAuthStatus={<HeaderAuthStatus variant="desktop" />}
               mobileAuthStatus={<HeaderAuthStatus variant="mobile" />}
+              marketSelector={marketSelector}
             />
           </div>
         </header>
