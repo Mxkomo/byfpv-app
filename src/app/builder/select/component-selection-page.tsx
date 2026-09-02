@@ -209,7 +209,7 @@ export function ComponentCard({
           className={`flex min-h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${
             option.isSelected
               ? "bg-[var(--byfpv-accent)] text-[var(--byfpv-bg)]"
-              : "border border-[var(--byfpv-border)] text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)]"
+              : "border border-[color:var(--byfpv-accent)]/40 bg-[color:var(--byfpv-accent)]/10 text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:bg-[color:var(--byfpv-accent)]/20 hover:text-[var(--byfpv-accent)]"
           }`}
         >
           {isIncompatible ? "Incompatible" : buttonLabel}
