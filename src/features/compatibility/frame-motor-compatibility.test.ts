@@ -237,4 +237,31 @@ describe("checkFrameMotorCompatibility", () => {
 
     expect(result.compatible).toBe(true);
   });
+
+  it("accepte 16x16 et 16.5x16.5 comme le même montage (notations équivalentes)", () => {
+    const result = checkFrameMotorCompatibility(
+      createFrameSpecifications({ motor_mount_patterns_mm: ["16.5x16.5"] }),
+      createMotorSpecifications({ mount_pattern_mm: "16x16" }),
+    );
+
+    expect(result.compatible).toBe(true);
+  });
+
+  it("accepte 19x19 et 19.5x19.5 comme le même montage", () => {
+    const result = checkFrameMotorCompatibility(
+      createFrameSpecifications({ motor_mount_patterns_mm: ["19x19"] }),
+      createMotorSpecifications({ mount_pattern_mm: "19.5x19.5" }),
+    );
+
+    expect(result.compatible).toBe(true);
+  });
+
+  it("continue de refuser deux motifs réellement différents malgré la normalisation", () => {
+    const result = checkFrameMotorCompatibility(
+      createFrameSpecifications({ motor_mount_patterns_mm: ["16.5x16.5"] }),
+      createMotorSpecifications({ mount_pattern_mm: "19x19" }),
+    );
+
+    expect(result.compatible).toBe(false);
+  });
 });

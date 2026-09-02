@@ -436,4 +436,107 @@ describe("golden path Builder avec stack FC + ESC", () => {
       `La frame ne prend pas en charge le montage ${stack.mountPatternMm} de la stack.`,
     );
   });
+
+  it("accepte une stack notée 30x30 sur une frame notée 30.5x30.5 (même standard, notations équivalentes)", () => {
+    // Reproduction du signalement utilisateur : Diatone Mamba MK4 F722 APP
+    // 55A (mountPatternMm "30x30" dans notre catalogue) était refusé par
+    // toute frame notée "30.5x30.5" (ex. GEPRC Mark5 O4 Pro Wide X), alors
+    // qu'il s'agit du même espacement de vis, seule la convention d'arrondi
+    // du fabricant diffère.
+    const roundedStack: CatalogFcEscStack = {
+      ...stack,
+      id: "10000000-0000-4000-8000-000000000004",
+      mountPatternMm: "30x30",
+      flightControllerSpecifications: {
+        ...stack.flightControllerSpecifications,
+        mount_pattern_mm: "30x30",
+      },
+      escSpecifications: {
+        ...stack.escSpecifications,
+        mount_pattern_mm: "30x30",
+      },
+    };
+
+    const result = evaluateFcEscStackCompatibility({
+      stack: roundedStack,
+      selection: createBuilderSelectionFixture({
+        frameId: frame.id,
+        motorId: motor.id,
+        batteryId: battery.id,
+      }),
+      catalogs,
+    });
+
+    expect(result.status).not.toBe("incompatible");
+    expect(result.messages).not.toContain(
+      "La frame ne prend pas en charge le montage 30x30 de la stack.",
+    );
+  });
+
+  it("accepte une frame notée 20.5x20.5 pour une stack notée 20x20", () => {
+    const miniStack: CatalogFcEscStack = {
+      ...stack,
+      id: "10000000-0000-4000-8000-000000000005",
+      mountPatternMm: "20x20",
+      flightControllerSpecifications: {
+        ...stack.flightControllerSpecifications,
+        mount_pattern_mm: "20x20",
+      },
+      escSpecifications: {
+        ...stack.escSpecifications,
+        mount_pattern_mm: "20x20",
+      },
+    };
+    const miniFrame = {
+      ...frame,
+      id: "frame-mini-stack",
+      specifications: {
+        ...frame.specifications,
+        stack_mount_patterns_mm: ["20.5x20.5"],
+      },
+    };
+
+    const result = evaluateFcEscStackCompatibility({
+      stack: miniStack,
+      selection: createBuilderSelectionFixture({
+        frameId: miniFrame.id,
+        motorId: motor.id,
+        batteryId: battery.id,
+      }),
+      catalogs: createBuilderCatalogsFixture({
+        ...catalogs,
+        frames: [miniFrame],
+      }),
+    });
+
+    expect(result.status).not.toBe("incompatible");
+  });
+
+  it("continue de refuser une stack dont le montage est réellement différent de celui de la frame", () => {
+    const result = evaluateFcEscStackCompatibility({
+      stack,
+      selection: createBuilderSelectionFixture({
+        frameId: frame.id,
+        motorId: motor.id,
+        batteryId: battery.id,
+      }),
+      catalogs: createBuilderCatalogsFixture({
+        ...catalogs,
+        frames: [
+          {
+            ...frame,
+            specifications: {
+              ...frame.specifications,
+              stack_mount_patterns_mm: ["20x20"],
+            },
+          },
+        ],
+      }),
+    });
+
+    expect(result.status).toBe("incompatible");
+    expect(result.messages).toContain(
+      `La frame ne prend pas en charge le montage ${stack.mountPatternMm} de la stack.`,
+    );
+  });
 });

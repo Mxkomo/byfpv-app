@@ -1,7 +1,7 @@
 import type { CatalogFcEscStack } from "../../features/catalog/get-fc-esc-stacks";
 import { checkBatteryEscCompatibility } from "../../features/compatibility/battery-esc-compatibility";
 import { checkBatteryFlightControllerCompatibility } from "../../features/compatibility/battery-flight-controller-compatibility";
-import { normalizeCompatibilityString } from "../../features/compatibility/normalize-compatibility-string";
+import { normalizeMountPatternMm } from "../../features/compatibility/normalize-mount-pattern";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
 
@@ -38,11 +38,11 @@ export function evaluateFcEscStackCompatibility({
   let hasMissingPrerequisite = false;
 
   if (
-    normalizeCompatibilityString(fc.mount_pattern_mm) !==
-      normalizeCompatibilityString(esc.mount_pattern_mm) ||
+    normalizeMountPatternMm(fc.mount_pattern_mm) !==
+      normalizeMountPatternMm(esc.mount_pattern_mm) ||
     (stack.mountPatternMm !== undefined &&
-      normalizeCompatibilityString(stack.mountPatternMm) !==
-        normalizeCompatibilityString(fc.mount_pattern_mm))
+      normalizeMountPatternMm(stack.mountPatternMm) !==
+        normalizeMountPatternMm(fc.mount_pattern_mm))
   ) {
     messages.push("Les montages FC, ESC et bundle ne sont pas cohérents.");
   }
@@ -59,8 +59,8 @@ export function evaluateFcEscStackCompatibility({
   } else if (
     !frame.specifications.stack_mount_patterns_mm.some(
       (pattern) =>
-        normalizeCompatibilityString(pattern) ===
-        normalizeCompatibilityString(stack.mountPatternMm),
+        normalizeMountPatternMm(pattern) ===
+        normalizeMountPatternMm(stack.mountPatternMm),
     )
   ) {
     messages.push(`La frame ne prend pas en charge le montage ${stack.mountPatternMm} de la stack.`);

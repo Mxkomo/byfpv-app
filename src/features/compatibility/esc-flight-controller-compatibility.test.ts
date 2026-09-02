@@ -277,6 +277,56 @@ describe("checkEscFlightControllerCompatibility", () => {
     expect(esc).toEqual(initialEsc);
   });
 
+  it("accepte 30x30 et 30.5x30.5 comme le même montage (notations équivalentes)", () => {
+    const result = checkEscFlightControllerCompatibility(
+      createEscSpecifications({ mount_pattern_mm: "30x30" }),
+      createFlightControllerSpecifications({ mount_pattern_mm: "30.5x30.5" }),
+    );
+
+    expect(result.compatible).toBe(true);
+    expect(result.mountPatternMatches).toBe(true);
+  });
+
+  it("accepte 20x20 et 20.5x20.5 comme le même montage", () => {
+    const result = checkEscFlightControllerCompatibility(
+      createEscSpecifications({ mount_pattern_mm: "20.5x20.5" }),
+      createFlightControllerSpecifications({ mount_pattern_mm: "20x20" }),
+    );
+
+    expect(result.compatible).toBe(true);
+    expect(result.mountPatternMatches).toBe(true);
+  });
+
+  it("accepte 16x16 et 16.5x16.5 comme le même montage", () => {
+    const result = checkEscFlightControllerCompatibility(
+      createEscSpecifications({ mount_pattern_mm: "16x16" }),
+      createFlightControllerSpecifications({ mount_pattern_mm: "16.5x16.5" }),
+    );
+
+    expect(result.compatible).toBe(true);
+    expect(result.mountPatternMatches).toBe(true);
+  });
+
+  it("accepte une annotation de précision de vis après les dimensions (30.5x30.5mm (M3))", () => {
+    const result = checkEscFlightControllerCompatibility(
+      createEscSpecifications({ mount_pattern_mm: "30.5x30.5mm (M3)" }),
+      createFlightControllerSpecifications({ mount_pattern_mm: "30x30" }),
+    );
+
+    expect(result.compatible).toBe(true);
+    expect(result.mountPatternMatches).toBe(true);
+  });
+
+  it("continue de refuser deux montages réellement différents malgré la normalisation", () => {
+    const result = checkEscFlightControllerCompatibility(
+      createEscSpecifications({ mount_pattern_mm: "20x20" }),
+      createFlightControllerSpecifications({ mount_pattern_mm: "30.5x30.5" }),
+    );
+
+    expect(result.compatible).toBe(false);
+    expect(result.mountPatternMatches).toBe(false);
+  });
+
   it("ne modifie pas les spécifications du FC", () => {
     const flightController = createFlightControllerSpecifications();
     const initialFlightController = structuredClone(flightController);
