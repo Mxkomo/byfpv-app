@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getLocalizedPathname } from "../i18n/pathnames";
 import { getCurrentUserProfile } from "./[locale]/auth/get-current-user-profile";
 import { signOutAction } from "./[locale]/auth/actions";
 import { AccountMenu } from "./account-menu";
@@ -8,15 +9,20 @@ const MOBILE_LINK_CLASSNAME =
 
 export async function HeaderAuthStatus({
   variant = "desktop",
+  locale,
 }: {
   variant?: "desktop" | "mobile";
+  locale: string;
 }) {
   const profile = await getCurrentUserProfile();
+  const authHref = getLocalizedPathname(locale, "/auth");
+  const profileHref = getLocalizedPathname(locale, "/profile");
+  const suggestHref = getLocalizedPathname(locale, "/suggest");
 
   if (!profile) {
     return (
       <Link
-        href="/auth"
+        href={authHref}
         className="byfpv-accent-button inline-flex min-h-9 items-center justify-center px-4 text-sm"
       >
         Se connecter
@@ -27,7 +33,14 @@ export async function HeaderAuthStatus({
   const displayName = profile.username ?? "Connecté";
 
   if (variant === "desktop") {
-    return <AccountMenu displayName={displayName} email={profile.email} />;
+    return (
+      <AccountMenu
+        displayName={displayName}
+        email={profile.email}
+        profileHref={profileHref}
+        suggestHref={suggestHref}
+      />
+    );
   }
 
   return (
@@ -35,10 +48,10 @@ export async function HeaderAuthStatus({
       <span className="max-w-[180px] truncate text-sm !text-[var(--byfpv-muted)]">
         {displayName}
       </span>
-      <Link href="/profile" className={MOBILE_LINK_CLASSNAME}>
+      <Link href={profileHref} className={MOBILE_LINK_CLASSNAME}>
         Mon profil
       </Link>
-      <Link href="/suggest" className={MOBILE_LINK_CLASSNAME}>
+      <Link href={suggestHref} className={MOBILE_LINK_CLASSNAME}>
         Proposer un composant
       </Link>
       <form action={signOutAction}>

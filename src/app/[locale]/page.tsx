@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "../../i18n/navigation";
 import byfpvIcon from "../logos/ByFPV_logo_white2.png";
 import {
   getCatalogStats,

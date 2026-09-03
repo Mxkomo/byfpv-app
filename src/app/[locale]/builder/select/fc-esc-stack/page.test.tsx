@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogFcEscStack } from "../../../../../features/catalog/get-fc-esc-stacks";
@@ -35,8 +36,11 @@ vi.mock("@/server/builder-public-market-offers/builder-public-market-offers-runt
   getBuilderPublicMarketOffersRuntime,
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: clientState.push }),
   useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("../../../../../i18n/navigation", () => ({
+  Link: (props: ComponentProps<"a">) => createElement("a", props),
+  useRouter: () => ({ push: clientState.push }),
 }));
 vi.mock("../../builder-selection-provider", () => ({
   useBuilderSelection: () => ({ setSelection: clientState.setSelection }),

@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
-vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+vi.mock("next-intl/server", () => ({ getLocale: vi.fn().mockResolvedValue("fr") }));
+vi.mock("../../../i18n/navigation", () => ({ redirect: vi.fn() }));
 
 import { createClient } from "@/lib/supabase/server";
 import { headers } from "next/headers";

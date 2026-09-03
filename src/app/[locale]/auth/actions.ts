@@ -1,6 +1,7 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
+import { redirect } from "../../../i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createInMemoryRateLimiter } from "../../../server/rate-limit/in-memory-rate-limiter";
 import { getRequestIp } from "../../../server/rate-limit/request-ip";
@@ -17,7 +18,8 @@ export async function signOutAction() {
 
   await supabase.auth.signOut();
 
-  redirect("/");
+  const locale = await getLocale();
+  redirect({ href: "/", locale });
 }
 
 const USERNAME_MIN_LENGTH = 3;

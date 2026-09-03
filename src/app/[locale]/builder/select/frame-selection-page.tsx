@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "../../../../i18n/navigation";
+import { useRouter } from "../../../../i18n/navigation";
 import { useState } from "react";
 import type { CatalogFrame } from "@/features/catalog/frame-catalog";
 import { updateSelectionAfterFrameChange } from "../builder-battery-selection";

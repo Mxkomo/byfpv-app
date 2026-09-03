@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../../../i18n/navigation", () => ({
+  Link: (props: ComponentProps<"a">) => createElement("a", props),
+}));
+
 import {
   BuilderComparisonToggleButton,
   BuilderComparisonTrayContent,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
+import { Link, permanentRedirect } from "../../../../../../i18n/navigation";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isBuilderComponentRouteSlug } from "@/features/builder/builder-component-routes";
 import {
@@ -74,7 +75,8 @@ export async function generateMetadata({
     const redirectPath = await getAliasRedirectPath(category, slug);
 
     if (redirectPath) {
-      permanentRedirect(redirectPath);
+      const locale = await getLocale();
+      permanentRedirect({ href: redirectPath, locale });
     }
 
     return {};
@@ -130,7 +132,8 @@ export default async function BuilderComponentDetailPage({
     const redirectPath = await getAliasRedirectPath(category, slug);
 
     if (redirectPath) {
-      permanentRedirect(redirectPath);
+      const locale = await getLocale();
+      permanentRedirect({ href: redirectPath, locale });
     }
 
     notFound();

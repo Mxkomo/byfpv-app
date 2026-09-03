@@ -1,6 +1,12 @@
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { BuilderPublicComponentMarketOffer } from "@/server/builder-public-market-offers";
+
+vi.mock("../../../i18n/navigation", () => ({
+  Link: (props: ComponentProps<"a">) => createElement("a", props),
+}));
+
 import { BuilderPublicMarketOfferComparisonTable } from "./builder-public-market-offer-comparison-table";
 
 function offer(

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
+import { redirect } from "../../../i18n/navigation";
 import { getCurrentUserProfile } from "../auth/get-current-user-profile";
 import { ProfileForm } from "./profile-form";
 
@@ -12,7 +13,9 @@ export default async function ProfilePage() {
   const profile = await getCurrentUserProfile();
 
   if (!profile) {
-    redirect("/auth");
+    const locale = await getLocale();
+    redirect({ href: "/auth", locale });
+    return;
   }
 
   return (

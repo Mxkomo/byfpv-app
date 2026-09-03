@@ -1,9 +1,14 @@
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { BuilderPublicMarketOffer } from "../../../features/builder/builder-public-market-offer";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: vi.fn() }));
+vi.mock("../../../i18n/navigation", () => ({
+  Link: (props: ComponentProps<"a">) => createElement("a", props),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 
 import { BuilderPublicMarketOfferCard } from "./builder-public-market-offer-card";
 import { ResultLineCard } from "./result/result-page";

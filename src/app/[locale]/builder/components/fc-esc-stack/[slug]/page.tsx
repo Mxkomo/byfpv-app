@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import { Link } from "../../../../../../i18n/navigation";
 import { loadBuilderCatalogs } from "../../../load-builder-catalogs";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
 import {

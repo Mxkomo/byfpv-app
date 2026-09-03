@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act } from "react";
+import { createElement, act, type ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -25,8 +25,11 @@ vi.mock("../builder-comparison-selection-provider", () => ({
 const routerPush = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: routerPush }),
   useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("../../../../i18n/navigation", () => ({
+  Link: (props: ComponentProps<"a">) => createElement("a", props),
+  useRouter: () => ({ push: routerPush }),
 }));
 vi.mock("../builder-selection-provider", () => ({
   useBuilderSelection: () => ({ setSelection: vi.fn() }),

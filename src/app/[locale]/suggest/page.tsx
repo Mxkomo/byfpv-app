@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
+import { redirect } from "../../../i18n/navigation";
 import { BUILDER_PRODUCT_ROUTES } from "../../../features/builder/builder-component-routes";
 import { getCurrentUserProfile } from "../auth/get-current-user-profile";
 import {
@@ -39,7 +40,8 @@ export default async function SuggestComponentPage() {
   const profile = await getCurrentUserProfile();
 
   if (!profile) {
-    redirect("/auth?reason=suggest");
+    const locale = await getLocale();
+    redirect({ href: "/auth?reason=suggest", locale });
   }
 
   const suggestions = await loadMyComponentSuggestions();

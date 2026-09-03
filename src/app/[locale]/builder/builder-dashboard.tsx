@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "../../../i18n/navigation";
 import type { BuilderPublicMarketOffer } from "../../../features/builder/builder-public-market-offer";
 import {
   getBuilderDashboardResultCardState,

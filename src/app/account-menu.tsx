@@ -31,9 +31,13 @@ function UserIcon() {
 export function AccountMenu({
   displayName,
   email,
+  profileHref,
+  suggestHref,
 }: {
   displayName: string;
   email: string | null;
+  profileHref: string;
+  suggestHref: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -96,7 +100,7 @@ export function AccountMenu({
           </div>
 
           <Link
-            href="/profile"
+            href={profileHref}
             role="menuitem"
             onClick={() => setIsOpen(false)}
             className="block rounded-[8px] px-3 py-2 text-sm font-medium !text-[var(--byfpv-text)] transition-colors hover:bg-[#333333]"
@@ -105,7 +109,7 @@ export function AccountMenu({
           </Link>
 
           <Link
-            href="/suggest"
+            href={suggestHref}
             role="menuitem"
             onClick={() => setIsOpen(false)}
             className="block rounded-[8px] px-3 py-2 text-sm font-medium !text-[var(--byfpv-text)] transition-colors hover:bg-[#333333]"

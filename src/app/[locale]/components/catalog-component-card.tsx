@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "../../../i18n/navigation";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
 
 export type CatalogCardSpec = { label: string; value: string };

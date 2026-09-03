@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
+import { getLocale } from "next-intl/server";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -7,6 +8,7 @@ import {
   PUBLIC_MARKET_SELECTOR_COUNTRY_CODES,
 } from "@/lib/market/market-context";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
+import { getLocalizedPathname } from "../i18n/pathnames";
 import byfpvLogo from "./logos/ByFPV_logo_white.png";
 import { HeaderAuthStatus } from "./header-auth-status";
 import { MarketSelector } from "./market-selector";
@@ -44,6 +46,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const activeMarket = await getActiveMarketCountryCode();
+  const locale = await getLocale();
   const marketSelector = (
     <MarketSelectorMenu activeLabel={getSupportedMarketLabel(activeMarket)}>
       <MarketSelector
@@ -54,11 +57,15 @@ export default async function RootLayout({
   );
 
   return (
-    <html lang="fr">
+    <html lang={locale}>
       <body>
         <header className="byfpv-site-header relative px-4 py-3 sm:px-6 sm:py-5">
           <div className="mx-auto flex min-h-10 max-w-[1440px] items-center gap-4 sm:gap-6">
-            <Link href="/" aria-label="ByFPV — retour à l’accueil" className="flex shrink-0 items-center">
+            <Link
+              href={getLocalizedPathname(locale, "/")}
+              aria-label="ByFPV — retour à l’accueil"
+              className="flex shrink-0 items-center"
+            >
               <Image
                 src={byfpvLogo}
                 alt="ByFPV"
@@ -72,25 +79,38 @@ export default async function RootLayout({
             <SiteHeaderNav
               navLinks={
                 <>
-                  <Link href="/builder" className={NAV_LINK_CLASSNAME}>
+                  <Link
+                    href={getLocalizedPathname(locale, "/builder")}
+                    className={NAV_LINK_CLASSNAME}
+                  >
                     Builder
                   </Link>
-                  <Link href="/components" className={NAV_LINK_CLASSNAME}>
+                  <Link
+                    href={getLocalizedPathname(locale, "/components")}
+                    className={NAV_LINK_CLASSNAME}
+                  >
                     Composants
                   </Link>
-                  <Link href="/builder/saved" className={NAV_LINK_CLASSNAME}>
+                  <Link
+                    href={getLocalizedPathname(locale, "/builder/saved")}
+                    className={NAV_LINK_CLASSNAME}
+                  >
                     Configurations
                   </Link>
                 </>
               }
-              desktopAuthStatus={<HeaderAuthStatus variant="desktop" />}
-              mobileAuthStatus={<HeaderAuthStatus variant="mobile" />}
+              desktopAuthStatus={
+                <HeaderAuthStatus variant="desktop" locale={locale} />
+              }
+              mobileAuthStatus={
+                <HeaderAuthStatus variant="mobile" locale={locale} />
+              }
               marketSelector={marketSelector}
             />
           </div>
         </header>
         {children}
-        <SiteFooter />
+        <SiteFooter locale={locale} />
         <Analytics />
       </body>
     </html>

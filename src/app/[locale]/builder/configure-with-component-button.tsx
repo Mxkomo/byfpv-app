@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "../../../i18n/navigation";
 import { applyBuilderSelectionChange } from "./builder-selection-adapters";
 import { selectFcEscStack } from "./builder-fc-esc-stack-selection";
 import { useBuilderSelection } from "./builder-selection-provider";
