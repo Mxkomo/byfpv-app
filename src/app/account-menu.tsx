@@ -104,6 +104,15 @@ export function AccountMenu({
             Mon profil
           </Link>
 
+          <Link
+            href="/suggest"
+            role="menuitem"
+            onClick={() => setIsOpen(false)}
+            className="block rounded-[8px] px-3 py-2 text-sm font-medium !text-[var(--byfpv-text)] transition-colors hover:bg-[#333333]"
+          >
+            Proposer un composant
+          </Link>
+
           <div className="my-1 border-t border-[var(--byfpv-border)]" />
 
           <form action={signOutAction}>

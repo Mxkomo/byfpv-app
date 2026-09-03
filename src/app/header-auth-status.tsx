@@ -38,6 +38,9 @@ export async function HeaderAuthStatus({
       <Link href="/profile" className={MOBILE_LINK_CLASSNAME}>
         Mon profil
       </Link>
+      <Link href="/suggest" className={MOBILE_LINK_CLASSNAME}>
+        Proposer un composant
+      </Link>
       <form action={signOutAction}>
         <button type="submit" className={MOBILE_LINK_CLASSNAME}>
           Se déconnecter
