@@ -220,8 +220,8 @@ describe("builder selection pages", () => {
       catalogs,
     });
 
-    expect(state.value).toBe("Aucune sélection");
-    expect(state.actionLabel).toBe("Choisir");
+    expect(state.value).toBeNull();
+    expect(state.actionLabel).toBe("choose");
   });
 
   it("affiche Modifier pour l'état dashboard Frame avec sélection", () => {
@@ -231,7 +231,7 @@ describe("builder selection pages", () => {
     });
 
     expect(state.value).toBe("ByFPV Demo — Alpha Frame");
-    expect(state.actionLabel).toBe("Modifier");
+    expect(state.actionLabel).toBe("modify");
   });
 
   it("produit un état désactivé quand un prérequis manque", () => {
@@ -250,7 +250,10 @@ describe("builder selection pages", () => {
       catalogs,
     });
 
-    expect(slotStates[1]?.message).toBe("Sélectionne d’abord une frame.");
+    expect(slotStates[1]?.message).toEqual({
+      kind: "missingPrerequisite",
+      target: "frame",
+    });
   });
 
   it("retourne toutes les frames avec une recherche vide", () => {

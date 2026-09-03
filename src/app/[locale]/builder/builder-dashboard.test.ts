@@ -62,8 +62,8 @@ describe("slots du dashboard builder", () => {
       selection: createBuilderSelectionFixture({ fcEscStackId: stack.id }),
       catalogs: createBuilderCatalogsFixture({ fcEscStacks: [stack] }),
     });
-    expect(slots.find((slot) => slot.category.slug === "esc")?.status).toBe("Désactivé");
-    expect(slots.find((slot) => slot.category.slug === "flight-controller")?.status).toBe("Désactivé");
+    expect(slots.find((slot) => slot.category.slug === "esc")?.status).toBe("disabled");
+    expect(slots.find((slot) => slot.category.slug === "flight-controller")?.status).toBe("disabled");
   });
 
   it("désactive la stratégie stack lorsqu'un ESC ou un FC autonome est choisi", () => {
@@ -76,7 +76,7 @@ describe("slots du dashboard builder", () => {
         selection,
         catalogs: createBuilderCatalogsFixture(),
       }).find((slot) => slot.category.slug === "fc-esc-stack");
-      expect(stackSlot?.status).toBe("Désactivé");
+      expect(stackSlot?.status).toBe("disabled");
     }
   });
 

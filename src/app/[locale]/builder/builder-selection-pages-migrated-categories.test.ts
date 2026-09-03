@@ -449,46 +449,46 @@ const completeSelection: BuilderSelectionIds = {
 };
 
 const migratedCategories = [
-  ["propeller", propeller.id, incompatiblePropeller.id, "Sélectionne d’abord une frame."],
-  ["motor", motor.id, incompatibleMotor.id, "Sélectionne d’abord une frame."],
-  ["battery", battery.id, incompatibleBattery.id, "Sélectionne d’abord un moteur."],
-  ["esc", esc.id, incompatibleEsc.id, "Sélectionne d’abord une batterie."],
+  ["propeller", propeller.id, incompatiblePropeller.id, "frame"],
+  ["motor", motor.id, incompatibleMotor.id, "frame"],
+  ["battery", battery.id, incompatibleBattery.id, "motor"],
+  ["esc", esc.id, incompatibleEsc.id, "battery"],
   [
     "flight-controller",
     flightController.id,
     incompatibleFlightController.id,
-    "Sélectionne d’abord une batterie.",
+    "battery",
   ],
   [
     "radio-receiver",
     radioReceiver.id,
     incompatibleRadioReceiver.id,
-    "Sélectionne d’abord un contrôleur de vol.",
+    "flightController",
   ],
   [
     "video-transmitter",
     videoTransmitter.id,
     incompatibleVideoTransmitter.id,
-    "Sélectionne d’abord une batterie.",
+    "battery",
   ],
   [
     "gps-module",
     gpsModule.id,
     incompatibleGpsModule.id,
-    "Sélectionne d’abord un contrôleur de vol.",
+    "flightController",
   ],
-  ["buzzer", buzzer.id, incompatibleBuzzer.id, "Sélectionne d’abord une batterie."],
+  ["buzzer", buzzer.id, incompatibleBuzzer.id, "battery"],
   [
     "fpv-camera",
     fpvCamera.id,
     incompatibleFpvCamera.id,
-    "Sélectionne d’abord un émetteur vidéo.",
+    "videoTransmitter",
   ],
   [
     "video-antenna",
     videoAntenna.id,
     incompatibleVideoAntenna.id,
-    "Sélectionne d’abord un émetteur vidéo.",
+    "videoTransmitter",
   ],
 ] as const satisfies readonly [
   BuilderComponentRouteSlug,
@@ -503,7 +503,7 @@ function stateFor(slug: BuilderComponentRouteSlug, selection = completeSelection
 
 describe.each(migratedCategories)(
   "catégorie migrée %s",
-  (slug, compatibleId, incompatibleId, missingPrerequisiteMessage) => {
+  (slug, compatibleId, incompatibleId, missingPrerequisiteTarget) => {
     it("reconnaît la route comme migrée", () => {
       expect(getBuilderComponentRoute(slug)?.path).toBe(
         `/builder/select/${slug}`,
@@ -516,8 +516,8 @@ describe.each(migratedCategories)(
         catalogs,
       }).find((candidate) => candidate.category.slug === slug);
 
-      expect(slot?.value).not.toBe("Aucune sélection");
-      expect(slot?.actionLabel).toBe("Modifier");
+      expect(slot?.value).not.toBeNull();
+      expect(slot?.actionLabel).toBe("modify");
       expect(slot?.href).toBe(`/builder/select/${slug}`);
     });
 
@@ -529,7 +529,10 @@ describe.each(migratedCategories)(
 
       expect(slot?.isDisabled).toBe(true);
       expect(slot?.href).toBeNull();
-      expect(slot?.message).toBe(missingPrerequisiteMessage);
+      expect(slot?.message).toEqual({
+        kind: "missingPrerequisite",
+        target: missingPrerequisiteTarget,
+      });
     });
 
     it("active une option compatible dans l'adaptateur de page", () => {

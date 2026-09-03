@@ -1,14 +1,18 @@
-export default function BuilderLoading() {
+import { getTranslations } from "next-intl/server";
+
+export default async function BuilderLoading() {
+  const t = await getTranslations("Builder.loading");
+
   return (
     <main className="byfpv-builder-page min-h-screen px-5 py-8 sm:px-8">
       <section
         className="byfpv-builder-container flex flex-col gap-8"
         aria-busy="true"
-        aria-label="Chargement du configurateur"
+        aria-label={t("ariaLabel")}
       >
         <header className="max-w-3xl">
           <p role="status" className="text-[var(--byfpv-muted)]">
-            Chargement du configurateur…
+            {t("status")}
           </p>
           <div className="mt-5 h-12 w-96 max-w-full rounded-md bg-[var(--byfpv-surface-raised)]" />
           <div className="mt-5 h-6 w-full max-w-2xl rounded-md bg-[var(--byfpv-surface-raised)]" />

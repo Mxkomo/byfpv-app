@@ -628,9 +628,7 @@ describe("builder result completeness", () => {
     });
 
     expect(state).toMatchObject({
-      title: "Résultat",
       status: "incomplete",
-      statusLabel: "Configuration incomplète",
       missingComponentCount: 10,
       href: "/builder/result",
     });
@@ -642,7 +640,7 @@ describe("builder result completeness", () => {
       catalogs,
     });
 
-    expect(state.statusLabel).toBe("Compatible");
+    expect(state.status).toBe("compatible");
     expect(state.href).toBe("/builder/result");
   });
 
@@ -652,7 +650,7 @@ describe("builder result completeness", () => {
       catalogs,
     });
 
-    expect(state.statusLabel).toBe("Incompatible");
+    expect(state.status).toBe("incompatible");
     expect(state.href).toBe("/builder/result");
   });
 

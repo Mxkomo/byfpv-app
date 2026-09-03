@@ -1217,55 +1217,88 @@ export function getSelectedBuilderComponents(
   };
 }
 
-export function getMissingPrerequisiteMessage(
+export type BuilderMissingPrerequisiteTarget =
+  | "frame"
+  | "propeller"
+  | "motor"
+  | "battery"
+  | "esc"
+  | "flightController"
+  | "radioReceiver"
+  | "videoTransmitter";
+
+/**
+ * Returns which prerequisite is missing for a given slug, as a stable
+ * identifier rather than a French sentence — used by callers that need to
+ * render a localized message (see the Builder.prerequisites messages).
+ */
+export function getMissingPrerequisiteTarget(
   slug: BuilderComponentRouteSlug,
   selected: SelectedBuilderComponents,
-): string | null {
+): BuilderMissingPrerequisiteTarget | null {
   switch (slug) {
     case "frame":
       return null;
     case "propeller":
-      return selected.frame ? null : "Sélectionne d’abord une frame.";
+      return selected.frame ? null : "frame";
     case "motor":
-      if (!selected.frame) return "Sélectionne d’abord une frame.";
-      return selected.propeller ? null : "Sélectionne d’abord une hélice.";
+      if (!selected.frame) return "frame";
+      return selected.propeller ? null : "propeller";
     case "battery":
-      return selected.motor ? null : "Sélectionne d’abord un moteur.";
+      return selected.motor ? null : "motor";
     case "esc":
-      return selected.battery ? null : "Sélectionne d’abord une batterie.";
+      return selected.battery ? null : "battery";
     case "flight-controller":
-      if (!selected.battery) return "Sélectionne d’abord une batterie.";
-      return selected.esc || selected.electronics ? null : "Sélectionne d’abord un ESC.";
+      if (!selected.battery) return "battery";
+      return selected.esc || selected.electronics ? null : "esc";
     case "radio-receiver":
       return selected.flightController || selected.electronics
         ? null
-        : "Sélectionne d’abord un contrôleur de vol.";
+        : "flightController";
     case "video-transmitter":
-      if (!selected.battery) return "Sélectionne d’abord une batterie.";
+      if (!selected.battery) return "battery";
       if (!selected.flightController && !selected.electronics) {
-        return "Sélectionne d’abord un contrôleur de vol.";
+        return "flightController";
       }
-      return selected.radioReceiver
-        ? null
-        : "Sélectionne d’abord un récepteur radio.";
+      return selected.radioReceiver ? null : "radioReceiver";
     case "gps-module":
       if (!selected.flightController && !selected.electronics) {
-        return "Sélectionne d’abord un contrôleur de vol.";
+        return "flightController";
       }
       if (!selected.radioReceiver) {
-        return "Sélectionne d’abord un récepteur radio.";
+        return "radioReceiver";
       }
-      return selected.videoTransmitter
-        ? null
-        : "Sélectionne d’abord un émetteur vidéo.";
+      return selected.videoTransmitter ? null : "videoTransmitter";
     case "buzzer":
-      return selected.battery ? null : "Sélectionne d’abord une batterie.";
+      return selected.battery ? null : "battery";
     case "fpv-camera":
     case "video-antenna":
-      return selected.videoTransmitter
-        ? null
-        : "Sélectionne d’abord un émetteur vidéo.";
+      return selected.videoTransmitter ? null : "videoTransmitter";
   }
+}
+
+const MISSING_PREREQUISITE_LABELS_FR: Record<
+  BuilderMissingPrerequisiteTarget,
+  string
+> = {
+  frame: "une frame",
+  propeller: "une hélice",
+  motor: "un moteur",
+  battery: "une batterie",
+  esc: "un ESC",
+  flightController: "un contrôleur de vol",
+  radioReceiver: "un récepteur radio",
+  videoTransmitter: "un émetteur vidéo",
+};
+
+export function getMissingPrerequisiteMessage(
+  slug: BuilderComponentRouteSlug,
+  selected: SelectedBuilderComponents,
+): string | null {
+  const target = getMissingPrerequisiteTarget(slug, selected);
+  return target
+    ? `Sélectionne d’abord ${MISSING_PREREQUISITE_LABELS_FR[target]}.`
+    : null;
 }
 
 export function getCatalogComponentForRoute(

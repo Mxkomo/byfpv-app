@@ -1,7 +1,8 @@
 {
   "Common": {
     "siteName": "ByFPV",
-    "componentImageAlt": "{brand} {model} image"
+    "componentImageAlt": "{brand} {model} image",
+    "fpvConfiguratorKicker": "FPV Configurator"
   },
   "Home": {
     "heroKicker": "FPV configurator",
@@ -42,6 +43,72 @@
     "viewDetails": "View details",
     "imageComingSoon": "Image coming soon",
     "listingPrice": "Listing price"
+  },
+  "Builder": {
+    "dashboard": {
+      "restoring": "Restoring your build…",
+      "notReadyTitle": "Build your setup component by component",
+      "title": "Build your FPV drone",
+      "subtitle": "Pick compatible components. ByFPV checks the technical constraints as you go.",
+      "reset": "Reset",
+      "resetConfirm": "Reset the selected components?",
+      "catalog": "Catalog",
+      "compare": "Compare",
+      "chooseComponent": "Choose a component",
+      "status": {
+        "selected": "Selected",
+        "disabled": "Disabled",
+        "required": "Required",
+        "optional": "Optional"
+      },
+      "action": {
+        "choose": "Choose",
+        "modify": "Edit"
+      },
+      "slotActionAriaLabel": "{action}: {title}",
+      "summary": {
+        "title": "Build summary",
+        "estimatedPrice": "Estimated price",
+        "totalWeight": "Total weight",
+        "completedSteps": "Steps completed",
+        "incompleteTitle": "Your build isn't finished yet",
+        "remainingComponents": "{count, plural, one {# component left to pick.} other {# components left to pick.}}",
+        "viewResult": "View result"
+      },
+      "resultStatus": {
+        "incomplete": "Incomplete build",
+        "compatible": "Compatible",
+        "missing-data": "Partial match — some data is missing",
+        "incompatible": "Incompatible"
+      },
+      "messages": {
+        "stackProvidesElectronics": "The stack includes the ESC and flight controller.",
+        "standaloneElectronicsSelected": "A standalone ESC or flight controller is already selected.",
+        "stackSelectedRemoveToSeparate": "An FC + ESC stack is selected. Remove it to pick these components separately."
+      }
+    },
+    "prerequisites": {
+      "selectFirst": "Pick {target} first.",
+      "targets": {
+        "frame": "a frame",
+        "propeller": "a propeller",
+        "motor": "a motor",
+        "battery": "a battery",
+        "esc": "an ESC",
+        "flightController": "a flight controller",
+        "radioReceiver": "a radio receiver",
+        "videoTransmitter": "a video transmitter"
+      }
+    },
+    "error": {
+      "title": "Couldn't load the configurator",
+      "body": "The components we need aren't available right now. Try again in a moment.",
+      "retry": "Retry"
+    },
+    "loading": {
+      "ariaLabel": "Loading the configurator",
+      "status": "Loading the configurator…"
+    }
   },
   "SiteHeader": {
     "logoAlt": "ByFPV — back to home",

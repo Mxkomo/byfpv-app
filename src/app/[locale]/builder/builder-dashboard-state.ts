@@ -19,11 +19,12 @@ import {
   type BuilderSelectionIds,
 } from "./builder-battery-selection";
 import {
-  getMissingPrerequisiteMessage,
+  getMissingPrerequisiteTarget,
   getSelectedBuilderComponents,
   getSelectedComponentForRoute,
   resolveBuilderResultLineOffer,
   type BuilderCatalogComponent,
+  type BuilderMissingPrerequisiteTarget,
 } from "./builder-selection-adapters";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
 import {
@@ -39,18 +40,26 @@ export type BuilderSelectionProgress = {
   label: string;
 };
 
+export type BuilderDashboardSlotStatus = "selected" | "disabled" | "toSelect";
+
+export type BuilderDashboardSlotMessage =
+  | { kind: "missingPrerequisite"; target: BuilderMissingPrerequisiteTarget }
+  | { kind: "stackProvidesElectronics" }
+  | { kind: "standaloneElectronicsSelected" }
+  | { kind: "stackSelectedRemoveToSeparate" };
+
 export type BuilderDashboardSlotState = {
   category: Pick<BuilderComponentCategoryConfig, "title" | "position"> & {
     slug: BuilderProductRouteSlug;
     path: string;
   };
-  value: string;
-  priceLabel: string;
-  status: string;
-  actionLabel: "Choisir" | "Modifier";
+  value: string | null;
+  priceLabel: string | null;
+  status: BuilderDashboardSlotStatus;
+  actionLabel: "choose" | "modify";
   href: string | null;
   isDisabled: boolean;
-  message: string | null;
+  message: BuilderDashboardSlotMessage | null;
   selectedComponent: BuilderCatalogComponent | undefined;
   /** GPS et buzzer sont optionnels sur un build FPV — false pour ces deux
    * catégories, true partout ailleurs (voir isBuilderCategoryOptional). */
@@ -58,13 +67,7 @@ export type BuilderDashboardSlotState = {
 };
 
 export type BuilderDashboardResultCardState = {
-  title: "Résultat";
   status: BuilderResultStatus;
-  statusLabel:
-    | "Configuration incomplète"
-    | "Compatible"
-    | "Compatibilité partielle — données manquantes"
-    | "Incompatible";
   missingComponentCount: number;
   priceLabel: string;
   weightLabel: string;
@@ -103,7 +106,7 @@ export function getBuilderSelectionProgress(
 function formatComponentValue(
   component: BuilderCatalogComponent | undefined,
 ) {
-  return component ? `${component.brand} — ${component.model}` : "Aucune sélection";
+  return component ? `${component.brand} — ${component.model}` : null;
 }
 
 function resolveDashboardPriceLabel({
@@ -143,25 +146,25 @@ function resolveStackDashboardSlot({
     category: slot,
     value: selectedStack
       ? `${selectedStack.brand} — ${selectedStack.model}`
-      : "Aucune sélection",
+      : null,
     priceLabel: selectedStack
       ? resolveDashboardPriceLabel({
           offer: stackOffer,
           fallbackPriceCents: selectedStack.priceCents,
         })
-      : "Prix inconnu",
+      : null,
     status: selectedStack
-      ? "Sélectionné"
+      ? "selected"
       : hasStandaloneElectronics
-        ? "Désactivé"
-        : "À sélectionner",
-    actionLabel: selectedStack ? "Modifier" : "Choisir",
+        ? "disabled"
+        : "toSelect",
+    actionLabel: selectedStack ? "modify" : "choose",
     href: hasStandaloneElectronics ? null : slot.path,
     isDisabled: hasStandaloneElectronics,
     message: selectedStack
-      ? "La stack fournit l'ESC et le contrôleur de vol."
+      ? { kind: "stackProvidesElectronics" }
       : hasStandaloneElectronics
-        ? "Un ESC ou un contrôleur de vol séparé est déjà sélectionné."
+        ? { kind: "standaloneElectronicsSelected" }
         : null,
     selectedComponent: undefined,
     required: !isBuilderCategoryOptional(slot.slug),
@@ -193,11 +196,11 @@ function resolveUnitDashboardSlot({
         )
       ] ?? null)
     : null;
-  const missingPrerequisiteMessage = getMissingPrerequisiteMessage(
+  const missingPrerequisiteTarget = getMissingPrerequisiteTarget(
     slot.slug,
     selected,
   );
-  const isDisabled = Boolean(missingPrerequisiteMessage);
+  const isDisabled = Boolean(missingPrerequisiteTarget);
   const unitSlot: BuilderDashboardSlotState = {
     category,
     value: formatComponentValue(selectedComponent),
@@ -206,12 +209,14 @@ function resolveUnitDashboardSlot({
           offer: componentOffer,
           fallbackPriceCents: selectedComponent.priceCents,
         })
-      : "Prix inconnu",
-    status: selectedComponent ? "Sélectionné" : "À sélectionner",
-    actionLabel: selectedComponent ? "Modifier" : "Choisir",
+      : null,
+    status: selectedComponent ? "selected" : "toSelect",
+    actionLabel: selectedComponent ? "modify" : "choose",
     href: isDisabled ? null : slot.path,
     isDisabled,
-    message: missingPrerequisiteMessage,
+    message: missingPrerequisiteTarget
+      ? { kind: "missingPrerequisite", target: missingPrerequisiteTarget }
+      : null,
     selectedComponent,
     required: !isBuilderCategoryOptional(slot.slug),
   };
@@ -220,11 +225,10 @@ function resolveUnitDashboardSlot({
     (slot.slug === "esc" || slot.slug === "flight-controller")
     ? {
         ...unitSlot,
-        status: "Désactivé",
+        status: "disabled",
         href: null,
         isDisabled: true,
-        message:
-          "Une stack FC + ESC est sélectionnée. Retirez-la pour choisir ces composants séparément.",
+        message: { kind: "stackSelectedRemoveToSeparate" },
       }
     : unitSlot;
 }
@@ -269,16 +273,7 @@ export function getBuilderDashboardResultCardState({
   });
 
   return {
-    title: "Résultat",
     status: result.status,
-    statusLabel:
-      result.status === "incomplete"
-        ? "Configuration incomplète"
-        : result.status === "compatible"
-          ? "Compatible"
-          : result.status === "missing-data"
-            ? "Compatibilité partielle — données manquantes"
-            : "Incompatible",
     missingComponentCount: result.missingComponents.length,
     priceLabel: formatComponentPrice(result.price.totalCents),
     weightLabel: formatBuilderWeightSummary(result.weight),
