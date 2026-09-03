@@ -130,6 +130,7 @@ export function BuilderDashboard({
           {slotStates.map((slot) => {
             const messageText = resolveSlotMessageText(slot.message, t);
             const actionLabelText = t(`dashboard.action.${slot.actionLabel}`);
+            const categoryTitle = t(`categories.${slot.category.slug}`);
 
             return (
               <article
@@ -141,7 +142,7 @@ export function BuilderDashboard({
                 </span>
                 <div className="min-w-0 flex-1">
                   <h2 className="truncate text-[15px] font-semibold text-[var(--byfpv-text)]">
-                    {slot.category.title}
+                    {categoryTitle}
                   </h2>
                   <p className="mt-1 truncate text-[13px] text-[var(--byfpv-muted)]">
                     {slot.value ?? messageText ?? t("dashboard.chooseComponent")}
@@ -167,7 +168,7 @@ export function BuilderDashboard({
                     href={slot.href}
                     aria-label={t("dashboard.slotActionAriaLabel", {
                       action: actionLabelText,
-                      title: slot.category.title,
+                      title: categoryTitle,
                     })}
                     className="flex size-10 shrink-0 items-center justify-center rounded-lg text-2xl text-[var(--byfpv-muted)] hover:bg-[var(--byfpv-surface-raised)] hover:text-[var(--byfpv-text)]"
                   >

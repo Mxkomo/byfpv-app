@@ -149,6 +149,7 @@ async function RecentComponentsSection({
 
   const t = await getTranslations("Home.recentComponents");
   const tCommon = await getTranslations("Common");
+  const tCategories = await getTranslations("Builder.categories");
 
   return (
     <section className="byfpv-builder-container px-6 py-16 sm:px-10">
@@ -173,7 +174,7 @@ async function RecentComponentsSection({
           return (
             <CatalogComponentCard
               key={component.id}
-              categoryLabel={component.categoryLabel}
+              categoryLabel={tCategories(component.categorySlug)}
               brand={component.brand}
               model={component.model}
               imageUrl={component.imageUrl}

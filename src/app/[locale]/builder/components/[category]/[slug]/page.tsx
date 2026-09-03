@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Link, permanentRedirect } from "../../../../../../i18n/navigation";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -139,6 +139,7 @@ export default async function BuilderComponentDetailPage({
     notFound();
   }
 
+  const tCategories = await getTranslations("Builder.categories");
   const activeMarket = await getActiveMarketCountryCode();
   let offers: Record<string, BuilderPublicMarketOffer> = {};
   let allOffers: readonly BuilderPublicComponentMarketOffer[] = [];
@@ -213,7 +214,7 @@ export default async function BuilderComponentDetailPage({
             </h1>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center rounded-md bg-[var(--byfpv-surface)] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
-                {detail.categoryLabel}
+                {tCategories(detail.displayCategorySlug)}
               </span>
               {headerPriceCents !== null ? (
                 <span className="text-2xl font-bold text-[var(--byfpv-accent)]">

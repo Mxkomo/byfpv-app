@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "../../../i18n/navigation";
 import { BUILDER_PRODUCT_ROUTES } from "../../../features/builder/builder-component-routes";
 import { getCurrentUserProfile } from "../auth/get-current-user-profile";
@@ -45,9 +45,10 @@ export default async function SuggestComponentPage() {
   }
 
   const suggestions = await loadMyComponentSuggestions();
+  const tCategories = await getTranslations("Builder.categories");
   const categories = BUILDER_PRODUCT_ROUTES.map((route) => ({
     slug: route.slug,
-    title: route.title,
+    title: tCategories(route.slug),
   }));
 
   return (

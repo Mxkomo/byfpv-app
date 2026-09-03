@@ -1,10 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "../../../i18n/navigation";
-import {
-  getBuilderProductRoute,
-  isBuilderComponentRouteSlug,
-} from "../../../features/builder/builder-component-routes";
+import { isBuilderComponentRouteSlug } from "../../../features/builder/builder-component-routes";
 import {
   getCatalogComponentForRoute,
 } from "./builder-selection-adapters";
@@ -145,6 +143,8 @@ export function BuilderComparisonTrayContent({
   onRemove: (product: BuilderComparisonProduct) => void;
   onClear: () => void;
 }) {
+  const t = useTranslations("Builder");
+
   if (!isReady) {
     return (
       <aside className="mx-auto mt-6 w-full max-w-7xl px-5 pb-6 sm:px-8">
@@ -174,9 +174,9 @@ export function BuilderComparisonTrayContent({
     );
   }
 
-  const categoryLabel =
-    getBuilderProductRoute(selection.category ?? "")?.title ??
-    "Catégorie inconnue";
+  const categoryLabel = selection.category
+    ? t(`categories.${selection.category}`)
+    : t("unknownCategory");
   const canCompare = selection.componentSlugs.length >= 2;
 
   return (

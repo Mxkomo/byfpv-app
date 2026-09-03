@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../../i18n/navigation";
@@ -129,6 +130,7 @@ function CatalogCard({
   state: BuilderCatalogEntryState;
   onSelect: (state: BuilderCatalogEntryState) => void;
 }) {
+  const t = useTranslations("Builder.categories");
   const entry = state.entry;
 
   return (
@@ -140,7 +142,7 @@ function CatalogCard({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="break-words text-sm font-semibold text-zinc-500">
-                {entry.categoryLabel}
+                {t(entry.categorySlug)}
               </p>
               <h2 className="mt-1 break-words text-xl font-bold tracking-normal text-zinc-950">
                 {entry.brand} {entry.model}
@@ -209,6 +211,8 @@ function CatalogCard({
 }
 
 export function BuilderCatalogPage({ catalogs }: { catalogs: BuilderCatalogs }) {
+  const t = useTranslations("Builder");
+  const tCategories = useTranslations("Builder.categories");
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
@@ -387,7 +391,7 @@ export function BuilderCatalogPage({ catalogs }: { catalogs: BuilderCatalogs }) 
               <option value="">Toutes les catégories</option>
               {BUILDER_COMPONENT_ROUTES.map((route) => (
                 <option key={route.slug} value={route.slug}>
-                  {route.title}
+                  {tCategories(route.slug)}
                 </option>
               ))}
             </select>
@@ -473,7 +477,9 @@ export function BuilderCatalogPage({ catalogs }: { catalogs: BuilderCatalogs }) 
           ) : null}
           {activeCategory ? (
             <p className="text-sm leading-6 text-zinc-600">
-              Catégorie active : {activeCategory.title}
+              {t("catalogActiveCategory", {
+                category: tCategories(activeCategory.slug),
+              })}
             </p>
           ) : null}
           <p aria-live="polite" className="text-sm font-semibold text-zinc-700">

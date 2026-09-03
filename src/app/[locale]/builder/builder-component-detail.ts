@@ -33,6 +33,11 @@ export type BuilderComponentSpecificationRow = {
 
 export type BuilderComponentDetail = {
   categorySlug: BuilderComponentRouteSlug;
+  /** Category to display: "fc-esc-stack" when the component is part of an
+   * FC + ESC bundle, otherwise the same value as categorySlug. Lets callers
+   * resolve a localized label without duplicating the bundle-membership
+   * check (see Builder.categories translations). */
+  displayCategorySlug: BuilderComponentRouteSlug | "fc-esc-stack";
   categoryLabel: string;
   selectionRoute: string;
   componentId: string;
@@ -587,6 +592,7 @@ export function resolveBuilderComponentDetail(
 
   return {
     categorySlug,
+    displayCategorySlug: bundleMembership ? "fc-esc-stack" : categorySlug,
     categoryLabel: bundleMembership ? "Stack FC + ESC" : route.title,
     selectionRoute: route.path,
     componentId: component.id,

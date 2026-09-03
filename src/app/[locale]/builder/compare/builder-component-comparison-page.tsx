@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../../i18n/navigation";
@@ -151,6 +152,7 @@ function ComparisonSelector({
   catalogs: BuilderCatalogs;
   resolution: BuilderComponentComparisonResolution;
 }) {
+  const tCategories = useTranslations("Builder.categories");
   const router = useRouter();
   const [category, setCategory] = useState<BuilderProductRouteSlug | "">(
     resolution.category ?? "",
@@ -211,7 +213,7 @@ function ComparisonSelector({
             <option value="">Sélectionner une catégorie</option>
             {BUILDER_PRODUCT_ROUTES.map((route) => (
               <option key={route.slug} value={route.slug}>
-                {route.title}
+                {tCategories(route.slug)}
               </option>
             ))}
           </select>
@@ -316,7 +318,12 @@ export function ComparedComponentCard({
   onRemove: (detail: BuilderComparisonDetail) => void;
   offer: BuilderPublicMarketOffer | null;
 }) {
+  const tCategories = useTranslations("Builder.categories");
   const offerPath = createBuilderPublicMarketOfferPath(offer);
+  const displayCategorySlug =
+    "displayCategorySlug" in detail
+      ? detail.displayCategorySlug
+      : detail.categorySlug;
 
   return (
     <article className="min-w-0 overflow-hidden rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] shadow-sm">
@@ -324,7 +331,7 @@ export function ComparedComponentCard({
       <div className="flex flex-col gap-4 p-5">
         <header className="min-w-0">
           <p className="text-sm font-semibold text-[var(--byfpv-accent)]">
-            {detail.categoryLabel}
+            {tCategories(displayCategorySlug)}
           </p>
           <h2 className="mt-1 break-words text-xl font-bold tracking-normal text-[var(--byfpv-text)]">
             {detail.brand} {detail.model}

@@ -9,6 +9,9 @@ vi.mock("../../../i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => createElement("a", props),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key,
+}));
 
 import { BuilderPublicMarketOfferCard } from "./builder-public-market-offer-card";
 import { ResultLineCard } from "./result/result-page";
@@ -131,6 +134,7 @@ describe("CTA des offres publiques", () => {
   it("affiche un CTA dans une colonne du comparateur", () => {
     const detail: BuilderComponentDetail = {
       categorySlug: "motor",
+      displayCategorySlug: "motor",
       categoryLabel: "Moteur",
       selectionRoute: "/builder/select/motor",
       componentId: offer.targetId,

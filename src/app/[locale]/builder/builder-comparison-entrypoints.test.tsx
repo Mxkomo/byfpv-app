@@ -6,6 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../../i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => createElement("a", props),
 }));
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key,
+}));
 
 import {
   BuilderComparisonToggleButton,

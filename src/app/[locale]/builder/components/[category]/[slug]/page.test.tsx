@@ -2,6 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBuilderCatalogsFixture } from "../../../builder-test-fixtures";
 import type { BuilderComponentDetail } from "../../../builder-component-detail";
 
+vi.mock("next-intl/server", () => ({
+  getLocale: vi.fn().mockResolvedValue("fr"),
+  getTranslations: vi.fn().mockResolvedValue((key: string) => key),
+}));
+
 const {
   loadBuilderCatalogs,
   resolveBuilderComponentDetail,
@@ -42,6 +47,7 @@ vi.mock("@/server/builder-public-market-offers/builder-public-market-offers-runt
 
 const detail: BuilderComponentDetail = {
   categorySlug: "frame",
+  displayCategorySlug: "frame",
   categoryLabel: "Frame",
   selectionRoute: "/builder/select/frame",
   componentId: "10000000-0000-4000-8000-000000000001",

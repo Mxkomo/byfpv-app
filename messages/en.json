@@ -45,6 +45,23 @@
     "listingPrice": "Listing price"
   },
   "Builder": {
+    "categories": {
+      "frame": "Frame",
+      "propeller": "Propeller",
+      "motor": "Motor",
+      "battery": "Battery",
+      "fc-esc-stack": "FC + ESC Stack",
+      "esc": "ESC",
+      "flight-controller": "Flight Controller",
+      "radio-receiver": "Radio Receiver",
+      "video-transmitter": "Video Transmitter",
+      "gps-module": "GPS Module",
+      "buzzer": "Buzzer",
+      "fpv-camera": "FPV Camera",
+      "video-antenna": "Video Antenna"
+    },
+    "unknownCategory": "Unknown category",
+    "catalogActiveCategory": "Active category: {category}",
     "dashboard": {
       "restoring": "Restoring your build…",
       "notReadyTitle": "Build your setup component by component",
