@@ -1,6 +1,47 @@
 {
   "Common": {
-    "siteName": "ByFPV"
+    "siteName": "ByFPV",
+    "componentImageAlt": "{brand} {model} image"
+  },
+  "Home": {
+    "heroKicker": "FPV configurator",
+    "heroTitle": "Build your FPV drone",
+    "heroSubtitle": "Pick your components — we'll check they match. No more surprises when the parts arrive.",
+    "startCta": "Start a build",
+    "browseCta": "Browse components",
+    "howItWorks": {
+      "title": "How it works",
+      "stepLabel": "Step {number}",
+      "steps": {
+        "chooseComponents": {
+          "title": "Pick your components",
+          "description": "Frame, motors, battery, electronics — choose each part from the catalog."
+        },
+        "checkCompatibility": {
+          "title": "We check compatibility",
+          "description": "Every combination gets checked automatically: mounting, voltage, connectors."
+        },
+        "orderOnAliexpress": {
+          "title": "Order on AliExpress",
+          "description": "Jump straight to the best deals available for each component you picked."
+        }
+      }
+    },
+    "recentComponents": {
+      "title": "Latest components added",
+      "viewAll": "See all"
+    },
+    "stats": {
+      "componentCount": "components in the catalog",
+      "brandCount": "brands listed",
+      "dailyLabel": "Every day",
+      "dailyDescription": "catalog and prices updated automatically"
+    }
+  },
+  "CatalogComponentCard": {
+    "viewDetails": "View details",
+    "imageComingSoon": "Image coming soon",
+    "listingPrice": "Listing price"
   },
   "SiteHeader": {
     "logoAlt": "ByFPV — back to home",

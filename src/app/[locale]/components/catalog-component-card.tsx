@@ -1,15 +1,18 @@
+import { useTranslations } from "next-intl";
 import { Link } from "../../../i18n/navigation";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
 
 export type CatalogCardSpec = { label: string; value: string };
 
 function CatalogDetailLink({ href }: { href: string | null }) {
+  const t = useTranslations("CatalogComponentCard");
+
   return (
     <Link
       href={href ?? "#"}
       className="flex min-h-10 w-full items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
     >
-      Voir la fiche
+      {t("viewDetails")}
     </Link>
   );
 }
@@ -21,6 +24,8 @@ function CatalogCardImage({
   imageUrl: string | null;
   label: string;
 }) {
+  const t = useTranslations("CatalogComponentCard");
+
   return (
     <div
       className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--byfpv-bg)] bg-cover bg-center"
@@ -32,7 +37,7 @@ function CatalogCardImage({
         <span className="sr-only">{label}</span>
       ) : (
         <span className="flex h-full items-center justify-center px-1 text-center text-[10px] font-medium leading-tight text-[var(--byfpv-muted)]">
-          Image à venir
+          {t("imageComingSoon")}
         </span>
       )}
     </div>
@@ -60,6 +65,8 @@ export function CatalogComponentCard({
   specs: CatalogCardSpec[];
   detailHref: string | null;
 }) {
+  const t = useTranslations("CatalogComponentCard");
+
   return (
     <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4">
       <div className="flex gap-3">
@@ -83,7 +90,7 @@ export function CatalogComponentCard({
             )}
           </div>
           {isListingPrice ? (
-            <p className="text-xs text-[var(--byfpv-muted)]">Prix de l’annonce</p>
+            <p className="text-xs text-[var(--byfpv-muted)]">{t("listingPrice")}</p>
           ) : null}
         </div>
       </div>

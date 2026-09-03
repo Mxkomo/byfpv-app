@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { getTranslations } from "next-intl/server";
 import Image from "next/image";
 import { Link } from "../../i18n/navigation";
 import byfpvIcon from "../logos/ByFPV_logo_white2.png";
@@ -76,53 +77,39 @@ function CartIcon() {
 }
 
 const HOW_IT_WORKS_STEPS: {
-  title: string;
-  description: string;
+  id: "chooseComponents" | "checkCompatibility" | "orderOnAliexpress";
   Icon: () => ReactNode;
 }[] = [
-  {
-    title: "Choisis tes composants",
-    description:
-      "Frame, moteurs, batterie, électronique : sélectionne chaque pièce dans le catalogue.",
-    Icon: FrameIcon,
-  },
-  {
-    title: "On vérifie la compatibilité",
-    description:
-      "Chaque combinaison est contrôlée automatiquement : montage, tension, connecteurs.",
-    Icon: CheckIcon,
-  },
-  {
-    title: "Commande sur AliExpress",
-    description:
-      "Accède directement aux meilleures offres disponibles pour chaque composant choisi.",
-    Icon: CartIcon,
-  },
+  { id: "chooseComponents", Icon: FrameIcon },
+  { id: "checkCompatibility", Icon: CheckIcon },
+  { id: "orderOnAliexpress", Icon: CartIcon },
 ];
 
-function HowItWorksSection() {
+async function HowItWorksSection() {
+  const t = await getTranslations("Home.howItWorks");
+
   return (
     <section className="byfpv-builder-container px-6 py-16 sm:px-10">
       <h2 className="text-center text-3xl font-bold text-[var(--byfpv-text)] sm:text-4xl">
-        Comment ça marche
+        {t("title")}
       </h2>
       <div className="mt-10 grid gap-6 md:grid-cols-3">
         {HOW_IT_WORKS_STEPS.map((step, index) => (
           <article
-            key={step.title}
+            key={step.id}
             className="flex flex-col items-center gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-6 text-center"
           >
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--byfpv-bg)] text-[var(--byfpv-accent)]">
               <step.Icon />
             </span>
             <p className="text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
-              Étape {index + 1}
+              {t("stepLabel", { number: index + 1 })}
             </p>
             <h3 className="text-xl font-bold text-[var(--byfpv-text)]">
-              {step.title}
+              {t(`steps.${step.id}.title`)}
             </h3>
             <p className="text-sm leading-6 text-[var(--byfpv-muted)]">
-              {step.description}
+              {t(`steps.${step.id}.description`)}
             </p>
           </article>
         ))}
@@ -149,7 +136,7 @@ function resolveRecentComponentPrice({
   };
 }
 
-function RecentComponentsSection({
+async function RecentComponentsSection({
   components,
   marketOffers,
 }: {
@@ -160,17 +147,20 @@ function RecentComponentsSection({
     return null;
   }
 
+  const t = await getTranslations("Home.recentComponents");
+  const tCommon = await getTranslations("Common");
+
   return (
     <section className="byfpv-builder-container px-6 py-16 sm:px-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-3xl font-bold text-[var(--byfpv-text)] sm:text-4xl">
-          Derniers composants ajoutés
+          {t("title")}
         </h2>
         <Link
           href="/components"
           className="byfpv-home-more-link inline-flex items-center gap-1.5 text-sm font-semibold !text-[var(--byfpv-accent)]"
         >
-          <span className="byfpv-home-more-link-underline">Voir tout</span>
+          <span className="byfpv-home-more-link-underline">{t("viewAll")}</span>
           <span className="byfpv-home-more-link-arrow" aria-hidden="true">
             →
           </span>
@@ -187,7 +177,10 @@ function RecentComponentsSection({
               brand={component.brand}
               model={component.model}
               imageUrl={component.imageUrl}
-              imageLabel={`Image de ${component.brand} ${component.model}`}
+              imageLabel={tCommon("componentImageAlt", {
+                brand: component.brand,
+                model: component.model,
+              })}
               priceCents={price.priceCents}
               isListingPrice={price.isListingPrice}
               specs={[]}
@@ -203,13 +196,15 @@ function RecentComponentsSection({
   );
 }
 
-function StatsSection({
+async function StatsSection({
   componentCount,
   brandCount,
 }: {
   componentCount: number;
   brandCount: number;
 }) {
+  const t = await getTranslations("Home.stats");
+
   return (
     <section className="byfpv-builder-container px-6 py-16 sm:px-10">
       <div className="grid gap-6 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-8 text-center sm:grid-cols-3">
@@ -218,7 +213,7 @@ function StatsSection({
             {componentCount}
           </p>
           <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
-            composants dans le catalogue
+            {t("componentCount")}
           </p>
         </div>
         <div>
@@ -226,15 +221,15 @@ function StatsSection({
             {brandCount}
           </p>
           <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
-            marques référencées
+            {t("brandCount")}
           </p>
         </div>
         <div>
           <p className="text-4xl font-bold text-[var(--byfpv-accent)]">
-            Chaque jour
+            {t("dailyLabel")}
           </p>
           <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
-            catalogue et prix mis à jour automatiquement
+            {t("dailyDescription")}
           </p>
         </div>
       </div>
@@ -243,6 +238,7 @@ function StatsSection({
 }
 
 export default async function Home() {
+  const t = await getTranslations("Home");
   const activeMarket = await getActiveMarketCountryCode();
   const [recentComponents, stats, marketOffers] = await Promise.all([
     getRecentComponents(6),
@@ -271,14 +267,13 @@ export default async function Home() {
             />
             <div>
               <p className="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
-                Configurateur FPV
+                {t("heroKicker")}
               </p>
               <h1 className="text-5xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-6xl">
-                Construis ton drone FPV
+                {t("heroTitle")}
               </h1>
               <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-[var(--byfpv-muted)] sm:text-xl">
-                Choisis tes composants, on vérifie qu’ils matchent. Fini les
-                surprises à la réception.
+                {t("heroSubtitle")}
               </p>
             </div>
 
@@ -287,13 +282,13 @@ export default async function Home() {
                 href="/builder"
                 className="byfpv-accent-button inline-flex min-h-12 items-center justify-center px-6 py-3 text-sm"
               >
-                Commencer une configuration
+                {t("startCta")}
               </Link>
               <Link
                 href="/components"
                 className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--byfpv-text)] px-6 py-3 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:bg-[var(--byfpv-surface-raised)]"
               >
-                Voir les composants
+                {t("browseCta")}
               </Link>
             </div>
           </div>
