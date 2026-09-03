@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { BuilderSelectionIds } from "../../app/builder/builder-battery-selection";
-import { createEmptyBuilderSelectionIds } from "../../app/builder/builder-selection-state";
-import { getBuilderDashboardResultCardState } from "../../app/builder/builder-dashboard-state";
-import type { BuilderCatalogs } from "../../app/builder/load-builder-catalogs";
+import type { BuilderSelectionIds } from "../../app/[locale]/builder/builder-battery-selection";
+import { createEmptyBuilderSelectionIds } from "../../app/[locale]/builder/builder-selection-state";
+import { getBuilderDashboardResultCardState } from "../../app/[locale]/builder/builder-dashboard-state";
+import type { BuilderCatalogs } from "../../app/[locale]/builder/load-builder-catalogs";
 import type { CatalogFcEscStack } from "../catalog/get-fc-esc-stacks";
 import {
   createBuilderPublicMarketOfferTargetKey,

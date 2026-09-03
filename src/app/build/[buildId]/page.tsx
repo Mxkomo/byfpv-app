@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { loadBuilderCatalogs } from "../../builder/load-builder-catalogs";
-import { parseCloudSavedBuildRecords } from "../../builder/saved-builder-configurations-cloud-merge";
-import { resolveSavedBuilderConfiguration } from "../../builder/saved-builder-configurations";
+import { loadBuilderCatalogs } from "../../[locale]/builder/load-builder-catalogs";
+import { parseCloudSavedBuildRecords } from "../../[locale]/builder/saved-builder-configurations-cloud-merge";
+import { resolveSavedBuilderConfiguration } from "../../[locale]/builder/saved-builder-configurations";
 import {
   formatBuilderWeight,
   formatBuilderWeightSummary,

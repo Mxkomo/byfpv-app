@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { BuilderCatalogs } from "../../app/builder/load-builder-catalogs";
-import { resolveBuilderComponentDetail } from "../../app/builder/builder-component-detail";
-import { sanitizeBuilderSelectionIds } from "../../app/builder/builder-selection-sanitizer";
-import { createEmptyBuilderSelectionIds } from "../../app/builder/builder-selection-state";
+import type { BuilderCatalogs } from "../../app/[locale]/builder/load-builder-catalogs";
+import { resolveBuilderComponentDetail } from "../../app/[locale]/builder/builder-component-detail";
+import { sanitizeBuilderSelectionIds } from "../../app/[locale]/builder/builder-selection-sanitizer";
+import { createEmptyBuilderSelectionIds } from "../../app/[locale]/builder/builder-selection-state";
 import { parsePublicComponentMarketOffersJoinedRows } from "../public-component-market-offers/public-component-market-offers-postgres-row";
 import type {
   ProviderProductPublication,
@@ -335,7 +335,7 @@ describe("propeller publication withdrawal catalogue and builder filtering", () 
 
   it("keeps comparison from restoring withdrawn components", () => {
     const source = readFileSync(
-      "src/app/builder/compare/builder-component-comparison-page.tsx",
+      "src/app/[locale]/builder/compare/builder-component-comparison-page.tsx",
       "utf8",
     );
 
@@ -344,7 +344,7 @@ describe("propeller publication withdrawal catalogue and builder filtering", () 
 
   it("keeps shared configuration sanitization from restoring withdrawn components", () => {
     const source = readFileSync(
-      "src/app/builder/builder-selection-sanitizer.ts",
+      "src/app/[locale]/builder/builder-selection-sanitizer.ts",
       "utf8",
     );
 

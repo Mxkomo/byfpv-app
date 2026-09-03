@@ -1,4 +1,4 @@
-import { createBuilderComponentDetailPath } from "../../../builder/builder-component-detail";
+import { createBuilderComponentDetailPath } from "../../../[locale]/builder/builder-component-detail";
 import {
   PropellerPublicationError,
   publishPropellerProviderProduct,

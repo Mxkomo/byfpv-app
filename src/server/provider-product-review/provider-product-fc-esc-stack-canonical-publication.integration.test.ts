@@ -1,6 +1,6 @@
 import type { JSONValue, TransactionSql } from "postgres";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createEmptyBuilderSelectionIds } from "../../app/builder/builder-selection-state";
+import { createEmptyBuilderSelectionIds } from "../../app/[locale]/builder/builder-selection-state";
 import { getBuilderResult } from "../../features/builder/builder-result";
 import { mapFcEscStackRow } from "../../features/catalog/get-fc-esc-stacks";
 import { createPostgresFcEscStackPublicationTransactionRepository } from "../fc-esc-stack-publication/postgres-fc-esc-stack-publication-repository";

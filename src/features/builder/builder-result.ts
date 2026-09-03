@@ -1,7 +1,7 @@
 import {
   isBuilderElectronicsGroupComplete,
   type BuilderSelectionIds,
-} from "../../app/builder/builder-battery-selection";
+} from "../../app/[locale]/builder/builder-battery-selection";
 import type { CatalogBattery } from "../catalog/battery-catalog";
 import type { CatalogBuzzer } from "../catalog/buzzer-catalog";
 import type { CatalogEsc } from "../catalog/esc-catalog";
@@ -35,7 +35,7 @@ import {
   classifyCompatibilityResult,
   collectCompatibilityMessages,
   type CompatibilityStatus,
-} from "../../app/builder/builder-compatibility-status";
+} from "../../app/[locale]/builder/builder-compatibility-status";
 import {
   getExactBuilderPublicMarketOfferPriceCents,
   type BuilderPublicMarketOffer,

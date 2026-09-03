@@ -33,7 +33,7 @@ vi.mock("./provider-product-frame-republication-form", () => ({
 }));
 
 vi.mock(
-  "@/app/builder/builder-component-detail",
+  "../../../[locale]/builder/builder-component-detail",
   () => ({
     createBuilderComponentDetailPath: vi.fn(() => "/builder/component"),
   }),

@@ -1,4 +1,4 @@
-import { createBuilderComponentDetailPath } from "../../app/builder/builder-component-detail";
+import { createBuilderComponentDetailPath } from "../../app/[locale]/builder/builder-component-detail";
 import type {
   ProviderProductComponentPublicationActionState,
   ProviderProductComponentPublishedActionState,

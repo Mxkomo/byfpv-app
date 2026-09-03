@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { signOutAction } from "./auth/actions";
+import { signOutAction } from "./[locale]/auth/actions";
 
 const USERNAME_TRUNCATE_LENGTH = 12;
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { getCurrentUserProfile } from "./auth/get-current-user-profile";
-import { signOutAction } from "./auth/actions";
+import { getCurrentUserProfile } from "./[locale]/auth/get-current-user-profile";
+import { signOutAction } from "./[locale]/auth/actions";
 import { AccountMenu } from "./account-menu";
 
 const MOBILE_LINK_CLASSNAME =

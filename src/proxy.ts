@@ -1,7 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import createMiddleware from "next-intl/middleware";
 import { getSupabaseEnv } from "./lib/supabase/env";
+import { updateSupabaseSession } from "./lib/supabase/middleware";
+import { routing } from "./i18n/routing";
 
 type ComponentAliasRouteRow = {
   components:
@@ -21,8 +24,23 @@ function first<T>(value: T | T[]) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+// Splits a leading locale segment off a pathname (e.g. "/en/builder/x" ->
+// { prefix: "/en", rest: "/builder/x" }), so locale-prefixed requests are
+// recognized the same way as unprefixed (default-locale) ones.
+function splitLocalePrefix(pathname: string): { prefix: string; rest: string } {
+  const segments = pathname.split("/").filter(Boolean);
+  const [maybeLocale, ...others] = segments;
+
+  if (maybeLocale && (routing.locales as readonly string[]).includes(maybeLocale)) {
+    return { prefix: `/${maybeLocale}`, rest: `/${others.join("/")}` };
+  }
+
+  return { prefix: "", rest: pathname };
+}
+
 async function resolveComponentAliasRedirect(request: NextRequest) {
-  const segments = request.nextUrl.pathname.split("/").filter(Boolean);
+  const { prefix, rest } = splitLocalePrefix(request.nextUrl.pathname);
+  const segments = rest.split("/").filter(Boolean);
 
   if (
     segments.length !== 4 ||
@@ -66,26 +84,78 @@ async function resolveComponentAliasRedirect(request: NextRequest) {
   }
 
   const destination = request.nextUrl.clone();
-  destination.pathname = `/builder/components/${category}/${encodeURIComponent(component.slug)}`;
+  destination.pathname = `${prefix}/builder/components/${category}/${encodeURIComponent(component.slug)}`;
 
   return NextResponse.redirect(destination, 308);
+}
+
+const handleI18nRouting = createMiddleware(routing);
+
+// Routes that intentionally live outside the [locale] segment: internal
+// tooling (/review), a public share link (/build) we deliberately keep
+// locale-neutral, machine endpoints (/api, /out) and the Supabase auth
+// callback (its URL is registered in supabase/config.toml and in the
+// hosted project's dashboard — it must not move). next-intl's rewrite
+// must never touch these, or it tries to resolve them under [locale] and
+// 404s.
+const UNLOCALIZED_PATH_PREFIXES = [
+  "/api",
+  "/out",
+  "/build",
+  "/review",
+  "/health",
+  "/auth/callback",
+];
+
+function isUnlocalizedPath(pathname: string) {
+  return UNLOCALIZED_PATH_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+async function handleProxyRequest(request: NextRequest): Promise<NextResponse> {
+  const { rest } = splitLocalePrefix(request.nextUrl.pathname);
+
+  if (rest.startsWith("/builder/components/")) {
+    const redirect = await resolveComponentAliasRedirect(request);
+
+    if (redirect) {
+      return redirect;
+    }
+  }
+
+  // Refresh the Supabase session against the request first — this mutates
+  // request.cookies in place with any renewed tokens. Its own response is
+  // only a carrier for the Set-Cookie headers merged in below; it must run
+  // before locale routing, since either path may short-circuit with a
+  // redirect otherwise leaving the session stale.
+  const supabaseResponse = await updateSupabaseSession(request);
+
+  if (isUnlocalizedPath(request.nextUrl.pathname)) {
+    return supabaseResponse;
+  }
+
+  const response = handleI18nRouting(request);
+
+  supabaseResponse.cookies.getAll().forEach((cookie) => {
+    response.cookies.set(cookie);
+  });
+
+  return response;
 }
 
 export function proxy(): NextResponse;
 export function proxy(request: NextRequest): NextResponse | Promise<NextResponse>;
 export function proxy(request?: NextRequest) {
-  if (request?.nextUrl.pathname.startsWith("/builder/components/")) {
-    return resolveComponentAliasRedirect(request).then(
-      (redirect) => redirect ?? NextResponse.next(),
-    );
+  if (!request) {
+    return NextResponse.next();
   }
 
-  return NextResponse.next();
+  return handleProxyRequest(request);
 }
 
 export const config = {
   matcher: [
-    "/builder/select/:componentType*",
-    "/builder/components/:category/:slug",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

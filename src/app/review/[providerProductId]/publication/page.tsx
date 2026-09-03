@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createBuilderComponentDetailPath } from "@/app/builder/builder-component-detail";
+import { createBuilderComponentDetailPath } from "../../../[locale]/builder/builder-component-detail";
 import {
   safeParseBatterySpecifications,
   type BatterySpecifications,

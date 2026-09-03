@@ -16,6 +16,9 @@ const eslintConfig = defineConfig([
     "supabase/.temp/**",
     // Vercel CLI build output (regenerated on `vercel build`), analogous to .next/.
     ".vercel/**",
+    // Agent-tool worktrees (isolation: "worktree") are separate checkouts
+    // with their own node_modules — not part of this project's source.
+    ".claude/worktrees/**",
   ]),
 ]);
 
