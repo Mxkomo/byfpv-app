@@ -745,6 +745,18 @@ export default async function ComponentsPage() {
           </p>
         </header>
 
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-5">
+          <p className="text-sm text-[var(--byfpv-muted)]">
+            Un composant manque ? Propose-le, on l’ajoute après vérification.
+          </p>
+          <Link
+            href="/suggest"
+            className="shrink-0 text-sm font-semibold !text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
+          >
+            Proposer un composant
+          </Link>
+        </div>
+
         <CatalogSection
           title="Frames"
           description="Les châssis définissent la taille maximale des hélices, les formats de montage moteur et les contraintes physiques principales."
@@ -993,18 +1005,6 @@ export default async function ComponentsPage() {
             />
           ))}
         </CatalogSection>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-5">
-          <p className="text-sm text-[var(--byfpv-muted)]">
-            Un composant manque ? Propose-le, on l’ajoute après vérification.
-          </p>
-          <Link
-            href="/suggest"
-            className="shrink-0 text-sm font-semibold !text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
-          >
-            Proposer un composant
-          </Link>
-        </div>
       </section>
     </main>
   );
