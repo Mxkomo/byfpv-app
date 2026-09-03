@@ -286,7 +286,7 @@ describe("redirection quand aucune option n'est compatible", () => {
       "Aucune antenne compatible avec Axisflying V4 5.8GHz",
     );
     expect(state.changePrerequisiteRedirect).toEqual({
-      label: "Changer de VTX",
+      prerequisiteKey: "videoTransmitter",
       path: "/builder/select/video-transmitter",
     });
   });
@@ -322,7 +322,7 @@ describe("redirection quand aucune option n'est compatible", () => {
 
     expect(state.message).toBe("Aucun ESC compatible avec Tattu R-Line 4.0");
     expect(state.changePrerequisiteRedirect).toEqual({
-      label: "Changer de batterie",
+      prerequisiteKey: "battery",
       path: "/builder/select/battery",
     });
   });

@@ -121,16 +121,12 @@ export type SelectionPageOption = {
   isSelected: boolean;
   compatibilityMessages: string[];
   incompatibilityMessages: string[];
-  primaryDetails: { label: string; value: string }[];
-  secondaryDetails: { label: string; value: string }[];
+  primaryDetails: { labelKey: string; value: string }[];
+  secondaryDetails: { labelKey: string; value: string }[];
 };
 
 export type SelectionPageState = {
   route: BuilderComponentRouteConfig;
-  title: string;
-  description: string;
-  searchPlaceholder: string;
-  emptySearchMessage: string;
   isDisabled: boolean;
   message: string | null;
   /** Set when every option is incompatible with an already-selected
@@ -141,14 +137,22 @@ export type SelectionPageState = {
    * (see NO_COMPATIBLE_OPTIONS_PREREQUISITE); other categories (e.g.
    * flight-controller, which depends on both battery and ESC) keep this
    * null even when every option is incompatible. */
-  changePrerequisiteRedirect: { label: string; path: string } | null;
+  changePrerequisiteRedirect: {
+    prerequisiteKey: BuilderChangePrerequisiteKey;
+    path: string;
+  } | null;
   options: SelectionPageOption[];
 };
 
+export type BuilderChangePrerequisiteKey =
+  | "motor"
+  | "battery"
+  | "flightController"
+  | "videoTransmitter";
+
 type NoCompatibleOptionsPrerequisite = {
-  changeLabel: string;
   prerequisiteSlug: BuilderComponentRouteSlug;
-  prerequisiteKey: Exclude<keyof SelectedBuilderComponents, "electronics">;
+  prerequisiteKey: BuilderChangePrerequisiteKey;
   buildMessage: (prerequisiteComponent: { brand: string; model: string }) => string;
 };
 
@@ -161,42 +165,36 @@ const NO_COMPATIBLE_OPTIONS_PREREQUISITE: Partial<
   Record<BuilderComponentRouteSlug, NoCompatibleOptionsPrerequisite>
 > = {
   battery: {
-    changeLabel: "Changer de moteur",
     prerequisiteSlug: "motor",
     prerequisiteKey: "motor",
     buildMessage: (component) =>
       `Aucune batterie compatible avec ${component.brand} ${component.model}`,
   },
   esc: {
-    changeLabel: "Changer de batterie",
     prerequisiteSlug: "battery",
     prerequisiteKey: "battery",
     buildMessage: (component) =>
       `Aucun ESC compatible avec ${component.brand} ${component.model}`,
   },
   "radio-receiver": {
-    changeLabel: "Changer de contrôleur de vol",
     prerequisiteSlug: "flight-controller",
     prerequisiteKey: "flightController",
     buildMessage: (component) =>
       `Aucun récepteur radio compatible avec ${component.brand} ${component.model}`,
   },
   buzzer: {
-    changeLabel: "Changer de batterie",
     prerequisiteSlug: "battery",
     prerequisiteKey: "battery",
     buildMessage: (component) =>
       `Aucun buzzer compatible avec ${component.brand} ${component.model}`,
   },
   "fpv-camera": {
-    changeLabel: "Changer d’émetteur vidéo",
     prerequisiteSlug: "video-transmitter",
     prerequisiteKey: "videoTransmitter",
     buildMessage: (component) =>
       `Aucune caméra FPV compatible avec ${component.brand} ${component.model}`,
   },
   "video-antenna": {
-    changeLabel: "Changer de VTX",
     prerequisiteSlug: "video-transmitter",
     prerequisiteKey: "videoTransmitter",
     buildMessage: (component) =>
@@ -217,25 +215,6 @@ const NO_COMPATIBLE_OPTIONS_FALLBACK_MESSAGE: Partial<
   "fpv-camera": NO_COMPATIBLE_FPV_CAMERA_MESSAGE,
   "video-antenna": NO_COMPATIBLE_VIDEO_ANTENNA_MESSAGE,
 };
-
-const GENERIC_SEARCH_PLACEHOLDER = "Rechercher un composant";
-const GENERIC_EMPTY_SEARCH_MESSAGE =
-  "Aucun composant ne correspond à cette recherche";
-
-const SELECTION_PAGE_TITLES = {
-  frame: "Choisir une frame",
-  propeller: "Choisir une hélice",
-  motor: "Choisir un moteur",
-  battery: "Choisir une batterie",
-  esc: "Choisir un ESC",
-  "flight-controller": "Choisir un contrôleur de vol",
-  "radio-receiver": "Choisir un récepteur radio",
-  "video-transmitter": "Choisir un émetteur vidéo",
-  "gps-module": "Choisir un module GPS",
-  buzzer: "Choisir un buzzer",
-  "fpv-camera": "Choisir une caméra FPV",
-  "video-antenna": "Choisir une antenne vidéo",
-} as const satisfies Record<BuilderComponentRouteSlug, string>;
 
 function formatCellRange(minCellCount: number, maxCellCount: number) {
   return `${minCellCount}–${maxCellCount}S`;
@@ -305,8 +284,8 @@ function optionForComponent({
   isSelected: boolean;
   compatibilityMessages: string[];
   incompatibilityMessages: string[];
-  primaryDetails: { label: string; value: string }[];
-  secondaryDetails: { label: string; value: string }[];
+  primaryDetails: { labelKey: string; value: string }[];
+  secondaryDetails: { labelKey: string; value: string }[];
 }): SelectionPageOption {
   const isCompatible = compatibilityStatus !== "incompatible";
 
@@ -354,13 +333,13 @@ function getFallbackPrimaryDetails(
       const frame = component as CatalogFrame;
 
       return [
-        { label: "Taille", value: `${frame.specifications.wheelbase_mm} mm` },
+        { labelKey: "size", value: `${frame.specifications.wheelbase_mm} mm` },
         {
-          label: "Hélice max",
+          labelKey: "maxPropeller",
           value: `${frame.specifications.max_prop_size_inches} pouces`,
         },
         {
-          label: "Format",
+          labelKey: "format",
           value: frame.specifications.frame_format ?? "Non communiqué",
         },
       ];
@@ -370,17 +349,17 @@ function getFallbackPrimaryDetails(
 
       return [
         {
-          label: "Diamètre",
+          labelKey: "diameter",
           value: `${propeller.specifications.diameter_inches} pouces`,
         },
         {
-          label: "Pas",
+          labelKey: "pitch",
           value:
             propeller.specifications.pitch_inches === null
               ? "Non communiqué"
               : `${propeller.specifications.pitch_inches} pouces`,
         },
-        { label: "Pales", value: String(propeller.specifications.blade_count) },
+        { labelKey: "bladeCount", value: String(propeller.specifications.blade_count) },
       ];
     }
     case "motor": {
@@ -388,22 +367,22 @@ function getFallbackPrimaryDetails(
 
       return [
         {
-          label: "Stator",
+          labelKey: "stator",
           value:
             `${motor.specifications.stator_width_mm}x` +
             `${motor.specifications.stator_height_mm} mm`,
         },
-        { label: "KV", value: `${motor.specifications.kv} KV` },
-        { label: "Montage", value: `${motor.specifications.mount_pattern_mm} mm` },
+        { labelKey: "kv", value: `${motor.specifications.kv} KV` },
+        { labelKey: "mount", value: `${motor.specifications.mount_pattern_mm} mm` },
       ];
     }
     case "battery": {
       const battery = component as CatalogBattery;
 
       return [
-        { label: "Cellules", value: `${battery.specifications.cell_count}S` },
-        { label: "Capacité", value: `${battery.specifications.capacity_mah} mAh` },
-        { label: "Connecteur", value: battery.specifications.connector_type },
+        { labelKey: "cellCount", value: `${battery.specifications.cell_count}S` },
+        { labelKey: "capacity", value: `${battery.specifications.capacity_mah} mAh` },
+        { labelKey: "connector", value: battery.specifications.connector_type },
       ];
     }
     case "esc": {
@@ -411,10 +390,10 @@ function getFallbackPrimaryDetails(
       if (!("esc_type" in specifications)) return [];
 
       return [
-        { label: "Type", value: specifications.esc_type },
-        { label: "Courant", value: `${specifications.continuous_current_amps} A` },
+        { labelKey: "type", value: specifications.esc_type },
+        { labelKey: "current", value: `${specifications.continuous_current_amps} A` },
         {
-          label: "Plage batterie",
+          labelKey: "batteryRange",
           value: formatCellRange(
             specifications.min_battery_cells,
             specifications.max_battery_cells,
@@ -427,16 +406,16 @@ function getFallbackPrimaryDetails(
       if (!("controller_type" in specifications)) return [];
 
       return [
-        { label: "MCU", value: specifications.mcu },
+        { labelKey: "mcu", value: specifications.mcu },
         {
-          label: "UART",
+          labelKey: "uart",
           value:
             specifications.uart_count === null
               ? "Non communiqué"
               : String(specifications.uart_count),
         },
         {
-          label: "Montage",
+          labelKey: "mount",
           value: `${specifications.mount_pattern_mm} mm`,
         },
       ];
@@ -445,19 +424,19 @@ function getFallbackPrimaryDetails(
       const radioReceiver = component as CatalogRadioReceiver;
 
       return [
-        { label: "Protocole", value: radioReceiver.specifications.radio_protocol },
-        { label: "Fréquence", value: radioReceiver.specifications.frequency_band },
-        { label: "Connexion FC", value: radioReceiver.specifications.fc_connection },
+        { labelKey: "protocol", value: radioReceiver.specifications.radio_protocol },
+        { labelKey: "frequency", value: radioReceiver.specifications.frequency_band },
+        { labelKey: "fcConnection", value: radioReceiver.specifications.fc_connection },
       ];
     }
     case "video-transmitter": {
       const videoTransmitter = component as CatalogVideoTransmitter;
 
       return [
-        { label: "Système", value: videoTransmitter.specifications.video_system },
-        { label: "Fréquence", value: videoTransmitter.specifications.frequency_band },
+        { labelKey: "videoSystem", value: videoTransmitter.specifications.video_system },
+        { labelKey: "frequency", value: videoTransmitter.specifications.frequency_band },
         {
-          label: "Puissance",
+          labelKey: "power",
           value: `${videoTransmitter.specifications.max_output_power_mw} mW`,
         },
       ];
@@ -466,10 +445,10 @@ function getFallbackPrimaryDetails(
       const gpsModule = component as CatalogGpsModule;
 
       return [
-        { label: "Type", value: gpsModule.specifications.module_type },
-        { label: "Connexion FC", value: gpsModule.specifications.fc_connection },
+        { labelKey: "type", value: gpsModule.specifications.module_type },
+        { labelKey: "fcConnection", value: gpsModule.specifications.fc_connection },
         {
-          label: "UART requis",
+          labelKey: "uartRequired",
           value: `${gpsModule.specifications.uart_count_required} UART`,
         },
       ];
@@ -478,36 +457,36 @@ function getFallbackPrimaryDetails(
       const buzzer = component as CatalogBuzzer;
 
       return [
-        { label: "Type", value: buzzer.specifications.buzzer_type },
+        { labelKey: "type", value: buzzer.specifications.buzzer_type },
         {
-          label: "Plage cellules",
+          labelKey: "cellRange",
           value: formatNullableCellRange(
             buzzer.specifications.min_battery_cells,
             buzzer.specifications.max_battery_cells,
           ),
         },
-        { label: "Niveau sonore", value: `${buzzer.specifications.sound_level_db} dB` },
+        { labelKey: "soundLevel", value: `${buzzer.specifications.sound_level_db} dB` },
       ];
     }
     case "fpv-camera": {
       const fpvCamera = component as CatalogFpvCamera;
 
       return [
-        { label: "Système", value: fpvCamera.specifications.video_system },
+        { labelKey: "videoSystem", value: fpvCamera.specifications.video_system },
         {
-          label: "Capteur",
+          labelKey: "sensor",
           value: fpvCamera.specifications.sensor_type ?? "non communiqué",
         },
-        { label: "Résolution", value: fpvCamera.specifications.video_resolution },
+        { labelKey: "resolution", value: fpvCamera.specifications.video_resolution },
       ];
     }
     case "video-antenna": {
       const videoAntenna = component as CatalogVideoAntenna;
 
       return [
-        { label: "Fréquence", value: videoAntenna.specifications.frequency_band },
-        { label: "Connecteur", value: videoAntenna.specifications.connector_type },
-        { label: "Polarisation", value: videoAntenna.specifications.polarization },
+        { labelKey: "frequency", value: videoAntenna.specifications.frequency_band },
+        { labelKey: "connector", value: videoAntenna.specifications.connector_type },
+        { labelKey: "polarization", value: videoAntenna.specifications.polarization },
       ];
     }
   }
@@ -543,35 +522,35 @@ export function getPropellerSelectionOptions({
         compatibilityStatus === "compatible" ? [] : [compatibility.message],
       primaryDetails: [
         {
-          label: "Diamètre",
+          labelKey: "diameter",
           value: `${propeller.specifications.diameter_inches} pouces`,
         },
         {
-          label: "Pas",
+          labelKey: "pitch",
           value:
             propeller.specifications.pitch_inches === null
               ? "Non communiqué"
               : `${propeller.specifications.pitch_inches} pouces`,
         },
         {
-          label: "Pales",
+          labelKey: "bladeCount",
           value: String(propeller.specifications.blade_count),
         },
       ],
       secondaryDetails: [
         {
-          label: "Montage",
+          labelKey: "mount",
           value: propeller.specifications.mount_type ?? "Non communiqué",
         },
         {
-          label: "Trou d’axe",
+          labelKey: "shaftHole",
           value:
             propeller.specifications.shaft_hole_mm === null
               ? "Non communiqué"
               : `${propeller.specifications.shaft_hole_mm} mm`,
         },
         {
-          label: "Matériau",
+          labelKey: "material",
           value: propeller.specifications.material,
         },
       ],
@@ -624,25 +603,25 @@ export function getMotorSelectionOptions({
       incompatibilityMessages,
       primaryDetails: [
         {
-          label: "Stator",
+          labelKey: "stator",
           value: `${motor.specifications.stator_width_mm}x${motor.specifications.stator_height_mm} mm`,
         },
-        { label: "KV", value: `${motor.specifications.kv} KV` },
-        { label: "Montage", value: `${motor.specifications.mount_pattern_mm} mm` },
+        { labelKey: "kv", value: `${motor.specifications.kv} KV` },
+        { labelKey: "mount", value: `${motor.specifications.mount_pattern_mm} mm` },
       ],
       secondaryDetails: [
         {
-          label: "Montage hélice",
+          labelKey: "propellerMount",
           value: motor.specifications.propeller_mount_type ?? "Non communiqué",
         },
         {
-          label: "Plage batterie",
+          labelKey: "batteryRange",
           value: formatCellRange(
             motor.specifications.min_battery_cells,
             motor.specifications.max_battery_cells,
           ),
         },
-        { label: "Poids", value: `${motor.specifications.motor_weight_grams} g` },
+        { labelKey: "weight", value: `${motor.specifications.motor_weight_grams} g` },
       ],
     });
   });
@@ -668,23 +647,23 @@ function getBatteryOptions(
           ? []
           : [option.compatibility.message],
       primaryDetails: [
-        { label: "Cellules", value: `${option.battery.specifications.cell_count}S` },
+        { labelKey: "cellCount", value: `${option.battery.specifications.cell_count}S` },
         {
-          label: "Capacité",
+          labelKey: "capacity",
           value: `${option.battery.specifications.capacity_mah} mAh`,
         },
-        { label: "Connecteur", value: option.battery.specifications.connector_type },
+        { labelKey: "connector", value: option.battery.specifications.connector_type },
       ],
       secondaryDetails: [
-        { label: "Chimie", value: option.battery.specifications.chemistry },
+        { labelKey: "chemistry", value: option.battery.specifications.chemistry },
         {
-          label: "Décharge",
+          labelKey: "discharge",
           value:
             `${formatDischargeRate(option.battery.specifications.continuous_discharge_c)} continu / ` +
             `${formatDischargeRate(option.battery.specifications.burst_discharge_c)} burst`,
         },
         {
-          label: "Poids",
+          labelKey: "weight",
           value: `${option.battery.specifications.battery_weight_grams} g`,
         },
       ],
@@ -712,13 +691,13 @@ function getEscOptions(
           ? []
           : [option.compatibility.message],
       primaryDetails: [
-        { label: "Type", value: option.esc.specifications.esc_type },
+        { labelKey: "type", value: option.esc.specifications.esc_type },
         {
-          label: "Courant",
+          labelKey: "current",
           value: `${option.esc.specifications.continuous_current_amps} A`,
         },
         {
-          label: "Plage batterie",
+          labelKey: "batteryRange",
           value: formatCellRange(
             option.esc.specifications.min_battery_cells,
             option.esc.specifications.max_battery_cells,
@@ -726,9 +705,9 @@ function getEscOptions(
         },
       ],
       secondaryDetails: [
-        { label: "Montage", value: `${option.esc.specifications.mount_pattern_mm} mm` },
-        { label: "Firmware", value: option.esc.specifications.firmware },
-        { label: "Poids", value: `${option.esc.specifications.esc_weight_grams} g` },
+        { labelKey: "mount", value: `${option.esc.specifications.mount_pattern_mm} mm` },
+        { labelKey: "firmware", value: option.esc.specifications.firmware },
+        { labelKey: "weight", value: `${option.esc.specifications.esc_weight_grams} g` },
       ],
     }),
   );
@@ -763,27 +742,27 @@ function getFlightControllerOptions({
       ],
       incompatibilityMessages: option.incompatibilityMessages,
       primaryDetails: [
-        { label: "MCU", value: option.flightController.specifications.mcu },
+        { labelKey: "mcu", value: option.flightController.specifications.mcu },
         {
-          label: "UART",
+          labelKey: "uart",
           value:
             option.flightController.specifications.uart_count === null
               ? "Non communiqué"
               : String(option.flightController.specifications.uart_count),
         },
         {
-          label: "Montage",
+          labelKey: "mount",
           value: `${option.flightController.specifications.mount_pattern_mm} mm`,
         },
       ],
       secondaryDetails: [
-        { label: "Gyro", value: option.flightController.specifications.gyro },
+        { labelKey: "gyro", value: option.flightController.specifications.gyro },
         {
-          label: "Sorties moteur",
+          labelKey: "motorOutputs",
           value: String(option.flightController.specifications.motor_output_count),
         },
         {
-          label: "Firmware",
+          labelKey: "firmware",
           value: option.flightController.specifications.firmware,
         },
       ],
@@ -812,23 +791,23 @@ function getRadioReceiverOptions(
           ? []
           : [option.compatibility.message],
       primaryDetails: [
-        { label: "Protocole", value: option.radioReceiver.specifications.radio_protocol },
-        { label: "Fréquence", value: option.radioReceiver.specifications.frequency_band },
-        { label: "Connexion FC", value: option.radioReceiver.specifications.fc_connection },
+        { labelKey: "protocol", value: option.radioReceiver.specifications.radio_protocol },
+        { labelKey: "frequency", value: option.radioReceiver.specifications.frequency_band },
+        { labelKey: "fcConnection", value: option.radioReceiver.specifications.fc_connection },
       ],
       secondaryDetails: [
         {
-          label: "UART requis",
+          labelKey: "uartRequired",
           value: String(option.radioReceiver.specifications.uart_count_required),
         },
         {
-          label: "Diversité",
+          labelKey: "diversity",
           value:
             option.radioReceiver.specifications.diversity_type ??
             "non communiqué",
         },
         {
-          label: "Tension",
+          labelKey: "voltage",
           value: formatVoltageRange(
             option.radioReceiver.specifications.min_input_voltage_volts,
             option.radioReceiver.specifications.max_input_voltage_volts,
@@ -871,23 +850,23 @@ function getVideoTransmitterOptions({
       ],
       incompatibilityMessages: option.incompatibilityMessages,
       primaryDetails: [
-        { label: "Système", value: option.videoTransmitter.specifications.video_system },
-        { label: "Fréquence", value: option.videoTransmitter.specifications.frequency_band },
+        { labelKey: "videoSystem", value: option.videoTransmitter.specifications.video_system },
+        { labelKey: "frequency", value: option.videoTransmitter.specifications.frequency_band },
         {
-          label: "Puissance",
+          labelKey: "power",
           value: `${option.videoTransmitter.specifications.max_output_power_mw} mW`,
         },
       ],
       secondaryDetails: [
         {
-          label: "Plage batterie",
+          labelKey: "batteryRange",
           value: formatNullableCellRange(
             option.videoTransmitter.specifications.min_battery_cells,
             option.videoTransmitter.specifications.max_battery_cells,
           ),
         },
         {
-          label: "UART requis",
+          labelKey: "uartRequired",
           value:
             option.videoTransmitter.specifications.uart_count_required ===
             null
@@ -897,7 +876,7 @@ function getVideoTransmitterOptions({
                 ),
         },
         {
-          label: "Connecteur antenne",
+          labelKey: "antennaConnector",
           value:
             option.videoTransmitter.specifications.antenna_connector ??
             "non communiqué",
@@ -934,27 +913,27 @@ function getGpsOptions({
       compatibilityMessages: [option.compatibility.message],
       incompatibilityMessages: option.incompatibilityMessages,
       primaryDetails: [
-        { label: "Type", value: option.gpsModule.specifications.module_type },
-        { label: "Connexion FC", value: option.gpsModule.specifications.fc_connection },
+        { labelKey: "type", value: option.gpsModule.specifications.module_type },
+        { labelKey: "fcConnection", value: option.gpsModule.specifications.fc_connection },
         {
-          label: "UART requis",
+          labelKey: "uartRequired",
           value: `${option.gpsModule.specifications.uart_count_required} UART`,
         },
       ],
       secondaryDetails: [
         {
-          label: "Constellations",
+          labelKey: "constellations",
           value: option.gpsModule.specifications.supported_constellations,
         },
         {
-          label: "Fréquence",
+          labelKey: "frequency",
           value:
             option.gpsModule.specifications.update_rate_hz === null
               ? "Non communiqué"
               : `${option.gpsModule.specifications.update_rate_hz} Hz`,
         },
         {
-          label: "Poids",
+          labelKey: "weight",
           value:
             option.gpsModule.specifications.gps_weight_grams === null
               ? "Non communiqué"
@@ -982,16 +961,16 @@ function getBuzzerOptions(
       compatibilityMessages: [option.compatibility.message],
       incompatibilityMessages: option.incompatibilityMessages,
       primaryDetails: [
-        { label: "Type", value: option.buzzer.specifications.buzzer_type },
+        { labelKey: "type", value: option.buzzer.specifications.buzzer_type },
         {
-          label: "Plage cellules",
+          labelKey: "cellRange",
           value: formatNullableCellRange(
             option.buzzer.specifications.min_battery_cells,
             option.buzzer.specifications.max_battery_cells,
           ),
         },
         {
-          label: "Niveau sonore",
+          labelKey: "soundLevel",
           value:
             option.buzzer.specifications.sound_level_db === null
               ? "Non communiqué"
@@ -1000,17 +979,17 @@ function getBuzzerOptions(
       ],
       secondaryDetails: [
         {
-          label: "Interface",
+          labelKey: "interface",
           value:
             option.buzzer.specifications.control_interface ??
             "Non communiqué",
         },
         {
-          label: "Autonome",
+          labelKey: "selfPowered",
           value: formatBoolean(option.buzzer.specifications.self_powered),
         },
         {
-          label: "Poids",
+          labelKey: "weight",
           value:
             option.buzzer.specifications.buzzer_weight_grams === null
               ? "Non communiqué"
@@ -1039,30 +1018,30 @@ function getFpvCameraOptions(
       compatibilityMessages: [option.compatibility.message],
       incompatibilityMessages: option.incompatibilityMessages,
       primaryDetails: [
-        { label: "Système", value: option.fpvCamera.specifications.video_system },
+        { labelKey: "videoSystem", value: option.fpvCamera.specifications.video_system },
         {
-          label: "Capteur",
+          labelKey: "sensor",
           value:
             option.fpvCamera.specifications.sensor_type ?? "non communiqué",
         },
-        { label: "Résolution", value: option.fpvCamera.specifications.video_resolution },
+        { labelKey: "resolution", value: option.fpvCamera.specifications.video_resolution },
       ],
       secondaryDetails: [
         {
-          label: "Format",
+          labelKey: "format",
           value:
             option.fpvCamera.specifications.camera_format ??
             "non communiqué",
         },
         {
-          label: "Champ de vision",
+          labelKey: "fov",
           value:
             option.fpvCamera.specifications.field_of_view_degrees === null
               ? "non communiqué"
               : `${option.fpvCamera.specifications.field_of_view_degrees}°`,
         },
         {
-          label: "Poids",
+          labelKey: "weight",
           value:
             option.fpvCamera.specifications.camera_weight_grams === null
               ? "non communiqué"
@@ -1092,20 +1071,20 @@ function getVideoAntennaOptions(
       compatibilityMessages: [option.compatibility.message],
       incompatibilityMessages: option.incompatibilityMessages,
       primaryDetails: [
-        { label: "Fréquence", value: option.videoAntenna.specifications.frequency_band },
-        { label: "Connecteur", value: option.videoAntenna.specifications.connector_type },
-        { label: "Polarisation", value: option.videoAntenna.specifications.polarization },
+        { labelKey: "frequency", value: option.videoAntenna.specifications.frequency_band },
+        { labelKey: "connector", value: option.videoAntenna.specifications.connector_type },
+        { labelKey: "polarization", value: option.videoAntenna.specifications.polarization },
       ],
       secondaryDetails: [
-        { label: "Gain", value: `${option.videoAntenna.specifications.gain_dbi} dBi` },
+        { labelKey: "gain", value: `${option.videoAntenna.specifications.gain_dbi} dBi` },
         {
-          label: "VSWR",
+          labelKey: "vswr",
           value:
             option.videoAntenna.specifications.vswr === null
               ? "non communiqué"
               : String(option.videoAntenna.specifications.vswr),
         },
-        { label: "Poids", value: `${option.videoAntenna.specifications.antenna_weight_grams} g` },
+        { labelKey: "weight", value: `${option.videoAntenna.specifications.antenna_weight_grams} g` },
       ],
     }),
   );
@@ -1423,18 +1402,7 @@ export function getSelectionPageState({
     ? { specifications: selected.electronics.flightControllerSpecifications }
     : selected.flightController;
   const missingPrerequisiteMessage = getMissingPrerequisiteMessage(slug, selected);
-  const disabledState = {
-    route,
-    title: SELECTION_PAGE_TITLES[slug],
-    description:
-      "Sélectionne un composant du catalogue. La sélection applique les cascades existantes.",
-    searchPlaceholder:
-      slug === "frame" ? "Rechercher une frame" : GENERIC_SEARCH_PLACEHOLDER,
-    emptySearchMessage:
-      slug === "frame"
-        ? "Aucune frame ne correspond à cette recherche"
-        : GENERIC_EMPTY_SEARCH_MESSAGE,
-  };
+  const disabledState = { route };
 
   if (
     selection.fcEscStackId &&
@@ -1476,27 +1444,27 @@ export function getSelectionPageState({
             compatibilityMessages: ["Compatible"],
             incompatibilityMessages: [],
             primaryDetails: [
-              { label: "Taille", value: `${frame.specifications.wheelbase_mm} mm` },
+              { labelKey: "size", value: `${frame.specifications.wheelbase_mm} mm` },
               {
-                label: "Hélice max",
+                labelKey: "maxPropeller",
                 value: `${frame.specifications.max_prop_size_inches} pouces`,
               },
               {
-                label: "Format",
+                labelKey: "format",
                 value: frame.specifications.frame_format ?? "Non communiqué",
               },
             ],
             secondaryDetails: [
               {
-                label: "Montage moteur",
+                labelKey: "motorMount",
                 value: frame.specifications.motor_mount_patterns_mm.join(", "),
               },
               {
-                label: "Montage stack",
+                labelKey: "stackMount",
                 value: frame.specifications.stack_mount_patterns_mm.join(", "),
               },
               {
-                label: "Poids",
+                labelKey: "weight",
                 value:
                   frame.specifications.frame_weight_grams === null
                     ? "Non communiqué"
@@ -1573,7 +1541,10 @@ export function getSelectionPageState({
     options.every((option) => option.compatibilityStatus === "incompatible");
 
   let noCompatibleOptionsMessage: string | null = null;
-  let changePrerequisiteRedirect: { label: string; path: string } | null = null;
+  let changePrerequisiteRedirect: {
+    prerequisiteKey: BuilderChangePrerequisiteKey;
+    path: string;
+  } | null = null;
 
   if (hasNoCompatibleOptions) {
     const prerequisiteInfo = NO_COMPATIBLE_OPTIONS_PREREQUISITE[slug];
@@ -1589,7 +1560,7 @@ export function getSelectionPageState({
       if (prerequisiteComponent && prerequisiteRoute) {
         noCompatibleOptionsMessage = prerequisiteInfo.buildMessage(prerequisiteComponent);
         changePrerequisiteRedirect = {
-          label: prerequisiteInfo.changeLabel,
+          prerequisiteKey: prerequisiteInfo.prerequisiteKey,
           path: prerequisiteRoute.path,
         };
       }

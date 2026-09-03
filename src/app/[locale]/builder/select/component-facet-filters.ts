@@ -2,12 +2,11 @@ import type { FilterBarFilter } from "./filter-bar";
 import type { FilterBarValues } from "./filter-bar-state";
 
 export const UNKNOWN_FACET_VALUE = "unknown";
-const UNKNOWN_FACET_LABEL = "Non renseigné";
 
 export type ChipFieldDefinition<T> = {
   kind: "chip";
   key: string;
-  label: string;
+  labelKey: string;
   /** Every raw value the item carries for this facet. Empty array = "non renseigné". */
   getValues: (item: T) => string[];
   formatValueLabel?: (value: string) => string;
@@ -17,7 +16,7 @@ export type ChipFieldDefinition<T> = {
 export type RangeFieldDefinition<T> = {
   kind: "range";
   key: string;
-  label: string;
+  labelKey: string;
   unit: string;
   getValue: (item: T) => number | null;
 };
@@ -38,6 +37,8 @@ function defaultSort(a: string, b: string) {
 export function buildFilterBarFilters<T>(
   definitions: FieldDefinition<T>[],
   items: T[],
+  translateLabel: (labelKey: string) => string = (labelKey) => labelKey,
+  unknownValueLabel = "Non renseigné",
 ): FilterBarFilter[] {
   const filters: FilterBarFilter[] = [];
 
@@ -75,14 +76,14 @@ export function buildFilterBarFilters<T>(
       if (hasUnknown) {
         options.push({
           value: UNKNOWN_FACET_VALUE,
-          label: UNKNOWN_FACET_LABEL,
+          label: unknownValueLabel,
         });
       }
 
       filters.push({
         kind: "chip",
         key: definition.key,
-        label: definition.label,
+        label: translateLabel(definition.labelKey),
         options,
       });
 
@@ -100,7 +101,7 @@ export function buildFilterBarFilters<T>(
     filters.push({
       kind: "range",
       key: definition.key,
-      label: definition.label,
+      label: translateLabel(definition.labelKey),
       unit: definition.unit,
       minPlaceholder: String(Math.min(...numericValues)),
       maxPlaceholder: String(Math.max(...numericValues)),

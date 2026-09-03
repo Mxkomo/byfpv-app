@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "../../../../../i18n/navigation";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -37,11 +38,13 @@ import {
 import { STACK_FILTER_DEFINITIONS } from "./stack-selection-filters";
 
 function FcEscStackSelectionLoading() {
+  const t = useTranslations("Builder.selectionPage.stack");
+
   return (
     <main className="byfpv-builder-page px-5 py-8 sm:px-8">
       <section className="byfpv-builder-container">
         <p role="status" className="text-[var(--byfpv-muted)]">
-          Chargement des stacks…
+          {t("loading")}
         </p>
       </section>
     </main>
@@ -55,6 +58,10 @@ function FcEscStackSelectionContent({
   catalogs: BuilderCatalogs;
   marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {
+  const t = useTranslations("Builder.selectionPage");
+  const tCommon = useTranslations("Common");
+  const tCard = useTranslations("CatalogComponentCard");
+  const tFilters = useTranslations("Builder.filters");
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
@@ -72,6 +79,8 @@ function FcEscStackSelectionContent({
   const filterBarFilters = buildFilterBarFilters(
     STACK_FILTER_DEFINITIONS,
     stacks,
+    tFilters,
+    tFilters("unknownValue"),
   );
   const visibleStacks = stacks.filter((stack) =>
     itemMatchesFilters(stack, STACK_FILTER_DEFINITIONS, filterValues),
@@ -110,19 +119,17 @@ function FcEscStackSelectionContent({
           href="/builder"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline"
         >
-          <span aria-hidden="true">←</span> Retour à la configuration
+          <span aria-hidden="true">←</span> {t("backToConfiguration")}
         </Link>
         <h1 className="mt-6 text-[30px] font-bold sm:text-[34px]">
-          Choisir une stack FC + ESC
+          {t("title.fc-esc-stack")}
         </h1>
         <p className="mt-2 max-w-3xl text-base text-[var(--byfpv-muted)]">
-          Une stack remplace l&apos;ESC et le contrôleur de vol autonomes par un
-          ensemble cohérent.
+          {t("stack.description")}
         </p>
         {blocked ? (
           <p className="byfpv-builder-panel mt-5 p-4 text-sm text-[var(--byfpv-muted)]">
-            Un ESC ou un contrôleur de vol séparé est déjà sélectionné.
-            Retirez-les pour utiliser une stack.
+            {t("stack.standaloneBlocked")}
           </p>
         ) : null}
         {selection.fcEscStackId ? (
@@ -131,7 +138,7 @@ function FcEscStackSelectionContent({
             className="mt-5 rounded-[10px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold"
             onClick={() => setSelection(removeFcEscStack(selection))}
           >
-            Retirer la stack
+            {t("stack.remove")}
           </button>
         ) : null}
         {stacks.length === 0 ? (
@@ -152,7 +159,7 @@ function FcEscStackSelectionContent({
 
             {visibleStacks.length === 0 ? (
               <p className="byfpv-builder-panel mt-5 p-4 text-sm text-[var(--byfpv-muted)]">
-                Aucune stack ne correspond à ces filtres.
+                {t("stack.noResultsForFilters")}
               </p>
             ) : (
               <div className="mt-8 grid gap-4 md:grid-cols-2">
@@ -165,12 +172,13 @@ function FcEscStackSelectionContent({
                   const isIncompatible =
                     compatibility.status === "incompatible";
                   const isSelected = selection.fcEscStackId === stack.id;
-                  const statusLabel =
-                    compatibility.status === "compatible"
-                      ? "Compatible"
-                      : compatibility.status === "incompatible"
-                        ? "Incompatible"
-                        : "À vérifier";
+                  const statusLabel = t(
+                    `compatibilityStatus.${
+                      compatibility.status === "indeterminate"
+                        ? "warning"
+                        : compatibility.status
+                    }`,
+                  );
                   const statusBadgeClassName =
                     compatibility.status === "compatible"
                       ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-success)]"
@@ -201,7 +209,10 @@ function FcEscStackSelectionContent({
                           role={stack.imageUrl ? "img" : undefined}
                           aria-label={
                             stack.imageUrl
-                              ? `Image de ${stack.brand} ${stack.model}`
+                              ? tCommon("componentImageAlt", {
+                                  brand: stack.brand,
+                                  model: stack.model,
+                                })
                               : undefined
                           }
                           style={
@@ -212,11 +223,14 @@ function FcEscStackSelectionContent({
                         >
                           {stack.imageUrl ? (
                             <span className="sr-only">
-                              Image de {stack.brand} {stack.model}
+                              {tCommon("componentImageAlt", {
+                                brand: stack.brand,
+                                model: stack.model,
+                              })}
                             </span>
                           ) : (
                             <span className="flex h-full items-center justify-center px-1 text-center text-[10px] font-medium leading-tight text-[var(--byfpv-muted)]">
-                              Image à venir
+                              {tCard("imageComingSoon")}
                             </span>
                           )}
                         </div>
@@ -247,7 +261,7 @@ function FcEscStackSelectionContent({
                           </div>
                           {isListingPrice ? (
                             <p className="text-xs text-[var(--byfpv-muted)]">
-                              Prix de l’annonce
+                              {tCard("listingPrice")}
                             </p>
                           ) : null}
 
@@ -282,13 +296,13 @@ function FcEscStackSelectionContent({
                               : "border border-[color:var(--byfpv-accent)]/40 bg-[color:var(--byfpv-accent)]/10 text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:bg-[color:var(--byfpv-accent)]/20 hover:text-[var(--byfpv-accent)]"
                           }`}
                         >
-                          {isSelected ? "Sélectionné" : "Sélectionner"}
+                          {isSelected ? t("selected") : t("select")}
                         </button>
                         <Link
                           href={`/builder/components/fc-esc-stack/${stack.slug}`}
                           className="flex min-h-10 items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
                         >
-                          Voir la fiche
+                          {t("viewSheet")}
                         </Link>
                         <BuilderComparisonToggle
                           iconOnly

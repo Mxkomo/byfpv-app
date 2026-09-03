@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../../i18n/navigation";
@@ -39,17 +40,19 @@ import {
 } from "./component-selection-filters";
 
 function ComponentCardImage({ option }: { option: SelectionPageOption }) {
+  const t = useTranslations("Common");
+  const tCard = useTranslations("CatalogComponentCard");
   const component = option.component;
+  const imageLabel = t("componentImageAlt", {
+    brand: component.brand,
+    model: component.model,
+  });
 
   return (
     <div
       className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--byfpv-surface)] bg-cover bg-center sm:h-24 sm:w-24"
       role={component.imageUrl ? "img" : undefined}
-      aria-label={
-        component.imageUrl
-          ? `Image de ${component.brand} ${component.model}`
-          : undefined
-      }
+      aria-label={component.imageUrl ? imageLabel : undefined}
       style={
         component.imageUrl
           ? { backgroundImage: `url(${component.imageUrl})` }
@@ -57,12 +60,10 @@ function ComponentCardImage({ option }: { option: SelectionPageOption }) {
       }
     >
       {component.imageUrl ? (
-        <span className="sr-only">
-          Image de {component.brand} {component.model}
-        </span>
+        <span className="sr-only">{imageLabel}</span>
       ) : (
         <span className="flex h-full items-center justify-center px-1 text-center text-[10px] font-medium leading-tight text-[var(--byfpv-muted)]">
-          Image à venir
+          {tCard("imageComingSoon")}
         </span>
       )}
     </div>
@@ -72,14 +73,16 @@ function ComponentCardImage({ option }: { option: SelectionPageOption }) {
 function DetailList({
   details,
 }: {
-  details: { label: string; value: string }[];
+  details: { labelKey: string; value: string }[];
 }) {
+  const t = useTranslations("Builder.specs");
+
   return (
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
       {details.map((detail) => (
-        <div key={detail.label} className="min-w-0">
+        <div key={detail.labelKey} className="min-w-0">
           <dt className="font-medium text-[var(--byfpv-muted)]">
-            {detail.label}
+            {t(detail.labelKey)}
           </dt>
           <dd className="mt-1 break-words font-semibold text-[var(--byfpv-text)]">
             {detail.value}
@@ -101,6 +104,8 @@ export function ComponentCard({
   offer: BuilderPublicMarketOffer | null;
   onSelect: (componentId: string) => void;
 }) {
+  const t = useTranslations("Builder.selectionPage");
+  const tCard = useTranslations("CatalogComponentCard");
   const component = option.component;
   const offerPriceCents = getBestKnownBuilderPublicMarketOfferPriceCents(offer);
   const isListingPrice = offerPriceCents !== null && offer?.scope === "listing";
@@ -109,14 +114,7 @@ export function ComponentCard({
     component.slug,
   );
   const isIncompatible = option.compatibilityStatus === "incompatible";
-  const status =
-    option.compatibilityStatus === "compatible"
-      ? "Compatible"
-      : option.compatibilityStatus === "warning"
-        ? "À vérifier"
-        : option.compatibilityStatus === "missing-data"
-          ? "Données manquantes"
-          : "Incompatible";
+  const status = t(`compatibilityStatus.${option.compatibilityStatus}`);
   const statusBadgeClassName =
     option.compatibilityStatus === "compatible"
       ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-success)]"
@@ -124,7 +122,7 @@ export function ComponentCard({
           option.compatibilityStatus === "missing-data"
         ? "bg-[var(--byfpv-surface-raised)] text-amber-400"
         : "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-danger)]";
-  const buttonLabel = option.isSelected ? "Sélectionné" : "Sélectionner";
+  const buttonLabel = option.isSelected ? t("selected") : t("select");
   const messages =
     option.compatibilityStatus === "compatible"
       ? option.compatibilityMessages
@@ -162,7 +160,7 @@ export function ComponentCard({
           </div>
           {isListingPrice ? (
             <p className="text-xs text-[var(--byfpv-muted)]">
-              Prix de l’annonce
+              {tCard("listingPrice")}
             </p>
           ) : null}
 
@@ -193,7 +191,7 @@ export function ComponentCard({
             >
               ▸
             </span>
-            Voir les détails
+            {t("viewDetails")}
           </summary>
           <div className="mt-3">
             <DetailList details={option.secondaryDetails} />
@@ -213,14 +211,14 @@ export function ComponentCard({
               : "border border-[color:var(--byfpv-accent)]/40 bg-[color:var(--byfpv-accent)]/10 text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:bg-[color:var(--byfpv-accent)]/20 hover:text-[var(--byfpv-accent)]"
           }`}
         >
-          {isIncompatible ? "Incompatible" : buttonLabel}
+          {isIncompatible ? t("incompatible") : buttonLabel}
         </button>
         {detailPath ? (
           <Link
             href={detailPath}
             className="flex min-h-10 items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
           >
-            Voir la fiche
+            {t("viewSheet")}
           </Link>
         ) : null}
         <BuilderComparisonToggle
@@ -238,6 +236,8 @@ export function ComponentCard({
 }
 
 function ComponentSelectionPageLoading() {
+  const t = useTranslations("Builder.selectionPage");
+
   return (
     <main className="byfpv-builder-page px-5 py-8 sm:px-8">
       <section className="byfpv-builder-container flex flex-col gap-8">
@@ -246,16 +246,16 @@ function ComponentSelectionPageLoading() {
             href="/builder"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
           >
-            <span aria-hidden="true">←</span> Retour à la configuration
+            <span aria-hidden="true">←</span> {t("backToConfiguration")}
           </Link>
           <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
-            Sélection du composant
+            {t("loadingTitle")}
           </h1>
           <p
             aria-live="polite"
             className="mt-6 rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700"
           >
-            Restauration de la configuration…
+            {t("restoring")}
           </p>
         </header>
       </section>
@@ -272,6 +272,8 @@ function ComponentSelectionPageContent({
   catalogs: BuilderCatalogs;
   marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {
+  const t = useTranslations("Builder.selectionPage");
+  const tFilters = useTranslations("Builder.filters");
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
@@ -317,6 +319,8 @@ function ComponentSelectionPageContent({
   const filterBarFilters = buildSelectionFilterBarFilters(
     filterDefinitions,
     pageState.options,
+    tFilters,
+    tFilters("unknownValue"),
   );
   const searchedOptions = filterSelectionOptionsBySearch(
     pageState.options,
@@ -363,18 +367,16 @@ function ComponentSelectionPageContent({
             href="/builder"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
           >
-            <span aria-hidden="true">←</span> Retour à la configuration
+            <span aria-hidden="true">←</span> {t("backToConfiguration")}
           </Link>
           <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
-            {pageState.title}
+            {t(`title.${componentType}`)}
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
-            {pageState.description}
+            {t("description")}
           </p>
           <p className="mt-3 text-sm font-semibold text-zinc-600">
-            {visibleOptions.length} option
-            {visibleOptions.length > 1 ? "s" : ""} visible
-            {visibleOptions.length > 1 ? "s" : ""}
+            {t("optionsVisible", { count: visibleOptions.length })}
           </p>
         </header>
 
@@ -388,7 +390,9 @@ function ComponentSelectionPageContent({
                 href={pageState.changePrerequisiteRedirect.path}
                 className="byfpv-accent-button inline-flex min-h-9 items-center justify-center px-4 text-sm"
               >
-                {pageState.changePrerequisiteRedirect.label}
+                {t(
+                  `changePrerequisite.${pageState.changePrerequisiteRedirect.prerequisiteKey}`,
+                )}
               </Link>
             ) : null}
           </div>
@@ -399,14 +403,18 @@ function ComponentSelectionPageContent({
             htmlFor="builder-component-search"
             className="text-sm font-semibold text-zinc-700"
           >
-            Recherche
+            {t("searchLabel")}
           </label>
           <input
             id="builder-component-search"
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder={pageState.searchPlaceholder}
+            placeholder={
+              componentType === "frame"
+                ? t("framePlaceholder")
+                : t("genericSearchPlaceholder")
+            }
             className="mt-2 min-h-12 w-full rounded-md border border-zinc-300 px-4 py-2 text-base text-zinc-950 outline-none focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300"
           />
         </div>
@@ -423,7 +431,9 @@ function ComponentSelectionPageContent({
 
         {visibleOptions.length === 0 ? (
           <p className="rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold text-zinc-700">
-            {pageState.emptySearchMessage}
+            {componentType === "frame"
+              ? t("frameEmptySearchMessage")
+              : t("genericEmptySearchMessage")}
           </p>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">

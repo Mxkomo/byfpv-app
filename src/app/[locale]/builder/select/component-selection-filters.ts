@@ -31,7 +31,7 @@ const FRAME_FILTER_DEFINITIONS: FieldDefinition<CatalogFrame>[] = [
   {
     kind: "chip",
     key: "frame_format",
-    label: "Format",
+    labelKey: "frameFormat",
     getValues: (frame) =>
       frame.specifications.frame_format
         ? [frame.specifications.frame_format]
@@ -40,7 +40,7 @@ const FRAME_FILTER_DEFINITIONS: FieldDefinition<CatalogFrame>[] = [
   {
     kind: "chip",
     key: "max_prop_size",
-    label: "Taille hélice max",
+    labelKey: "maxPropSize",
     getValues: (frame) => [String(frame.specifications.max_prop_size_inches)],
     formatValueLabel: (value) => `${value}"`,
     sortValues: (a, b) => Number(a) - Number(b),
@@ -48,7 +48,7 @@ const FRAME_FILTER_DEFINITIONS: FieldDefinition<CatalogFrame>[] = [
   {
     kind: "chip",
     key: "stack_mount",
-    label: "Montage stack",
+    labelKey: "stackMount",
     getValues: (frame) => frame.specifications.stack_mount_patterns_mm,
   },
 ];
@@ -57,14 +57,14 @@ const MOTOR_FILTER_DEFINITIONS: FieldDefinition<CatalogMotor>[] = [
   {
     kind: "range",
     key: "kv",
-    label: "Plage KV",
+    labelKey: "kvRange",
     unit: "KV",
     getValue: (motor) => motor.specifications.kv,
   },
   {
     kind: "chip",
     key: "stator",
-    label: "Stator",
+    labelKey: "stator",
     getValues: (motor) => [
       formatStatorSize(
         motor.specifications.stator_width_mm,
@@ -76,7 +76,7 @@ const MOTOR_FILTER_DEFINITIONS: FieldDefinition<CatalogMotor>[] = [
   {
     kind: "chip",
     key: "max_battery_cells",
-    label: "Cellules max",
+    labelKey: "maxBatteryCells",
     getValues: (motor) => [String(motor.specifications.max_battery_cells)],
     formatValueLabel: (value) => `${value}S`,
     sortValues: (a, b) => Number(a) - Number(b),
@@ -87,7 +87,7 @@ const PROPELLER_FILTER_DEFINITIONS: FieldDefinition<CatalogPropeller>[] = [
   {
     kind: "chip",
     key: "diameter",
-    label: "Diamètre",
+    labelKey: "diameter",
     getValues: (propeller) => [
       String(propeller.specifications.diameter_inches),
     ],
@@ -97,14 +97,14 @@ const PROPELLER_FILTER_DEFINITIONS: FieldDefinition<CatalogPropeller>[] = [
   {
     kind: "chip",
     key: "blade_count",
-    label: "Nombre de pales",
+    labelKey: "bladeCount",
     getValues: (propeller) => [String(propeller.specifications.blade_count)],
     sortValues: (a, b) => Number(a) - Number(b),
   },
   {
     kind: "chip",
     key: "material",
-    label: "Matériau",
+    labelKey: "material",
     getValues: (propeller) => [propeller.specifications.material],
   },
 ];
@@ -113,7 +113,7 @@ const BATTERY_FILTER_DEFINITIONS: FieldDefinition<CatalogBattery>[] = [
   {
     kind: "chip",
     key: "cell_count",
-    label: "Cellules",
+    labelKey: "cellCount",
     getValues: (battery) => [String(battery.specifications.cell_count)],
     formatValueLabel: (value) => `${value}S`,
     sortValues: (a, b) => Number(a) - Number(b),
@@ -121,7 +121,7 @@ const BATTERY_FILTER_DEFINITIONS: FieldDefinition<CatalogBattery>[] = [
   {
     kind: "chip",
     key: "capacity",
-    label: "Capacité",
+    labelKey: "capacity",
     getValues: (battery) => [String(battery.specifications.capacity_mah)],
     formatValueLabel: (value) => `${value} mAh`,
     sortValues: (a, b) => Number(a) - Number(b),
@@ -129,7 +129,7 @@ const BATTERY_FILTER_DEFINITIONS: FieldDefinition<CatalogBattery>[] = [
   {
     kind: "chip",
     key: "connector",
-    label: "Connecteur",
+    labelKey: "connector",
     getValues: (battery) => [battery.specifications.connector_type],
   },
 ];
@@ -145,7 +145,7 @@ const VIDEO_TRANSMITTER_FILTER_DEFINITIONS: FieldDefinition<CatalogVideoTransmit
     {
       kind: "chip",
       key: "max_output_power",
-      label: "Puissance max",
+      labelKey: "maxOutputPower",
       getValues: (vtx) => [String(vtx.specifications.max_output_power_mw)],
       formatValueLabel: formatOutputPower,
       sortValues: (a, b) => Number(a) - Number(b),
@@ -153,7 +153,7 @@ const VIDEO_TRANSMITTER_FILTER_DEFINITIONS: FieldDefinition<CatalogVideoTransmit
     {
       kind: "chip",
       key: "antenna_connector",
-      label: "Connecteur antenne",
+      labelKey: "antennaConnector",
       getValues: (vtx) =>
         vtx.specifications.antenna_connector
           ? [vtx.specifications.antenna_connector]
@@ -165,13 +165,13 @@ const FPV_CAMERA_FILTER_DEFINITIONS: FieldDefinition<CatalogFpvCamera>[] = [
   {
     kind: "chip",
     key: "video_system",
-    label: "Système vidéo",
+    labelKey: "videoSystem",
     getValues: (camera) => [camera.specifications.video_system],
   },
   {
     kind: "chip",
     key: "video_resolution",
-    label: "Résolution",
+    labelKey: "resolution",
     getValues: (camera) => [camera.specifications.video_resolution],
   },
 ];
@@ -181,13 +181,13 @@ const RADIO_RECEIVER_FILTER_DEFINITIONS: FieldDefinition<CatalogRadioReceiver>[]
     {
       kind: "chip",
       key: "radio_protocol",
-      label: "Protocole",
+      labelKey: "protocol",
       getValues: (receiver) => [receiver.specifications.radio_protocol],
     },
     {
       kind: "chip",
       key: "frequency_band",
-      label: "Fréquence",
+      labelKey: "frequency",
       getValues: (receiver) => [receiver.specifications.frequency_band],
     },
   ];
@@ -197,19 +197,19 @@ const VIDEO_ANTENNA_FILTER_DEFINITIONS: FieldDefinition<CatalogVideoAntenna>[] =
     {
       kind: "chip",
       key: "frequency_band",
-      label: "Fréquence",
+      labelKey: "frequency",
       getValues: (antenna) => [antenna.specifications.frequency_band],
     },
     {
       kind: "chip",
       key: "polarization",
-      label: "Polarisation",
+      labelKey: "polarization",
       getValues: (antenna) => [antenna.specifications.polarization],
     },
     {
       kind: "chip",
       key: "connector",
-      label: "Connecteur",
+      labelKey: "connector",
       getValues: (antenna) => [antenna.specifications.connector_type],
     },
   ];
@@ -230,13 +230,13 @@ const GPS_MODULE_FILTER_DEFINITIONS: FieldDefinition<CatalogGpsModule>[] = [
   {
     kind: "chip",
     key: "fc_connection",
-    label: "Protocole",
+    labelKey: "protocol",
     getValues: (gpsModule) => [gpsModule.specifications.fc_connection],
   },
   {
     kind: "chip",
     key: "compass_supported",
-    label: "Boussole intégrée",
+    labelKey: "compassSupported",
     getValues: (gpsModule) => [
       String(gpsModule.specifications.compass_supported),
     ],
@@ -249,13 +249,13 @@ const BUZZER_FILTER_DEFINITIONS: FieldDefinition<CatalogBuzzer>[] = [
   {
     kind: "chip",
     key: "buzzer_type",
-    label: "Type",
+    labelKey: "type",
     getValues: (buzzer) => [buzzer.specifications.buzzer_type],
   },
   {
     kind: "chip",
     key: "power_source",
-    label: "Alimentation",
+    labelKey: "powerSource",
     getValues: (buzzer) => [buzzer.specifications.power_source],
   },
 ];
@@ -265,19 +265,19 @@ const FLIGHT_CONTROLLER_FILTER_DEFINITIONS: FieldDefinition<CatalogFlightControl
     {
       kind: "chip",
       key: "mcu",
-      label: "MCU",
+      labelKey: "mcu",
       getValues: (flightController) => [flightController.specifications.mcu],
     },
     {
       kind: "chip",
       key: "gyro",
-      label: "Gyro",
+      labelKey: "gyro",
       getValues: (flightController) => [flightController.specifications.gyro],
     },
     {
       kind: "chip",
       key: "mount_pattern",
-      label: "Montage",
+      labelKey: "mountPattern",
       getValues: (flightController) => [
         flightController.specifications.mount_pattern_mm,
       ],
@@ -288,7 +288,7 @@ const ESC_FILTER_DEFINITIONS: FieldDefinition<CatalogEsc>[] = [
   {
     kind: "chip",
     key: "continuous_current",
-    label: "Courant continu",
+    labelKey: "continuousCurrent",
     getValues: (esc) => [String(esc.specifications.continuous_current_amps)],
     formatValueLabel: (value) => `${value}A`,
     sortValues: (a, b) => Number(a) - Number(b),
@@ -296,13 +296,13 @@ const ESC_FILTER_DEFINITIONS: FieldDefinition<CatalogEsc>[] = [
   {
     kind: "chip",
     key: "mount_pattern",
-    label: "Montage",
+    labelKey: "mountPattern",
     getValues: (esc) => [esc.specifications.mount_pattern_mm],
   },
   {
     kind: "chip",
     key: "firmware",
-    label: "Firmware",
+    labelKey: "firmware",
     getValues: (esc) => [esc.specifications.firmware],
   },
 ];
@@ -352,10 +352,14 @@ export function getSelectionFilterDefinitions(
 export function buildSelectionFilterBarFilters(
   definitions: FieldDefinition<BuilderCatalogComponent>[],
   options: SelectionPageOption[],
+  translateLabel?: (labelKey: string) => string,
+  unknownValueLabel?: string,
 ): FilterBarFilter[] {
   return buildFilterBarFilters(
     definitions,
     options.map((option) => option.component),
+    translateLabel,
+    unknownValueLabel,
   );
 }
 
