@@ -1,7 +1,9 @@
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { getLocalizedPathname } from "../i18n/pathnames";
 
-export function SiteFooter({ locale }: { locale: string }) {
+export async function SiteFooter({ locale }: { locale: string }) {
+  const t = await getTranslations("SiteFooter");
   const mentionsHref = getLocalizedPathname(locale, "/mentions-legales");
   const confidentialiteHref = getLocalizedPathname(locale, "/confidentialite");
 
@@ -9,12 +11,12 @@ export function SiteFooter({ locale }: { locale: string }) {
     <footer className="border-t border-[var(--byfpv-border)] bg-[var(--byfpv-surface)]">
       <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-1 px-4 py-3 text-center text-xs text-[var(--byfpv-muted)] sm:px-6">
         <p>
-          Ce site contient des liens affiliés AliExpress.{" "}
+          {t("affiliateNotice")}{" "}
           <Link
             href={mentionsHref}
             className="text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
           >
-            En savoir plus
+            {t("learnMore")}
           </Link>
         </p>
         <p>
@@ -22,14 +24,14 @@ export function SiteFooter({ locale }: { locale: string }) {
             href={mentionsHref}
             className="underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline"
           >
-            Mentions légales
+            {t("legalNotice")}
           </Link>
           {" · "}
           <Link
             href={confidentialiteHref}
             className="underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline"
           >
-            Politique de confidentialité
+            {t("privacyPolicy")}
           </Link>
         </p>
       </div>

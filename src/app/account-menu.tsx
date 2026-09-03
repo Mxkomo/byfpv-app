@@ -33,11 +33,17 @@ export function AccountMenu({
   email,
   profileHref,
   suggestHref,
+  profileLabel,
+  suggestLabel,
+  logoutLabel,
 }: {
   displayName: string;
   email: string | null;
   profileHref: string;
   suggestHref: string;
+  profileLabel: string;
+  suggestLabel: string;
+  logoutLabel: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -105,7 +111,7 @@ export function AccountMenu({
             onClick={() => setIsOpen(false)}
             className="block rounded-[8px] px-3 py-2 text-sm font-medium !text-[var(--byfpv-text)] transition-colors hover:bg-[#333333]"
           >
-            Mon profil
+            {profileLabel}
           </Link>
 
           <Link
@@ -114,7 +120,7 @@ export function AccountMenu({
             onClick={() => setIsOpen(false)}
             className="block rounded-[8px] px-3 py-2 text-sm font-medium !text-[var(--byfpv-text)] transition-colors hover:bg-[#333333]"
           >
-            Proposer un composant
+            {suggestLabel}
           </Link>
 
           <div className="my-1 border-t border-[var(--byfpv-border)]" />
@@ -125,7 +131,7 @@ export function AccountMenu({
               role="menuitem"
               className="block w-full rounded-[8px] px-3 py-2 text-left text-sm font-medium !text-[#ef4444] transition-colors hover:bg-[#333333]"
             >
-              Se déconnecter
+              {logoutLabel}
             </button>
           </form>
         </div>

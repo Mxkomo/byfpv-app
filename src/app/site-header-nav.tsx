@@ -7,11 +7,17 @@ export function SiteHeaderNav({
   desktopAuthStatus,
   mobileAuthStatus,
   marketSelector,
+  mainNavLabel,
+  openMenuLabel,
+  closeMenuLabel,
 }: {
   navLinks: ReactNode;
   desktopAuthStatus: ReactNode;
   mobileAuthStatus: ReactNode;
   marketSelector: ReactNode;
+  mainNavLabel: string;
+  openMenuLabel: string;
+  closeMenuLabel: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -31,7 +37,7 @@ export function SiteHeaderNav({
   }, [isOpen]);
 
   return (
-    <nav aria-label="Navigation principale" className="flex min-w-0 flex-1 items-center justify-end">
+    <nav aria-label={mainNavLabel} className="flex min-w-0 flex-1 items-center justify-end">
       <div className="hidden min-w-0 items-center gap-6 md:flex">
         {navLinks}
         {marketSelector}
@@ -45,7 +51,7 @@ export function SiteHeaderNav({
         onClick={() => setIsOpen((open) => !open)}
         className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] md:hidden"
       >
-        <span className="sr-only">{isOpen ? "Fermer le menu" : "Ouvrir le menu"}</span>
+        <span className="sr-only">{isOpen ? closeMenuLabel : openMenuLabel}</span>
         {isOpen ? (
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
             <path
@@ -71,7 +77,7 @@ export function SiteHeaderNav({
         <>
           <button
             type="button"
-            aria-label="Fermer le menu"
+            aria-label={closeMenuLabel}
             onClick={() => setIsOpen(false)}
             className="fixed inset-0 z-10 cursor-default bg-black/50 md:hidden"
           />

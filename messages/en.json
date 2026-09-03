@@ -1,5 +1,36 @@
 {
   "Common": {
     "siteName": "ByFPV"
+  },
+  "SiteHeader": {
+    "logoAlt": "ByFPV — back to home",
+    "beta": "BETA",
+    "mainNavLabel": "Main navigation",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "nav": {
+      "builder": "Builder",
+      "components": "Components",
+      "savedConfigurations": "My builds"
+    }
+  },
+  "AccountMenu": {
+    "login": "Log in",
+    "connectedFallback": "Signed in",
+    "profile": "My profile",
+    "suggestComponent": "Suggest a component",
+    "logout": "Log out"
+  },
+  "SiteFooter": {
+    "affiliateNotice": "This site contains AliExpress affiliate links.",
+    "learnMore": "Learn more",
+    "legalNotice": "Legal notice",
+    "privacyPolicy": "Privacy policy"
+  },
+  "MarketSelector": {
+    "defaultLabel": "Country / Market",
+    "apply": "Apply",
+    "selectedLabel": "Selected market: {label}",
+    "changeAriaLabel": "Market: {label}. Change market."
   }
 }

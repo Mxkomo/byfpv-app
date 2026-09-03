@@ -23,10 +23,10 @@ function GlobeIcon() {
 }
 
 export function MarketSelectorMenu({
-  activeLabel,
+  ariaLabel,
   children,
 }: {
-  activeLabel: string;
+  ariaLabel: string;
   children: ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -66,7 +66,7 @@ export function MarketSelectorMenu({
         type="button"
         aria-expanded={isOpen}
         aria-haspopup="true"
-        aria-label={`Marché : ${activeLabel}. Changer de marché.`}
+        aria-label={ariaLabel}
         onClick={() => setIsOpen((open) => !open)}
         className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--byfpv-muted)] outline-none transition-colors hover:bg-[var(--byfpv-surface-raised)] hover:text-[var(--byfpv-text)] focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)]"
       >

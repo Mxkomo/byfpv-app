@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -47,8 +47,14 @@ export default async function RootLayout({
 }>) {
   const activeMarket = await getActiveMarketCountryCode();
   const locale = await getLocale();
+  const t = await getTranslations("SiteHeader");
+  const tMarket = await getTranslations("MarketSelector");
   const marketSelector = (
-    <MarketSelectorMenu activeLabel={getSupportedMarketLabel(activeMarket)}>
+    <MarketSelectorMenu
+      ariaLabel={tMarket("changeAriaLabel", {
+        label: getSupportedMarketLabel(activeMarket),
+      })}
+    >
       <MarketSelector
         activeCountryCode={activeMarket}
         countryCodes={PUBLIC_MARKET_SELECTOR_COUNTRY_CODES}
@@ -63,7 +69,7 @@ export default async function RootLayout({
           <div className="mx-auto flex min-h-10 max-w-[1440px] items-center gap-4 sm:gap-6">
             <Link
               href={getLocalizedPathname(locale, "/")}
-              aria-label="ByFPV — retour à l’accueil"
+              aria-label={t("logoAlt")}
               className="flex shrink-0 items-center"
             >
               <Image
@@ -74,28 +80,31 @@ export default async function RootLayout({
               />
             </Link>
             <span className="shrink-0 rounded-full bg-[var(--byfpv-surface-raised)] px-2 py-1 text-[11px] font-bold text-[var(--byfpv-accent)]">
-              BETA
+              {t("beta")}
             </span>
             <SiteHeaderNav
+              mainNavLabel={t("mainNavLabel")}
+              openMenuLabel={t("openMenu")}
+              closeMenuLabel={t("closeMenu")}
               navLinks={
                 <>
                   <Link
                     href={getLocalizedPathname(locale, "/builder")}
                     className={NAV_LINK_CLASSNAME}
                   >
-                    Builder
+                    {t("nav.builder")}
                   </Link>
                   <Link
                     href={getLocalizedPathname(locale, "/components")}
                     className={NAV_LINK_CLASSNAME}
                   >
-                    Composants
+                    {t("nav.components")}
                   </Link>
                   <Link
                     href={getLocalizedPathname(locale, "/builder/saved")}
                     className={NAV_LINK_CLASSNAME}
                   >
-                    Configurations
+                    {t("nav.savedConfigurations")}
                   </Link>
                 </>
               }

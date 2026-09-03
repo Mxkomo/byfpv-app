@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { getLocalizedPathname } from "../i18n/pathnames";
 import { getCurrentUserProfile } from "./[locale]/auth/get-current-user-profile";
@@ -15,6 +16,7 @@ export async function HeaderAuthStatus({
   locale: string;
 }) {
   const profile = await getCurrentUserProfile();
+  const t = await getTranslations("AccountMenu");
   const authHref = getLocalizedPathname(locale, "/auth");
   const profileHref = getLocalizedPathname(locale, "/profile");
   const suggestHref = getLocalizedPathname(locale, "/suggest");
@@ -25,12 +27,12 @@ export async function HeaderAuthStatus({
         href={authHref}
         className="byfpv-accent-button inline-flex min-h-9 items-center justify-center px-4 text-sm"
       >
-        Se connecter
+        {t("login")}
       </Link>
     );
   }
 
-  const displayName = profile.username ?? "Connecté";
+  const displayName = profile.username ?? t("connectedFallback");
 
   if (variant === "desktop") {
     return (
@@ -39,6 +41,9 @@ export async function HeaderAuthStatus({
         email={profile.email}
         profileHref={profileHref}
         suggestHref={suggestHref}
+        profileLabel={t("profile")}
+        suggestLabel={t("suggestComponent")}
+        logoutLabel={t("logout")}
       />
     );
   }
@@ -49,14 +54,14 @@ export async function HeaderAuthStatus({
         {displayName}
       </span>
       <Link href={profileHref} className={MOBILE_LINK_CLASSNAME}>
-        Mon profil
+        {t("profile")}
       </Link>
       <Link href={suggestHref} className={MOBILE_LINK_CLASSNAME}>
-        Proposer un composant
+        {t("suggestComponent")}
       </Link>
       <form action={signOutAction}>
         <button type="submit" className={MOBILE_LINK_CLASSNAME}>
-          Se déconnecter
+          {t("logout")}
         </button>
       </form>
     </div>
