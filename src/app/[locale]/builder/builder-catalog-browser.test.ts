@@ -367,6 +367,67 @@ function getStatesWithMissingEntry(selection: BuilderSelectionIds) {
   });
 }
 
+describe("builder catalog entries — prix via offre publique", () => {
+  it("utilise le prix catalogue quand aucune offre n'est fournie", () => {
+    const entries = createBuilderCatalogEntries(catalogs);
+    const motorEntry = entries.find((entry) => entry.componentId === motor.id);
+
+    expect(motorEntry?.priceCents).toBeNull();
+  });
+
+  it("utilise le prix de l'offre publique quand le prix catalogue est absent", () => {
+    const entries = createBuilderCatalogEntries(catalogs, {
+      [`component:${motor.id}`]: {
+        id: "offer-motor",
+        targetType: "component",
+        targetId: motor.id,
+        scope: "listing",
+        provider: "aliexpress",
+        market: "FR",
+        currency: "EUR",
+        priceCents: 1599,
+        originalPriceCents: null,
+        shippingPriceCents: null,
+        totalPriceCents: null,
+        sellerName: null,
+        availability: "in-stock",
+        affiliateUrlAvailable: true,
+        isActive: true,
+        updatedAt: "2026-08-06T10:00:00.000Z",
+      },
+    });
+    const motorEntry = entries.find((entry) => entry.componentId === motor.id);
+
+    expect(motorEntry?.priceCents).toBe(1599);
+  });
+
+  it("préfère le prix de l'offre publique au prix catalogue quand les deux existent", () => {
+    const entries = createBuilderCatalogEntries(catalogs, {
+      [`component:${frame.id}`]: {
+        id: "offer-frame",
+        targetType: "component",
+        targetId: frame.id,
+        scope: "listing",
+        provider: "aliexpress",
+        market: "FR",
+        currency: "EUR",
+        priceCents: 9999,
+        originalPriceCents: null,
+        shippingPriceCents: null,
+        totalPriceCents: null,
+        sellerName: null,
+        availability: "in-stock",
+        affiliateUrlAvailable: true,
+        isActive: true,
+        updatedAt: "2026-08-06T10:00:00.000Z",
+      },
+    });
+    const frameEntry = entries.find((entry) => entry.componentId === frame.id);
+
+    expect(frameEntry?.priceCents).toBe(9999);
+  });
+});
+
 describe("builder catalog query parameters", () => {
   it("parse les valeurs par défaut", () => {
     expect(parseBuilderCatalogQuery(new URLSearchParams())).toEqual({

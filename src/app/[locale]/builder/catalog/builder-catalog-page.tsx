@@ -17,6 +17,7 @@ import {
 } from "../../../../features/builder/builder-component-routes";
 import { formatBuilderWeight } from "../../../../features/builder/builder-result";
 import { formatComponentPrice } from "../../../../features/builder/format-component-price";
+import type { BuilderPublicMarketOffer } from "../../../../features/builder/builder-public-market-offer";
 import {
   applyBuilderSelectionChange,
   getSelectionPageState,
@@ -210,7 +211,13 @@ function CatalogCard({
   );
 }
 
-export function BuilderCatalogPage({ catalogs }: { catalogs: BuilderCatalogs }) {
+export function BuilderCatalogPage({
+  catalogs,
+  marketOffers = {},
+}: {
+  catalogs: BuilderCatalogs;
+  marketOffers?: Record<string, BuilderPublicMarketOffer>;
+}) {
   const t = useTranslations("Builder");
   const tCategories = useTranslations("Builder.categories");
   const router = useRouter();
@@ -229,7 +236,10 @@ export function BuilderCatalogPage({ catalogs }: { catalogs: BuilderCatalogs }) 
     selectionRef.current = selection;
   }, [selection]);
 
-  const entries = useMemo(() => createBuilderCatalogEntries(catalogs), [catalogs]);
+  const entries = useMemo(
+    () => createBuilderCatalogEntries(catalogs, marketOffers),
+    [catalogs, marketOffers],
+  );
   const states = useMemo(
     () =>
       isReady

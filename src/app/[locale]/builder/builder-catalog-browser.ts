@@ -6,6 +6,11 @@ import {
 } from "../../../features/builder/builder-component-routes";
 import { formatBuilderWeight } from "../../../features/builder/builder-result";
 import {
+  createBuilderPublicMarketOfferTargetKey,
+  getBestKnownBuilderPublicMarketOfferPriceCents,
+  type BuilderPublicMarketOffer,
+} from "../../../features/builder/builder-public-market-offer";
+import {
   createBuilderComponentDetailPath,
   getBuilderComponentWeightGrams,
 } from "./builder-component-detail";
@@ -203,6 +208,7 @@ export function createBuilderCatalogPath(query: BuilderCatalogQuery) {
 
 export function createBuilderCatalogEntries(
   catalogs: BuilderCatalogs,
+  marketOffers: Record<string, BuilderPublicMarketOffer> = {},
 ): BuilderCatalogEntry[] {
   return BUILDER_COMPONENT_ROUTES.flatMap((route) =>
     getCatalogComponentForRoute(route.slug, catalogs).map((component) => {
@@ -211,6 +217,11 @@ export function createBuilderCatalogEntries(
         component.slug,
       );
       const weightGrams = getBuilderComponentWeightGrams(route.slug, component);
+      const offer =
+        marketOffers[
+          createBuilderPublicMarketOfferTargetKey("component", component.id)
+        ] ?? null;
+      const offerPriceCents = getBestKnownBuilderPublicMarketOfferPriceCents(offer);
 
       if (!detailPath) {
         throw new Error(`Chemin de fiche invalide pour ${component.slug}.`);
@@ -225,7 +236,7 @@ export function createBuilderCatalogEntries(
         model: component.model,
         description: component.description ?? "",
         imageUrl: component.imageUrl,
-        priceCents: component.priceCents,
+        priceCents: offerPriceCents ?? component.priceCents,
         weightGrams: weightGrams ?? null,
         formattedWeight:
           weightGrams === null || weightGrams === undefined
