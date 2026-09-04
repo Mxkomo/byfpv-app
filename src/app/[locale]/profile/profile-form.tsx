@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent } from "react";
 import { checkUsernameAvailability, completeUserProfile } from "../auth/actions";
 import { COUNTRY_OPTIONS, FLYING_STYLE_OPTIONS } from "../auth/profile-field-options";
@@ -19,6 +20,9 @@ export function ProfileForm({
   initialFlyingStyle: string;
   initialCountryCode: string;
 }) {
+  const t = useTranslations("Auth");
+  const tFlyingStyles = useTranslations("Auth.flyingStyles");
+  const tCountries = useTranslations("Auth.countries");
   const [username, setUsername] = useState(initialUsername);
   const [flyingStyle, setFlyingStyle] = useState(initialFlyingStyle);
   const [countryCode, setCountryCode] = useState(initialCountryCode);
@@ -51,7 +55,7 @@ export function ProfileForm({
 
     if (trimmed.length < 3 || trimmed.length > 30) {
       setUsernameStatus("invalid");
-      setUsernameError("Le pseudo doit contenir entre 3 et 30 caractères.");
+      setUsernameError(t("usernameField.invalidLength", { min: 3, max: 30 }));
       return;
     }
 
@@ -70,7 +74,7 @@ export function ProfileForm({
         setUsernameStatus("available");
       } else if (result.status === "taken") {
         setUsernameStatus("taken");
-        setUsernameError("Ce pseudo est déjà pris.");
+        setUsernameError(t("usernameField.taken"));
       } else {
         setUsernameStatus("invalid");
         setUsernameError(result.error);
@@ -83,7 +87,7 @@ export function ProfileForm({
 
     if (usernameStatus !== "available") {
       setSaveState("error");
-      setSaveError("Choisis un pseudo disponible avant d'enregistrer.");
+      setSaveError(t("profile.errorChooseUsername"));
       return;
     }
 
@@ -118,7 +122,7 @@ export function ProfileForm({
           htmlFor="profile-username"
           className="text-sm font-semibold text-[var(--byfpv-text)]"
         >
-          Pseudo
+          {t("usernameField.label")}
         </label>
         <input
           id="profile-username"
@@ -133,12 +137,12 @@ export function ProfileForm({
         />
         {usernameStatus === "checking" ? (
           <p className="text-xs font-semibold text-[var(--byfpv-muted)]">
-            Vérification de la disponibilité…
+            {t("usernameField.checking")}
           </p>
         ) : null}
         {usernameStatus === "available" ? (
           <p className="text-xs font-semibold text-[var(--byfpv-success)]">
-            Pseudo disponible.
+            {t("usernameField.available")}
           </p>
         ) : null}
         {(usernameStatus === "taken" || usernameStatus === "invalid") && usernameError ? (
@@ -153,7 +157,7 @@ export function ProfileForm({
           htmlFor="profile-flying-style"
           className="text-sm font-semibold text-[var(--byfpv-text)]"
         >
-          Style de vol
+          {t("flyingStyleLabel")}
         </label>
         <select
           id="profile-flying-style"
@@ -164,10 +168,10 @@ export function ProfileForm({
           }}
           className="min-h-12 w-full rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-base text-[var(--byfpv-text)] outline-none focus:border-[var(--byfpv-accent)]"
         >
-          <option value="">Non renseigné</option>
+          <option value="">{t("unspecifiedOption")}</option>
           {FLYING_STYLE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {tFlyingStyles(option.value)}
             </option>
           ))}
         </select>
@@ -178,7 +182,7 @@ export function ProfileForm({
           htmlFor="profile-country"
           className="text-sm font-semibold text-[var(--byfpv-text)]"
         >
-          Pays
+          {t("countryLabel")}
         </label>
         <select
           id="profile-country"
@@ -191,7 +195,7 @@ export function ProfileForm({
         >
           {COUNTRY_OPTIONS.map((option) => (
             <option key={option.code} value={option.code}>
-              {option.label}
+              {tCountries(option.code)}
             </option>
           ))}
         </select>
@@ -211,7 +215,7 @@ export function ProfileForm({
           role="status"
           className="rounded-md border border-[var(--byfpv-success)] bg-[var(--byfpv-surface-raised)] p-3 text-sm text-[var(--byfpv-success)]"
         >
-          Profil enregistré.
+          {t("profile.saved")}
         </p>
       ) : null}
 
@@ -220,7 +224,7 @@ export function ProfileForm({
         disabled={isSubmitDisabled}
         className="byfpv-accent-button mt-2 inline-flex min-h-12 items-center justify-center px-6 text-sm"
       >
-        {saveState === "saving" ? "Enregistrement…" : "Enregistrer"}
+        {saveState === "saving" ? t("profile.saving") : t("profile.saveButton")}
       </button>
     </form>
   );

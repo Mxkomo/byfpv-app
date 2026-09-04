@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "../../../i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../i18n/navigation";
@@ -13,39 +14,20 @@ type UsernameStatus = "idle" | "checking" | "available" | "taken" | "invalid";
 
 const USERNAME_CHECK_DEBOUNCE_MS = 400;
 
-// Messages affichés quand une page protégée redirige ici avec ?reason=...
-// (voir /suggest, qui redirige les visiteurs non connectés).
-const AUTH_REDIRECT_REASON_MESSAGES: Record<string, string> = {
-  suggest: "Connecte-toi pour proposer un composant.",
+// Redirect reasons a protected page can pass here via ?reason=...
+// (see /suggest, which redirects signed-out visitors).
+const AUTH_REDIRECT_REASON_KEYS: Record<string, string> = {
+  suggest: "suggest",
 };
 
-function translateAuthErrorMessage(message: string) {
-  const normalized = message.toLowerCase();
-
-  if (normalized.includes("invalid login credentials")) {
-    return "Email ou mot de passe incorrect.";
-  }
-
-  if (normalized.includes("user already registered")) {
-    return "Un compte existe déjà avec cet email.";
-  }
-
-  if (normalized.includes("password should be at least")) {
-    return "Le mot de passe est trop court.";
-  }
-
-  if (normalized.includes("email not confirmed")) {
-    return "Confirme ton email avant de te connecter (vérifie ta boîte mail).";
-  }
-
-  return message;
-}
-
 function AuthPageContent() {
+  const t = useTranslations("Auth");
+  const tFlyingStyles = useTranslations("Auth.flyingStyles");
+  const tCountries = useTranslations("Auth.countries");
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectReasonMessage =
-    AUTH_REDIRECT_REASON_MESSAGES[searchParams.get("reason") ?? ""] ?? null;
+  const redirectReasonKey =
+    AUTH_REDIRECT_REASON_KEYS[searchParams.get("reason") ?? ""] ?? null;
   const [mode, setMode] = useState<AuthMode>("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -59,6 +41,28 @@ function AuthPageContent() {
   const [isPending, setIsPending] = useState(false);
   const usernameCheckRef = useRef(0);
   const usernameTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function translateAuthErrorMessage(message: string) {
+    const normalized = message.toLowerCase();
+
+    if (normalized.includes("invalid login credentials")) {
+      return t("errors.invalidCredentials");
+    }
+
+    if (normalized.includes("user already registered")) {
+      return t("errors.alreadyRegistered");
+    }
+
+    if (normalized.includes("password should be at least")) {
+      return t("errors.passwordTooShort");
+    }
+
+    if (normalized.includes("email not confirmed")) {
+      return t("errors.emailNotConfirmed");
+    }
+
+    return message;
+  }
 
   useEffect(() => {
     return () => {
@@ -85,7 +89,7 @@ function AuthPageContent() {
 
     if (trimmed.length < 3 || trimmed.length > 30) {
       setUsernameStatus("invalid");
-      setUsernameError("Le pseudo doit contenir entre 3 et 30 caractères.");
+      setUsernameError(t("usernameField.invalidLength", { min: 3, max: 30 }));
       return;
     }
 
@@ -104,7 +108,7 @@ function AuthPageContent() {
         setUsernameStatus("available");
       } else if (result.status === "taken") {
         setUsernameStatus("taken");
-        setUsernameError("Ce pseudo est déjà pris.");
+        setUsernameError(t("usernameField.taken"));
       } else {
         setUsernameStatus("invalid");
         setUsernameError(result.error);
@@ -139,7 +143,7 @@ function AuthPageContent() {
     }
 
     if (usernameStatus !== "available") {
-      setError("Choisis un pseudo disponible avant de continuer.");
+      setError(t("errors.chooseAvailableUsername"));
       return;
     }
 
@@ -174,9 +178,7 @@ function AuthPageContent() {
     }
 
     setIsPending(false);
-    setInfo(
-      `Un email de confirmation a été envoyé à ${email}. Clique sur le lien pour activer ton compte.`,
-    );
+    setInfo(t("confirmationSent", { email }));
   };
 
   const isSignUpSubmitDisabled =
@@ -187,21 +189,19 @@ function AuthPageContent() {
       <section className="mx-auto flex w-full max-w-md flex-col gap-6">
         <div className="text-center">
           <h1 className="text-3xl font-bold text-[var(--byfpv-text)] sm:text-4xl">
-            {mode === "sign-in" ? "Connexion" : "Créer un compte"}
+            {mode === "sign-in" ? t("signIn.title") : t("signUp.title")}
           </h1>
           <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
-            {mode === "sign-in"
-              ? "Retrouve tes configurations enregistrées."
-              : "Sauvegarde tes configurations et retrouve-les sur tous tes appareils."}
+            {mode === "sign-in" ? t("signIn.subtitle") : t("signUp.subtitle")}
           </p>
         </div>
 
-        {redirectReasonMessage ? (
+        {redirectReasonKey ? (
           <p
             role="status"
             className="rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-3 text-center text-sm font-semibold text-[var(--byfpv-text)]"
           >
-            {redirectReasonMessage}
+            {t(`redirectReasons.${redirectReasonKey}`)}
           </p>
         ) : null}
 
@@ -214,7 +214,7 @@ function AuthPageContent() {
               htmlFor="auth-email"
               className="text-sm font-semibold text-[var(--byfpv-text)]"
             >
-              Email
+              {t("emailLabel")}
             </label>
             <input
               id="auth-email"
@@ -232,7 +232,7 @@ function AuthPageContent() {
               htmlFor="auth-password"
               className="text-sm font-semibold text-[var(--byfpv-text)]"
             >
-              Mot de passe
+              {t("passwordLabel")}
             </label>
             <input
               id="auth-password"
@@ -255,7 +255,7 @@ function AuthPageContent() {
                   htmlFor="auth-username"
                   className="text-sm font-semibold text-[var(--byfpv-text)]"
                 >
-                  Pseudo
+                  {t("usernameField.label")}
                 </label>
                 <input
                   id="auth-username"
@@ -270,12 +270,12 @@ function AuthPageContent() {
                 />
                 {usernameStatus === "checking" ? (
                   <p className="text-xs font-semibold text-[var(--byfpv-muted)]">
-                    Vérification de la disponibilité…
+                    {t("usernameField.checking")}
                   </p>
                 ) : null}
                 {usernameStatus === "available" ? (
                   <p className="text-xs font-semibold text-[var(--byfpv-success)]">
-                    Pseudo disponible.
+                    {t("usernameField.available")}
                   </p>
                 ) : null}
                 {(usernameStatus === "taken" || usernameStatus === "invalid") &&
@@ -291,7 +291,7 @@ function AuthPageContent() {
                   htmlFor="auth-flying-style"
                   className="text-sm font-semibold text-[var(--byfpv-text)]"
                 >
-                  Style de vol
+                  {t("flyingStyleLabel")}
                 </label>
                 <select
                   id="auth-flying-style"
@@ -299,10 +299,10 @@ function AuthPageContent() {
                   onChange={(event) => setFlyingStyle(event.target.value)}
                   className="min-h-12 w-full rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-base text-[var(--byfpv-text)] outline-none focus:border-[var(--byfpv-accent)]"
                 >
-                  <option value="">Non renseigné</option>
+                  <option value="">{t("unspecifiedOption")}</option>
                   {FLYING_STYLE_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
-                      {option.label}
+                      {tFlyingStyles(option.value)}
                     </option>
                   ))}
                 </select>
@@ -313,7 +313,7 @@ function AuthPageContent() {
                   htmlFor="auth-country"
                   className="text-sm font-semibold text-[var(--byfpv-text)]"
                 >
-                  Pays
+                  {t("countryLabel")}
                 </label>
                 <select
                   id="auth-country"
@@ -323,7 +323,7 @@ function AuthPageContent() {
                 >
                   {COUNTRY_OPTIONS.map((option) => (
                     <option key={option.code} value={option.code}>
-                      {option.label}
+                      {tCountries(option.code)}
                     </option>
                   ))}
                 </select>
@@ -336,7 +336,7 @@ function AuthPageContent() {
               href="/auth/forgot-password"
               className="self-end text-sm font-semibold !text-[var(--byfpv-muted)] underline-offset-4 hover:!text-[var(--byfpv-text)] hover:underline"
             >
-              Mot de passe oublié ?
+              {t("forgotPasswordLink")}
             </Link>
           ) : null}
 
@@ -364,17 +364,17 @@ function AuthPageContent() {
             className="byfpv-accent-button mt-2 inline-flex min-h-12 items-center justify-center px-6 text-sm"
           >
             {isPending
-              ? "Un instant…"
+              ? t("pending")
               : mode === "sign-in"
-                ? "Se connecter"
-                : "Créer mon compte"}
+                ? t("signIn.submit")
+                : t("signUp.submit")}
           </button>
         </form>
 
         <p className="text-center text-sm text-[var(--byfpv-muted)]">
           {mode === "sign-in" ? (
             <>
-              Pas encore de compte ?{" "}
+              {t("noAccountPrompt")}{" "}
               <button
                 type="button"
                 onClick={() => {
@@ -384,12 +384,12 @@ function AuthPageContent() {
                 }}
                 className="font-semibold text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
               >
-                Créer un compte
+                {t("signUp.title")}
               </button>
             </>
           ) : (
             <>
-              Déjà un compte ?{" "}
+              {t("hasAccountPrompt")}{" "}
               <button
                 type="button"
                 onClick={() => {
@@ -399,7 +399,7 @@ function AuthPageContent() {
                 }}
                 className="font-semibold text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
               >
-                Se connecter
+                {t("signIn.submit")}
               </button>
             </>
           )}
@@ -409,7 +409,7 @@ function AuthPageContent() {
           href="/builder"
           className="text-center text-sm font-semibold !text-[var(--byfpv-muted)] underline-offset-4 hover:!text-[var(--byfpv-text)] hover:underline"
         >
-          Continuer sans compte
+          {t("continueWithoutAccount")}
         </Link>
       </section>
     </main>

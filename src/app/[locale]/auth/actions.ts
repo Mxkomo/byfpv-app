@@ -1,6 +1,6 @@
 "use server";
 
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "../../../i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createInMemoryRateLimiter } from "../../../server/rate-limit/in-memory-rate-limiter";
@@ -34,6 +34,7 @@ export async function checkUsernameAvailability(
   username: string,
   excludeUserId?: string,
 ): Promise<CheckUsernameAvailabilityResult> {
+  const t = await getTranslations("Auth.usernameField");
   const trimmed = username.trim();
 
   if (
@@ -42,7 +43,10 @@ export async function checkUsernameAvailability(
   ) {
     return {
       status: "invalid",
-      error: `Le pseudo doit contenir entre ${USERNAME_MIN_LENGTH} et ${USERNAME_MAX_LENGTH} caractères.`,
+      error: t("invalidLength", {
+        min: USERNAME_MIN_LENGTH,
+        max: USERNAME_MAX_LENGTH,
+      }),
     };
   }
 
@@ -56,7 +60,7 @@ export async function checkUsernameAvailability(
   const { data, error } = await query.maybeSingle();
 
   if (error) {
-    return { status: "invalid", error: "Vérification impossible pour le moment." };
+    return { status: "invalid", error: t("checkFailed") };
   }
 
   return data === null ? { status: "available" } : { status: "taken" };
@@ -73,13 +77,14 @@ export async function completeUserProfile({
   flyingStyle: string | null;
   countryCode: string | null;
 }): Promise<CompleteUserProfileResult> {
+  const t = await getTranslations("Auth.errors");
   const requestIp = await getRequestIp();
   const rateLimitResult = COMPLETE_USER_PROFILE_RATE_LIMIT.consume(requestIp);
 
   if (!rateLimitResult.allowed) {
     return {
       ok: false,
-      error: "Trop de tentatives : réessaie dans une minute.",
+      error: t("tooManyAttempts"),
     };
   }
 
@@ -91,7 +96,7 @@ export async function completeUserProfile({
   if (!user) {
     return {
       ok: false,
-      error: "Session non disponible — le profil a déjà été prérempli à l'inscription.",
+      error: t("sessionUnavailable"),
     };
   }
 
@@ -105,7 +110,7 @@ export async function completeUserProfile({
     .eq("id", user.id);
 
   if (error) {
-    return { ok: false, error: "Impossible d'enregistrer le profil." };
+    return { ok: false, error: t("profileSaveFailed") };
   }
 
   return { ok: true };

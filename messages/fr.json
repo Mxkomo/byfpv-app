@@ -500,6 +500,103 @@
     "legalNotice": "Mentions légales",
     "privacyPolicy": "Politique de confidentialité"
   },
+  "Auth": {
+    "signIn": {
+      "title": "Connexion",
+      "subtitle": "Retrouve tes configurations enregistrées.",
+      "submit": "Se connecter"
+    },
+    "signUp": {
+      "title": "Créer un compte",
+      "subtitle": "Sauvegarde tes configurations et retrouve-les sur tous tes appareils.",
+      "submit": "Créer mon compte"
+    },
+    "redirectReasons": {
+      "suggest": "Connecte-toi pour proposer un composant."
+    },
+    "emailLabel": "Email",
+    "passwordLabel": "Mot de passe",
+    "forgotPasswordLink": "Mot de passe oublié ?",
+    "pending": "Un instant…",
+    "confirmationSent": "Un email de confirmation a été envoyé à {email}. Clique sur le lien pour activer ton compte.",
+    "noAccountPrompt": "Pas encore de compte ?",
+    "hasAccountPrompt": "Déjà un compte ?",
+    "continueWithoutAccount": "Continuer sans compte",
+    "backToSignIn": "Retour à la connexion",
+    "errors": {
+      "invalidCredentials": "Email ou mot de passe incorrect.",
+      "alreadyRegistered": "Un compte existe déjà avec cet email.",
+      "passwordTooShort": "Le mot de passe est trop court.",
+      "emailNotConfirmed": "Confirme ton email avant de te connecter (vérifie ta boîte mail).",
+      "chooseAvailableUsername": "Choisis un pseudo disponible avant de continuer.",
+      "tooManyAttempts": "Trop de tentatives : réessaie dans une minute.",
+      "sessionUnavailable": "Session non disponible — le profil a déjà été prérempli à l’inscription.",
+      "profileSaveFailed": "Impossible d’enregistrer le profil."
+    },
+    "usernameField": {
+      "label": "Pseudo",
+      "checking": "Vérification de la disponibilité…",
+      "available": "Pseudo disponible.",
+      "taken": "Ce pseudo est déjà pris.",
+      "invalidLength": "Le pseudo doit contenir entre {min} et {max} caractères.",
+      "checkFailed": "Vérification impossible pour le moment."
+    },
+    "flyingStyleLabel": "Style de vol",
+    "countryLabel": "Pays",
+    "unspecifiedOption": "Non renseigné",
+    "flyingStyles": {
+      "freestyle": "Freestyle",
+      "racing": "Racing",
+      "cinematic": "Cinématique",
+      "long-range": "Long range",
+      "autre": "Autre"
+    },
+    "countries": {
+      "FR": "France",
+      "BE": "Belgique",
+      "CH": "Suisse",
+      "DE": "Allemagne",
+      "ES": "Espagne",
+      "IT": "Italie",
+      "GB": "Royaume-Uni",
+      "NL": "Pays-Bas",
+      "PT": "Portugal",
+      "LU": "Luxembourg",
+      "US": "États-Unis",
+      "CA": "Canada",
+      "AU": "Australie",
+      "OTHER": "Autre pays"
+    },
+    "forgotPassword": {
+      "title": "Mot de passe oublié",
+      "subtitle": "Indique ton email, on t’envoie un lien pour choisir un nouveau mot de passe.",
+      "sentMessage": "Un email a été envoyé à <strong>{email}</strong>. Clique sur le lien qu’il contient pour choisir un nouveau mot de passe.",
+      "submit": "Envoyer le lien",
+      "errorRateLimit": "Trop de demandes. Réessaie dans quelques minutes."
+    },
+    "resetPassword": {
+      "title": "Nouveau mot de passe",
+      "subtitle": "Choisis un nouveau mot de passe pour ton compte.",
+      "checkingLink": "Vérification du lien…",
+      "linkExpired": "Ce lien a expiré ou est invalide. Demande un nouveau lien de réinitialisation.",
+      "success": "Mot de passe mis à jour. Tu peux maintenant te connecter avec ton nouveau mot de passe.",
+      "newPasswordLabel": "Nouveau mot de passe",
+      "confirmPasswordLabel": "Confirme le mot de passe",
+      "submit": "Mettre à jour le mot de passe",
+      "requestNewLink": "Demander un nouveau lien",
+      "errorMismatch": "Les mots de passe ne correspondent pas.",
+      "errorMustDiffer": "Le nouveau mot de passe doit être différent de l’ancien."
+    },
+    "profile": {
+      "metaTitle": "Mon profil — ByFPV",
+      "title": "Mon profil",
+      "subtitle": "Modifie ton pseudo, ton style de vol et ton pays.",
+      "saveButton": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Profil enregistré.",
+      "errorChooseUsername": "Choisis un pseudo disponible avant d’enregistrer."
+    }
+  },
   "MarketSelector": {
     "defaultLabel": "Pays / Marché",
     "apply": "Appliquer",

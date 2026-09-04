@@ -2,7 +2,43 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
-vi.mock("next-intl/server", () => ({ getLocale: vi.fn().mockResolvedValue("fr") }));
+vi.mock("next-intl/server", async () => {
+  const messages = (
+    await import("../../../../messages/fr.json")
+  ).default as Record<string, unknown>;
+
+  function resolve(path: string) {
+    return path
+      .split(".")
+      .reduce<unknown>(
+        (acc, part) =>
+          acc && typeof acc === "object"
+            ? (acc as Record<string, unknown>)[part]
+            : undefined,
+        messages,
+      );
+  }
+
+  return {
+    getLocale: vi.fn().mockResolvedValue("fr"),
+    getTranslations: (namespace?: string) =>
+      Promise.resolve((key: string, params?: Record<string, unknown>) => {
+        const value = resolve(namespace ? `${namespace}.${key}` : key);
+
+        if (typeof value !== "string") {
+          return key;
+        }
+
+        return params
+          ? Object.entries(params).reduce(
+              (text, [paramKey, paramValue]) =>
+                text.replaceAll(`{${paramKey}}`, String(paramValue)),
+              value,
+            )
+          : value;
+      }),
+  };
+});
 vi.mock("../../../i18n/navigation", () => ({ redirect: vi.fn() }));
 
 import { createClient } from "@/lib/supabase/server";
@@ -69,7 +105,7 @@ describe("completeUserProfile", () => {
 
     expect(result).toEqual({
       ok: false,
-      error: "Impossible d'enregistrer le profil.",
+      error: "Impossible d’enregistrer le profil.",
     });
   });
 

@@ -500,6 +500,103 @@
     "legalNotice": "Legal notice",
     "privacyPolicy": "Privacy policy"
   },
+  "Auth": {
+    "signIn": {
+      "title": "Log in",
+      "subtitle": "Get back to your saved builds.",
+      "submit": "Log in"
+    },
+    "signUp": {
+      "title": "Create an account",
+      "subtitle": "Save your builds and pick up where you left off on any device.",
+      "submit": "Create my account"
+    },
+    "redirectReasons": {
+      "suggest": "Log in to suggest a component."
+    },
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "forgotPasswordLink": "Forgot your password?",
+    "pending": "One sec…",
+    "confirmationSent": "A confirmation email was sent to {email}. Click the link to activate your account.",
+    "noAccountPrompt": "Don't have an account yet?",
+    "hasAccountPrompt": "Already have an account?",
+    "continueWithoutAccount": "Continue without an account",
+    "backToSignIn": "Back to login",
+    "errors": {
+      "invalidCredentials": "Wrong email or password.",
+      "alreadyRegistered": "An account already exists with this email.",
+      "passwordTooShort": "That password is too short.",
+      "emailNotConfirmed": "Confirm your email before logging in (check your inbox).",
+      "chooseAvailableUsername": "Pick an available username before continuing.",
+      "tooManyAttempts": "Too many attempts — try again in a minute.",
+      "sessionUnavailable": "No session available — your profile was already filled in at sign-up.",
+      "profileSaveFailed": "Couldn't save your profile."
+    },
+    "usernameField": {
+      "label": "Username",
+      "checking": "Checking availability…",
+      "available": "Username available.",
+      "taken": "That username is already taken.",
+      "invalidLength": "Your username must be {min} to {max} characters long.",
+      "checkFailed": "Couldn't check that right now."
+    },
+    "flyingStyleLabel": "Flying style",
+    "countryLabel": "Country",
+    "unspecifiedOption": "Not specified",
+    "flyingStyles": {
+      "freestyle": "Freestyle",
+      "racing": "Racing",
+      "cinematic": "Cinematic",
+      "long-range": "Long range",
+      "autre": "Other"
+    },
+    "countries": {
+      "FR": "France",
+      "BE": "Belgium",
+      "CH": "Switzerland",
+      "DE": "Germany",
+      "ES": "Spain",
+      "IT": "Italy",
+      "GB": "United Kingdom",
+      "NL": "Netherlands",
+      "PT": "Portugal",
+      "LU": "Luxembourg",
+      "US": "United States",
+      "CA": "Canada",
+      "AU": "Australia",
+      "OTHER": "Other country"
+    },
+    "forgotPassword": {
+      "title": "Forgot your password",
+      "subtitle": "Enter your email and we'll send you a link to pick a new password.",
+      "sentMessage": "An email was sent to <strong>{email}</strong>. Click the link inside to pick a new password.",
+      "submit": "Send the link",
+      "errorRateLimit": "Too many requests. Try again in a few minutes."
+    },
+    "resetPassword": {
+      "title": "New password",
+      "subtitle": "Pick a new password for your account.",
+      "checkingLink": "Checking your link…",
+      "linkExpired": "This link has expired or is invalid. Request a new reset link.",
+      "success": "Password updated. You can now log in with your new password.",
+      "newPasswordLabel": "New password",
+      "confirmPasswordLabel": "Confirm password",
+      "submit": "Update password",
+      "requestNewLink": "Request a new link",
+      "errorMismatch": "Passwords don't match.",
+      "errorMustDiffer": "Your new password must be different from the old one."
+    },
+    "profile": {
+      "metaTitle": "My profile — ByFPV",
+      "title": "My profile",
+      "subtitle": "Edit your username, flying style, and country.",
+      "saveButton": "Save",
+      "saving": "Saving…",
+      "saved": "Profile saved.",
+      "errorChooseUsername": "Pick an available username before saving."
+    }
+  },
   "MarketSelector": {
     "defaultLabel": "Country / Market",
     "apply": "Apply",

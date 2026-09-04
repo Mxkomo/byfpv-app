@@ -1,27 +1,29 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-function translateForgotPasswordErrorMessage(message: string) {
-  const normalized = message.toLowerCase();
-
-  if (
-    normalized.includes("rate limit") ||
-    normalized.includes("only request this after")
-  ) {
-    return "Trop de demandes. Réessaie dans quelques minutes.";
-  }
-
-  return message;
-}
-
 export default function ForgotPasswordPage() {
+  const t = useTranslations("Auth");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSent, setIsSent] = useState(false);
   const [isPending, setIsPending] = useState(false);
+
+  function translateForgotPasswordErrorMessage(message: string) {
+    const normalized = message.toLowerCase();
+
+    if (
+      normalized.includes("rate limit") ||
+      normalized.includes("only request this after")
+    ) {
+      return t("forgotPassword.errorRateLimit");
+    }
+
+    return message;
+  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -51,11 +53,10 @@ export default function ForgotPasswordPage() {
       <section className="mx-auto flex w-full max-w-md flex-col gap-6">
         <div className="text-center">
           <h1 className="text-3xl font-bold text-[var(--byfpv-text)] sm:text-4xl">
-            Mot de passe oublié
+            {t("forgotPassword.title")}
           </h1>
           <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
-            Indique ton email, on t’envoie un lien pour choisir un nouveau
-            mot de passe.
+            {t("forgotPassword.subtitle")}
           </p>
         </div>
 
@@ -64,8 +65,10 @@ export default function ForgotPasswordPage() {
             role="status"
             className="byfpv-builder-panel p-6 text-sm leading-6 text-[var(--byfpv-text)]"
           >
-            Un email a été envoyé à <strong>{email}</strong>. Clique sur le
-            lien qu’il contient pour choisir un nouveau mot de passe.
+            {t.rich("forgotPassword.sentMessage", {
+              email,
+              strong: (chunks) => <strong>{chunks}</strong>,
+            })}
           </p>
         ) : (
           <form
@@ -77,7 +80,7 @@ export default function ForgotPasswordPage() {
                 htmlFor="forgot-password-email"
                 className="text-sm font-semibold text-[var(--byfpv-text)]"
               >
-                Email
+                {t("emailLabel")}
               </label>
               <input
                 id="forgot-password-email"
@@ -104,7 +107,7 @@ export default function ForgotPasswordPage() {
               disabled={isPending}
               className="byfpv-accent-button mt-2 inline-flex min-h-12 items-center justify-center px-6 text-sm"
             >
-              {isPending ? "Un instant…" : "Envoyer le lien"}
+              {isPending ? t("pending") : t("forgotPassword.submit")}
             </button>
           </form>
         )}
@@ -113,7 +116,7 @@ export default function ForgotPasswordPage() {
           href="/auth"
           className="text-center text-sm font-semibold !text-[var(--byfpv-muted)] underline-offset-4 hover:!text-[var(--byfpv-text)] hover:underline"
         >
-          Retour à la connexion
+          {t("backToSignIn")}
         </Link>
       </section>
     </main>

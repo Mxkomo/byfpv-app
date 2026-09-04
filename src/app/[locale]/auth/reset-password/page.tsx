@@ -1,25 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useRouter } from "../../../../i18n/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-function translateResetPasswordErrorMessage(message: string) {
-  const normalized = message.toLowerCase();
-
-  if (normalized.includes("password should be at least")) {
-    return "Le mot de passe est trop court.";
-  }
-
-  if (normalized.includes("should be different")) {
-    return "Le nouveau mot de passe doit être différent de l’ancien.";
-  }
-
-  return message;
-}
-
 export default function ResetPasswordPage() {
+  const t = useTranslations("Auth");
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -27,6 +15,20 @@ export default function ResetPasswordPage() {
   const [isPending, setIsPending] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [hasSession, setHasSession] = useState<boolean | null>(null);
+
+  function translateResetPasswordErrorMessage(message: string) {
+    const normalized = message.toLowerCase();
+
+    if (normalized.includes("password should be at least")) {
+      return t("errors.passwordTooShort");
+    }
+
+    if (normalized.includes("should be different")) {
+      return t("resetPassword.errorMustDiffer");
+    }
+
+    return message;
+  }
 
   useEffect(() => {
     let isActive = true;
@@ -48,7 +50,7 @@ export default function ResetPasswordPage() {
     setError(null);
 
     if (password !== confirmPassword) {
-      setError("Les mots de passe ne correspondent pas.");
+      setError(t("resetPassword.errorMismatch"));
       return;
     }
 
@@ -74,32 +76,30 @@ export default function ResetPasswordPage() {
       <section className="mx-auto flex w-full max-w-md flex-col gap-6">
         <div className="text-center">
           <h1 className="text-3xl font-bold text-[var(--byfpv-text)] sm:text-4xl">
-            Nouveau mot de passe
+            {t("resetPassword.title")}
           </h1>
           <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
-            Choisis un nouveau mot de passe pour ton compte.
+            {t("resetPassword.subtitle")}
           </p>
         </div>
 
         {hasSession === null ? (
           <p className="byfpv-builder-panel p-6 text-sm leading-6 text-[var(--byfpv-muted)]">
-            Vérification du lien…
+            {t("resetPassword.checkingLink")}
           </p>
         ) : hasSession === false ? (
           <p
             role="alert"
             className="byfpv-builder-panel p-6 text-sm leading-6 text-[var(--byfpv-danger)]"
           >
-            Ce lien a expiré ou est invalide. Demande un nouveau lien de
-            réinitialisation.
+            {t("resetPassword.linkExpired")}
           </p>
         ) : isSuccess ? (
           <p
             role="status"
             className="byfpv-builder-panel p-6 text-sm leading-6 text-[var(--byfpv-text)]"
           >
-            Mot de passe mis à jour. Tu peux maintenant te connecter avec ton
-            nouveau mot de passe.
+            {t("resetPassword.success")}
           </p>
         ) : (
           <form
@@ -111,7 +111,7 @@ export default function ResetPasswordPage() {
                 htmlFor="reset-password-new"
                 className="text-sm font-semibold text-[var(--byfpv-text)]"
               >
-                Nouveau mot de passe
+                {t("resetPassword.newPasswordLabel")}
               </label>
               <input
                 id="reset-password-new"
@@ -130,7 +130,7 @@ export default function ResetPasswordPage() {
                 htmlFor="reset-password-confirm"
                 className="text-sm font-semibold text-[var(--byfpv-text)]"
               >
-                Confirme le mot de passe
+                {t("resetPassword.confirmPasswordLabel")}
               </label>
               <input
                 id="reset-password-confirm"
@@ -158,7 +158,7 @@ export default function ResetPasswordPage() {
               disabled={isPending}
               className="byfpv-accent-button mt-2 inline-flex min-h-12 items-center justify-center px-6 text-sm"
             >
-              {isPending ? "Un instant…" : "Mettre à jour le mot de passe"}
+              {isPending ? t("pending") : t("resetPassword.submit")}
             </button>
           </form>
         )}
@@ -168,7 +168,7 @@ export default function ResetPasswordPage() {
             href="/auth/forgot-password"
             className="text-center text-sm font-semibold !text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
           >
-            Demander un nouveau lien
+            {t("resetPassword.requestNewLink")}
           </Link>
         ) : (
           <button
@@ -179,7 +179,7 @@ export default function ResetPasswordPage() {
             }}
             className="text-center text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline"
           >
-            Retour à la connexion
+            {t("backToSignIn")}
           </button>
         )}
       </section>
