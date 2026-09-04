@@ -526,7 +526,7 @@ describe("builder component detail resolution", () => {
 describe("builder component detail formatting", () => {
   it("formate les millimètres", () => {
     expect(requireDetail("frame", frame.slug).specificationRows[0]).toMatchObject({
-      label: "Empattement",
+      labelKey: "wheelbase",
       value: "225 mm",
     });
   });

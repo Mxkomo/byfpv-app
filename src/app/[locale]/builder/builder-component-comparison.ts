@@ -21,6 +21,27 @@ import {
   mapFcEscStackComparisonItem,
   type FcEscStackComparisonItem,
 } from "./compare/fc-esc-stack-comparison";
+import messagesFr from "../../../../messages/fr.json";
+
+// /builder/compare isn't translated yet (deliberately deferred — see
+// project_byfpv-i18n-translation-rollout memory). specificationRows now
+// carries labelKeys instead of raw French labels (Section 5 of the i18n
+// rollout), so this resolves them back to their French text here to keep
+// this untranslated page byte-identical. Falls back to the raw value when
+// it isn't a known Builder.specs key (e.g. the FC+ESC stack comparator's
+// own labels, which are literal French text stored in the same field).
+const SPECS_FR: Record<string, string> = Object.fromEntries(
+  Object.entries(messagesFr.Builder.specs).filter(
+    (entry): entry is [string, string] => typeof entry[1] === "string",
+  ),
+);
+const GROUP_FR: Record<"fc" | "esc", string> = { fc: "FC", esc: "ESC" };
+
+function resolveComparisonLabel(row: { labelKey: string; groupKey?: "fc" | "esc" }) {
+  const label = SPECS_FR[row.labelKey] ?? row.labelKey;
+
+  return row.groupKey ? `${GROUP_FR[row.groupKey]} — ${label}` : label;
+}
 
 export type BuilderComponentComparisonQuery = {
   category: BuilderProductRouteSlug | null;
@@ -281,7 +302,7 @@ export function createBuilderComponentComparisonRows(
     for (const row of detail.specificationRows) {
       if (!labels.has(row.key)) {
         keys.push(row.key);
-        labels.set(row.key, row.label);
+        labels.set(row.key, resolveComparisonLabel(row));
       }
     }
   }
@@ -326,7 +347,9 @@ function resolveFcEscStackComparisonDetail(
   const specificationRows = createFcEscStackComparisonRows([item]).map(
     (row) => ({
       key: row.key,
-      label: row.label,
+      // Not a real Builder.specs key — the FC+ESC stack comparator's rows
+      // are literal French text (see resolveComparisonLabel's fallback).
+      labelKey: row.label,
       value: row.values[0] ?? "Non renseigné",
     }),
   );

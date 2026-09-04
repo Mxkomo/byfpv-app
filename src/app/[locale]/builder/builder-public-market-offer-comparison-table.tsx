@@ -1,12 +1,14 @@
+import { getTranslations } from "next-intl/server";
 import { Link } from "../../../i18n/navigation";
 import { formatBuilderPublicMarketOfferProviderLabel } from "../../../features/builder/builder-public-market-offer";
 import type { BuilderPublicComponentMarketOffer } from "@/server/builder-public-market-offers";
 
 function formatOfferPrice(
   offer: Pick<BuilderPublicComponentMarketOffer, "priceAmount" | "priceCurrency">,
+  unknownPriceLabel: string,
 ) {
   if (offer.priceAmount === null || offer.priceCurrency === null) {
-    return "Prix inconnu";
+    return unknownPriceLabel;
   }
 
   return new Intl.NumberFormat("fr-FR", {
@@ -24,33 +26,35 @@ function isOfferLinkable(offer: BuilderPublicComponentMarketOffer) {
  * when there's only one offer since there's nothing to compare against the
  * "best offer" callout already shown above it.
  */
-export function BuilderPublicMarketOfferComparisonTable({
+export async function BuilderPublicMarketOfferComparisonTable({
   offers,
 }: {
   offers: readonly BuilderPublicComponentMarketOffer[];
 }) {
   if (offers.length < 2) return null;
 
+  const t = await getTranslations("Builder.detail.compareOffers");
+
   return (
     <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
       <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-        Comparer les prix
+        {t("title")}
       </h2>
       <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
-        {offers.length} offres disponibles pour ce marché, triées par prix.
+        {t("subtitle", { count: offers.length })}
       </p>
       <div className="mt-5 overflow-x-auto rounded-lg border border-[var(--byfpv-border)]">
         <table className="w-full min-w-[420px] text-left text-sm">
           <thead>
             <tr className="border-b border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] text-[var(--byfpv-muted)]">
               <th scope="col" className="py-2 pr-4 pl-4 font-medium">
-                Vendeur
+                {t("seller")}
               </th>
               <th scope="col" className="py-2 pr-4 font-medium">
-                Prix
+                {t("price")}
               </th>
               <th scope="col" className="py-2 pr-4 font-medium">
-                Lien
+                {t("link")}
               </th>
             </tr>
           </thead>
@@ -66,7 +70,7 @@ export function BuilderPublicMarketOfferComparisonTable({
                   {formatBuilderPublicMarketOfferProviderLabel(offer.provider)}
                 </td>
                 <td className="py-3 pr-4 font-semibold text-[var(--byfpv-text)]">
-                  {formatOfferPrice(offer)}
+                  {formatOfferPrice(offer, t("unknownPrice"))}
                 </td>
                 <td className="py-3 pr-4">
                   {isOfferLinkable(offer) ? (
@@ -76,10 +80,10 @@ export function BuilderPublicMarketOfferComparisonTable({
                       rel="sponsored noopener noreferrer"
                       className="byfpv-accent-button inline-flex min-h-9 items-center justify-center px-3 py-1.5 text-sm"
                     >
-                      Voir l’offre
+                      {t("viewOffer")}
                     </Link>
                   ) : (
-                    <span className="text-[var(--byfpv-muted)]">Indisponible</span>
+                    <span className="text-[var(--byfpv-muted)]">{t("unavailable")}</span>
                   )}
                 </td>
               </tr>

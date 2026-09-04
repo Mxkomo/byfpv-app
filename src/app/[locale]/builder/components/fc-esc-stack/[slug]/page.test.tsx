@@ -22,6 +22,9 @@ vi.mock("@/server/builder-public-market-offers", () => ({
 vi.mock("@/server/builder-public-market-offers/builder-public-market-offers-runtime", () => ({
   getBuilderPublicMarketOffersRuntime,
 }));
+vi.mock("next-intl/server", () => ({
+  getTranslations: () => Promise.resolve((key: string) => key),
+}));
 
 const stack = {
   id: "10000000-0000-4000-8000-000000000001",

@@ -6,6 +6,61 @@ import type { BuilderPublicComponentMarketOffer } from "@/server/builder-public-
 vi.mock("../../../i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => createElement("a", props),
 }));
+vi.mock("next-intl/server", async () => {
+  const messages = (
+    await import("../../../../messages/fr.json")
+  ).default as Record<string, unknown>;
+
+  function resolve(path: string) {
+    return path
+      .split(".")
+      .reduce<unknown>(
+        (acc, part) =>
+          acc && typeof acc === "object"
+            ? (acc as Record<string, unknown>)[part]
+            : undefined,
+        messages,
+      );
+  }
+
+  function resolveIcuPlural(template: string, params: Record<string, unknown>) {
+    return template.replaceAll(
+      /\{(\w+),\s*plural,\s*((?:\w+\s*\{[^{}]*\}\s*)+)\}/g,
+      (_match, argName: string, branches: string) => {
+        const count = Number(params[argName]);
+        const category = new Intl.PluralRules("fr").select(count);
+        const branchMatch = new RegExp(
+          `(?:${category}|other)\\s*\\{([^{}]*)\\}`,
+        ).exec(branches);
+
+        return (branchMatch?.[1] ?? "").replaceAll("#", String(count));
+      },
+    );
+  }
+
+  const translate =
+    (namespace?: string) => (key: string, params?: Record<string, unknown>) => {
+      const value = resolve(namespace ? `${namespace}.${key}` : key);
+
+      if (typeof value !== "string") {
+        return key;
+      }
+
+      const withPlurals = params ? resolveIcuPlural(value, params) : value;
+
+      return params
+        ? Object.entries(params).reduce(
+            (text, [paramKey, paramValue]) =>
+              text.replaceAll(`{${paramKey}}`, String(paramValue)),
+            withPlurals,
+          )
+        : withPlurals;
+    };
+
+  return {
+    getTranslations: (namespace?: string) => Promise.resolve(translate(namespace)),
+  };
+});
 
 import { BuilderPublicMarketOfferComparisonTable } from "./builder-public-market-offer-comparison-table";
 
@@ -26,23 +81,23 @@ function offer(
 }
 
 describe("comparateur de prix multi-offres", () => {
-  it("n'affiche rien avec zéro ou une seule offre", () => {
+  it("n'affiche rien avec zéro ou une seule offre", async () => {
     expect(
       renderToStaticMarkup(
-        <BuilderPublicMarketOfferComparisonTable offers={[]} />,
+        await BuilderPublicMarketOfferComparisonTable({ offers: [] }),
       ),
     ).toBe("");
     expect(
       renderToStaticMarkup(
-        <BuilderPublicMarketOfferComparisonTable offers={[offer()]} />,
+        await BuilderPublicMarketOfferComparisonTable({ offers: [offer()] }),
       ),
     ).toBe("");
   });
 
-  it("affiche une ligne par offre avec vendeur, prix et lien sortant interne", () => {
+  it("affiche une ligne par offre avec vendeur, prix et lien sortant interne", async () => {
     const html = renderToStaticMarkup(
-      <BuilderPublicMarketOfferComparisonTable
-        offers={[
+      await BuilderPublicMarketOfferComparisonTable({
+        offers: [
           offer({
             id: "11111111-1111-4111-8111-111111111111",
             priceAmount: "19.90",
@@ -51,8 +106,8 @@ describe("comparateur de prix multi-offres", () => {
             id: "44444444-4444-4444-8444-444444444444",
             priceAmount: "25.79",
           }),
-        ]}
-      />,
+        ],
+      }),
     );
 
     expect(html).toContain("Comparer les prix");
@@ -64,50 +119,50 @@ describe("comparateur de prix multi-offres", () => {
     expect(html).not.toContain("https://affiliate.example.test");
   });
 
-  it("marque une offre sans lien affilié comme indisponible plutôt que d'omettre le CTA", () => {
+  it("marque une offre sans lien affilié comme indisponible plutôt que d'omettre le CTA", async () => {
     const html = renderToStaticMarkup(
-      <BuilderPublicMarketOfferComparisonTable
-        offers={[
+      await BuilderPublicMarketOfferComparisonTable({
+        offers: [
           offer({ id: "11111111-1111-4111-8111-111111111111" }),
           offer({
             id: "44444444-4444-4444-8444-444444444444",
             affiliateUrl: null,
           }),
-        ]}
-      />,
+        ],
+      }),
     );
 
     expect(html).toContain("Indisponible");
   });
 
-  it("marque une offre en rupture comme indisponible même avec un lien affilié", () => {
+  it("marque une offre en rupture comme indisponible même avec un lien affilié", async () => {
     const html = renderToStaticMarkup(
-      <BuilderPublicMarketOfferComparisonTable
-        offers={[
+      await BuilderPublicMarketOfferComparisonTable({
+        offers: [
           offer({ id: "11111111-1111-4111-8111-111111111111" }),
           offer({
             id: "44444444-4444-4444-8444-444444444444",
             availability: "out-of-stock",
           }),
-        ]}
-      />,
+        ],
+      }),
     );
 
     expect(html).toContain("Indisponible");
   });
 
-  it("affiche « Prix inconnu » pour une offre sans prix", () => {
+  it("affiche « Prix inconnu » pour une offre sans prix", async () => {
     const html = renderToStaticMarkup(
-      <BuilderPublicMarketOfferComparisonTable
-        offers={[
+      await BuilderPublicMarketOfferComparisonTable({
+        offers: [
           offer({ id: "11111111-1111-4111-8111-111111111111" }),
           offer({
             id: "44444444-4444-4444-8444-444444444444",
             priceAmount: null,
             priceCurrency: null,
           }),
-        ]}
-      />,
+        ],
+      }),
     );
 
     expect(html).toContain("Prix inconnu");

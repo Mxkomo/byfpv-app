@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { Link } from "../../../i18n/navigation";
 import {
   createBuilderPublicMarketOfferPath,
@@ -6,39 +7,31 @@ import {
 } from "../../../features/builder/builder-public-market-offer";
 import { formatComponentPrice } from "../../../features/builder/format-component-price";
 
-function availabilityLabel(offer: BuilderPublicMarketOffer) {
-  switch (offer.availability) {
-    case "in-stock":
-      return "Disponible";
-    case "out-of-stock":
-      return "Rupture de stock";
-    case "unknown":
-      return "Disponibilité inconnue";
-  }
-}
-
-function formatUpdatedAt(updatedAt: string) {
+function formatUpdatedAt(updatedAt: string, fallback: string) {
   const date = new Date(updatedAt);
   return Number.isNaN(date.getTime())
-    ? "Non renseignée"
+    ? fallback
     : new Intl.DateTimeFormat("fr-FR", {
         dateStyle: "medium",
         timeZone: "Europe/Paris",
       }).format(date);
 }
 
-export function BuilderPublicMarketOfferCard({
+export async function BuilderPublicMarketOfferCard({
   offer,
   compact = false,
 }: {
   offer: BuilderPublicMarketOffer | null;
   compact?: boolean;
 }) {
+  const t = await getTranslations("Builder.detail.offer");
+  const tDetail = await getTranslations("Builder.detail");
+
   if (!offer) {
     return (
       <div className="rounded-xl border border-dashed border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4">
         <p className="text-sm font-semibold text-[var(--byfpv-text)]">
-          Aucune offre disponible pour ce marché.
+          {t("noOfferForMarket")}
         </p>
       </div>
     );
@@ -47,14 +40,14 @@ export function BuilderPublicMarketOfferCard({
   const offerPath = createBuilderPublicMarketOfferPath(offer);
   const priceLabel =
     offer.priceCents === null
-      ? "Prix indisponible"
+      ? tDetail("priceUnavailable")
       : formatComponentPrice(offer.priceCents);
   const priceTitle =
     offer.scope === "listing"
-      ? "Prix de l’annonce"
+      ? t("priceListing")
       : offer.scope === "variant"
-        ? "Prix de la variante"
-        : "Prix";
+        ? t("priceVariant")
+        : t("price");
 
   return (
     <div className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4">
@@ -71,16 +64,16 @@ export function BuilderPublicMarketOfferCard({
             </dd>
           </div>
           <div>
-            <dt className="text-[var(--byfpv-muted)]">Livraison</dt>
+            <dt className="text-[var(--byfpv-muted)]">{t("shipping")}</dt>
             <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
               {offer.shippingPriceCents === null
-                ? "Non renseignée"
+                ? t("unknownValue")
                 : formatComponentPrice(offer.shippingPriceCents)}
             </dd>
           </div>
           {!compact ? (
             <div>
-              <dt className="text-[var(--byfpv-muted)]">Vendeur</dt>
+              <dt className="text-[var(--byfpv-muted)]">{t("seller")}</dt>
               <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
                 {offer.sellerName ??
                   formatBuilderPublicMarketOfferProviderLabel(offer.provider)}
@@ -88,16 +81,16 @@ export function BuilderPublicMarketOfferCard({
             </div>
           ) : null}
           <div>
-            <dt className="text-[var(--byfpv-muted)]">Disponibilité</dt>
+            <dt className="text-[var(--byfpv-muted)]">{t("availability")}</dt>
             <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-              {availabilityLabel(offer)}
+              {t(`availabilityStatus.${offer.availability}`)}
             </dd>
           </div>
           {!compact ? (
             <div>
-              <dt className="text-[var(--byfpv-muted)]">Mise à jour</dt>
+              <dt className="text-[var(--byfpv-muted)]">{t("updatedAt")}</dt>
               <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-                {formatUpdatedAt(offer.updatedAt)}
+                {formatUpdatedAt(offer.updatedAt, t("unknownValue"))}
               </dd>
             </div>
           ) : null}
@@ -110,18 +103,17 @@ export function BuilderPublicMarketOfferCard({
             rel="sponsored noopener noreferrer"
             className="byfpv-accent-button inline-flex min-h-11 shrink-0 items-center justify-center px-4 py-2 text-sm"
           >
-            Voir l’offre
+            {t("viewOffer")}
           </Link>
         ) : (
           <p className="max-w-56 text-sm font-semibold leading-6 text-[var(--byfpv-muted)]">
-            Aucune offre disponible pour ce marché.
+            {t("noOfferForMarket")}
           </p>
         )}
       </div>
       {offer.scope === "listing" ? (
         <p className="mt-4 text-sm leading-6 text-[var(--byfpv-muted)]">
-          Cette offre concerne l’annonce fournisseur globale. Son prix ne
-          constitue pas un prix exact pour cette variante.
+          {t("listingNotice")}
         </p>
       ) : null}
     </div>

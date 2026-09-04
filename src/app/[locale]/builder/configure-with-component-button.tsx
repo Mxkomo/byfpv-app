@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "../../../i18n/navigation";
 import { applyBuilderSelectionChange } from "./builder-selection-adapters";
 import { selectFcEscStack } from "./builder-fc-esc-stack-selection";
@@ -30,6 +31,7 @@ export function ConfigureWithComponentButton({
     | { kind: "fc-esc-stack"; fcEscStackId: string };
   className?: string;
 }) {
+  const t = useTranslations("Builder.detail");
   const router = useRouter();
   const { selection, setSelection, isHydrated } = useBuilderSelection();
 
@@ -54,8 +56,8 @@ export function ConfigureWithComponentButton({
       }
     >
       {target.kind === "fc-esc-stack"
-        ? "Configurer avec cette stack"
-        : "Configurer avec ce composant"}
+        ? t("configureWithStack")
+        : t("configureWithComponent")}
     </button>
   );
 }

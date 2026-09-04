@@ -31,11 +31,11 @@ import { BuilderPublicMarketOfferComparisonTable } from "../../../builder-public
 import { loadBuilderCatalogs } from "../../../load-builder-catalogs";
 import { ComponentCompatibilityPanel } from "./component-compatibility-panel";
 
-function truncateDescription(description: string) {
+function truncateDescription(description: string, fallback: string) {
   const text = description.replaceAll(/<[^>]*>/g, "").trim();
 
   if (text === "") {
-    return "Fiche détaillée d’un composant du builder ByFPV.";
+    return fallback;
   }
 
   return text.length > 150 ? `${text.slice(0, 147)}...` : text;
@@ -82,33 +82,39 @@ export async function generateMetadata({
     return {};
   }
 
+  const tDetail = await getTranslations("Builder.detail");
+
   return {
     title: `${detail.brand} ${detail.model} — ${detail.categoryLabel} | ByFPV`,
-    description: truncateDescription(detail.description),
+    description: truncateDescription(
+      detail.description,
+      tDetail("metaDescriptionFallback"),
+    ),
   };
 }
 
-function ComponentImage({ detail }: { detail: BuilderComponentDetail }) {
+async function ComponentImage({ detail }: { detail: BuilderComponentDetail }) {
+  const t = await getTranslations("Common");
+  const tCard = await getTranslations("CatalogComponentCard");
+  const imageAlt = t("componentImageAlt", {
+    brand: detail.brand,
+    model: detail.model,
+  });
+
   return (
     <div
       className="h-[120px] w-[120px] shrink-0 overflow-hidden rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] bg-contain bg-center bg-no-repeat"
       role={detail.imageUrl ? "img" : undefined}
-      aria-label={
-        detail.imageUrl
-          ? `Image de ${detail.brand} ${detail.model}`
-          : undefined
-      }
+      aria-label={detail.imageUrl ? imageAlt : undefined}
       style={
         detail.imageUrl ? { backgroundImage: `url(${detail.imageUrl})` } : {}
       }
     >
       {detail.imageUrl ? (
-        <span className="sr-only">
-          Image de {detail.brand} {detail.model}
-        </span>
+        <span className="sr-only">{imageAlt}</span>
       ) : (
         <span className="flex h-full items-center justify-center px-2 text-center text-xs font-medium leading-tight text-[var(--byfpv-muted)]">
-          Image à venir
+          {tCard("imageComingSoon")}
         </span>
       )}
     </div>
@@ -140,6 +146,8 @@ export default async function BuilderComponentDetailPage({
   }
 
   const tCategories = await getTranslations("Builder.categories");
+  const tSpecs = await getTranslations("Builder.specs");
+  const tDetail = await getTranslations("Builder.detail");
   const activeMarket = await getActiveMarketCountryCode();
   let offers: Record<string, BuilderPublicMarketOffer> = {};
   let allOffers: readonly BuilderPublicComponentMarketOffer[] = [];
@@ -178,7 +186,7 @@ export default async function BuilderComponentDetailPage({
               href={detail.selectionRoute}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
             >
-              <span aria-hidden="true">←</span> Retour à la sélection
+              <span aria-hidden="true">←</span> {tDetail("backToSelection")}
             </Link>
             {detail.categorySlug === "frame" ? (
               <ConfigureWithComponentButton
@@ -189,7 +197,7 @@ export default async function BuilderComponentDetailPage({
                 href={detail.selectionRoute}
                 className="byfpv-accent-button inline-flex min-h-9 items-center justify-center px-4 text-sm"
               >
-                Configurer avec ce composant
+                {tDetail("configureWithComponent")}
               </Link>
             )}
           </div>
@@ -222,7 +230,7 @@ export default async function BuilderComponentDetailPage({
                 </span>
               ) : (
                 <span className="text-sm font-semibold text-[var(--byfpv-muted)]">
-                  Prix indisponible
+                  {tDetail("priceUnavailable")}
                 </span>
               )}
             </div>
@@ -231,12 +239,16 @@ export default async function BuilderComponentDetailPage({
 
         <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
           <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-            Caractéristiques techniques
+            {tDetail("technicalSpecs")}
           </h2>
           <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
             {detail.specificationRows.map((row) => (
               <div key={row.key} className="min-w-0">
-                <dt className="font-medium text-[var(--byfpv-muted)]">{row.label}</dt>
+                <dt className="font-medium text-[var(--byfpv-muted)]">
+                  {row.groupKey
+                    ? `${tSpecs(`group.${row.groupKey}`)} — ${tSpecs(row.labelKey)}`
+                    : tSpecs(row.labelKey)}
+                </dt>
                 <dd className="mt-1 break-words font-bold text-[var(--byfpv-text)]">
                   {row.value}
                 </dd>
@@ -247,10 +259,10 @@ export default async function BuilderComponentDetailPage({
 
         <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
           <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-            Meilleure offre publique
+            {tDetail("bestPublicOffer")}
           </h2>
           <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
-            Marché {activeMarket}. Le lien sortant est vérifié côté serveur.
+            {tDetail("marketNotice", { market: activeMarket })}
           </p>
           <div className="mt-5">
             <BuilderPublicMarketOfferCard offer={marketOffer} />

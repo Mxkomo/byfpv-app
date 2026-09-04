@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { Link } from "../../../../../../i18n/navigation";
 import { loadBuilderCatalogs } from "../../../load-builder-catalogs";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
@@ -23,6 +24,10 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
   const catalogs = await loadBuilderCatalogs();
   const stack = catalogs.fcEscStacks.find((item) => item.slug === slug);
   if (!stack) notFound();
+  const t = await getTranslations("Common");
+  const tCard = await getTranslations("CatalogComponentCard");
+  const tCategories = await getTranslations("Builder.categories");
+  const tDetail = await getTranslations("Builder.detail");
   const market = await getActiveMarketCountryCode();
   let offers: Record<string, BuilderPublicMarketOffer> = {};
   let allOffers: readonly BuilderPublicComponentMarketOffer[] = [];
@@ -53,7 +58,7 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
   return <main className="byfpv-builder-page px-5 py-8 sm:px-8"><article className="byfpv-builder-container max-w-5xl flex flex-col gap-8">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-4">
-        <Link href="/builder/select/fc-esc-stack" className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline">Retour aux stacks</Link>
+        <Link href="/builder/select/fc-esc-stack" className="text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline">{tDetail("backToStacks")}</Link>
         <ConfigureWithComponentButton target={{ kind: "fc-esc-stack", fcEscStackId: stack.id }} />
       </div>
       <BuilderComparisonToggle
@@ -69,25 +74,25 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
       <div
         className="h-[120px] w-[120px] shrink-0 overflow-hidden rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] bg-contain bg-center bg-no-repeat"
         role={stack.imageUrl ? "img" : undefined}
-        aria-label={stack.imageUrl ? `Image de ${stack.brand} ${stack.model}` : undefined}
+        aria-label={stack.imageUrl ? t("componentImageAlt", { brand: stack.brand, model: stack.model }) : undefined}
         style={stack.imageUrl ? { backgroundImage: `url(${stack.imageUrl})` } : {}}
       >
         {stack.imageUrl ? (
-          <span className="sr-only">Image de {stack.brand} {stack.model}</span>
+          <span className="sr-only">{t("componentImageAlt", { brand: stack.brand, model: stack.model })}</span>
         ) : (
-          <span className="flex h-full items-center justify-center px-2 text-center text-xs font-medium leading-tight text-[var(--byfpv-muted)]">Image à venir</span>
+          <span className="flex h-full items-center justify-center px-2 text-center text-xs font-medium leading-tight text-[var(--byfpv-muted)]">{tCard("imageComingSoon")}</span>
         )}
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">{stack.brand}</p>
         <h1 className="mt-1 break-words text-3xl font-bold text-[var(--byfpv-text)] sm:text-4xl">{stack.model}</h1>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center rounded-md bg-[var(--byfpv-surface)] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">Stack FC + ESC</span>
+          <span className="inline-flex items-center rounded-md bg-[var(--byfpv-surface)] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">{tCategories("fc-esc-stack")}</span>
           <span className="inline-flex items-center rounded-md bg-[var(--byfpv-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--byfpv-muted)]">{stack.totalWeightGrams} g</span>
           {headerPriceCents !== null ? (
             <span className="text-2xl font-bold text-[var(--byfpv-accent)]">{formatComponentPrice(headerPriceCents)}</span>
           ) : (
-            <span className="text-sm font-semibold text-[var(--byfpv-muted)]">Prix indisponible</span>
+            <span className="text-sm font-semibold text-[var(--byfpv-muted)]">{tDetail("priceUnavailable")}</span>
           )}
         </div>
       </div>
@@ -98,9 +103,9 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
       <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5"><h2 className="text-xl font-bold text-[var(--byfpv-text)]">ESC</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{esc.esc_type} · {esc.continuous_current_amps} A · {esc.burst_current_amps} A · {esc.firmware}</p></section>
     </div>
     <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
-      <h2 className="text-xl font-bold text-[var(--byfpv-text)]">Meilleure offre publique</h2>
+      <h2 className="text-xl font-bold text-[var(--byfpv-text)]">{tDetail("bestPublicOffer")}</h2>
       <p className="mt-2 text-sm text-[var(--byfpv-muted)]">
-        Marché {market}. Le lien sortant est vérifié côté serveur.
+        {tDetail("marketNotice", { market })}
       </p>
       <div className="mt-4">
         <BuilderPublicMarketOfferCard offer={marketOffer} />

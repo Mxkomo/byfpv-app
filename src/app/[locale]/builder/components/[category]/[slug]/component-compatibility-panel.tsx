@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "../../../../../../i18n/navigation";
 import {
   applyBuilderSelectionChange,
@@ -19,6 +20,7 @@ export function ComponentCompatibilityPanel({
   detail: BuilderComponentDetail;
   catalogs: BuilderCatalogs;
 }) {
+  const t = useTranslations("Builder.detail.compatibility");
   const router = useRouter();
   const { setSelection } = useBuilderSelection();
   const { selection, isReady } = useSanitizedBuilderSelection(catalogs);
@@ -27,13 +29,13 @@ export function ComponentCompatibilityPanel({
     return (
       <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
         <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-          Compatibilité avec votre configuration
+          {t("title")}
         </h2>
         <p
           aria-live="polite"
           className="mt-4 rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 text-sm font-semibold leading-6 text-[var(--byfpv-muted)]"
         >
-          Restauration de la configuration…
+          {t("restoring")}
         </p>
       </section>
     );
@@ -80,17 +82,17 @@ export function ComponentCompatibilityPanel({
     neutral: "bg-[var(--byfpv-surface)] text-[var(--byfpv-muted)]",
   }[badgeVariant];
   const badgeLabel = state.isSelected
-    ? "Sélectionné"
+    ? t("status.selected")
     : canSelect
-      ? "Compatible"
+      ? t("status.compatible")
       : isIncompatible
-        ? "Incompatible"
-        : "Indisponible";
+        ? t("status.incompatible")
+        : t("status.unavailable");
 
   return (
     <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
       <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-        Compatibilité avec votre configuration
+        {t("title")}
       </h2>
 
       <p
@@ -101,19 +103,19 @@ export function ComponentCompatibilityPanel({
 
       {state.isSelected ? (
         <p className="mt-3 text-sm font-semibold leading-6 text-[var(--byfpv-text)]">
-          Ce composant est déjà sélectionné.
+          {t("alreadySelected")}
         </p>
       ) : canSelect ? (
         <p className="mt-3 text-sm font-semibold leading-6 text-[var(--byfpv-text)]">
-          Ce composant peut être ajouté à la configuration actuelle.
+          {t("canAdd")}
         </p>
       ) : isIncompatible ? (
         <p className="mt-3 text-sm font-semibold leading-6 text-[var(--byfpv-text)]">
-          Ce composant n’est pas compatible avec la configuration actuelle.
+          {t("incompatible")}
         </p>
       ) : isUnavailable ? (
         <p className="mt-3 text-sm font-semibold leading-6 text-[var(--byfpv-text)]">
-          Ce composant est indisponible avec la configuration actuelle.
+          {t("unavailable")}
         </p>
       ) : null}
 
@@ -134,12 +136,12 @@ export function ComponentCompatibilityPanel({
         className="mt-5 inline-flex min-h-10 items-center justify-center rounded-md border border-transparent bg-[var(--byfpv-accent)] px-4 py-2 text-sm font-bold text-[var(--byfpv-bg)] outline-none transition-colors hover:brightness-110 focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:border-[var(--byfpv-border)] disabled:bg-[var(--byfpv-surface-raised)] disabled:text-[var(--byfpv-muted)] disabled:opacity-100"
       >
         {state.isSelected
-          ? "Composant sélectionné"
+          ? t("selectButton.selected")
           : canSelect
-            ? "Sélectionner ce composant"
+            ? t("selectButton.select")
             : isIncompatible
-              ? "Composant incompatible"
-              : "Composant indisponible"}
+              ? t("selectButton.incompatible")
+              : t("selectButton.unavailable")}
       </button>
     </section>
   );

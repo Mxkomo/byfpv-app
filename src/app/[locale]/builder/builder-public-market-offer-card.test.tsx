@@ -12,6 +12,45 @@ vi.mock("../../../i18n/navigation", () => ({
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
+vi.mock("next-intl/server", async () => {
+  const messages = (
+    await import("../../../../messages/fr.json")
+  ).default as Record<string, unknown>;
+
+  function resolve(path: string) {
+    return path
+      .split(".")
+      .reduce<unknown>(
+        (acc, part) =>
+          acc && typeof acc === "object"
+            ? (acc as Record<string, unknown>)[part]
+            : undefined,
+        messages,
+      );
+  }
+
+  const translate =
+    (namespace?: string) => (key: string, params?: Record<string, unknown>) => {
+      const value = resolve(namespace ? `${namespace}.${key}` : key);
+
+      if (typeof value !== "string") {
+        return key;
+      }
+
+      return params
+        ? Object.entries(params).reduce(
+            (text, [paramKey, paramValue]) =>
+              text.replaceAll(`{${paramKey}}`, String(paramValue)),
+            value,
+          )
+        : value;
+    };
+
+  return {
+    getTranslations: (namespace?: string) => Promise.resolve(translate(namespace)),
+    getLocale: () => Promise.resolve("fr"),
+  };
+});
 
 import { BuilderPublicMarketOfferCard } from "./builder-public-market-offer-card";
 import { ResultLineCard } from "./result/result-page";
@@ -41,9 +80,9 @@ const offer: BuilderPublicMarketOffer = {
 };
 
 describe("CTA des offres publiques", () => {
-  it("affiche le prix français et une route sortante interne", () => {
+  it("affiche le prix français et une route sortante interne", async () => {
     const html = renderToStaticMarkup(
-      <BuilderPublicMarketOfferCard offer={offer} />,
+      await BuilderPublicMarketOfferCard({ offer }),
     );
     expect(html).toContain("17,90");
     expect(html).toContain("Livraison");
@@ -56,25 +95,25 @@ describe("CTA des offres publiques", () => {
     expect(html).toContain("ne constitue pas un prix exact");
   });
 
-  it("présente une offre de variante comme un prix exact", () => {
+  it("présente une offre de variante comme un prix exact", async () => {
     const html = renderToStaticMarkup(
-      <BuilderPublicMarketOfferCard
-        offer={{
+      await BuilderPublicMarketOfferCard({
+        offer: {
           ...offer,
           scope: "variant",
-        }}
-      />,
+        },
+      }),
     );
 
     expect(html).toContain("Prix de la variante");
     expect(html).not.toContain("ne constitue pas un prix exact");
   });
 
-  it("n'affiche aucun CTA exploitable sans URL affiliée", () => {
+  it("n'affiche aucun CTA exploitable sans URL affiliée", async () => {
     const html = renderToStaticMarkup(
-      <BuilderPublicMarketOfferCard
-        offer={{ ...offer, affiliateUrlAvailable: false }}
-      />,
+      await BuilderPublicMarketOfferCard({
+        offer: { ...offer, affiliateUrlAvailable: false },
+      }),
     );
     expect(html).toContain("Aucune offre disponible pour ce marché.");
     expect(html).not.toContain('href="/out/offer/');
