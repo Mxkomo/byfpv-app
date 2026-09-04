@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useRouter } from "../../../../i18n/navigation";
 import { useId, useState } from "react";
@@ -43,12 +44,6 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-function getResultStatusLabel(result: ReturnType<typeof getBuilderResult>) {
-  if (result.status === "compatible") return "compatible";
-  if (result.status === "incompatible") return "incompatible";
-  return "incomplète";
-}
-
 function RenameForm({
   initialName,
   onCancel,
@@ -58,6 +53,8 @@ function RenameForm({
   onCancel: () => void;
   onSubmit: (name: string) => string | null;
 }) {
+  const t = useTranslations("Builder.saved");
+  const tErrors = useTranslations("Builder.saved.errors");
   const [name, setName] = useState(initialName);
   const [error, setError] = useState("");
   const errorId = useId();
@@ -65,7 +62,7 @@ function RenameForm({
   return (
     <div className={`mt-4 ${PANEL_CLASSNAME}`}>
       <label className="text-sm font-semibold text-[var(--byfpv-muted)]">
-        Nouveau nom
+        {t("renameForm.label")}
         <input
           value={name}
           onChange={(event) => {
@@ -90,7 +87,9 @@ function RenameForm({
               getSavedBuilderConfigurationNameValidationError(name);
 
             if (validationError) {
-              setError(validationError);
+              setError(
+                tErrors(validationError === "required" ? "nameRequired" : "nameTooLong"),
+              );
               return;
             }
 
@@ -99,10 +98,10 @@ function RenameForm({
           }}
           className="byfpv-accent-button inline-flex min-h-10 items-center justify-center px-4 text-sm"
         >
-          Enregistrer le nom
+          {t("renameForm.save")}
         </button>
         <button type="button" onClick={onCancel} className={SECONDARY_BUTTON_CLASSNAME}>
-          Annuler
+          {t("renameForm.cancel")}
         </button>
       </div>
     </div>
@@ -120,6 +119,7 @@ function SavedBuildCard({
   marketOffers: Record<string, BuilderPublicMarketOffer>;
   isSignedIn: boolean;
 }) {
+  const t = useTranslations("Builder.saved");
   const router = useRouter();
   const { setSelection } = useBuilderSelection();
   const { renameBuild, deleteBuild, duplicateBuild } =
@@ -146,21 +146,21 @@ function SavedBuildCard({
     !resolution.isUnavailable && resolution.withdrawnStack === null;
   const priceLabel =
     result.price.totalCents === null
-      ? `Prix partiel : ${formatComponentPrice(result.price.knownSubtotalCents)}`
+      ? t("partialPrice", {
+          price: formatComponentPrice(result.price.knownSubtotalCents),
+        })
       : formatComponentPrice(result.price.totalCents);
 
   const handleLoad = () => {
     if (!canUse) return;
-    if (window.confirm("Remplacer la configuration actuellement sélectionnée ?")) {
+    if (window.confirm(t("loadConfirm"))) {
       setSelection(resolution.sanitizedSelection);
       router.push("/builder");
     }
   };
 
   const handleDelete = () => {
-    if (
-      window.confirm("Supprimer définitivement cette configuration enregistrée ?")
-    ) {
+    if (window.confirm(t("deleteConfirm"))) {
       deleteBuild(build.id);
     }
   };
@@ -203,30 +203,35 @@ function SavedBuildCard({
           {build.name}
         </h2>
         <p className="mt-2 text-sm text-[var(--byfpv-muted)]">
-          Modifiée le {formatDate(build.updatedAt)}
+          {t("updatedAt", { date: formatDate(build.updatedAt) })}
         </p>
       </header>
       <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
         <div>
-          <dt className="font-medium text-[var(--byfpv-muted)]">Progression</dt>
-          <dd className="font-semibold text-[var(--byfpv-text)]">{progress.label}</dd>
-        </div>
-        <div>
-          <dt className="font-medium text-[var(--byfpv-muted)]">Statut</dt>
+          <dt className="font-medium text-[var(--byfpv-muted)]">{t("progressLabel")}</dt>
           <dd className="font-semibold text-[var(--byfpv-text)]">
-            {resolution.withdrawnStack
-              ? "Stack retirée"
-              : resolution.isUnavailable
-                ? "indisponible"
-                : getResultStatusLabel(result)}
+            {t("progressValue", {
+              selected: progress.selectedCount,
+              total: progress.totalCount,
+            })}
           </dd>
         </div>
         <div>
-          <dt className="font-medium text-[var(--byfpv-muted)]">Prix</dt>
+          <dt className="font-medium text-[var(--byfpv-muted)]">{t("statusLabel")}</dt>
+          <dd className="font-semibold text-[var(--byfpv-text)]">
+            {resolution.withdrawnStack
+              ? t("status.stackWithdrawn")
+              : resolution.isUnavailable
+                ? t("status.unavailable")
+                : t(`status.${result.status === "missing-data" ? "incomplete" : result.status}`)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-[var(--byfpv-muted)]">{t("priceLabel")}</dt>
           <dd className="font-semibold text-[var(--byfpv-text)]">{priceLabel}</dd>
         </div>
         <div>
-          <dt className="font-medium text-[var(--byfpv-muted)]">Poids</dt>
+          <dt className="font-medium text-[var(--byfpv-muted)]">{t("weightLabel")}</dt>
           <dd className="font-semibold text-[var(--byfpv-text)]">
             {formatBuilderWeightSummary(result.weight)}
           </dd>
@@ -234,7 +239,7 @@ function SavedBuildCard({
       </dl>
       {resolution.isPartiallySanitized ? (
         <p className="mt-4 text-sm font-semibold leading-6 text-[var(--byfpv-text)]">
-          Certains composants ne sont plus disponibles ou compatibles.
+          {t("partiallySanitizedNotice")}
         </p>
       ) : null}
       {resolution.withdrawnStack ? (
@@ -242,9 +247,9 @@ function SavedBuildCard({
           className="mt-4 rounded-md border border-amber-500/40 bg-[var(--byfpv-surface)] p-3 text-sm font-semibold leading-6 text-amber-300"
           role="status"
         >
-          Stack retirée — {resolution.withdrawnStack.bundleModel}. Cette
-          configuration reste consultable, mais la stack ne peut plus être
-          chargée comme nouvelle sélection.
+          {t("withdrawnStackNotice", {
+            model: resolution.withdrawnStack.bundleModel,
+          })}
         </p>
       ) : null}
       <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -254,15 +259,15 @@ function SavedBuildCard({
           onClick={handleLoad}
           className="byfpv-accent-button inline-flex min-h-10 items-center justify-center px-4 text-sm"
         >
-          Charger dans le builder
+          {t("loadButton")}
         </button>
         {sharePath ? (
           <Link href={sharePath} className={SECONDARY_BUTTON_CLASSNAME}>
-            Voir le résultat
+            {t("viewResult")}
           </Link>
         ) : (
           <button type="button" disabled className={SECONDARY_BUTTON_CLASSNAME}>
-            Voir le résultat
+            {t("viewResult")}
           </button>
         )}
         <div className="flex flex-col gap-1">
@@ -272,10 +277,10 @@ function SavedBuildCard({
             onClick={handleCopy}
             className={SECONDARY_BUTTON_CLASSNAME}
           >
-            Copier le lien actuel
+            {t("copyCurrentLink")}
           </button>
           <p className="max-w-[220px] text-xs leading-5 text-[var(--byfpv-muted)]">
-            Lien privé, visible uniquement sur cet appareil.
+            {t("privateLinkNotice")}
           </p>
         </div>
         <div className="flex flex-col gap-1">
@@ -283,17 +288,13 @@ function SavedBuildCard({
             type="button"
             disabled={!isSignedIn || shareStatus === "pending"}
             onClick={handleShare}
-            title={
-              isSignedIn
-                ? undefined
-                : "Connecte-toi pour partager cette configuration."
-            }
+            title={isSignedIn ? undefined : t("signInToShareTooltip")}
             className={SECONDARY_BUTTON_CLASSNAME}
           >
-            Créer un lien public
+            {t("createPublicLink")}
           </button>
           <p className="max-w-[220px] text-xs leading-5 text-[var(--byfpv-muted)]">
-            Accessible à tous via une URL permanente.
+            {t("publicLinkNotice")}
           </p>
         </div>
         <button
@@ -301,18 +302,18 @@ function SavedBuildCard({
           onClick={() => setIsRenaming(true)}
           className={SECONDARY_BUTTON_CLASSNAME}
         >
-          Renommer
+          {t("rename")}
         </button>
         <button type="button" onClick={handleDuplicate} className={SECONDARY_BUTTON_CLASSNAME}>
-          Dupliquer
+          {t("duplicate")}
         </button>
         <button type="button" onClick={handleDelete} className={DESTRUCTIVE_BUTTON_CLASSNAME}>
-          Supprimer
+          {t("delete")}
         </button>
       </div>
       <p aria-live="polite" className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
-        {copyStatus === "copied" ? "Lien copié." : null}
-        {copyStatus === "manual" ? "Copiez manuellement ce lien." : null}
+        {copyStatus === "copied" ? t("copied") : null}
+        {copyStatus === "manual" ? t("manual") : null}
       </p>
       {duplicateStatus ? (
         <p role="alert" className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
@@ -321,7 +322,7 @@ function SavedBuildCard({
       ) : null}
       {shareStatus === "shared" ? (
         <p aria-live="polite" className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
-          Configuration partagée publiquement. Lien copié.
+          {t("sharedPublicly")}
         </p>
       ) : null}
       {shareStatus === "error" ? (
@@ -335,7 +336,7 @@ function SavedBuildCard({
           value={manualShareUrl}
           onFocus={(event) => event.currentTarget.select()}
           className={`mt-2 min-h-11 text-sm ${INPUT_CLASSNAME}`}
-          aria-label="Lien à copier manuellement"
+          aria-label={t("manualInputLabel")}
         />
       ) : null}
       {isRenaming ? (
@@ -365,6 +366,7 @@ export function SavedBuilderConfigurationsPage({
   isSignedIn: boolean;
   username: string | null;
 }) {
+  const t = useTranslations("Builder.saved");
   const { builds, isHydrated } = useSavedBuilderConfigurations();
 
   if (!isHydrated) {
@@ -372,10 +374,10 @@ export function SavedBuilderConfigurationsPage({
       <main className="byfpv-builder-page px-5 py-8 sm:px-8">
         <section className="mx-auto max-w-6xl">
           <h1 className="text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
-            Configurations enregistrées
+            {t("title")}
           </h1>
           <p aria-live="polite" className={`mt-6 text-sm font-semibold leading-6 text-[var(--byfpv-muted)] ${PANEL_CLASSNAME}`}>
-            Restauration des configurations enregistrées…
+            {t("restoring")}
           </p>
         </section>
       </main>
@@ -390,20 +392,20 @@ export function SavedBuilderConfigurationsPage({
             href="/builder"
             className="inline-flex items-center gap-1.5 text-sm font-semibold !text-[var(--byfpv-text)] underline-offset-4 hover:!text-[var(--byfpv-accent)] hover:underline"
           >
-            <span aria-hidden="true">←</span> Retour au builder
+            <span aria-hidden="true">←</span> {t("backToBuilder")}
           </Link>
           <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
-            Configurations enregistrées
+            {t("title")}
           </h1>
           {username ? (
             <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
-              Bonjour {username}
+              {t("greeting", { username })}
             </p>
           ) : null}
         </header>
         {builds.length === 0 ? (
           <p className={`text-sm font-semibold text-[var(--byfpv-muted)] ${PANEL_CLASSNAME}`}>
-            Aucune configuration enregistrée.
+            {t("empty")}
           </p>
         ) : (
           <div className="grid gap-5 lg:grid-cols-2">

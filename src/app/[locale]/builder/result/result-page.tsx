@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../../i18n/navigation";
@@ -37,6 +38,39 @@ const SECONDARY_BUTTON_CLASSNAME =
 const PANEL_CLASSNAME =
   "rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5";
 
+// Category-pair names for each compatibility check id, resolved via
+// Builder.categories at render time. Kept here rather than in
+// builder-result.ts (which still returns a French check.label used as a
+// fallback) to avoid touching that heavily-tested core module for a purely
+// cosmetic label — see project_byfpv-i18n-translation-rollout memory.
+const CHECK_ID_CATEGORY_SLUGS: Record<string, string[]> = {
+  "frame-propeller": ["frame", "propeller"],
+  "frame-motor": ["frame", "motor"],
+  "motor-propeller": ["motor", "propeller"],
+  "motor-battery": ["motor", "battery"],
+  "frame-fpv-camera": ["frame", "fpv-camera"],
+  "battery-fc-esc-stack": ["battery", "fc-esc-stack"],
+  "battery-esc": ["battery", "esc"],
+  "battery-flight-controller": ["battery", "flight-controller"],
+  "esc-flight-controller": ["esc", "flight-controller"],
+  "flight-controller-radio-receiver": ["flight-controller", "radio-receiver"],
+  "battery-video-transmitter": ["battery", "video-transmitter"],
+  "flight-controller-radio-receiver-video-transmitter": [
+    "flight-controller",
+    "radio-receiver",
+    "video-transmitter",
+  ],
+  "flight-controller-radio-receiver-video-transmitter-gps-module": [
+    "flight-controller",
+    "radio-receiver",
+    "video-transmitter",
+    "gps-module",
+  ],
+  "battery-buzzer": ["battery", "buzzer"],
+  "video-transmitter-fpv-camera": ["video-transmitter", "fpv-camera"],
+  "video-transmitter-video-antenna": ["video-transmitter", "video-antenna"],
+};
+
 function formatNullablePrice(priceCents: number | null) {
   return priceCents === null ? "Prix inconnu" : formatComponentPrice(priceCents);
 }
@@ -48,6 +82,10 @@ export function ResultLineCard({
   line: BuilderResultComponentLine;
   offer: BuilderPublicMarketOffer | null;
 }) {
+  const t = useTranslations("Builder.result.line");
+  const tCategories = useTranslations("Builder.categories");
+  const tOffer = useTranslations("Builder.detail.offer");
+  const tCard = useTranslations("CatalogComponentCard");
   const detailPath =
     line.slug === "fc-esc-stack"
       ? `/builder/components/fc-esc-stack/${encodeURIComponent(line.componentSlug)}`
@@ -61,7 +99,7 @@ export function ResultLineCard({
     <article className={`min-w-0 ${PANEL_CLASSNAME}`}>
       <header>
         <p className="text-sm font-semibold text-[var(--byfpv-muted)]">
-          {line.category}
+          {tCategories(line.slug)}
         </p>
         <h3 className="mt-1 break-words text-lg font-bold tracking-normal text-[var(--byfpv-text)]">
           {line.brand} — {line.model}
@@ -69,7 +107,7 @@ export function ResultLineCard({
       </header>
       <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
         <div>
-          <dt className="font-medium text-[var(--byfpv-muted)]">Quantité</dt>
+          <dt className="font-medium text-[var(--byfpv-muted)]">{t("quantity")}</dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
             {line.quantity}
           </dd>
@@ -77,38 +115,37 @@ export function ResultLineCard({
         {offer?.scope === "listing" ? (
           <div>
             <dt className="font-medium text-[var(--byfpv-muted)]">
-              Prix de l’annonce
+              {tOffer("priceListing")}
             </dt>
             <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
               {formatNullablePrice(listingPrice)}
             </dd>
             <p className="mt-1 text-xs leading-5 text-[var(--byfpv-muted)]">
-              Information fournisseur non incluse comme prix exact de cette
-              variante.
+              {t("listingPriceNotice")}
             </p>
           </div>
         ) : null}
         <div>
-          <dt className="font-medium text-[var(--byfpv-muted)]">Prix unitaire</dt>
+          <dt className="font-medium text-[var(--byfpv-muted)]">{t("unitPrice")}</dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
             {formatNullablePrice(publicUnitPrice)}
           </dd>
         </div>
         <div>
-          <dt className="font-medium text-[var(--byfpv-muted)]">Sous-total prix</dt>
+          <dt className="font-medium text-[var(--byfpv-muted)]">{t("subtotalPrice")}</dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
             {formatNullablePrice(line.subtotalPriceCents)}
           </dd>
         </div>
         <div>
-          <dt className="font-medium text-[var(--byfpv-muted)]">Poids unitaire</dt>
+          <dt className="font-medium text-[var(--byfpv-muted)]">{t("unitWeight")}</dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
             {formatBuilderWeight(line.unitWeightGrams)}
           </dd>
         </div>
         <div>
           <dt className="font-medium text-[var(--byfpv-muted)]">
-            Sous-total poids
+            {t("subtotalWeight")}
           </dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
             {formatBuilderWeight(line.subtotalWeightGrams)}
@@ -117,7 +154,7 @@ export function ResultLineCard({
       </dl>
       {detailPath ? (
         <Link href={detailPath} className={`mt-4 ${SECONDARY_BUTTON_CLASSNAME}`}>
-          Voir la fiche
+          {tCard("viewDetails")}
         </Link>
       ) : null}
       {offerPath ? (
@@ -127,11 +164,11 @@ export function ResultLineCard({
           rel="sponsored noopener noreferrer"
           className="byfpv-accent-button ml-0 mt-3 inline-flex min-h-10 items-center justify-center px-4 text-sm sm:ml-3"
         >
-          Voir l’offre
+          {tOffer("viewOffer")}
         </Link>
       ) : (
         <p className="mt-3 text-sm font-medium text-[var(--byfpv-muted)]">
-          Aucune offre disponible pour ce marché.
+          {tOffer("noOfferForMarket")}
         </p>
       )}
     </article>
@@ -145,6 +182,10 @@ export function BuilderResultPage({
   catalogs: BuilderCatalogs;
   marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {
+  const t = useTranslations("Builder.result");
+  const tSaved = useTranslations("Builder.saved.errors");
+  const tDashboard = useTranslations("Builder.dashboard");
+  const tCategories = useTranslations("Builder.categories");
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
@@ -155,6 +196,7 @@ export function BuilderResultPage({
   const { copyStatus, manualShareUrl, copyShareUrl } = useBuilderShareCopy();
   const [saveName, setSaveName] = useState("");
   const [saveStatus, setSaveStatus] = useState("");
+  const [isSaveNameError, setIsSaveNameError] = useState(false);
 
   if (!isReady) {
     return (
@@ -165,13 +207,13 @@ export function BuilderResultPage({
               href="/builder"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline"
             >
-              <span aria-hidden="true">←</span> Retour à la configuration
+              <span aria-hidden="true">←</span> {t("backToConfiguration")}
             </Link>
             <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
-              Résultat
+              {t("title")}
             </h1>
             <p aria-live="polite" className={`mt-6 text-sm font-semibold leading-6 text-[var(--byfpv-muted)] ${PANEL_CLASSNAME}`}>
-              Restauration de la configuration…
+              {t("restoring")}
             </p>
           </header>
         </section>
@@ -198,20 +240,13 @@ export function BuilderResultPage({
   ).length;
   const offerCoverageLabel =
     availableOfferCount === result.lines.length && result.lines.length > 0
-      ? "Toutes les offres sont disponibles."
+      ? t("offerCoverage.all")
       : availableOfferCount === 0
-        ? "Aucune offre n’est disponible."
-        : "Certaines offres sont indisponibles.";
+        ? t("offerCoverage.none")
+        : t("offerCoverage.some");
   const sharePath = createBuilderSharePath(selection);
   const canShare = canShareBuilderSelection(selection) && sharePath !== null;
-  const statusLabel =
-    result.status === "incomplete"
-      ? "Configuration incomplète"
-      : result.status === "compatible"
-        ? "Compatible"
-        : result.status === "missing-data"
-          ? "Compatibilité partielle — données manquantes"
-          : "Incompatible";
+  const statusLabel = tDashboard(`resultStatus.${result.status}`);
 
   const handleCopyShareLink = async () => {
     if (!sharePath) {
@@ -232,7 +267,8 @@ export function BuilderResultPage({
 
   const handleSaveBuild = () => {
     if (!areSavedBuildsHydrated) {
-      setSaveStatus("Restauration des configurations enregistrées…");
+      setIsSaveNameError(false);
+      setSaveStatus(t("save.restoring"));
       return;
     }
 
@@ -240,7 +276,10 @@ export function BuilderResultPage({
       getSavedBuilderConfigurationNameValidationError(saveName);
 
     if (validationError) {
-      setSaveStatus(validationError);
+      setIsSaveNameError(true);
+      setSaveStatus(
+        tSaved(validationError === "required" ? "nameRequired" : "nameTooLong"),
+      );
       return;
     }
 
@@ -248,10 +287,12 @@ export function BuilderResultPage({
 
     if (result.ok) {
       setSaveName("");
-      setSaveStatus("Configuration enregistrée.");
+      setIsSaveNameError(false);
+      setSaveStatus(t("save.saved"));
       return;
     }
 
+    setIsSaveNameError(false);
     setSaveStatus(result.error);
   };
 
@@ -263,36 +304,33 @@ export function BuilderResultPage({
             href="/builder"
             className="inline-flex items-center gap-1.5 text-sm font-semibold !text-[var(--byfpv-text)] underline-offset-4 hover:!text-[var(--byfpv-accent)] hover:underline"
           >
-            <span aria-hidden="true">←</span> Retour à la configuration
+            <span aria-hidden="true">←</span> {t("backToConfiguration")}
           </Link>
           <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
-            Résultat
+            {t("title")}
           </h1>
           <p className="mt-5 text-lg leading-8 text-[var(--byfpv-muted)]">
-            Estimation pour un quadricoptère : quatre moteurs et quatre
-            hélices.
+            {t("subtitle")}
           </p>
         </header>
 
         {sharedResolution.kind === "invalid" ? (
           <section role="alert" className={`text-sm font-semibold leading-6 text-[var(--byfpv-text)] ${PANEL_CLASSNAME}`}>
-            Ce lien de configuration est invalide ou n’est plus pris en charge.
+            {t("invalidShareLink")}
           </section>
         ) : null}
 
         {sharedResolution.kind === "shared" ? (
           <section className={PANEL_CLASSNAME}>
             <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-              Configuration partagée
+              {t("shared.title")}
             </h2>
             <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
-              Cette configuration est prévisualisée sans modifier celle
-              enregistrée sur cet appareil.
+              {t("shared.subtitle")}
             </p>
             {sharedResolution.isSanitizedSharedSelection ? (
               <p className="mt-3 text-sm font-semibold leading-6 text-[var(--byfpv-text)]">
-                Certains composants partagés ne sont plus disponibles ou
-                compatibles.
+                {t("shared.sanitizedNotice")}
               </p>
             ) : null}
             {sharedResolution.withdrawnStack ? (
@@ -300,9 +338,9 @@ export function BuilderResultPage({
                 className="mt-3 rounded-md border border-amber-500/40 bg-[var(--byfpv-surface)] p-3 text-sm font-semibold leading-6 text-amber-300"
                 role="status"
               >
-                Stack retirée — {sharedResolution.withdrawnStack.bundleModel}.
-                Le snapshot historique reste lisible, mais ne peut plus être
-                importé dans une nouvelle configuration.
+                {t("shared.withdrawnStackNotice", {
+                  model: sharedResolution.withdrawnStack.bundleModel,
+                })}
               </p>
             ) : null}
             <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -312,13 +350,13 @@ export function BuilderResultPage({
                 onClick={handleImportSharedSelection}
                 className="byfpv-accent-button inline-flex min-h-10 items-center justify-center px-4 text-sm"
               >
-                Utiliser cette configuration
+                {t("shared.useThisConfiguration")}
               </button>
               <Link
                 href={getBuilderResultPathWithoutShareParam()}
                 className={SECONDARY_BUTTON_CLASSNAME}
               >
-                Voir ma configuration enregistrée
+                {t("shared.viewSavedConfiguration")}
               </Link>
             </div>
           </section>
@@ -326,11 +364,10 @@ export function BuilderResultPage({
 
         <section className={PANEL_CLASSNAME}>
           <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-            Partage
+            {t("share.title")}
           </h2>
           <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
-            Génère un lien de prévisualisation pour cette configuration sans
-            modifier la configuration enregistrée d’un autre appareil.
+            {t("share.subtitle")}
           </p>
           <button
             type="button"
@@ -338,11 +375,11 @@ export function BuilderResultPage({
             onClick={handleCopyShareLink}
             className="byfpv-accent-button mt-5 inline-flex min-h-10 items-center justify-center px-4 text-sm"
           >
-            Copier le lien de partage
+            {t("share.copyButton")}
           </button>
           <p aria-live="polite" className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
-            {copyStatus === "copied" ? "Lien copié." : null}
-            {copyStatus === "manual" ? "Copiez manuellement ce lien." : null}
+            {copyStatus === "copied" ? t("share.copied") : null}
+            {copyStatus === "manual" ? t("share.manual") : null}
           </p>
           {copyStatus === "manual" ? (
             <input
@@ -350,18 +387,18 @@ export function BuilderResultPage({
               value={manualShareUrl}
               onFocus={(event) => event.currentTarget.select()}
               className="mt-3 min-h-12 w-full rounded-md !border-[#444444] !bg-[#333333] !text-white px-4 py-2 text-sm outline-none focus:border-[var(--byfpv-accent)]"
-              aria-label="Lien de partage à copier manuellement"
+              aria-label={t("share.manualInputLabel")}
             />
           ) : null}
         </section>
 
         <section className={PANEL_CLASSNAME}>
           <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-            Enregistrer cette configuration
+            {t("save.title")}
           </h2>
           {!areSavedBuildsHydrated ? (
             <p aria-live="polite" className="mt-3 text-sm font-semibold leading-6 text-[var(--byfpv-muted)]">
-              Restauration des configurations enregistrées…
+              {t("save.restoring")}
             </p>
           ) : null}
           <div className="mt-4 max-w-xl">
@@ -369,19 +406,22 @@ export function BuilderResultPage({
               htmlFor="saved-build-name"
               className="text-sm font-semibold text-[var(--byfpv-muted)]"
             >
-              Nom de la configuration
+              {t("save.nameLabel")}
             </label>
             <input
               id="saved-build-name"
               value={saveName}
               disabled={!areSavedBuildsHydrated}
-              aria-invalid={saveStatus.startsWith("Le nom") ? true : undefined}
+              aria-invalid={isSaveNameError ? true : undefined}
               aria-describedby={
-                saveStatus.startsWith("Le nom") ? "saved-build-name-status" : undefined
+                isSaveNameError ? "saved-build-name-status" : undefined
               }
               onChange={(event) => {
                 setSaveName(event.target.value);
-                if (saveStatus) setSaveStatus("");
+                if (saveStatus) {
+                  setSaveStatus("");
+                  setIsSaveNameError(false);
+                }
               }}
               className="mt-2 min-h-12 w-full rounded-md !border-[#444444] !bg-[#333333] !text-white px-4 py-2 text-base outline-none focus:border-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50"
             />
@@ -392,11 +432,11 @@ export function BuilderResultPage({
             onClick={handleSaveBuild}
             className="byfpv-accent-button mt-4 inline-flex min-h-10 items-center justify-center px-4 text-sm"
           >
-            Enregistrer
+            {t("save.saveButton")}
           </button>
           <p
             id="saved-build-name-status"
-            role={saveStatus.startsWith("Le nom") ? "alert" : undefined}
+            role={isSaveNameError ? "alert" : undefined}
             aria-live="polite"
             className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]"
           >
@@ -406,17 +446,17 @@ export function BuilderResultPage({
             href="/builder/saved"
             className="mt-3 inline-flex text-sm font-semibold !text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
           >
-            Voir les configurations enregistrées
+            {t("save.viewSaved")}
           </Link>
         </section>
 
         {result.status === "incomplete" ? (
           <section className={PANEL_CLASSNAME}>
             <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-              Configuration incomplète
+              {t("incomplete.title")}
             </h2>
             <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
-              Termine les sélections suivantes avant de lire un verdict global.
+              {t("incomplete.subtitle")}
             </p>
             <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-[var(--byfpv-muted)]">
               {result.missingComponents.map((component) => (
@@ -429,7 +469,7 @@ export function BuilderResultPage({
             <section className="grid gap-4 lg:grid-cols-3">
               <article className={`min-w-0 ${PANEL_CLASSNAME}`}>
                 <h2 className="text-xl font-bold tracking-normal text-[var(--byfpv-text)]">
-                  Compatibilité
+                  {t("compatibilityTitle")}
                 </h2>
                 <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
                   {statusLabel}
@@ -437,7 +477,7 @@ export function BuilderResultPage({
               </article>
               <article className={`min-w-0 ${PANEL_CLASSNAME}`}>
                 <h2 className="text-xl font-bold tracking-normal text-[var(--byfpv-text)]">
-                  Poids total
+                  {tDashboard("summary.totalWeight")}
                 </h2>
                 <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
                   {formatBuilderWeightSummary(result.weight)}
@@ -446,28 +486,33 @@ export function BuilderResultPage({
               <article className={`min-w-0 ${PANEL_CLASSNAME}`}>
                 <h2 className="text-xl font-bold tracking-normal text-[var(--byfpv-text)]">
                   {result.price.totalCents === null
-                    ? "Prix total"
+                    ? t("totalPrice")
                     : result.price.isExact
-                      ? "Prix total exact"
-                      : "Prix total informatif"}
+                      ? t("exactTotalPrice")
+                      : t("informativeTotalPrice")}
                 </h2>
                 <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
                   {formatNullablePrice(result.price.totalCents)}
                 </p>
                 {result.price.totalCents !== null && !result.price.isExact ? (
                   <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
-                    Basé sur les prix d’annonce fournisseur, pas sur le prix
-                    exact de la variante commandée
-                    {result.price.exactSubtotalCents > 0
-                      ? ` (dont ${formatComponentPrice(result.price.exactSubtotalCents)} au prix exact)`
-                      : ""}
-                    .
+                    {t("priceNotExactNotice", {
+                      exactNote:
+                        result.price.exactSubtotalCents > 0
+                          ? t("exactSubtotalNote", {
+                              amount: formatComponentPrice(
+                                result.price.exactSubtotalCents,
+                              ),
+                            })
+                          : "",
+                    })}
                   </p>
                 ) : null}
                 {result.price.unavailableCategories.length > 0 ? (
                   <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
-                    Exclu du total, aucune offre disponible :{" "}
-                    {result.price.unavailableCategories.join(", ")}.
+                    {t("excludedFromTotal", {
+                      categories: result.price.unavailableCategories.join(", "),
+                    })}
                   </p>
                 ) : null}
               </article>
@@ -475,13 +520,15 @@ export function BuilderResultPage({
 
             <section>
               <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-                Contrôles de compatibilité
+                {t("compatibilityChecksTitle")}
               </h2>
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 {result.compatibilityChecks.map((check) => (
                   <article key={check.id} className={`min-w-0 ${PANEL_CLASSNAME}`}>
                     <h3 className="break-words text-lg font-bold tracking-normal text-[var(--byfpv-text)]">
-                      {check.label}
+                      {(CHECK_ID_CATEGORY_SLUGS[check.id] ?? [])
+                        .map((slug) => tCategories(slug))
+                        .join(" - ") || check.label}
                     </h3>
                     <p
                       className={`mt-2 inline-flex rounded-md px-2 py-1 text-sm font-semibold ${
@@ -493,13 +540,7 @@ export function BuilderResultPage({
                             : "bg-[var(--byfpv-surface)] text-[var(--byfpv-danger)]"
                       }`}
                     >
-                      {check.compatibilityStatus === "compatible"
-                        ? "Compatible"
-                        : check.compatibilityStatus === "warning"
-                          ? "Compatible — à vérifier"
-                          : check.compatibilityStatus === "missing-data"
-                            ? "Compatibilité partielle — données manquantes"
-                            : "Incompatible"}
+                      {t(`checkStatus.${check.compatibilityStatus}`)}
                     </p>
                     {check.reasons.length > 0 ? (
                       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-[var(--byfpv-muted)]">
@@ -517,7 +558,7 @@ export function BuilderResultPage({
 
             <section>
               <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-                Détail des composants
+                {t("componentDetailsTitle")}
               </h2>
               <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
                 {offerCoverageLabel}

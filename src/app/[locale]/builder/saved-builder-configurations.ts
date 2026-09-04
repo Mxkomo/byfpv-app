@@ -52,9 +52,16 @@ export type SavedBuilderConfigurationResolution = {
   } | null;
 };
 
+export type SavedBuilderConfigurationErrorCode =
+  | "invalid"
+  | "sourceNotFound"
+  | "limitReached";
+
 export type AddSavedBuilderConfigurationResult =
   | { ok: true; builds: SavedBuilderConfiguration[] }
-  | { ok: false; error: string };
+  | { ok: false; error: SavedBuilderConfigurationErrorCode };
+
+export type SavedBuilderConfigurationNameErrorCode = "required" | "tooLong";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -90,15 +97,17 @@ function normalizeBuildName(name: string) {
     : null;
 }
 
-export function getSavedBuilderConfigurationNameValidationError(name: string) {
+export function getSavedBuilderConfigurationNameValidationError(
+  name: string,
+): SavedBuilderConfigurationNameErrorCode | null {
   const trimmedName = name.trim();
 
   if (trimmedName.length === 0) {
-    return "Le nom de la configuration est obligatoire.";
+    return "required";
   }
 
   if (trimmedName.length > MAX_SAVED_BUILD_NAME_LENGTH) {
-    return "Le nom de la configuration doit contenir au maximum 80 caractères.";
+    return "tooLong";
   }
 
   return null;
@@ -345,7 +354,7 @@ export function addSavedBuilderConfiguration({
     currentBuilds.length >= MAX_SAVED_BUILDER_CONFIGURATIONS ||
     currentBuilds.some((build) => build.id === generatedId)
   ) {
-    return { ok: false, error: "Configuration invalide." };
+    return { ok: false, error: "invalid" };
   }
 
   const nextBuild: SavedBuilderConfiguration = {
@@ -358,7 +367,7 @@ export function addSavedBuilderConfiguration({
   const validatedBuild = validateSavedBuilderConfiguration(nextBuild);
 
   if (!validatedBuild) {
-    return { ok: false, error: "Configuration invalide." };
+    return { ok: false, error: "invalid" };
   }
 
   return {
@@ -409,13 +418,13 @@ export function duplicateSavedBuilderConfiguration({
   const sourceBuild = currentBuilds?.find((build) => build.id === id);
 
   if (!currentBuilds || !sourceBuild) {
-    return { ok: false, error: "Configuration source introuvable." };
+    return { ok: false, error: "sourceNotFound" };
   }
 
   if (isSavedBuilderConfigurationsLimitReached(currentBuilds)) {
     return {
       ok: false,
-      error: "La limite de 30 configurations enregistrées est atteinte.",
+      error: "limitReached",
     };
   }
 
@@ -427,7 +436,7 @@ export function duplicateSavedBuilderConfiguration({
     !isValidIsoDate(timestamp) ||
     currentBuilds.some((build) => build.id === generatedId)
   ) {
-    return { ok: false, error: "Configuration invalide." };
+    return { ok: false, error: "invalid" };
   }
 
   const nextBuild: SavedBuilderConfiguration = {
@@ -440,7 +449,7 @@ export function duplicateSavedBuilderConfiguration({
   const validatedBuild = validateSavedBuilderConfiguration(nextBuild);
 
   if (!validatedBuild) {
-    return { ok: false, error: "Configuration invalide." };
+    return { ok: false, error: "invalid" };
   }
 
   return {

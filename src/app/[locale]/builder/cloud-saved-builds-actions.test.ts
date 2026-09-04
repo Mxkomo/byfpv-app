@@ -1,6 +1,42 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("next-intl/server", async () => {
+  const messages = (
+    await import("../../../../messages/fr.json")
+  ).default as Record<string, unknown>;
+
+  function resolve(path: string) {
+    return path
+      .split(".")
+      .reduce<unknown>(
+        (acc, part) =>
+          acc && typeof acc === "object"
+            ? (acc as Record<string, unknown>)[part]
+            : undefined,
+        messages,
+      );
+  }
+
+  return {
+    getTranslations: (namespace?: string) =>
+      Promise.resolve((key: string, params?: Record<string, unknown>) => {
+        const value = resolve(namespace ? `${namespace}.${key}` : key);
+
+        if (typeof value !== "string") {
+          return key;
+        }
+
+        return params
+          ? Object.entries(params).reduce(
+              (text, [paramKey, paramValue]) =>
+                text.replaceAll(`{${paramKey}}`, String(paramValue)),
+              value,
+            )
+          : value;
+      }),
+  };
+});
 
 import { createClient } from "@/lib/supabase/server";
 import {

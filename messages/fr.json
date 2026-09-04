@@ -473,6 +473,128 @@
         "viewOffer": "Voir l’offre",
         "unknownPrice": "Prix inconnu"
       }
+    },
+    "result": {
+      "backToConfiguration": "Retour à la configuration",
+      "title": "Résultat",
+      "restoring": "Restauration de la configuration…",
+      "subtitle": "Estimation pour un quadricoptère : quatre moteurs et quatre hélices.",
+      "invalidShareLink": "Ce lien de configuration est invalide ou n’est plus pris en charge.",
+      "shared": {
+        "title": "Configuration partagée",
+        "subtitle": "Cette configuration est prévisualisée sans modifier celle enregistrée sur cet appareil.",
+        "sanitizedNotice": "Certains composants partagés ne sont plus disponibles ou compatibles.",
+        "withdrawnStackNotice": "Stack retirée — {model}. Le snapshot historique reste lisible, mais ne peut plus être importé dans une nouvelle configuration.",
+        "useThisConfiguration": "Utiliser cette configuration",
+        "viewSavedConfiguration": "Voir ma configuration enregistrée"
+      },
+      "share": {
+        "title": "Partage",
+        "subtitle": "Génère un lien de prévisualisation pour cette configuration sans modifier la configuration enregistrée d’un autre appareil.",
+        "copyButton": "Copier le lien de partage",
+        "copied": "Lien copié.",
+        "manual": "Copiez manuellement ce lien.",
+        "manualInputLabel": "Lien de partage à copier manuellement"
+      },
+      "save": {
+        "title": "Enregistrer cette configuration",
+        "restoring": "Restauration des configurations enregistrées…",
+        "nameLabel": "Nom de la configuration",
+        "saveButton": "Enregistrer",
+        "saved": "Configuration enregistrée.",
+        "viewSaved": "Voir les configurations enregistrées"
+      },
+      "incomplete": {
+        "title": "Configuration incomplète",
+        "subtitle": "Termine les sélections suivantes avant de lire un verdict global."
+      },
+      "compatibilityTitle": "Compatibilité",
+      "totalPrice": "Prix total",
+      "exactTotalPrice": "Prix total exact",
+      "informativeTotalPrice": "Prix total informatif",
+      "priceNotExactNotice": "Basé sur les prix d’annonce fournisseur, pas sur le prix exact de la variante commandée{exactNote}.",
+      "exactSubtotalNote": " (dont {amount} au prix exact)",
+      "excludedFromTotal": "Exclu du total, aucune offre disponible : {categories}.",
+      "compatibilityChecksTitle": "Contrôles de compatibilité",
+      "checkStatus": {
+        "compatible": "Compatible",
+        "warning": "Compatible — à vérifier",
+        "missing-data": "Compatibilité partielle — données manquantes",
+        "incompatible": "Incompatible"
+      },
+      "componentDetailsTitle": "Détail des composants",
+      "offerCoverage": {
+        "all": "Toutes les offres sont disponibles.",
+        "none": "Aucune offre n’est disponible.",
+        "some": "Certaines offres sont indisponibles."
+      },
+      "line": {
+        "quantity": "Quantité",
+        "listingPriceNotice": "Information fournisseur non incluse comme prix exact de cette variante.",
+        "unitPrice": "Prix unitaire",
+        "subtotalPrice": "Sous-total prix",
+        "unitWeight": "Poids unitaire",
+        "subtotalWeight": "Sous-total poids"
+      }
+    },
+    "saved": {
+      "metaTitle": "Mes configurations — ByFPV",
+      "backToBuilder": "Retour au builder",
+      "title": "Configurations enregistrées",
+      "restoring": "Restauration des configurations enregistrées…",
+      "greeting": "Bonjour {username}",
+      "empty": "Aucune configuration enregistrée.",
+      "updatedAt": "Modifiée le {date}",
+      "progressLabel": "Progression",
+      "progressValue": "{selected} / {total} composants sélectionnés",
+      "statusLabel": "Statut",
+      "priceLabel": "Prix",
+      "weightLabel": "Poids",
+      "partialPrice": "Prix partiel : {price}",
+      "status": {
+        "compatible": "compatible",
+        "incompatible": "incompatible",
+        "incomplete": "incomplète",
+        "unavailable": "indisponible",
+        "stackWithdrawn": "Stack retirée"
+      },
+      "partiallySanitizedNotice": "Certains composants ne sont plus disponibles ou compatibles.",
+      "withdrawnStackNotice": "Stack retirée — {model}. Cette configuration reste consultable, mais la stack ne peut plus être chargée comme nouvelle sélection.",
+      "loadButton": "Charger dans le builder",
+      "loadConfirm": "Remplacer la configuration actuellement sélectionnée ?",
+      "viewResult": "Voir le résultat",
+      "copyCurrentLink": "Copier le lien actuel",
+      "privateLinkNotice": "Lien privé, visible uniquement sur cet appareil.",
+      "createPublicLink": "Créer un lien public",
+      "publicLinkNotice": "Accessible à tous via une URL permanente.",
+      "signInToShareTooltip": "Connecte-toi pour partager cette configuration.",
+      "rename": "Renommer",
+      "duplicate": "Dupliquer",
+      "delete": "Supprimer",
+      "deleteConfirm": "Supprimer définitivement cette configuration enregistrée ?",
+      "copied": "Lien copié.",
+      "manual": "Copiez manuellement ce lien.",
+      "manualInputLabel": "Lien à copier manuellement",
+      "sharedPublicly": "Configuration partagée publiquement. Lien copié.",
+      "renameForm": {
+        "label": "Nouveau nom",
+        "save": "Enregistrer le nom",
+        "cancel": "Annuler"
+      },
+      "errors": {
+        "restoring": "Restauration en cours.",
+        "invalidName": "Nom invalide.",
+        "emptyConfiguration": "La configuration est vide.",
+        "limitReached": "La limite de 30 configurations enregistrées est atteinte.",
+        "invalid": "Configuration invalide.",
+        "sourceNotFound": "Configuration source introuvable.",
+        "nameRequired": "Le nom de la configuration est obligatoire.",
+        "nameTooLong": "Le nom de la configuration doit contenir au maximum 80 caractères.",
+        "signInRequired": "Connecte-toi pour partager cette configuration.",
+        "tooManyShares": "Trop de sauvegardes en peu de temps : réessaie dans une minute.",
+        "shareFailed": "Échec du partage de la configuration.",
+        "cloudLimitReached": "La limite de {limit} configurations sauvegardées dans le cloud est atteinte."
+      }
     }
   },
   "SiteHeader": {

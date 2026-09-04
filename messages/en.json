@@ -473,6 +473,128 @@
         "viewOffer": "View offer",
         "unknownPrice": "Unknown price"
       }
+    },
+    "result": {
+      "backToConfiguration": "Back to configuration",
+      "title": "Result",
+      "restoring": "Restoring your build…",
+      "subtitle": "Estimate for a quadcopter: four motors and four propellers.",
+      "invalidShareLink": "This build link is invalid or no longer supported.",
+      "shared": {
+        "title": "Shared build",
+        "subtitle": "This build is previewed without changing the one saved on this device.",
+        "sanitizedNotice": "Some shared components are no longer available or compatible.",
+        "withdrawnStackNotice": "Stack removed — {model}. The historical snapshot stays readable, but can no longer be imported into a new build.",
+        "useThisConfiguration": "Use this build",
+        "viewSavedConfiguration": "View my saved build"
+      },
+      "share": {
+        "title": "Share",
+        "subtitle": "Generate a preview link for this build without changing the build saved on another device.",
+        "copyButton": "Copy share link",
+        "copied": "Link copied.",
+        "manual": "Copy this link manually.",
+        "manualInputLabel": "Share link to copy manually"
+      },
+      "save": {
+        "title": "Save this build",
+        "restoring": "Restoring your saved builds…",
+        "nameLabel": "Build name",
+        "saveButton": "Save",
+        "saved": "Build saved.",
+        "viewSaved": "View saved builds"
+      },
+      "incomplete": {
+        "title": "Incomplete build",
+        "subtitle": "Finish the following picks before reading an overall verdict."
+      },
+      "compatibilityTitle": "Compatibility",
+      "totalPrice": "Total price",
+      "exactTotalPrice": "Exact total price",
+      "informativeTotalPrice": "Informative total price",
+      "priceNotExactNotice": "Based on provider listing prices, not the exact price of the ordered variant{exactNote}.",
+      "exactSubtotalNote": " ({amount} of which is an exact price)",
+      "excludedFromTotal": "Excluded from the total, no offer available: {categories}.",
+      "compatibilityChecksTitle": "Compatibility checks",
+      "checkStatus": {
+        "compatible": "Compatible",
+        "warning": "Compatible — needs a check",
+        "missing-data": "Partial match — some data is missing",
+        "incompatible": "Incompatible"
+      },
+      "componentDetailsTitle": "Component details",
+      "offerCoverage": {
+        "all": "All offers are available.",
+        "none": "No offer is available.",
+        "some": "Some offers are unavailable."
+      },
+      "line": {
+        "quantity": "Quantity",
+        "listingPriceNotice": "Provider information not included as an exact price for this variant.",
+        "unitPrice": "Unit price",
+        "subtotalPrice": "Price subtotal",
+        "unitWeight": "Unit weight",
+        "subtotalWeight": "Weight subtotal"
+      }
+    },
+    "saved": {
+      "metaTitle": "My saved builds — ByFPV",
+      "backToBuilder": "Back to builder",
+      "title": "Saved builds",
+      "restoring": "Restoring your saved builds…",
+      "greeting": "Hi {username}",
+      "empty": "No saved builds.",
+      "updatedAt": "Updated {date}",
+      "progressLabel": "Progress",
+      "progressValue": "{selected} / {total} components selected",
+      "statusLabel": "Status",
+      "priceLabel": "Price",
+      "weightLabel": "Weight",
+      "partialPrice": "Partial price: {price}",
+      "status": {
+        "compatible": "compatible",
+        "incompatible": "incompatible",
+        "incomplete": "incomplete",
+        "unavailable": "unavailable",
+        "stackWithdrawn": "Stack removed"
+      },
+      "partiallySanitizedNotice": "Some components are no longer available or compatible.",
+      "withdrawnStackNotice": "Stack removed — {model}. This build stays viewable, but the stack can no longer be loaded as a new selection.",
+      "loadButton": "Load into builder",
+      "loadConfirm": "Replace the currently selected build?",
+      "viewResult": "View result",
+      "copyCurrentLink": "Copy current link",
+      "privateLinkNotice": "Private link, visible only on this device.",
+      "createPublicLink": "Create a public link",
+      "publicLinkNotice": "Accessible to everyone via a permanent URL.",
+      "signInToShareTooltip": "Log in to share this build.",
+      "rename": "Rename",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "deleteConfirm": "Permanently delete this saved build?",
+      "copied": "Link copied.",
+      "manual": "Copy this link manually.",
+      "manualInputLabel": "Link to copy manually",
+      "sharedPublicly": "Build shared publicly. Link copied.",
+      "renameForm": {
+        "label": "New name",
+        "save": "Save name",
+        "cancel": "Cancel"
+      },
+      "errors": {
+        "restoring": "Restoring in progress.",
+        "invalidName": "Invalid name.",
+        "emptyConfiguration": "The build is empty.",
+        "limitReached": "The limit of 30 saved builds has been reached.",
+        "invalid": "Invalid build.",
+        "sourceNotFound": "Source build not found.",
+        "nameRequired": "The build name is required.",
+        "nameTooLong": "The build name must be at most 80 characters long.",
+        "signInRequired": "Log in to share this build.",
+        "tooManyShares": "Too many saves in a short time — try again in a minute.",
+        "shareFailed": "Couldn't share the build.",
+        "cloudLimitReached": "The limit of {limit} builds saved in the cloud has been reached."
+      }
     }
   },
   "SiteHeader": {

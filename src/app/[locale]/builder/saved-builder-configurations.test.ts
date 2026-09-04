@@ -576,7 +576,7 @@ describe("saved builder configurations operations", () => {
         generateId: () => "empty",
         now: () => laterUpdatedAt,
       }),
-    ).toEqual({ ok: false, error: "Configuration invalide." });
+    ).toEqual({ ok: false, error: "invalid" });
   });
 
   it("rejette au-delà de trente entrées", () => {
@@ -592,7 +592,7 @@ describe("saved builder configurations operations", () => {
         generateId: () => "build-31",
         now: () => laterUpdatedAt,
       }),
-    ).toEqual({ ok: false, error: "Configuration invalide." });
+    ).toEqual({ ok: false, error: "invalid" });
     expect(
       addSavedBuilderConfiguration({
         builds: [makeBuild()],
@@ -601,7 +601,7 @@ describe("saved builder configurations operations", () => {
         generateId: () => "build-1",
         now: () => laterUpdatedAt,
       }),
-    ).toEqual({ ok: false, error: "Configuration invalide." });
+    ).toEqual({ ok: false, error: "invalid" });
   });
 
   it("renomme et met à jour updatedAt", () => {
@@ -777,7 +777,7 @@ describe("duplicateSavedBuilderConfiguration", () => {
         generateId: () => "build-copy-1",
         now: () => laterUpdatedAt,
       }),
-    ).toEqual({ ok: false, error: "Configuration source introuvable." });
+    ).toEqual({ ok: false, error: "sourceNotFound" });
   });
 
   it("refuse de dupliquer au-delà de trente entrées, sans supprimer un autre build", () => {
@@ -794,7 +794,7 @@ describe("duplicateSavedBuilderConfiguration", () => {
 
     expect(result).toEqual({
       ok: false,
-      error: "La limite de 30 configurations enregistrées est atteinte.",
+      error: "limitReached",
     });
     // The original 30 builds must remain intact — no silent eviction.
     expect(builds).toHaveLength(30);

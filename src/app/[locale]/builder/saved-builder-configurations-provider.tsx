@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   createContext,
   useCallback,
@@ -84,6 +85,7 @@ export function SavedBuilderConfigurationsProvider({
   children: ReactNode;
   catalogs: BuilderCatalogs;
 }) {
+  const t = useTranslations("Builder.saved.errors");
   const [builds, setBuilds] = useState<SavedBuilderConfiguration[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
   const buildsRef = useRef<SavedBuilderConfiguration[]>([]);
@@ -157,15 +159,15 @@ export function SavedBuilderConfigurationsProvider({
   const saveBuild = useCallback(
     (name: string, selection: BuilderSelectionIds) => {
       if (!isHydrated) {
-        return { ok: false, error: "Restauration en cours." } as const;
+        return { ok: false, error: t("restoring") } as const;
       }
 
       if (!validateSavedBuilderConfigurationName(name)) {
-        return { ok: false, error: "Nom invalide." } as const;
+        return { ok: false, error: t("invalidName") } as const;
       }
 
       if (isBuilderSelectionEmpty(selection)) {
-        return { ok: false, error: "La configuration est vide." } as const;
+        return { ok: false, error: t("emptyConfiguration") } as const;
       }
 
       const currentBuilds = buildsRef.current;
@@ -180,24 +182,24 @@ export function SavedBuilderConfigurationsProvider({
       if (!result.ok && currentBuilds.length >= 30) {
         return {
           ok: false,
-          error: "La limite de 30 configurations enregistrées est atteinte.",
+          error: t("limitReached"),
         } as const;
       }
 
       if (!result.ok) {
-        return { ok: false, error: result.error } as const;
+        return { ok: false, error: t(result.error) } as const;
       }
 
       commitBuilds(result.builds);
 
       return { ok: true } as const;
     },
-    [commitBuilds, isHydrated],
+    [commitBuilds, isHydrated, t],
   );
 
   const renameBuild = useCallback((id: string, name: string) => {
     if (!validateSavedBuilderConfigurationName(name)) {
-      return { ok: false, error: "Nom invalide." } as const;
+      return { ok: false, error: t("invalidName") } as const;
     }
 
     commitBuilds(
@@ -210,7 +212,7 @@ export function SavedBuilderConfigurationsProvider({
     );
 
     return { ok: true } as const;
-  }, [commitBuilds]);
+  }, [commitBuilds, t]);
 
   const deleteBuild = useCallback((id: string) => {
     commitBuilds(deleteSavedBuilderConfiguration(buildsRef.current, id));
@@ -219,7 +221,7 @@ export function SavedBuilderConfigurationsProvider({
   const duplicateBuild = useCallback(
     (id: string) => {
       if (!isHydrated) {
-        return { ok: false, error: "Restauration en cours." } as const;
+        return { ok: false, error: t("restoring") } as const;
       }
 
       const result = duplicateSavedBuilderConfiguration({
@@ -230,20 +232,20 @@ export function SavedBuilderConfigurationsProvider({
       });
 
       if (!result.ok) {
-        return { ok: false, error: result.error } as const;
+        return { ok: false, error: t(result.error) } as const;
       }
 
       commitBuilds(result.builds);
 
       return { ok: true } as const;
     },
-    [commitBuilds, isHydrated],
+    [commitBuilds, isHydrated, t],
   );
 
   const replaceBuild = useCallback(
     (id: string, selection: BuilderSelectionIds) => {
       if (isBuilderSelectionEmpty(selection)) {
-        return { ok: false, error: "La configuration est vide." } as const;
+        return { ok: false, error: t("emptyConfiguration") } as const;
       }
 
       commitBuilds(
@@ -257,7 +259,7 @@ export function SavedBuilderConfigurationsProvider({
 
       return { ok: true } as const;
     },
-    [commitBuilds],
+    [commitBuilds, t],
   );
 
   return (
