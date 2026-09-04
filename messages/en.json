@@ -724,5 +724,80 @@
     "apply": "Apply",
     "selectedLabel": "Selected market: {label}",
     "changeAriaLabel": "Market: {label}. Change market."
+  },
+  "Legal": {
+    "mentions": {
+      "metaTitle": "Legal notice | ByFPV",
+      "metaDescription": "Legal notice for the ByFPV website.",
+      "title": "Legal notice",
+      "publisher": {
+        "title": "Site publisher",
+        "nameLabel": "Name",
+        "name": "ByFPV",
+        "contactLabel": "Contact",
+        "natureLabel": "Nature",
+        "nature": "Personal, non-commercial site"
+      },
+      "hosting": {
+        "title": "Hosting",
+        "hostLabel": "Host",
+        "host": "Vercel Inc.",
+        "siteLabel": "Site",
+        "addressLabel": "Address",
+        "address": "440 N Barranca Ave #4133, Covina, CA 91723, United States"
+      },
+      "affiliateLinks": {
+        "title": "Affiliate links",
+        "body": "This site takes part in the AliExpress affiliate program. Some links on this site are affiliate links: if you buy a product through them, we may earn a commission at no extra cost to you. That's what lets us keep the service running and improve it for free."
+      },
+      "intellectualProperty": {
+        "title": "Intellectual property",
+        "body": "The content of this site (text, technical data, catalog structure) belongs to ByFPV. Any brand names or product names mentioned belong to their respective owners."
+      }
+    },
+    "privacy": {
+      "metaTitle": "Privacy policy | ByFPV",
+      "metaDescription": "Privacy policy for the ByFPV website.",
+      "title": "Privacy policy",
+      "dataCollected": {
+        "title": "Data we collect",
+        "intro": "ByFPV only collects the data needed to run the service:",
+        "account": "Email address and (hashed) password when you create an account",
+        "profile": "Username, flying style, and country, if filled in on your profile",
+        "configurations": "Saved drone builds"
+      },
+      "dataUsage": {
+        "title": "How we use your data",
+        "intro": "This data is only used to:",
+        "login": "Sign you in to your account",
+        "sync": "Save and sync your builds across devices",
+        "personalize": "Personalize your experience (your username shown in the interface)"
+      },
+      "retention": {
+        "title": "Data retention",
+        "body": "Your data is kept for as long as your account is active. You can request deletion of your account and all your data at any time by writing to <email>contact@byfpv.app</email>."
+      },
+      "rights": {
+        "title": "Your rights",
+        "intro": "Under GDPR, you have the following rights:",
+        "access": "Right to access your data",
+        "rectification": "Right to rectification",
+        "erasure": "Right to erasure (\"right to be forgotten\")",
+        "portability": "Right to data portability",
+        "exercise": "To exercise these rights: <email>contact@byfpv.app</email>"
+      },
+      "localStorage": {
+        "title": "Local storage",
+        "body": "If you use the configurator without creating an account, your drone builds are saved only in your browser's local storage (localStorage) and never sent to our servers. If you're signed in, your saved builds are also synced to our servers so you can find them on all your devices."
+      },
+      "cookies": {
+        "title": "Cookies",
+        "body": "This site doesn't use tracking or advertising cookies. Vercel, our host, may collect anonymized access data for performance purposes. See Vercel's privacy policy for more information."
+      },
+      "contact": {
+        "title": "Contact",
+        "body": "For any question: <email>contact@byfpv.app</email>"
+      }
+    }
   }
 }

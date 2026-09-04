@@ -724,5 +724,80 @@
     "apply": "Appliquer",
     "selectedLabel": "Marché sélectionné : {label}",
     "changeAriaLabel": "Marché : {label}. Changer de marché."
+  },
+  "Legal": {
+    "mentions": {
+      "metaTitle": "Mentions légales | ByFPV",
+      "metaDescription": "Mentions légales du site ByFPV.",
+      "title": "Mentions légales",
+      "publisher": {
+        "title": "Éditeur du site",
+        "nameLabel": "Nom",
+        "name": "ByFPV",
+        "contactLabel": "Contact",
+        "natureLabel": "Nature",
+        "nature": "Site édité à titre personnel, non commercial"
+      },
+      "hosting": {
+        "title": "Hébergement",
+        "hostLabel": "Hébergeur",
+        "host": "Vercel Inc.",
+        "siteLabel": "Site",
+        "addressLabel": "Adresse",
+        "address": "440 N Barranca Ave #4133, Covina, CA 91723, États-Unis"
+      },
+      "affiliateLinks": {
+        "title": "Liens affiliés",
+        "body": "Ce site participe au programme d’affiliation AliExpress. Certains liens présents sur ce site sont des liens affiliés : si vous achetez un produit via ces liens, nous pouvons percevoir une commission, sans coût supplémentaire pour vous. Cela nous permet de maintenir et améliorer le service gratuitement."
+      },
+      "intellectualProperty": {
+        "title": "Propriété intellectuelle",
+        "body": "Le contenu de ce site (textes, données techniques, organisation du catalogue) est la propriété de ByFPV. Les marques et noms de produits mentionnés appartiennent à leurs propriétaires respectifs."
+      }
+    },
+    "privacy": {
+      "metaTitle": "Politique de confidentialité | ByFPV",
+      "metaDescription": "Politique de confidentialité du site ByFPV.",
+      "title": "Politique de confidentialité",
+      "dataCollected": {
+        "title": "Données collectées",
+        "intro": "ByFPV collecte uniquement les données nécessaires au fonctionnement du service :",
+        "account": "Adresse email et mot de passe (hashé) lors de la création d’un compte",
+        "profile": "Pseudo, style de vol et pays si renseignés dans le profil",
+        "configurations": "Configurations de drones sauvegardées"
+      },
+      "dataUsage": {
+        "title": "Utilisation des données",
+        "intro": "Ces données sont utilisées uniquement pour :",
+        "login": "Permettre la connexion à ton compte",
+        "sync": "Sauvegarder et synchroniser tes configurations entre appareils",
+        "personalize": "Personnaliser ton expérience (pseudo affiché dans l’interface)"
+      },
+      "retention": {
+        "title": "Conservation des données",
+        "body": "Tes données sont conservées tant que ton compte est actif. Tu peux demander la suppression de ton compte et de toutes tes données à tout moment en écrivant à <email>contact@byfpv.app</email>."
+      },
+      "rights": {
+        "title": "Tes droits",
+        "intro": "Conformément au RGPD, tu disposes des droits suivants :",
+        "access": "Droit d’accès à tes données",
+        "rectification": "Droit de rectification",
+        "erasure": "Droit à l’effacement (« droit à l’oubli »)",
+        "portability": "Droit à la portabilité",
+        "exercise": "Pour exercer ces droits : <email>contact@byfpv.app</email>"
+      },
+      "localStorage": {
+        "title": "Stockage local",
+        "body": "Si tu utilises le configurateur sans créer de compte, tes configurations de drones sont sauvegardées uniquement dans le stockage local de ton navigateur (localStorage) et ne sont jamais transmises à nos serveurs. Si tu es connecté, tes configurations sauvegardées sont également synchronisées avec nos serveurs pour être retrouvées sur tous tes appareils."
+      },
+      "cookies": {
+        "title": "Cookies",
+        "body": "Ce site n’utilise pas de cookies de tracking ou publicitaires. Vercel, notre hébergeur, peut collecter des données d’accès anonymisées à des fins de performance. Consultez la politique de confidentialité de Vercel pour plus d’informations."
+      },
+      "contact": {
+        "title": "Contact",
+        "body": "Pour toute question : <email>contact@byfpv.app</email>"
+      }
+    }
   }
 }
