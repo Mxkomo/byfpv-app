@@ -44,6 +44,92 @@
     "imageComingSoon": "Image coming soon",
     "listingPrice": "Listing price"
   },
+  "Components": {
+    "backToHome": "Back to home",
+    "kicker": "FPV catalog",
+    "title": "Available components",
+    "metaTitle": "FPV Components — ByFPV",
+    "metaDescription": "Browse the compatible FPV component catalog: frames, motors, propellers, batteries, ESCs, flight controllers, and more, checked against your build.",
+    "description": "Browse frames, motors, propellers, batteries, ESCs, flight controllers, radio receivers, video transmitters, GPS modules, buzzers, FPV cameras, and video antennas to put together a compatible FPV drone build.",
+    "availableCount": "{count, plural, one {# component available} other {# components available}}",
+    "componentCount": "{count, plural, one {# component} other {# components}}",
+    "stackCount": "{count, plural, one {# stack} other {# stacks}}",
+    "suggestBanner": {
+      "text": "Missing a component? Suggest it and we'll add it once verified.",
+      "cta": "Suggest a component"
+    },
+    "error": {
+      "title": "Couldn't load the components",
+      "body": "The catalog's components aren't available right now. Try again in a moment."
+    },
+    "sections": {
+      "frame": {
+        "description": "Frames set the max propeller size, the motor mount patterns, and the main physical constraints.",
+        "emptyTitle": "No frames available",
+        "emptyDescription": "The frame category exists, but no component has been published to the catalog yet."
+      },
+      "fc-esc-stack": {
+        "description": "Stacks bundle a compatible flight controller and ESC together, with price and weight counted once.",
+        "emptyTitle": "No FC + ESC stacks available",
+        "emptyDescription": "No active stack has been published to the catalog yet."
+      },
+      "motor": {
+        "description": "Motors list their frame mount pattern, propeller mount type, and battery cell range.",
+        "emptyTitle": "No motors available",
+        "emptyDescription": "The motor category exists, but no component has been published to the catalog yet."
+      },
+      "propeller": {
+        "description": "Propellers list their diameter, pitch, blade count, and mount type.",
+        "emptyTitle": "No propellers available",
+        "emptyDescription": "The propeller category exists, but no component has been published to the catalog yet."
+      },
+      "battery": {
+        "description": "Batteries list their chemistry, cell count, capacity, discharge rates, and connector.",
+        "emptyTitle": "No batteries available",
+        "emptyDescription": "The battery category exists, but no component has been published to the catalog yet."
+      },
+      "esc": {
+        "description": "ESCs list their type, rated current, battery cell range, mount pattern, and power connector.",
+        "emptyTitle": "No ESCs available",
+        "emptyDescription": "The ESC category exists, but no component has been published to the catalog yet."
+      },
+      "flight-controller": {
+        "description": "Flight controllers list their MCU, gyro, motor outputs, battery cell range, and mount size.",
+        "emptyTitle": "No flight controllers available",
+        "emptyDescription": "The flight-controller category exists, but no component has been published to the catalog yet."
+      },
+      "radio-receiver": {
+        "description": "Radio receivers list their protocol, frequency band, flight controller connection, and UART needs.",
+        "emptyTitle": "No radio receivers available",
+        "emptyDescription": "The radio-receiver category exists, but no component has been published to the catalog yet."
+      },
+      "video-transmitter": {
+        "description": "Video transmitters list their video system, frequency band, battery cell range, power, and UART needs.",
+        "emptyTitle": "No video transmitters available",
+        "emptyDescription": "The video-transmitter category exists, but no component has been published to the catalog yet."
+      },
+      "gps-module": {
+        "description": "GPS modules list their flight controller connection, UART needs, constellations, and reception specs.",
+        "emptyTitle": "No GPS modules available",
+        "emptyDescription": "The gps-module category exists, but no component has been published to the catalog yet."
+      },
+      "buzzer": {
+        "description": "Buzzers list their battery cell range, control interface, backup battery, and alarms.",
+        "emptyTitle": "No buzzers available",
+        "emptyDescription": "The buzzer category exists, but no component has been published to the catalog yet."
+      },
+      "fpv-camera": {
+        "description": "FPV cameras list their video system, sensor, resolution, mechanical format, and voltage range.",
+        "emptyTitle": "No FPV cameras available",
+        "emptyDescription": "The fpv-camera category exists, but no component has been published to the catalog yet."
+      },
+      "video-antenna": {
+        "description": "Video antennas list their frequency band, polarization, connector, gain, and physical constraints.",
+        "emptyTitle": "No video antennas available",
+        "emptyDescription": "The video-antenna category exists, but no component has been published to the catalog yet."
+      }
+    }
+  },
   "Builder": {
     "categories": {
       "frame": "Frame",
@@ -58,7 +144,22 @@
       "gps-module": "GPS Module",
       "buzzer": "Buzzer",
       "fpv-camera": "FPV Camera",
-      "video-antenna": "Video Antenna"
+      "video-antenna": "Video Antenna",
+      "plural": {
+        "frame": "Frames",
+        "propeller": "Propellers",
+        "motor": "Motors",
+        "battery": "Batteries",
+        "fc-esc-stack": "FC + ESC Stacks",
+        "esc": "ESCs",
+        "flight-controller": "Flight Controllers",
+        "radio-receiver": "Radio Receivers",
+        "video-transmitter": "Video Transmitters",
+        "gps-module": "GPS Modules",
+        "buzzer": "Buzzers",
+        "fpv-camera": "FPV Cameras",
+        "video-antenna": "Video Antennas"
+      }
     },
     "unknownCategory": "Unknown category",
     "catalogActiveCategory": "Active category: {category}",
@@ -277,7 +378,10 @@
       "group": {
         "fc": "FC",
         "esc": "ESC"
-      }
+      },
+      "motorFrameMount": "Frame mount",
+      "battery": "Battery",
+      "maxPowerShort": "Max power"
     },
     "filters": {
       "frameFormat": "Format",

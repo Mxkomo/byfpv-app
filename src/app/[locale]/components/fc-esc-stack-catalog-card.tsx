@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Link } from "../../../i18n/navigation";
 import type { CatalogFcEscStack, CatalogFcEscStackMembers } from "@/features/catalog/get-fc-esc-stacks";
 import {
@@ -30,6 +31,11 @@ export function FcEscStackCatalogCard({
   stack: CatalogFcEscStack | CatalogFcEscStackMembers;
   marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {
+  const t = useTranslations("Common");
+  const tCard = useTranslations("CatalogComponentCard");
+  const tCategories = useTranslations("Builder.categories");
+  const tDashboard = useTranslations("Builder.dashboard.summary");
+  const tFilters = useTranslations("Builder.filters");
   const native = "catalogStatus" in stack;
   const member = native ? null : stack.flightController;
   const brand = native ? stack.brand : member!.brand;
@@ -52,23 +58,21 @@ export function FcEscStackCatalogCard({
         <div
           className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--byfpv-bg)] bg-cover bg-center"
           role={imageUrl ? "img" : undefined}
-          aria-label={imageUrl ? `Image de la stack ${brand} ${model}` : undefined}
+          aria-label={imageUrl ? t("componentImageAlt", { brand, model }) : undefined}
           style={imageUrl ? { backgroundImage: `url(${imageUrl})` } : {}}
         >
           {imageUrl ? (
-            <span className="sr-only">
-              Image de la stack {brand} {model}
-            </span>
+            <span className="sr-only">{t("componentImageAlt", { brand, model })}</span>
           ) : (
             <span className="flex h-full items-center justify-center px-1 text-center text-[10px] font-medium leading-tight text-[var(--byfpv-muted)]">
-              Image à venir
+              {tCard("imageComingSoon")}
             </span>
           )}
         </div>
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
-            Stack FC + ESC
+            {tCategories("fc-esc-stack")}
           </p>
           <h3 className="mt-0.5 line-clamp-2 text-base font-bold text-[var(--byfpv-text)]">
             {brand} {model}
@@ -83,16 +87,16 @@ export function FcEscStackCatalogCard({
             )}
           </div>
           {isListingPrice ? (
-            <p className="text-xs text-[var(--byfpv-muted)]">Prix de l’annonce</p>
+            <p className="text-xs text-[var(--byfpv-muted)]">{tCard("listingPrice")}</p>
           ) : null}
         </div>
       </div>
 
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-[var(--byfpv-border)] pt-3 text-xs">
         <div className="min-w-0">
-          <dt className="text-[var(--byfpv-muted)]">Poids total</dt>
+          <dt className="text-[var(--byfpv-muted)]">{tDashboard("totalWeight")}</dt>
           <dd className="truncate font-semibold text-[var(--byfpv-text)]">
-            {totalWeightGrams ?? "Non renseigné"}
+            {totalWeightGrams ?? tFilters("unknownValue")}
             {totalWeightGrams === undefined ? "" : " g"}
           </dd>
         </div>
@@ -102,7 +106,7 @@ export function FcEscStackCatalogCard({
         href={`/builder/components/fc-esc-stack/${slug}`}
         className="flex min-h-10 w-full items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
       >
-        Voir la fiche
+        {tCard("viewDetails")}
       </Link>
     </article>
   );

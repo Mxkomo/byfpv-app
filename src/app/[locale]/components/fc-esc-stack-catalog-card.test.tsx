@@ -6,6 +6,42 @@ vi.mock("server-only", () => ({}));
 vi.mock("../../../i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => createElement("a", props),
 }));
+vi.mock("next-intl", async () => {
+  const messages = (
+    await import("../../../../messages/fr.json")
+  ).default as Record<string, unknown>;
+
+  function resolve(path: string) {
+    return path
+      .split(".")
+      .reduce<unknown>(
+        (acc, part) =>
+          acc && typeof acc === "object"
+            ? (acc as Record<string, unknown>)[part]
+            : undefined,
+        messages,
+      );
+  }
+
+  return {
+    useTranslations: (namespace?: string) =>
+      (key: string, params?: Record<string, unknown>) => {
+        const value = resolve(namespace ? `${namespace}.${key}` : key);
+
+        if (typeof value !== "string") {
+          return key;
+        }
+
+        return params
+          ? Object.entries(params).reduce(
+              (text, [paramKey, paramValue]) =>
+                text.replaceAll(`{${paramKey}}`, String(paramValue)),
+              value,
+            )
+          : value;
+      },
+  };
+});
 
 import { mapFcEscStackRow } from "../../../features/catalog/get-fc-esc-stacks";
 import {

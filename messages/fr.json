@@ -44,6 +44,92 @@
     "imageComingSoon": "Image à venir",
     "listingPrice": "Prix de l’annonce"
   },
+  "Components": {
+    "backToHome": "Retour à l’accueil",
+    "kicker": "Catalogue FPV",
+    "title": "Composants disponibles",
+    "metaTitle": "Composants FPV — ByFPV",
+    "metaDescription": "Parcours le catalogue de composants FPV compatibles : frames, moteurs, hélices, batteries, ESC, contrôleurs de vol et plus, vérifiés pour ta configuration.",
+    "description": "Consulte les frames, moteurs, hélices, batteries, ESC, contrôleurs de vol, récepteurs radio, émetteurs vidéo, modules GPS, buzzers, caméras FPV et antennes vidéo disponibles pour préparer une configuration de drone FPV compatible.",
+    "availableCount": "{count, plural, one {# composant disponible} other {# composants disponibles}}",
+    "componentCount": "{count, plural, one {# composant} other {# composants}}",
+    "stackCount": "{count, plural, one {# stack} other {# stacks}}",
+    "suggestBanner": {
+      "text": "Un composant manque ? Propose-le, on l’ajoute après vérification.",
+      "cta": "Proposer un composant"
+    },
+    "error": {
+      "title": "Impossible de charger les composants",
+      "body": "Les composants du catalogue ne sont pas disponibles pour le moment. Réessaie dans quelques instants."
+    },
+    "sections": {
+      "frame": {
+        "description": "Les châssis définissent la taille maximale des hélices, les formats de montage moteur et les contraintes physiques principales.",
+        "emptyTitle": "Aucune frame disponible",
+        "emptyDescription": "La catégorie frame existe, mais aucun composant n’est encore publié dans le catalogue."
+      },
+      "fc-esc-stack": {
+        "description": "Les stacks regroupent un contrôleur de vol et un ESC compatibles, avec un prix et un poids comptés une seule fois.",
+        "emptyTitle": "Aucune stack FC + ESC disponible",
+        "emptyDescription": "Aucune stack active n’est encore publiée dans le catalogue."
+      },
+      "motor": {
+        "description": "Les moteurs indiquent leur motif de montage frame, leur type de montage d’hélice et leur plage de batterie.",
+        "emptyTitle": "Aucun moteur disponible",
+        "emptyDescription": "La catégorie motor existe, mais aucun composant n’est encore publié dans le catalogue."
+      },
+      "propeller": {
+        "description": "Les hélices décrivent leur diamètre, leur pas, leur nombre de pales et leur type de montage.",
+        "emptyTitle": "Aucune hélice disponible",
+        "emptyDescription": "La catégorie propeller existe, mais aucun composant n’est encore publié dans le catalogue."
+      },
+      "battery": {
+        "description": "Les batteries indiquent leur chimie, leur nombre de cellules, leur capacité, leurs taux de décharge et leur connecteur.",
+        "emptyTitle": "Aucune batterie disponible",
+        "emptyDescription": "La catégorie battery existe, mais aucun composant n’est encore publié dans le catalogue."
+      },
+      "esc": {
+        "description": "Les ESC indiquent leur type, leur courant accepté, leur plage de batterie, leur motif de montage et leur connecteur d’alimentation.",
+        "emptyTitle": "Aucun ESC disponible",
+        "emptyDescription": "La catégorie esc existe, mais aucun composant n’est encore publié dans le catalogue."
+      },
+      "flight-controller": {
+        "description": "Les contrôleurs de vol indiquent leur MCU, leur gyroscope, leurs sorties moteur, leur plage de batterie et leur format de montage.",
+        "emptyTitle": "Aucun contrôleur de vol disponible",
+        "emptyDescription": "La catégorie flight-controller existe, mais aucun composant n’est encore publié dans le catalogue."
+      },
+      "radio-receiver": {
+        "description": "Les récepteurs radio indiquent leur protocole, leur bande de fréquence, leur connexion au contrôleur de vol et leurs besoins en UART.",
+        "emptyTitle": "Aucun récepteur radio disponible",
+        "emptyDescription": "La catégorie radio-receiver existe, mais aucun composant n’est encore publié dans le catalogue."
+      },
+      "video-transmitter": {
+        "description": "Les émetteurs vidéo indiquent leur système vidéo, leur bande de fréquence, leur plage de batterie, leur puissance et leurs besoins en UART.",
+        "emptyTitle": "Aucun émetteur vidéo disponible",
+        "emptyDescription": "La catégorie video-transmitter existe, mais aucun composant n’est encore publié dans le catalogue."
+      },
+      "gps-module": {
+        "description": "Les modules GPS indiquent leur connexion au contrôleur de vol, leurs besoins en UART, leurs constellations et leurs caractéristiques de réception.",
+        "emptyTitle": "Aucun module GPS disponible",
+        "emptyDescription": "La catégorie gps-module existe, mais aucun composant n’est encore publié dans le catalogue."
+      },
+      "buzzer": {
+        "description": "Les buzzers indiquent leur plage de cellules batterie, leur interface de commande, leur batterie de secours et leurs alarmes.",
+        "emptyTitle": "Aucun buzzer disponible",
+        "emptyDescription": "La catégorie buzzer existe, mais aucun composant n’est encore publié dans le catalogue."
+      },
+      "fpv-camera": {
+        "description": "Les caméras FPV indiquent leur système vidéo, leur capteur, leur résolution, leur format mécanique et leur plage de tension.",
+        "emptyTitle": "Aucune caméra FPV disponible",
+        "emptyDescription": "La catégorie fpv-camera existe, mais aucun composant n’est encore publié dans le catalogue."
+      },
+      "video-antenna": {
+        "description": "Les antennes vidéo indiquent leur bande de fréquence, leur polarisation, leur connecteur, leur gain et leurs contraintes physiques.",
+        "emptyTitle": "Aucune antenne vidéo disponible",
+        "emptyDescription": "La catégorie video-antenna existe, mais aucun composant n’est encore publié dans le catalogue."
+      }
+    }
+  },
   "Builder": {
     "categories": {
       "frame": "Frame",
@@ -58,7 +144,22 @@
       "gps-module": "Module GPS",
       "buzzer": "Buzzer",
       "fpv-camera": "Caméra FPV",
-      "video-antenna": "Antenne vidéo"
+      "video-antenna": "Antenne vidéo",
+      "plural": {
+        "frame": "Frames",
+        "propeller": "Hélices",
+        "motor": "Moteurs",
+        "battery": "Batteries",
+        "fc-esc-stack": "Stacks FC + ESC",
+        "esc": "ESC",
+        "flight-controller": "Contrôleurs de vol",
+        "radio-receiver": "Récepteurs radio",
+        "video-transmitter": "Émetteurs vidéo",
+        "gps-module": "Modules GPS",
+        "buzzer": "Buzzers",
+        "fpv-camera": "Caméras FPV",
+        "video-antenna": "Antennes vidéo"
+      }
     },
     "unknownCategory": "Catégorie inconnue",
     "catalogActiveCategory": "Catégorie active : {category}",
@@ -277,7 +378,10 @@
       "group": {
         "fc": "FC",
         "esc": "ESC"
-      }
+      },
+      "motorFrameMount": "Montage frame",
+      "battery": "Batterie",
+      "maxPowerShort": "Puissance max"
     },
     "filters": {
       "frameFormat": "Format",
