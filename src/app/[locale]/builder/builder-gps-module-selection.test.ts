@@ -23,6 +23,7 @@ import {
   updateSelectionAfterVideoTransmitterChange,
 } from "./builder-video-transmitter-selection";
 import { updateSelectionAfterVideoAntennaChange } from "./builder-video-antenna-selection";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const createFlightController = (uartCount: number): CatalogFlightController => ({
   id: `fc-${uartCount}-uart`,
@@ -186,6 +187,7 @@ function getState(options: {
         : selectedVideoTransmitter,
     gpsModules: modules,
     selectedGpsModuleId,
+    t: testFrenchCompatTranslator,
   });
 }
 
@@ -302,9 +304,8 @@ describe("builder GPS module integration", () => {
       modules: [compatibleGpsModule],
     }).gpsModuleOptions[0];
 
-    expect(option?.incompatibilityMessages).toEqual(
-      option?.compatibility.incompatibilityMessages,
-    );
+    expect(option?.compatibility.incompatibilityMessages).toHaveLength(1);
+    expect(option?.incompatibilityMessages).toHaveLength(1);
     expect(option?.compatibility.flightControllerUartCount).toBe(2);
     expect(option?.compatibility.radioReceiverUartCountRequired).toBe(1);
     expect(option?.compatibility.videoTransmitterUartCountRequired).toBe(1);

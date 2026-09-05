@@ -7,9 +7,12 @@ import {
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import {
   classifyCompatibilityResult,
-  collectCompatibilityMessages,
   type CompatibilityStatus,
 } from "./builder-compatibility-status";
+import {
+  resolveCompatibilityDisplayMessages,
+  type CompatTranslator,
+} from "../../../features/compatibility/resolve-compatibility-message";
 
 export const SELECT_VIDEO_TRANSMITTER_BEFORE_VIDEO_ANTENNA_MESSAGE =
   "Sélectionne d’abord un émetteur vidéo pour afficher les antennes vidéo compatibles.";
@@ -37,6 +40,7 @@ export type VideoAntennaBuilderOption = {
 export function getVideoAntennaBuilderOptions(
   videoTransmitter: CatalogVideoTransmitter | undefined,
   videoAntennas: CatalogVideoAntenna[],
+  t: CompatTranslator,
 ): VideoAntennaBuilderOption[] {
   if (!videoTransmitter) {
     return [];
@@ -56,7 +60,8 @@ export function getVideoAntennaBuilderOptions(
       compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
-      incompatibilityMessages: collectCompatibilityMessages(
+      incompatibilityMessages: resolveCompatibilityDisplayMessages(
+        t,
         compatibility,
         compatibilityStatus,
       ),
@@ -67,8 +72,9 @@ export function getVideoAntennaBuilderOptions(
 export function getCompatibleVideoAntennasForVideoTransmitter(
   videoTransmitter: CatalogVideoTransmitter | undefined,
   videoAntennas: CatalogVideoAntenna[],
+  t: CompatTranslator,
 ): CatalogVideoAntenna[] {
-  return getVideoAntennaBuilderOptions(videoTransmitter, videoAntennas)
+  return getVideoAntennaBuilderOptions(videoTransmitter, videoAntennas, t)
     .filter((option) => option.isCompatible)
     .map((option) => option.videoAntenna);
 }
@@ -77,10 +83,12 @@ export function getVideoAntennaStepState({
   selectedVideoTransmitter,
   videoAntennas,
   selectedVideoAntennaId,
+  t,
 }: {
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
   videoAntennas: CatalogVideoAntenna[];
   selectedVideoAntennaId: string;
+  t: CompatTranslator;
 }): VideoAntennaStepState {
   if (!selectedVideoTransmitter) {
     return {
@@ -95,6 +103,7 @@ export function getVideoAntennaStepState({
   const videoAntennaOptions = getVideoAntennaBuilderOptions(
     selectedVideoTransmitter,
     videoAntennas,
+    t,
   );
   const compatibleVideoAntennas = videoAntennaOptions
     .filter((option) => option.isCompatible)

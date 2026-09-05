@@ -17,6 +17,7 @@ import {
   getVideoAntennaStepState,
   getVideoAntennaSummaryValues,
 } from "./builder-video-antenna-selection";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const videoTransmitter: CatalogVideoTransmitter = {
   id: "vtx-5-8-ufl",
@@ -133,6 +134,7 @@ function getState(selectedVideoAntennaId = "") {
     selectedVideoTransmitter: videoTransmitter,
     videoAntennas,
     selectedVideoAntennaId,
+    t: testFrenchCompatTranslator,
   });
 }
 
@@ -154,6 +156,7 @@ describe("builder video antenna integration", () => {
       selectedVideoTransmitter: undefined,
       videoAntennas,
       selectedVideoAntennaId: compatibleAntenna.id,
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.isDisabled).toBe(true);
@@ -167,6 +170,7 @@ describe("builder video antenna integration", () => {
       selectedVideoTransmitter: undefined,
       videoAntennas,
       selectedVideoAntennaId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBe(
@@ -232,9 +236,7 @@ describe("builder video antenna integration", () => {
   it("expose la raison structurée d'une incompatibilité de bande", () => {
     const option = getOption(frequencyMismatchAntenna.id);
 
-    expect(option?.incompatibilityMessages).toEqual(
-      option?.compatibility.incompatibilityMessages,
-    );
+    expect(option?.compatibility.incompatibilityMessages).toHaveLength(1);
     expect(option?.incompatibilityMessages).toHaveLength(1);
     expect(option?.incompatibilityMessages[0]).toContain("bande de fréquence");
   });
@@ -242,9 +244,7 @@ describe("builder video antenna integration", () => {
   it("expose la raison structurée d'une incompatibilité de connecteur", () => {
     const option = getOption(connectorMismatchAntenna.id);
 
-    expect(option?.incompatibilityMessages).toEqual(
-      option?.compatibility.incompatibilityMessages,
-    );
+    expect(option?.compatibility.incompatibilityMessages).toHaveLength(1);
     expect(option?.incompatibilityMessages).toHaveLength(1);
     expect(option?.incompatibilityMessages[0]).toContain("connecteur");
   });
@@ -252,9 +252,7 @@ describe("builder video antenna integration", () => {
   it("expose deux raisons dans l'ordre attendu pour une double incompatibilité", () => {
     const option = getOption(doubleMismatchAntenna.id);
 
-    expect(option?.incompatibilityMessages).toEqual(
-      option?.compatibility.incompatibilityMessages,
-    );
+    expect(option?.compatibility.incompatibilityMessages).toHaveLength(2);
     expect(option?.incompatibilityMessages).toHaveLength(2);
     expect(option?.incompatibilityMessages[0]).toContain("bande de fréquence");
     expect(option?.incompatibilityMessages[1]).toContain("connecteur");
@@ -265,6 +263,7 @@ describe("builder video antenna integration", () => {
       selectedVideoTransmitter: videoTransmitter,
       videoAntennas: [frequencyMismatchAntenna, connectorMismatchAntenna],
       selectedVideoAntennaId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBe(NO_COMPATIBLE_VIDEO_ANTENNA_MESSAGE);

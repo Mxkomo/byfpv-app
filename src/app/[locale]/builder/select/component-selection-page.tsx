@@ -274,6 +274,7 @@ function ComponentSelectionPageContent({
 }) {
   const t = useTranslations("Builder.selectionPage");
   const tFilters = useTranslations("Builder.filters");
+  const tRoot = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
@@ -315,6 +316,7 @@ function ComponentSelectionPageContent({
     slug: componentType,
     selection,
     catalogs,
+    t: tRoot,
   });
   const filterBarFilters = buildSelectionFilterBarFilters(
     filterDefinitions,

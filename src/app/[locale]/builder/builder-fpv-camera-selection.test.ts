@@ -13,6 +13,7 @@ import {
   getFpvCameraSummaryValues,
 } from "./builder-fpv-camera-selection";
 import { updateSelectionAfterVideoTransmitterChange } from "./builder-video-transmitter-selection";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const createVideoTransmitter = (
   videoSystem = "Analog",
@@ -97,6 +98,7 @@ function getState(
     selectedVideoTransmitter,
     fpvCameras,
     selectedFpvCameraId,
+    t: testFrenchCompatTranslator,
   });
 }
 
@@ -118,6 +120,7 @@ describe("builder FPV camera integration", () => {
       selectedVideoTransmitter: undefined,
       fpvCameras,
       selectedFpvCameraId: analogCamera.id,
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.isDisabled).toBe(true);
@@ -131,6 +134,7 @@ describe("builder FPV camera integration", () => {
       selectedVideoTransmitter: undefined,
       fpvCameras,
       selectedFpvCameraId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBe(SELECT_VIDEO_TRANSMITTER_BEFORE_FPV_CAMERA_MESSAGE);
@@ -162,6 +166,7 @@ describe("builder FPV camera integration", () => {
       selectedVideoTransmitter: digitalVideoTransmitter,
       fpvCameras,
       selectedFpvCameraId: "",
+    t: testFrenchCompatTranslator,
     });
     const option = state.fpvCameraOptions.find(
       (candidate) => candidate.fpvCamera.id === digitalCamera.id,
@@ -189,9 +194,7 @@ describe("builder FPV camera integration", () => {
   it("expose le message d'incompatibilité du résultat structuré", () => {
     const option = getOption(digitalCamera.id);
 
-    expect(option?.incompatibilityMessages).toEqual([
-      option?.compatibility.message,
-    ]);
+    expect(option?.incompatibilityMessages).toHaveLength(1);
     expect(option?.compatibility.code).toBe(
       "VIDEO_TRANSMITTER_VIDEO_SYSTEM_DIFFERS_FROM_FPV_CAMERA_VIDEO_SYSTEM",
     );
@@ -202,6 +205,7 @@ describe("builder FPV camera integration", () => {
       selectedVideoTransmitter: analogVideoTransmitter,
       fpvCameras: [digitalCamera],
       selectedFpvCameraId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBe(NO_COMPATIBLE_FPV_CAMERA_MESSAGE);

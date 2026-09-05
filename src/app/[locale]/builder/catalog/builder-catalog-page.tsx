@@ -220,6 +220,7 @@ export function BuilderCatalogPage({
 }) {
   const t = useTranslations("Builder");
   const tCategories = useTranslations("Builder.categories");
+  const tRoot = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
@@ -247,9 +248,10 @@ export function BuilderCatalogPage({
             entries,
             selection,
             catalogs,
+            t: tRoot,
           })
         : [],
-    [catalogs, entries, isReady, selection],
+    [catalogs, entries, isReady, selection, tRoot],
   );
   const visibleStates = useMemo(() => {
     const filteredStates = filterBuilderCatalogEntryStates(
@@ -283,6 +285,7 @@ export function BuilderCatalogPage({
       slug: state.entry.categorySlug,
       selection: currentSelection,
       catalogs,
+      t: tRoot,
     });
     const currentState = resolveBuilderCatalogEntryState(state.entry, pageState);
 

@@ -62,6 +62,7 @@ function FcEscStackSelectionContent({
   const tCommon = useTranslations("Common");
   const tCard = useTranslations("CatalogComponentCard");
   const tFilters = useTranslations("Builder.filters");
+  const tRoot = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
@@ -168,6 +169,7 @@ function FcEscStackSelectionContent({
                     stack,
                     selection,
                     catalogs,
+                    t: tRoot,
                   });
                   const isIncompatible =
                     compatibility.status === "incompatible";

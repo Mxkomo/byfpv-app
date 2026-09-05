@@ -7,9 +7,12 @@ import {
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import {
   classifyCompatibilityResult,
-  collectCompatibilityMessages,
   type CompatibilityStatus,
 } from "./builder-compatibility-status";
+import {
+  resolveCompatibilityDisplayMessages,
+  type CompatTranslator,
+} from "../../../features/compatibility/resolve-compatibility-message";
 
 export const SELECT_BATTERY_BEFORE_BUZZER_MESSAGE =
   "Sélectionne d’abord une batterie pour afficher les buzzers compatibles.";
@@ -51,6 +54,7 @@ function formatCellRange(
 export function getBuzzerBuilderOptions(
   selectedBattery: CatalogBattery | undefined,
   buzzers: CatalogBuzzer[],
+  t: CompatTranslator,
 ): BuzzerBuilderOption[] {
   if (!selectedBattery) {
     return [];
@@ -70,7 +74,8 @@ export function getBuzzerBuilderOptions(
       compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
-      incompatibilityMessages: collectCompatibilityMessages(
+      incompatibilityMessages: resolveCompatibilityDisplayMessages(
+        t,
         compatibility,
         compatibilityStatus,
       ),
@@ -81,8 +86,9 @@ export function getBuzzerBuilderOptions(
 export function getCompatibleBuzzersForBattery(
   selectedBattery: CatalogBattery | undefined,
   buzzers: CatalogBuzzer[],
+  t: CompatTranslator,
 ): CatalogBuzzer[] {
-  return getBuzzerBuilderOptions(selectedBattery, buzzers)
+  return getBuzzerBuilderOptions(selectedBattery, buzzers, t)
     .filter((option) => option.isCompatible)
     .map((option) => option.buzzer);
 }
@@ -91,10 +97,12 @@ export function getBuzzerStepState({
   selectedBattery,
   buzzers,
   selectedBuzzerId,
+  t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   buzzers: CatalogBuzzer[];
   selectedBuzzerId: string;
+  t: CompatTranslator;
 }): BuzzerStepState {
   if (!selectedBattery) {
     return {
@@ -106,7 +114,7 @@ export function getBuzzerStepState({
     };
   }
 
-  const buzzerOptions = getBuzzerBuilderOptions(selectedBattery, buzzers);
+  const buzzerOptions = getBuzzerBuilderOptions(selectedBattery, buzzers, t);
   const compatibleBuzzers = buzzerOptions
     .filter((option) => option.isCompatible)
     .map((option) => option.buzzer);

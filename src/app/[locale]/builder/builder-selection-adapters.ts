@@ -19,13 +19,16 @@ import { checkFrameMotorCompatibility } from "../../../features/compatibility/fr
 import { checkFramePropellerCompatibility } from "../../../features/compatibility/frame-propeller-compatibility";
 import { checkMotorPropellerCompatibility } from "../../../features/compatibility/motor-propeller-compatibility";
 import {
+  resolveCompatibilityMessage,
+  type CompatTranslator,
+} from "../../../features/compatibility/resolve-compatibility-message";
+import {
   aggregateCompatibilityStatuses,
   classifyCompatibilityResult,
   type CompatibilityStatus,
 } from "./builder-compatibility-status";
 import {
   getBatteryStepState,
-  NO_COMPATIBLE_BATTERY_MESSAGE,
   updateSelectionAfterFrameChange,
   updateSelectionAfterMotorChange,
   updateSelectionAfterPropellerChange,
@@ -33,12 +36,10 @@ import {
 } from "./builder-battery-selection";
 import {
   getBuzzerStepState,
-  NO_COMPATIBLE_BUZZER_MESSAGE,
   updateSelectionAfterBuzzerChange,
 } from "./builder-buzzer-selection";
 import {
   getEscStepState,
-  NO_COMPATIBLE_ESC_MESSAGE,
   updateSelectionAfterBatteryChange,
 } from "./builder-esc-selection";
 import {
@@ -47,7 +48,6 @@ import {
 } from "./builder-flight-controller-selection";
 import {
   getFpvCameraStepState,
-  NO_COMPATIBLE_FPV_CAMERA_MESSAGE,
   updateSelectionAfterFpvCameraChange,
 } from "./builder-fpv-camera-selection";
 import {
@@ -62,12 +62,10 @@ import type { BuilderResultComponentLine } from "../../../features/builder/build
 import type { BuilderCatalogs } from "./load-builder-catalogs";
 import {
   getRadioReceiverStepState,
-  NO_COMPATIBLE_RADIO_RECEIVER_MESSAGE,
   updateSelectionAfterFlightControllerChange,
 } from "./builder-radio-receiver-selection";
 import {
   getVideoAntennaStepState,
-  NO_COMPATIBLE_VIDEO_ANTENNA_MESSAGE,
   updateSelectionAfterVideoAntennaChange,
 } from "./builder-video-antenna-selection";
 import {
@@ -150,10 +148,18 @@ export type BuilderChangePrerequisiteKey =
   | "flightController"
   | "videoTransmitter";
 
+type NoCompatibleOptionsMessageKey =
+  | "battery"
+  | "esc"
+  | "radioReceiver"
+  | "buzzer"
+  | "fpvCamera"
+  | "videoAntenna";
+
 type NoCompatibleOptionsPrerequisite = {
   prerequisiteSlug: BuilderComponentRouteSlug;
   prerequisiteKey: BuilderChangePrerequisiteKey;
-  buildMessage: (prerequisiteComponent: { brand: string; model: string }) => string;
+  messageKey: NoCompatibleOptionsMessageKey;
 };
 
 /** Maps a category to the single prerequisite category responsible for it
@@ -167,53 +173,47 @@ const NO_COMPATIBLE_OPTIONS_PREREQUISITE: Partial<
   battery: {
     prerequisiteSlug: "motor",
     prerequisiteKey: "motor",
-    buildMessage: (component) =>
-      `Aucune batterie compatible avec ${component.brand} ${component.model}`,
+    messageKey: "battery",
   },
   esc: {
     prerequisiteSlug: "battery",
     prerequisiteKey: "battery",
-    buildMessage: (component) =>
-      `Aucun ESC compatible avec ${component.brand} ${component.model}`,
+    messageKey: "esc",
   },
   "radio-receiver": {
     prerequisiteSlug: "flight-controller",
     prerequisiteKey: "flightController",
-    buildMessage: (component) =>
-      `Aucun récepteur radio compatible avec ${component.brand} ${component.model}`,
+    messageKey: "radioReceiver",
   },
   buzzer: {
     prerequisiteSlug: "battery",
     prerequisiteKey: "battery",
-    buildMessage: (component) =>
-      `Aucun buzzer compatible avec ${component.brand} ${component.model}`,
+    messageKey: "buzzer",
   },
   "fpv-camera": {
     prerequisiteSlug: "video-transmitter",
     prerequisiteKey: "videoTransmitter",
-    buildMessage: (component) =>
-      `Aucune caméra FPV compatible avec ${component.brand} ${component.model}`,
+    messageKey: "fpvCamera",
   },
   "video-antenna": {
     prerequisiteSlug: "video-transmitter",
     prerequisiteKey: "videoTransmitter",
-    buildMessage: (component) =>
-      `Aucune antenne compatible avec ${component.brand} ${component.model}`,
+    messageKey: "videoAntenna",
   },
 };
 
 /** Fallback wording used only if the prerequisite component is somehow
  * unavailable when every option turns out incompatible (should not happen
  * in practice, since a prerequisite must be selected to reach this state). */
-const NO_COMPATIBLE_OPTIONS_FALLBACK_MESSAGE: Partial<
+const NO_COMPATIBLE_OPTIONS_FALLBACK_KEY: Partial<
   Record<BuilderComponentRouteSlug, string>
 > = {
-  battery: NO_COMPATIBLE_BATTERY_MESSAGE,
-  esc: NO_COMPATIBLE_ESC_MESSAGE,
-  "radio-receiver": NO_COMPATIBLE_RADIO_RECEIVER_MESSAGE,
-  buzzer: NO_COMPATIBLE_BUZZER_MESSAGE,
-  "fpv-camera": NO_COMPATIBLE_FPV_CAMERA_MESSAGE,
-  "video-antenna": NO_COMPATIBLE_VIDEO_ANTENNA_MESSAGE,
+  battery: "batteryFallback",
+  esc: "escFallback",
+  "radio-receiver": "radioReceiverFallback",
+  buzzer: "buzzerFallback",
+  "fpv-camera": "fpvCameraFallback",
+  "video-antenna": "videoAntennaFallback",
 };
 
 function formatCellRange(minCellCount: number, maxCellCount: number) {
@@ -266,8 +266,10 @@ export function filterSelectionOptionsBySearch(
   );
 }
 
-function compatibleMessages(messages: string[]) {
-  return messages.length > 0 ? messages : ["Compatible"];
+function compatibleMessages(messages: string[], t: CompatTranslator) {
+  return messages.length > 0
+    ? messages
+    : [t("Builder.selectionPage.compatibilityStatus.compatible")];
 }
 
 function optionForComponent({
@@ -278,6 +280,7 @@ function optionForComponent({
   incompatibilityMessages,
   primaryDetails,
   secondaryDetails,
+  t,
 }: {
   component: BuilderCatalogComponent;
   compatibilityStatus: CompatibilityStatus;
@@ -286,6 +289,7 @@ function optionForComponent({
   incompatibilityMessages: string[];
   primaryDetails: { labelKey: string; value: string }[];
   secondaryDetails: { labelKey: string; value: string }[];
+  t: CompatTranslator;
 }): SelectionPageOption {
   const isCompatible = compatibilityStatus !== "incompatible";
 
@@ -295,7 +299,7 @@ function optionForComponent({
     isCompatible,
     isDisabled: !isCompatible,
     isSelected,
-    compatibilityMessages: compatibleMessages(compatibilityMessages),
+    compatibilityMessages: compatibleMessages(compatibilityMessages, t),
     incompatibilityMessages,
     primaryDetails,
     secondaryDetails,
@@ -306,10 +310,12 @@ function getDisabledPrerequisiteOptions({
   slug,
   catalogs,
   message,
+  t,
 }: {
   slug: BuilderComponentRouteSlug;
   catalogs: BuilderCatalogs;
   message: string;
+  t: CompatTranslator;
 }): SelectionPageOption[] {
   return getCatalogComponentForRoute(slug, catalogs).map((component) =>
     optionForComponent({
@@ -320,6 +326,7 @@ function getDisabledPrerequisiteOptions({
       incompatibilityMessages: [message],
       primaryDetails: getFallbackPrimaryDetails(slug, component),
       secondaryDetails: [],
+      t,
     }),
   );
 }
@@ -496,10 +503,12 @@ export function getPropellerSelectionOptions({
   selectedFrame,
   propellers,
   selectedPropellerId,
+  t,
 }: {
   selectedFrame: CatalogFrame | undefined;
   propellers: CatalogPropeller[];
   selectedPropellerId: string;
+  t: CompatTranslator;
 }): SelectionPageOption[] {
   if (!selectedFrame) {
     return [];
@@ -512,14 +521,16 @@ export function getPropellerSelectionOptions({
     );
     const compatibilityStatus = classifyCompatibilityResult(compatibility);
     const isCompatible = compatibilityStatus !== "incompatible";
+    const resolvedMessage = resolveCompatibilityMessage(t, compatibility);
 
     return optionForComponent({
       component: propeller,
       compatibilityStatus,
       isSelected: isCompatible && propeller.id === selectedPropellerId,
-      compatibilityMessages: [compatibility.message],
+      compatibilityMessages: [resolvedMessage],
       incompatibilityMessages:
-        compatibilityStatus === "compatible" ? [] : [compatibility.message],
+        compatibilityStatus === "compatible" ? [] : [resolvedMessage],
+      t,
       primaryDetails: [
         {
           labelKey: "diameter",
@@ -563,11 +574,13 @@ export function getMotorSelectionOptions({
   selectedPropeller,
   motors,
   selectedMotorId,
+  t,
 }: {
   selectedFrame: CatalogFrame | undefined;
   selectedPropeller: CatalogPropeller | undefined;
   motors: CatalogMotor[];
   selectedMotorId: string;
+  t: CompatTranslator;
 }): SelectionPageOption[] {
   if (!selectedFrame || !selectedPropeller) {
     return [];
@@ -587,20 +600,23 @@ export function getMotorSelectionOptions({
       classifyCompatibilityResult(propellerCompatibility),
     ]);
     const isCompatible = compatibilityStatus !== "incompatible";
+    const resolvedFrameMessage = resolveCompatibilityMessage(t, frameCompatibility);
+    const resolvedPropellerMessage = resolveCompatibilityMessage(
+      t,
+      propellerCompatibility,
+    );
     const incompatibilityMessages = [
-      frameCompatibility.compatible ? null : frameCompatibility.message,
-      propellerCompatibility.compatible ? null : propellerCompatibility.message,
+      frameCompatibility.compatible ? null : resolvedFrameMessage,
+      propellerCompatibility.compatible ? null : resolvedPropellerMessage,
     ].filter((message): message is string => Boolean(message));
 
     return optionForComponent({
       component: motor,
       compatibilityStatus,
       isSelected: isCompatible && motor.id === selectedMotorId,
-      compatibilityMessages: [
-        frameCompatibility.message,
-        propellerCompatibility.message,
-      ],
+      compatibilityMessages: [resolvedFrameMessage, resolvedPropellerMessage],
       incompatibilityMessages,
+      t,
       primaryDetails: [
         {
           labelKey: "stator",
@@ -631,21 +647,23 @@ function getBatteryOptions(
   selectedMotor: CatalogMotor | undefined,
   batteries: CatalogBattery[],
   selectedBatteryId: string,
+  t: CompatTranslator,
 ) {
   return getBatteryStepState({
     selectedMotor,
     batteries,
     selectedBatteryId,
-  }).batteryOptions.map((option) =>
-    optionForComponent({
+  }).batteryOptions.map((option) => {
+    const resolvedMessage = resolveCompatibilityMessage(t, option.compatibility);
+
+    return optionForComponent({
       component: option.battery,
       compatibilityStatus: option.compatibilityStatus,
       isSelected: option.isCompatible && option.battery.id === selectedBatteryId,
-      compatibilityMessages: [option.compatibility.message],
+      compatibilityMessages: [resolvedMessage],
       incompatibilityMessages:
-        option.compatibilityStatus === "compatible"
-          ? []
-          : [option.compatibility.message],
+        option.compatibilityStatus === "compatible" ? [] : [resolvedMessage],
+      t,
       primaryDetails: [
         { labelKey: "cellCount", value: `${option.battery.specifications.cell_count}S` },
         {
@@ -667,29 +685,31 @@ function getBatteryOptions(
           value: `${option.battery.specifications.battery_weight_grams} g`,
         },
       ],
-    }),
-  );
+    });
+  });
 }
 
 function getEscOptions(
   selectedBattery: CatalogBattery | undefined,
   escs: CatalogEsc[],
   selectedEscId: string,
+  t: CompatTranslator,
 ) {
   return getEscStepState({
     selectedBattery,
     escs,
     selectedEscId,
-  }).escOptions.map((option) =>
-    optionForComponent({
+  }).escOptions.map((option) => {
+    const resolvedMessage = resolveCompatibilityMessage(t, option.compatibility);
+
+    return optionForComponent({
       component: option.esc,
       compatibilityStatus: option.compatibilityStatus,
       isSelected: option.isCompatible && option.esc.id === selectedEscId,
-      compatibilityMessages: [option.compatibility.message],
+      compatibilityMessages: [resolvedMessage],
       incompatibilityMessages:
-        option.compatibilityStatus === "compatible"
-          ? []
-          : [option.compatibility.message],
+        option.compatibilityStatus === "compatible" ? [] : [resolvedMessage],
+      t,
       primaryDetails: [
         { labelKey: "type", value: option.esc.specifications.esc_type },
         {
@@ -709,8 +729,8 @@ function getEscOptions(
         { labelKey: "firmware", value: option.esc.specifications.firmware },
         { labelKey: "weight", value: `${option.esc.specifications.esc_weight_grams} g` },
       ],
-    }),
-  );
+    });
+  });
 }
 
 function getFlightControllerOptions({
@@ -718,17 +738,20 @@ function getFlightControllerOptions({
   selectedEsc,
   flightControllers,
   selectedFlightControllerId,
+  t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedEsc: Pick<CatalogEsc, "specifications"> | undefined;
   flightControllers: CatalogFlightController[];
   selectedFlightControllerId: string;
+  t: CompatTranslator;
 }) {
   return getFlightControllerStepState({
     selectedBattery,
     selectedEsc,
     flightControllers,
     selectedFlightControllerId,
+    t,
   }).flightControllerOptions.map((option) =>
     optionForComponent({
       component: option.flightController,
@@ -737,10 +760,11 @@ function getFlightControllerOptions({
         option.isCompatible &&
         option.flightController.id === selectedFlightControllerId,
       compatibilityMessages: [
-        option.batteryCompatibility.message,
-        option.escCompatibility.message,
+        resolveCompatibilityMessage(t, option.batteryCompatibility),
+        resolveCompatibilityMessage(t, option.escCompatibility),
       ],
       incompatibilityMessages: option.incompatibilityMessages,
+      t,
       primaryDetails: [
         { labelKey: "mcu", value: option.flightController.specifications.mcu },
         {
@@ -774,22 +798,24 @@ function getRadioReceiverOptions(
   selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined,
   radioReceivers: CatalogRadioReceiver[],
   selectedRadioReceiverId: string,
+  t: CompatTranslator,
 ) {
   return getRadioReceiverStepState({
     selectedFlightController,
     radioReceivers,
     selectedRadioReceiverId,
-  }).radioReceiverOptions.map((option) =>
-    optionForComponent({
+  }).radioReceiverOptions.map((option) => {
+    const resolvedMessage = resolveCompatibilityMessage(t, option.compatibility);
+
+    return optionForComponent({
       component: option.radioReceiver,
       compatibilityStatus: option.compatibilityStatus,
       isSelected:
         option.isCompatible && option.radioReceiver.id === selectedRadioReceiverId,
-      compatibilityMessages: [option.compatibility.message],
+      compatibilityMessages: [resolvedMessage],
       incompatibilityMessages:
-        option.compatibilityStatus === "compatible"
-          ? []
-          : [option.compatibility.message],
+        option.compatibilityStatus === "compatible" ? [] : [resolvedMessage],
+      t,
       primaryDetails: [
         { labelKey: "protocol", value: option.radioReceiver.specifications.radio_protocol },
         { labelKey: "frequency", value: option.radioReceiver.specifications.frequency_band },
@@ -814,8 +840,8 @@ function getRadioReceiverOptions(
           ),
         },
       ],
-    }),
-  );
+    });
+  });
 }
 
 function getVideoTransmitterOptions({
@@ -824,12 +850,14 @@ function getVideoTransmitterOptions({
   selectedRadioReceiver,
   videoTransmitters,
   selectedVideoTransmitterId,
+  t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   videoTransmitters: CatalogVideoTransmitter[];
   selectedVideoTransmitterId: string;
+  t: CompatTranslator;
 }) {
   return getVideoTransmitterStepState({
     selectedBattery,
@@ -837,6 +865,7 @@ function getVideoTransmitterOptions({
     selectedRadioReceiver,
     videoTransmitters,
     selectedVideoTransmitterId,
+    t,
   }).videoTransmitterOptions.map((option) =>
     optionForComponent({
       component: option.videoTransmitter,
@@ -845,10 +874,11 @@ function getVideoTransmitterOptions({
         option.isCompatible &&
         option.videoTransmitter.id === selectedVideoTransmitterId,
       compatibilityMessages: [
-        option.batteryCompatibility.message,
-        option.uartBudgetCompatibility.message,
+        resolveCompatibilityMessage(t, option.batteryCompatibility),
+        resolveCompatibilityMessage(t, option.uartBudgetCompatibility),
       ],
       incompatibilityMessages: option.incompatibilityMessages,
+      t,
       primaryDetails: [
         { labelKey: "videoSystem", value: option.videoTransmitter.specifications.video_system },
         { labelKey: "frequency", value: option.videoTransmitter.specifications.frequency_band },
@@ -892,12 +922,14 @@ function getGpsOptions({
   selectedVideoTransmitter,
   gpsModules,
   selectedGpsModuleId,
+  t,
 }: {
   selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
   gpsModules: CatalogGpsModule[];
   selectedGpsModuleId: string;
+  t: CompatTranslator;
 }) {
   return getGpsModuleStepState({
     selectedFlightController,
@@ -905,13 +937,15 @@ function getGpsOptions({
     selectedVideoTransmitter,
     gpsModules,
     selectedGpsModuleId,
+    t,
   }).gpsModuleOptions.map((option) =>
     optionForComponent({
       component: option.gpsModule,
       compatibilityStatus: option.compatibilityStatus,
       isSelected: option.isCompatible && option.gpsModule.id === selectedGpsModuleId,
-      compatibilityMessages: [option.compatibility.message],
+      compatibilityMessages: [resolveCompatibilityMessage(t, option.compatibility)],
       incompatibilityMessages: option.incompatibilityMessages,
+      t,
       primaryDetails: [
         { labelKey: "type", value: option.gpsModule.specifications.module_type },
         { labelKey: "fcConnection", value: option.gpsModule.specifications.fc_connection },
@@ -948,18 +982,21 @@ function getBuzzerOptions(
   selectedBattery: CatalogBattery | undefined,
   buzzers: CatalogBuzzer[],
   selectedBuzzerId: string,
+  t: CompatTranslator,
 ) {
   return getBuzzerStepState({
     selectedBattery,
     buzzers,
     selectedBuzzerId,
+    t,
   }).buzzerOptions.map((option) =>
     optionForComponent({
       component: option.buzzer,
       compatibilityStatus: option.compatibilityStatus,
       isSelected: option.isCompatible && option.buzzer.id === selectedBuzzerId,
-      compatibilityMessages: [option.compatibility.message],
+      compatibilityMessages: [resolveCompatibilityMessage(t, option.compatibility)],
       incompatibilityMessages: option.incompatibilityMessages,
+      t,
       primaryDetails: [
         { labelKey: "type", value: option.buzzer.specifications.buzzer_type },
         {
@@ -1004,19 +1041,22 @@ function getFpvCameraOptions(
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined,
   fpvCameras: CatalogFpvCamera[],
   selectedFpvCameraId: string,
+  t: CompatTranslator,
 ) {
   return getFpvCameraStepState({
     selectedVideoTransmitter,
     fpvCameras,
     selectedFpvCameraId,
+    t,
   }).fpvCameraOptions.map((option) =>
     optionForComponent({
       component: option.fpvCamera,
       compatibilityStatus: option.compatibilityStatus,
       isSelected:
         option.isCompatible && option.fpvCamera.id === selectedFpvCameraId,
-      compatibilityMessages: [option.compatibility.message],
+      compatibilityMessages: [resolveCompatibilityMessage(t, option.compatibility)],
       incompatibilityMessages: option.incompatibilityMessages,
+      t,
       primaryDetails: [
         { labelKey: "videoSystem", value: option.fpvCamera.specifications.video_system },
         {
@@ -1056,11 +1096,13 @@ function getVideoAntennaOptions(
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined,
   videoAntennas: CatalogVideoAntenna[],
   selectedVideoAntennaId: string,
+  t: CompatTranslator,
 ) {
   return getVideoAntennaStepState({
     selectedVideoTransmitter,
     videoAntennas,
     selectedVideoAntennaId,
+    t,
   }).videoAntennaOptions.map((option) =>
     optionForComponent({
       component: option.videoAntenna,
@@ -1068,8 +1110,9 @@ function getVideoAntennaOptions(
       isSelected:
         option.isCompatible &&
         option.videoAntenna.id === selectedVideoAntennaId,
-      compatibilityMessages: [option.compatibility.message],
+      compatibilityMessages: [resolveCompatibilityMessage(t, option.compatibility)],
       incompatibilityMessages: option.incompatibilityMessages,
+      t,
       primaryDetails: [
         { labelKey: "frequency", value: option.videoAntenna.specifications.frequency_band },
         { labelKey: "connector", value: option.videoAntenna.specifications.connector_type },
@@ -1090,9 +1133,16 @@ function getVideoAntennaOptions(
   );
 }
 
+/** Resolving *which* component is selected per category never surfaces
+ * compatibility text, only `.component`/`.selectedX` — so `t` defaults to
+ * an identity resolver when the caller (e.g. the dashboard's pure state
+ * builders) has no translator of its own to thread through. */
+const IDENTITY_COMPAT_TRANSLATOR: CompatTranslator = (key) => key;
+
 export function getSelectedBuilderComponents(
   selection: BuilderSelectionIds,
   catalogs: BuilderCatalogs,
+  t: CompatTranslator = IDENTITY_COMPAT_TRANSLATOR,
 ): SelectedBuilderComponents {
   const nativeStack = catalogs.fcEscStacks.find(
     (stack) => stack.id === selection.fcEscStackId,
@@ -1102,6 +1152,7 @@ export function getSelectedBuilderComponents(
     selectedFrame: frame,
     propellers: catalogs.propellers,
     selectedPropellerId: selection.propellerId,
+    t,
   }).find((option) => option.isSelected)?.component as
     | CatalogPropeller
     | undefined;
@@ -1110,6 +1161,7 @@ export function getSelectedBuilderComponents(
     selectedPropeller: propeller,
     motors: catalogs.motors,
     selectedMotorId: selection.motorId,
+    t,
   }).find((option) => option.isSelected)?.component as CatalogMotor | undefined;
   const battery = getBatteryStepState({
     selectedMotor: motor,
@@ -1139,6 +1191,7 @@ export function getSelectedBuilderComponents(
       : standaloneEsc,
     flightControllers: catalogs.flightControllers,
     selectedFlightControllerId: selection.flightControllerId,
+    t,
   }).selectedFlightController;
   const flightController = standaloneFlightController;
   const flightControllerForDependencies = electronics
@@ -1155,6 +1208,7 @@ export function getSelectedBuilderComponents(
     selectedRadioReceiver: radioReceiver,
     videoTransmitters: catalogs.videoTransmitters,
     selectedVideoTransmitterId: selection.videoTransmitterId,
+    t,
   }).selectedVideoTransmitter;
   const gpsModule = getGpsModuleStepState({
     selectedFlightController: flightControllerForDependencies,
@@ -1162,21 +1216,25 @@ export function getSelectedBuilderComponents(
     selectedVideoTransmitter: videoTransmitter,
     gpsModules: catalogs.gpsModules,
     selectedGpsModuleId: selection.gpsModuleId,
+    t,
   }).selectedGpsModule;
   const buzzer = getBuzzerStepState({
     selectedBattery: battery,
     buzzers: catalogs.buzzers,
     selectedBuzzerId: selection.buzzerId,
+    t,
   }).selectedBuzzer;
   const fpvCamera = getFpvCameraStepState({
     selectedVideoTransmitter: videoTransmitter,
     fpvCameras: catalogs.fpvCameras,
     selectedFpvCameraId: selection.fpvCameraId,
+    t,
   }).selectedFpvCamera;
   const videoAntenna = getVideoAntennaStepState({
     selectedVideoTransmitter: videoTransmitter,
     videoAntennas: catalogs.videoAntennas,
     selectedVideoAntennaId: selection.videoAntennaId,
+    t,
   }).selectedVideoAntenna;
 
   return {
@@ -1256,27 +1314,16 @@ export function getMissingPrerequisiteTarget(
   }
 }
 
-const MISSING_PREREQUISITE_LABELS_FR: Record<
-  BuilderMissingPrerequisiteTarget,
-  string
-> = {
-  frame: "une frame",
-  propeller: "une hélice",
-  motor: "un moteur",
-  battery: "une batterie",
-  esc: "un ESC",
-  flightController: "un contrôleur de vol",
-  radioReceiver: "un récepteur radio",
-  videoTransmitter: "un émetteur vidéo",
-};
-
 export function getMissingPrerequisiteMessage(
   slug: BuilderComponentRouteSlug,
   selected: SelectedBuilderComponents,
+  t: CompatTranslator,
 ): string | null {
   const target = getMissingPrerequisiteTarget(slug, selected);
   return target
-    ? `Sélectionne d’abord ${MISSING_PREREQUISITE_LABELS_FR[target]}.`
+    ? t("Builder.prerequisites.selectFirst", {
+        target: t(`Builder.prerequisites.targets.${target}`),
+      })
     : null;
 }
 
@@ -1383,10 +1430,12 @@ export function getSelectionPageState({
   slug,
   selection,
   catalogs,
+  t,
 }: {
   slug: BuilderComponentRouteSlug;
   selection: BuilderSelectionIds;
   catalogs: BuilderCatalogs;
+  t: CompatTranslator;
 }): SelectionPageState {
   const route = getBuilderComponentRoute(slug);
 
@@ -1394,28 +1443,31 @@ export function getSelectionPageState({
     throw new Error(`Route builder inconnue: ${slug}`);
   }
 
-  const selected = getSelectedBuilderComponents(selection, catalogs);
+  const selected = getSelectedBuilderComponents(selection, catalogs, t);
   const selectedEscForRules = selected.electronics
     ? { specifications: selected.electronics.escSpecifications }
     : selected.esc;
   const selectedFlightControllerForRules = selected.electronics
     ? { specifications: selected.electronics.flightControllerSpecifications }
     : selected.flightController;
-  const missingPrerequisiteMessage = getMissingPrerequisiteMessage(slug, selected);
+  const missingPrerequisiteMessage = getMissingPrerequisiteMessage(
+    slug,
+    selected,
+    t,
+  );
   const disabledState = { route };
 
   if (
     selection.fcEscStackId &&
     (slug === "esc" || slug === "flight-controller")
   ) {
-    const message =
-      "Une stack FC + ESC est sélectionnée. Retirez-la pour choisir ces composants séparément.";
+    const message = t("Builder.dashboard.messages.stackSelectedRemoveToSeparate");
     return {
       ...disabledState,
       isDisabled: true,
       message,
       changePrerequisiteRedirect: null,
-      options: getDisabledPrerequisiteOptions({ slug, catalogs, message }),
+      options: getDisabledPrerequisiteOptions({ slug, catalogs, message, t }),
     };
   }
 
@@ -1429,6 +1481,7 @@ export function getSelectionPageState({
         slug,
         catalogs,
         message: missingPrerequisiteMessage,
+        t,
       }),
     };
   }
@@ -1441,8 +1494,11 @@ export function getSelectionPageState({
             component: frame,
             compatibilityStatus: "compatible",
             isSelected: frame.id === selection.frameId,
-            compatibilityMessages: ["Compatible"],
+            compatibilityMessages: [
+              t("Builder.selectionPage.compatibilityStatus.compatible"),
+            ],
             incompatibilityMessages: [],
+            t,
             primaryDetails: [
               { labelKey: "size", value: `${frame.specifications.wheelbase_mm} mm` },
               {
@@ -1478,6 +1534,7 @@ export function getSelectionPageState({
           selectedFrame: selected.frame,
           propellers: catalogs.propellers,
           selectedPropellerId: selection.propellerId,
+          t,
         });
       case "motor":
         return getMotorSelectionOptions({
@@ -1485,23 +1542,26 @@ export function getSelectionPageState({
           selectedPropeller: selected.propeller,
           motors: catalogs.motors,
           selectedMotorId: selection.motorId,
+          t,
         });
       case "battery":
-        return getBatteryOptions(selected.motor, catalogs.batteries, selection.batteryId);
+        return getBatteryOptions(selected.motor, catalogs.batteries, selection.batteryId, t);
       case "esc":
-        return getEscOptions(selected.battery, catalogs.escs, selection.escId);
+        return getEscOptions(selected.battery, catalogs.escs, selection.escId, t);
       case "flight-controller":
         return getFlightControllerOptions({
           selectedBattery: selected.battery,
           selectedEsc: selectedEscForRules,
           flightControllers: catalogs.flightControllers,
           selectedFlightControllerId: selection.flightControllerId,
+          t,
         });
       case "radio-receiver":
         return getRadioReceiverOptions(
           selectedFlightControllerForRules,
           catalogs.radioReceivers,
           selection.radioReceiverId,
+          t,
         );
       case "video-transmitter":
         return getVideoTransmitterOptions({
@@ -1510,6 +1570,7 @@ export function getSelectionPageState({
           selectedRadioReceiver: selected.radioReceiver,
           videoTransmitters: catalogs.videoTransmitters,
           selectedVideoTransmitterId: selection.videoTransmitterId,
+          t,
         });
       case "gps-module":
         return getGpsOptions({
@@ -1518,20 +1579,23 @@ export function getSelectionPageState({
           selectedVideoTransmitter: selected.videoTransmitter,
           gpsModules: catalogs.gpsModules,
           selectedGpsModuleId: selection.gpsModuleId,
+          t,
         });
       case "buzzer":
-        return getBuzzerOptions(selected.battery, catalogs.buzzers, selection.buzzerId);
+        return getBuzzerOptions(selected.battery, catalogs.buzzers, selection.buzzerId, t);
       case "fpv-camera":
         return getFpvCameraOptions(
           selected.videoTransmitter,
           catalogs.fpvCameras,
           selection.fpvCameraId,
+          t,
         );
       case "video-antenna":
         return getVideoAntennaOptions(
           selected.videoTransmitter,
           catalogs.videoAntennas,
           selection.videoAntennaId,
+          t,
         );
     }
   })();
@@ -1558,7 +1622,13 @@ export function getSelectionPageState({
       );
 
       if (prerequisiteComponent && prerequisiteRoute) {
-        noCompatibleOptionsMessage = prerequisiteInfo.buildMessage(prerequisiteComponent);
+        noCompatibleOptionsMessage = t(
+          `Builder.noCompatibleOptions.${prerequisiteInfo.messageKey}`,
+          {
+            brand: prerequisiteComponent.brand,
+            model: prerequisiteComponent.model,
+          },
+        );
         changePrerequisiteRedirect = {
           prerequisiteKey: prerequisiteInfo.prerequisiteKey,
           path: prerequisiteRoute.path,
@@ -1567,7 +1637,10 @@ export function getSelectionPageState({
     }
 
     if (noCompatibleOptionsMessage === null) {
-      noCompatibleOptionsMessage = NO_COMPATIBLE_OPTIONS_FALLBACK_MESSAGE[slug] ?? null;
+      const fallbackKey = NO_COMPATIBLE_OPTIONS_FALLBACK_KEY[slug];
+      noCompatibleOptionsMessage = fallbackKey
+        ? t(`Builder.noCompatibleOptions.${fallbackKey}`)
+        : null;
     }
   }
 

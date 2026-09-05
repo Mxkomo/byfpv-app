@@ -22,6 +22,7 @@ import { resolveBuilderComponentDetail } from "./builder-component-detail";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import { createEmptyBuilderSelectionIds } from "./builder-selection-state";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const frame = {
   id: "frame-good",
@@ -454,6 +455,7 @@ function getComparisonState(
     slug: categorySlug,
     selection,
     catalogs,
+    t: testFrenchCompatTranslator,
   });
 
   return resolveBuilderComponentComparisonEntryState(detail, pageState);

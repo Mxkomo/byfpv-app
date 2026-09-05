@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadBuilderCatalogs } from "../../[locale]/builder/load-builder-catalogs";
 import { parseCloudSavedBuildRecords } from "../../[locale]/builder/saved-builder-configurations-cloud-merge";
 import { resolveSavedBuilderConfiguration } from "../../[locale]/builder/saved-builder-configurations";
+import { createFrenchCompatTranslator } from "../../[locale]/builder/builder-component-comparison";
 import {
   formatBuilderWeight,
   formatBuilderWeightSummary,
@@ -62,7 +63,11 @@ export default async function SharedBuildRoute({
   }
 
   const resolution = resolveSavedBuilderConfiguration(build, catalogs);
-  const result = getBuilderResult(resolution.sanitizedSelection, catalogs);
+  const result = getBuilderResult(
+    resolution.sanitizedSelection,
+    catalogs,
+    createFrenchCompatTranslator(),
+  );
   const statusLabel =
     result.status === "incomplete"
       ? "Configuration incomplète"

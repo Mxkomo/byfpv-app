@@ -24,6 +24,7 @@ import {
 } from "./builder-selection-adapters";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import type { CompatTranslator } from "../../../features/compatibility/resolve-compatibility-message";
 
 export type BuilderComponentSpecificationRow = {
   key: string;
@@ -619,15 +620,18 @@ export function getBuilderComponentDetailSelectionState({
   detail,
   selection,
   catalogs,
+  t,
 }: {
   detail: BuilderComponentDetail;
   selection: BuilderSelectionIds;
   catalogs: BuilderCatalogs;
+  t: CompatTranslator;
 }): BuilderComponentDetailSelectionState {
   const pageState = getSelectionPageState({
     slug: detail.categorySlug,
     selection,
     catalogs,
+    t,
   });
   const option =
     pageState.options.find((candidate) => candidate.component.id === detail.componentId) ??

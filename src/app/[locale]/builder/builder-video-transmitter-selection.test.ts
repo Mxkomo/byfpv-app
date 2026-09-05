@@ -14,6 +14,7 @@ import {
   getVideoTransmitterSummaryValues,
   updateSelectionAfterRadioReceiverChange,
 } from "./builder-video-transmitter-selection";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const createBattery = (
   overrides: Partial<CatalogBattery["specifications"]> = {},
@@ -166,6 +167,7 @@ function getState(selectedVideoTransmitterId = "") {
     selectedRadioReceiver: radioReceiver,
     videoTransmitters,
     selectedVideoTransmitterId,
+    t: testFrenchCompatTranslator,
   });
 }
 
@@ -189,6 +191,7 @@ describe("builder video transmitter integration", () => {
       selectedRadioReceiver: radioReceiver,
       videoTransmitters: [compatibleVideoTransmitter],
       selectedVideoTransmitterId: compatibleVideoTransmitter.id,
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.isDisabled).toBe(true);
@@ -203,6 +206,7 @@ describe("builder video transmitter integration", () => {
       selectedRadioReceiver: radioReceiver,
       videoTransmitters: [compatibleVideoTransmitter],
       selectedVideoTransmitterId: compatibleVideoTransmitter.id,
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.isDisabled).toBe(true);
@@ -217,6 +221,7 @@ describe("builder video transmitter integration", () => {
       selectedRadioReceiver: undefined,
       videoTransmitters: [compatibleVideoTransmitter],
       selectedVideoTransmitterId: compatibleVideoTransmitter.id,
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.isDisabled).toBe(true);
@@ -231,6 +236,7 @@ describe("builder video transmitter integration", () => {
       selectedRadioReceiver: undefined,
       videoTransmitters: [compatibleVideoTransmitter],
       selectedVideoTransmitterId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBe(
@@ -274,6 +280,7 @@ describe("builder video transmitter integration", () => {
         createVideoTransmitter({ id: "uart-under", uartCountRequired: 1 }),
       ],
       selectedVideoTransmitterId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.videoTransmitterOptions[0]?.uartBudgetCompatibility.compatible).toBe(
@@ -293,6 +300,7 @@ describe("builder video transmitter integration", () => {
         createVideoTransmitter({ id: "uart-exact", uartCountRequired: 2 }),
       ],
       selectedVideoTransmitterId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.videoTransmitterOptions[0]?.uartBudgetCompatibility.compatible).toBe(
@@ -312,6 +320,7 @@ describe("builder video transmitter integration", () => {
         createVideoTransmitter({ id: "uart-over", uartCountRequired: 2 }),
       ],
       selectedVideoTransmitterId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.videoTransmitterOptions[0]?.uartBudgetCompatibility.compatible).toBe(
@@ -364,6 +373,7 @@ describe("builder video transmitter integration", () => {
       selectedRadioReceiver: radioReceiver,
       videoTransmitters: incompatibleVideoTransmitters,
       selectedVideoTransmitterId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBe(NO_COMPATIBLE_VIDEO_TRANSMITTER_MESSAGE);

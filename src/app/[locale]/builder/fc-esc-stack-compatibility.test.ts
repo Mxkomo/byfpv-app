@@ -23,6 +23,7 @@ import {
   createBuilderSelectionFixture,
 } from "./builder-test-fixtures";
 import { evaluateFcEscStackCompatibility } from "./fc-esc-stack-compatibility";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const frame = {
   id: "frame-apex",
@@ -228,7 +229,7 @@ describe("golden path Builder avec stack FC + ESC", () => {
       ["motor", motor.id],
       ["battery", battery.id],
     ] as const) {
-      const page = getSelectionPageState({ slug, selection, catalogs });
+      const page = getSelectionPageState({ slug, selection, catalogs, t: testFrenchCompatTranslator });
       expect(page.message).toBeNull();
       expect(page.options.find((option) => option.component.id === id)?.isCompatible)
         .toBe(true);
@@ -236,7 +237,7 @@ describe("golden path Builder avec stack FC + ESC", () => {
     }
 
     expect(
-      evaluateFcEscStackCompatibility({ stack, selection, catalogs }).status,
+      evaluateFcEscStackCompatibility({ stack, selection, catalogs, t: testFrenchCompatTranslator }).status,
     ).toBe("compatible");
 
     selection = selectFcEscStack(selection, stack.id);
@@ -251,7 +252,7 @@ describe("golden path Builder avec stack FC + ESC", () => {
       ["video-antenna", videoAntenna],
     ] as const) {
       const previousSelection = selection;
-      const page = getSelectionPageState({ slug, selection, catalogs });
+      const page = getSelectionPageState({ slug, selection, catalogs, t: testFrenchCompatTranslator });
       const option = page.options.find(
         (candidate) => candidate.component.id === component.id,
       );
@@ -291,7 +292,7 @@ describe("golden path Builder avec stack FC + ESC", () => {
       missingCompatibleComponents: [],
     });
 
-    const result = getBuilderResult(selection, catalogs);
+    const result = getBuilderResult(selection, catalogs, testFrenchCompatTranslator);
     expect(result.status).toBe("compatible");
     expect(result.missingComponents).toEqual([]);
     const stackLines = result.lines.filter(
@@ -350,6 +351,7 @@ describe("golden path Builder avec stack FC + ESC", () => {
         stack,
         selection: createBuilderSelectionFixture(),
         catalogs,
+      t: testFrenchCompatTranslator,
       }).status,
     ).toBe("indeterminate");
 
@@ -374,6 +376,7 @@ describe("golden path Builder avec stack FC + ESC", () => {
           batteryId: battery.id,
         }),
         catalogs,
+      t: testFrenchCompatTranslator,
       }).status,
     ).toBe("incompatible");
   });
@@ -401,6 +404,7 @@ describe("golden path Builder avec stack FC + ESC", () => {
         batteryId: battery.id,
       }),
       catalogs,
+    t: testFrenchCompatTranslator,
     });
 
     expect(result.status).not.toBe("incompatible");
@@ -430,6 +434,7 @@ describe("golden path Builder avec stack FC + ESC", () => {
         ...catalogs,
         frames: [upperCaseFrame],
       }),
+    t: testFrenchCompatTranslator,
     });
 
     expect(result.messages).not.toContain(
@@ -465,6 +470,7 @@ describe("golden path Builder avec stack FC + ESC", () => {
         batteryId: battery.id,
       }),
       catalogs,
+    t: testFrenchCompatTranslator,
     });
 
     expect(result.status).not.toBe("incompatible");
@@ -507,6 +513,7 @@ describe("golden path Builder avec stack FC + ESC", () => {
         ...catalogs,
         frames: [miniFrame],
       }),
+    t: testFrenchCompatTranslator,
     });
 
     expect(result.status).not.toBe("incompatible");
@@ -532,6 +539,7 @@ describe("golden path Builder avec stack FC + ESC", () => {
           },
         ],
       }),
+      t: testFrenchCompatTranslator,
     });
 
     expect(result.status).toBe("incompatible");

@@ -28,6 +28,7 @@ import {
   createBuilderComparisonDetailPath,
   createBuilderComponentComparisonPath,
   createBuilderComponentComparisonRows,
+  createFrenchCompatTranslator,
   parseBuilderComponentComparisonQuery,
   resolveBuilderComponentComparison,
   resolveBuilderComponentComparisonEntryState,
@@ -558,7 +559,12 @@ function getStateByComponentId({
             (candidate) => candidate.id === detail.id,
           );
           const compatibility = stack
-            ? evaluateFcEscStackCompatibility({ stack, selection, catalogs })
+            ? evaluateFcEscStackCompatibility({
+                stack,
+                selection,
+                catalogs,
+                t: createFrenchCompatTranslator(),
+              })
             : null;
           const isSelected = selection.fcEscStackId === detail.id;
           const hasStandaloneElectronics =
@@ -605,7 +611,12 @@ function getStateByComponentId({
     );
   }
 
-  const pageState = getSelectionPageState({ slug: category, selection, catalogs });
+  const pageState = getSelectionPageState({
+    slug: category,
+    selection,
+    catalogs,
+    t: createFrenchCompatTranslator(),
+  });
 
   return new Map(
     details
@@ -718,6 +729,7 @@ export function BuilderComponentComparisonPage({
       slug: detail.categorySlug,
       selection: currentSelection,
       catalogs,
+      t: createFrenchCompatTranslator(),
     });
     const currentState = resolveBuilderComponentComparisonEntryState(
       detail,

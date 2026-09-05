@@ -16,6 +16,7 @@ import {
   getBuilderResult,
 } from "./builder-result";
 import { formatComponentPrice } from "./format-component-price";
+import { testFrenchCompatTranslator } from "../compatibility/test-compat-translator";
 
 const frame = {
   id: "frame-good",
@@ -424,7 +425,7 @@ const catalogsWithStack: BuilderCatalogs = {
 };
 
 function getCompleteResult() {
-  return getBuilderResult(completeSelection, catalogs);
+  return getBuilderResult(completeSelection, catalogs, testFrenchCompatTranslator);
 }
 
 function buildOffer(
@@ -454,13 +455,13 @@ function buildOffer(
 describe("builder result completeness", () => {
   it("marque une sélection vide comme incomplète", () => {
     expect(
-      getBuilderResult(createEmptyBuilderSelectionIds(), catalogs).status,
+      getBuilderResult(createEmptyBuilderSelectionIds(), catalogs, testFrenchCompatTranslator).status,
     ).toBe("incomplete");
   });
 
   it("liste les dix composants requis manquants dans l'ordre du builder (GPS et buzzer sont optionnels)", () => {
     expect(
-      getBuilderResult(createEmptyBuilderSelectionIds(), catalogs)
+      getBuilderResult(createEmptyBuilderSelectionIds(), catalogs, testFrenchCompatTranslator)
         .missingComponents,
     ).toEqual([
       "une frame",
@@ -479,8 +480,7 @@ describe("builder result completeness", () => {
   it("traite un ID introuvable comme un composant manquant", () => {
     const result = getBuilderResult(
       { ...completeSelection, frameId: "missing-frame" },
-      catalogs,
-    );
+      catalogs, testFrenchCompatTranslator);
 
     expect(result.status).toBe("incomplete");
     expect(result.missingComponents).toContain("une frame");
@@ -488,15 +488,14 @@ describe("builder result completeness", () => {
 
   it("ne déclare jamais une configuration incomplète compatible", () => {
     expect(
-      getBuilderResult(createEmptyBuilderSelectionIds(), catalogs).status,
+      getBuilderResult(createEmptyBuilderSelectionIds(), catalogs, testFrenchCompatTranslator).status,
     ).not.toBe("compatible");
   });
 
   it("marque une configuration sans GPS ni buzzer comme complète et compatible (composants optionnels)", () => {
     const result = getBuilderResult(
       { ...completeSelection, gpsModuleId: "", buzzerId: "" },
-      catalogs,
-    );
+      catalogs, testFrenchCompatTranslator);
 
     expect(result.status).toBe("compatible");
     expect(result.missingComponents).toEqual([]);
@@ -517,8 +516,7 @@ describe("builder result completeness", () => {
   it("marque une configuration complète avec un échec comme incompatible", () => {
     const result = getBuilderResult(
       { ...completeSelection, propellerId: incompatiblePropeller.id },
-      catalogs,
-    );
+      catalogs, testFrenchCompatTranslator);
 
     expect(result.status).toBe("incompatible");
   });
@@ -540,8 +538,7 @@ describe("builder result completeness", () => {
         ...catalogs,
         escs: [stackEsc],
         flightControllers: [stackFlightController],
-      },
-    );
+      }, testFrenchCompatTranslator);
     const stackLines = result.lines.filter(
       (line) => line.componentSlug === stackEsc.slug,
     );
@@ -570,8 +567,7 @@ describe("builder result completeness", () => {
         ...catalogs,
         escs: [esc, stackEsc],
         flightControllers: [stackFlightController],
-      },
-    );
+      }, testFrenchCompatTranslator);
     const orphanMemberLine = result.lines.find(
       (line) => line.slug === "flight-controller",
     );
@@ -606,8 +602,7 @@ describe("builder result completeness", () => {
         ...catalogs,
         escs: [stackEsc],
         flightControllers: [corruptedFlightController],
-      },
-    );
+      }, testFrenchCompatTranslator);
     const fcAndEscLines = result.lines.filter(
       (line) => line.slug === "esc" || line.slug === "flight-controller",
     );
@@ -625,6 +620,7 @@ describe("builder result completeness", () => {
     const state = getBuilderDashboardResultCardState({
       selection: createEmptyBuilderSelectionIds(),
       catalogs,
+      t: testFrenchCompatTranslator,
     });
 
     expect(state).toMatchObject({
@@ -638,6 +634,7 @@ describe("builder result completeness", () => {
     const state = getBuilderDashboardResultCardState({
       selection: completeSelection,
       catalogs,
+      t: testFrenchCompatTranslator,
     });
 
     expect(state.status).toBe("compatible");
@@ -648,6 +645,7 @@ describe("builder result completeness", () => {
     const state = getBuilderDashboardResultCardState({
       selection: { ...completeSelection, propellerId: incompatiblePropeller.id },
       catalogs,
+      t: testFrenchCompatTranslator,
     });
 
     expect(state.status).toBe("incompatible");
@@ -658,6 +656,7 @@ describe("builder result completeness", () => {
     const withoutOffers = getBuilderDashboardResultCardState({
       selection: completeSelection,
       catalogs,
+      t: testFrenchCompatTranslator,
     });
     const withOffers = getBuilderDashboardResultCardState({
       selection: completeSelection,
@@ -682,6 +681,7 @@ describe("builder result completeness", () => {
           updatedAt: "2026-08-06T10:00:00.000Z",
         },
       },
+      t: testFrenchCompatTranslator,
     });
 
     expect(withOffers.priceLabel).not.toBe(withoutOffers.priceLabel);
@@ -692,19 +692,21 @@ describe("builder result completeness", () => {
       getBuilderDashboardResultCardState({
         selection: createEmptyBuilderSelectionIds(),
         catalogs,
-      }),
+      t: testFrenchCompatTranslator,
+    }),
     ).not.toThrow();
     expect(
       getBuilderDashboardResultCardState({
         selection: createEmptyBuilderSelectionIds(),
         catalogs,
-      }).priceLabel,
+      t: testFrenchCompatTranslator,
+    }).priceLabel,
     ).toBe("Prix inconnu");
   });
 
   it("n'exécute aucun contrôle de compatibilité pour une configuration incomplète", () => {
     expect(
-      getBuilderResult(createEmptyBuilderSelectionIds(), catalogs)
+      getBuilderResult(createEmptyBuilderSelectionIds(), catalogs, testFrenchCompatTranslator)
         .compatibilityChecks,
     ).toEqual([]);
   });
@@ -817,7 +819,7 @@ describe("builder result quantities, prices and weights", () => {
       ...catalogs,
       motors: [{ ...motor, priceCents: null }],
     };
-    const result = getBuilderResult(completeSelection, catalogsWithoutMotorPrice);
+    const result = getBuilderResult(completeSelection, catalogsWithoutMotorPrice, testFrenchCompatTranslator);
     const motorLine = result.lines.find((line) => line.slug === "motor");
 
     expect(motorLine).toMatchObject({
@@ -857,7 +859,7 @@ describe("builder result quantities, prices and weights", () => {
       ...catalogs,
       motors: [{ ...motor, specifications: { ...motor.specifications, motor_weight_grams: null as unknown as number } }],
     };
-    const result = getBuilderResult(completeSelection, catalogsWithoutMotorWeight);
+    const result = getBuilderResult(completeSelection, catalogsWithoutMotorWeight, testFrenchCompatTranslator);
 
     expect(result.weight.totalGrams).toBeNull();
     expect(result.weight.unknownWeightCategories).toEqual(["Moteur"]);
@@ -993,8 +995,7 @@ describe("builder result compatibility checks", () => {
   it("expose les raisons d'un contrôle incompatible", () => {
     const result = getBuilderResult(
       { ...completeSelection, propellerId: incompatiblePropeller.id },
-      catalogs,
-    );
+      catalogs, testFrenchCompatTranslator);
     const check = result.compatibilityChecks.find(
       (candidate) => candidate.id === "frame-propeller",
     );
@@ -1032,7 +1033,7 @@ describe("builder result compatibility checks — build avec stack FC+ESC native
   ];
 
   it("agrège toutes les vérifications indépendantes du FC/ESC, pas seulement le contrôle batterie-stack", () => {
-    const result = getBuilderResult(stackSelection, catalogsWithStack);
+    const result = getBuilderResult(stackSelection, catalogsWithStack, testFrenchCompatTranslator);
     const ids = result.compatibilityChecks.map((check) => check.id);
 
     expect(ids).toEqual(expect.arrayContaining(independentCheckIds));
@@ -1045,15 +1046,14 @@ describe("builder result compatibility checks — build avec stack FC+ESC native
   it("ne duplique pas la vérification batterie × FC/ESC en checks séparés", () => {
     const ids = getBuilderResult(
       stackSelection,
-      catalogsWithStack,
-    ).compatibilityChecks.map((check) => check.id);
+      catalogsWithStack, testFrenchCompatTranslator).compatibilityChecks.map((check) => check.id);
 
     expect(ids).not.toContain("battery-esc");
     expect(ids).not.toContain("battery-flight-controller");
   });
 
   it("marque le build compatible quand la stack et le reste de la sélection le sont", () => {
-    expect(getBuilderResult(stackSelection, catalogsWithStack).status).toBe(
+    expect(getBuilderResult(stackSelection, catalogsWithStack, testFrenchCompatTranslator).status).toBe(
       "compatible",
     );
   });
@@ -1061,8 +1061,7 @@ describe("builder result compatibility checks — build avec stack FC+ESC native
   it("détecte une incompatibilité indépendante de la stack (frame-hélice) au lieu de l'ignorer", () => {
     const result = getBuilderResult(
       { ...stackSelection, propellerId: incompatiblePropeller.id },
-      catalogsWithStack,
-    );
+      catalogsWithStack, testFrenchCompatTranslator);
     const framePropellerCheck = result.compatibilityChecks.find(
       (check) => check.id === "frame-propeller",
     );
@@ -1082,7 +1081,7 @@ describe("builder result compatibility checks — build avec stack FC+ESC native
     const result = getBuilderResult(stackSelection, {
       ...catalogsWithStack,
       fcEscStacks: [mismatchedStack],
-    });
+    }, testFrenchCompatTranslator);
     const escFlightControllerCheck = result.compatibilityChecks.find(
       (check) => check.id === "esc-flight-controller",
     );
@@ -1100,7 +1099,7 @@ describe("builder result nulls, formatting, order and purity", () => {
     };
 
     expect(
-      getBuilderResult(completeSelection, catalogsWithUnknownPropellerPrice)
+      getBuilderResult(completeSelection, catalogsWithUnknownPropellerPrice, testFrenchCompatTranslator)
         .price.totalCents,
     ).toBe(32586);
   });
@@ -1112,7 +1111,7 @@ describe("builder result nulls, formatting, order and purity", () => {
     };
 
     expect(
-      getBuilderResult(completeSelection, catalogsWithUnknownPropellerPrice)
+      getBuilderResult(completeSelection, catalogsWithUnknownPropellerPrice, testFrenchCompatTranslator)
         .price.knownSubtotalCents,
     ).toBe(32586);
   });
@@ -1124,7 +1123,7 @@ describe("builder result nulls, formatting, order and purity", () => {
     };
 
     expect(
-      getBuilderResult(completeSelection, catalogsWithUnknownPropellerPrice)
+      getBuilderResult(completeSelection, catalogsWithUnknownPropellerPrice, testFrenchCompatTranslator)
         .price.unavailableCategories,
     ).toEqual(["Hélice"]);
   });
@@ -1147,7 +1146,7 @@ describe("builder result nulls, formatting, order and purity", () => {
     };
 
     expect(
-      getBuilderResult(completeSelection, catalogsAllUnpriced).price
+      getBuilderResult(completeSelection, catalogsAllUnpriced, testFrenchCompatTranslator).price
         .totalCents,
     ).toBeNull();
   });

@@ -21,7 +21,22 @@ import {
   mapFcEscStackComparisonItem,
   type FcEscStackComparisonItem,
 } from "./compare/fc-esc-stack-comparison";
+import { createTranslator } from "next-intl";
+import type { CompatTranslator } from "../../../features/compatibility/resolve-compatibility-message";
 import messagesFr from "../../../../messages/fr.json";
+
+/** /builder/compare stays 100% French regardless of the active locale (see
+ * resolveComparisonLabel below) — compatibility messages resolved on this
+ * page must do the same, so this binds a real next-intl translator to the
+ * French messages directly instead of following next-intl's routing
+ * locale. */
+export function createFrenchCompatTranslator(): CompatTranslator {
+  // next-intl's inferred key type only accepts its own literal union of
+  // namespaced keys, but resolveCompatibilityMessage builds `Compat.<code>`
+  // keys dynamically — same relaxation CompatTranslator already applies to
+  // useTranslations()'s return type.
+  return createTranslator({ locale: "fr", messages: messagesFr }) as CompatTranslator;
+}
 
 // /builder/compare isn't translated yet (deliberately deferred — see
 // project_byfpv-i18n-translation-rollout memory). specificationRows now

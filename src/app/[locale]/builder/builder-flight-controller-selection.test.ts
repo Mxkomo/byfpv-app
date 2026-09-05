@@ -16,6 +16,7 @@ import {
   getFlightControllerSummaryValues,
   updateSelectionAfterEscChange,
 } from "./builder-flight-controller-selection";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const createBattery = (
   overrides: Partial<CatalogBattery["specifications"]> = {},
@@ -136,6 +137,7 @@ describe("builder flight controller integration", () => {
       selectedEsc: esc,
       flightControllers: [compatibleFlightController],
       selectedFlightControllerId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(
@@ -156,6 +158,7 @@ describe("builder flight controller integration", () => {
         withdrawnStackFlightController,
       ],
       selectedFlightControllerId: withdrawnStackFlightController.id,
+    t: testFrenchCompatTranslator,
     });
 
     expect(
@@ -192,6 +195,7 @@ describe("builder flight controller integration", () => {
       selectedEsc: esc,
       flightControllers: [compatibleFlightController],
       selectedFlightControllerId: compatibleFlightController.id,
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.isDisabled).toBe(true);
@@ -206,6 +210,7 @@ describe("builder flight controller integration", () => {
       selectedEsc: undefined,
       flightControllers: [compatibleFlightController],
       selectedFlightControllerId: compatibleFlightController.id,
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.isDisabled).toBe(true);
@@ -220,6 +225,7 @@ describe("builder flight controller integration", () => {
       selectedEsc: esc,
       flightControllers: [compatibleFlightController],
       selectedFlightControllerId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBe(
@@ -233,6 +239,7 @@ describe("builder flight controller integration", () => {
       selectedEsc: undefined,
       flightControllers: [compatibleFlightController],
       selectedFlightControllerId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBe(SELECT_ESC_BEFORE_FLIGHT_CONTROLLER_MESSAGE);
@@ -248,6 +255,7 @@ describe("builder flight controller integration", () => {
         escCompatibleBatteryIncompatibleFlightController,
       ],
       selectedFlightControllerId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(
@@ -273,6 +281,7 @@ describe("builder flight controller integration", () => {
         compatibleFlightController,
       ],
       selectedFlightControllerId: "",
+    t: testFrenchCompatTranslator,
     });
 
     const option = state.flightControllerOptions.find(
@@ -295,6 +304,7 @@ describe("builder flight controller integration", () => {
         compatibleFlightController,
       ],
       selectedFlightControllerId: "",
+    t: testFrenchCompatTranslator,
     });
 
     const option = state.flightControllerOptions.find(
@@ -314,6 +324,7 @@ describe("builder flight controller integration", () => {
       selectedEsc: esc,
       flightControllers: [compatibleFlightController],
       selectedFlightControllerId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.flightControllerOptions[0]?.flightController).toBe(
@@ -329,6 +340,7 @@ describe("builder flight controller integration", () => {
       selectedEsc: esc,
       flightControllers: [compatibleFlightController],
       selectedFlightControllerId: compatibleFlightController.id,
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.selectedFlightController).toBe(compatibleFlightController);
@@ -484,6 +496,7 @@ describe("builder flight controller integration", () => {
         escCompatibleBatteryIncompatibleFlightController,
       ],
       selectedFlightControllerId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(
@@ -515,6 +528,7 @@ describe("builder flight controller integration", () => {
       selectedEsc,
       flightControllers,
       selectedFlightControllerId: compatibleFlightController.id,
+    t: testFrenchCompatTranslator,
     });
 
     expect(selectedBattery).toEqual(initialBattery);

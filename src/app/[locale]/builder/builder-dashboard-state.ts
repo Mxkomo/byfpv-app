@@ -27,6 +27,7 @@ import {
   type BuilderMissingPrerequisiteTarget,
 } from "./builder-selection-adapters";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import type { CompatTranslator } from "../../../features/compatibility/resolve-compatibility-message";
 import {
   BUILDER_SELECTION_SLOT_SLUGS,
   BUILDER_SELECTION_SLOTS,
@@ -259,12 +260,14 @@ export function getBuilderDashboardResultCardState({
   selection,
   catalogs,
   marketOffers = {},
+  t,
 }: {
   selection: BuilderSelectionIds;
   catalogs: BuilderCatalogs;
   marketOffers?: Record<string, BuilderPublicMarketOffer>;
+  t: CompatTranslator;
 }): BuilderDashboardResultCardState {
-  const baseResult = getBuilderResult(selection, catalogs);
+  const baseResult = getBuilderResult(selection, catalogs, t);
   const result = applyBuilderPublicMarketOfferPrices({
     result: baseResult,
     offers: baseResult.lines.map((line) =>

@@ -120,6 +120,7 @@ function SavedBuildCard({
   isSignedIn: boolean;
 }) {
   const t = useTranslations("Builder.saved");
+  const tRoot = useTranslations();
   const router = useRouter();
   const { setSelection } = useBuilderSelection();
   const { renameBuild, deleteBuild, duplicateBuild } =
@@ -132,7 +133,7 @@ function SavedBuildCard({
   >("idle");
   const [shareError, setShareError] = useState("");
   const resolution = resolveSavedBuilderConfiguration(build, catalogs);
-  const baseResult = getBuilderResult(resolution.sanitizedSelection, catalogs);
+  const baseResult = getBuilderResult(resolution.sanitizedSelection, catalogs, tRoot);
   const resultLineOffers = baseResult.lines.map((line) =>
     resolveBuilderResultLineOffer({ line, catalogs, marketOffers }),
   );

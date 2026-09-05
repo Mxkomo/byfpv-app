@@ -11,6 +11,7 @@ import type { CatalogVideoTransmitter } from "@/features/catalog/video-transmitt
 import { createEmptyBuilderSelectionIds } from "./builder-selection-state";
 import { getSelectionPageState } from "./builder-selection-adapters";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const frame: CatalogFrame = {
   id: "frame-good",
@@ -280,6 +281,7 @@ describe("redirection quand aucune option n'est compatible", () => {
       slug: "video-antenna",
       selection: fullSelection,
       catalogs: baseCatalogs,
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBe(
@@ -299,6 +301,7 @@ describe("redirection quand aucune option n'est compatible", () => {
         ...baseCatalogs,
         videoAntennas: [incompatibleVideoAntenna, compatibleVideoAntenna],
       },
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBeNull();
@@ -318,6 +321,7 @@ describe("redirection quand aucune option n'est compatible", () => {
       slug: "esc",
       selection,
       catalogs: { ...baseCatalogs, escs: [incompatibleEsc] },
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBe("Aucun ESC compatible avec Tattu R-Line 4.0");
@@ -344,6 +348,7 @@ describe("redirection quand aucune option n'est compatible", () => {
         ...baseCatalogs,
         flightControllers: [incompatibleFlightController],
       },
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.changePrerequisiteRedirect).toBeNull();
@@ -378,6 +383,7 @@ describe("redirection quand aucune option n'est compatible", () => {
           },
         ],
       },
+      t: testFrenchCompatTranslator,
     });
 
     expect(state.changePrerequisiteRedirect).toBeNull();

@@ -14,6 +14,7 @@ import {
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import { createEmptyBuilderSelectionIds } from "./builder-selection-state";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const frame = {
   id: "frame-good",
@@ -343,6 +344,7 @@ function getStates(selection: BuilderSelectionIds) {
     entries: getEntries(),
     selection,
     catalogs,
+    t: testFrenchCompatTranslator,
   });
 }
 
@@ -364,6 +366,7 @@ function getStatesWithMissingEntry(selection: BuilderSelectionIds) {
     entries: [...getEntries(), missingEntry],
     selection,
     catalogs,
+    t: testFrenchCompatTranslator,
   });
 }
 

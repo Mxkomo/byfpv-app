@@ -9,6 +9,7 @@ import {
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import { createEmptyBuilderSelectionIds } from "./builder-selection-state";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const frame = {
   id: "frame-good",
@@ -570,6 +571,7 @@ describe("builder component detail selection state", () => {
       detail: requireDetail("frame", frame.slug),
       selection: createEmptyBuilderSelectionIds(),
       catalogs,
+      t: testFrenchCompatTranslator,
     });
 
     expect(state.isCompatible).toBe(true);
@@ -587,6 +589,7 @@ describe("builder component detail selection state", () => {
       detail: requireDetail("frame", frame.slug),
       selection: { ...createEmptyBuilderSelectionIds(), frameId: frame.id },
       catalogs,
+      t: testFrenchCompatTranslator,
     });
 
     expect(state.isSelected).toBe(true);
@@ -597,11 +600,13 @@ describe("builder component detail selection state", () => {
       detail: requireDetail("propeller", oversizedPropeller.slug),
       selection: { ...createEmptyBuilderSelectionIds(), frameId: frame.id },
       catalogs,
+      t: testFrenchCompatTranslator,
     });
     const disabledState = getBuilderComponentDetailSelectionState({
       detail: requireDetail("motor", motor.slug),
       selection: createEmptyBuilderSelectionIds(),
       catalogs,
+      t: testFrenchCompatTranslator,
     });
 
     expect(state.isCompatible).toBe(false);
@@ -630,6 +635,7 @@ describe("builder component detail selection state", () => {
       detail,
       selection,
       catalogs,
+      t: testFrenchCompatTranslator,
     });
     const nextSelection = applyBuilderSelectionChange(
       selection,

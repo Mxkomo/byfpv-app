@@ -21,6 +21,7 @@ export function ComponentCompatibilityPanel({
   catalogs: BuilderCatalogs;
 }) {
   const t = useTranslations("Builder.detail.compatibility");
+  const tRoot = useTranslations();
   const router = useRouter();
   const { setSelection } = useBuilderSelection();
   const { selection, isReady } = useSanitizedBuilderSelection(catalogs);
@@ -45,6 +46,7 @@ export function ComponentCompatibilityPanel({
     detail,
     selection,
     catalogs,
+    t: tRoot,
   });
   const canSelect =
     state.option !== null &&

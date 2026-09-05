@@ -22,6 +22,7 @@ import {
   type SelectionPageState,
 } from "./builder-selection-adapters";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import type { CompatTranslator } from "../../../features/compatibility/resolve-compatibility-message";
 
 export const BUILDER_CATALOG_SORT_VALUES = [
   "name-asc",
@@ -410,10 +411,12 @@ export function getBuilderCatalogEntryStates({
   entries,
   selection,
   catalogs,
+  t,
 }: {
   entries: BuilderCatalogEntry[];
   selection: BuilderSelectionIds;
   catalogs: BuilderCatalogs;
+  t: CompatTranslator;
 }): BuilderCatalogEntryState[] {
   const pageStates = new Map<BuilderComponentRouteSlug, SelectionPageState>();
 
@@ -424,6 +427,7 @@ export function getBuilderCatalogEntryStates({
         slug: route.slug,
         selection,
         catalogs,
+        t,
       }),
     );
   }

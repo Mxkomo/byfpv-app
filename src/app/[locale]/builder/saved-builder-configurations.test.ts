@@ -24,6 +24,7 @@ import {
   type SavedBuilderConfiguration,
 } from "./saved-builder-configurations";
 import { getBuilderResult } from "../../../features/builder/builder-result";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const frame = {
   id: "frame-good",
@@ -857,7 +858,7 @@ describe("saved builder configurations catalog resolution", () => {
     expect(getBuilderSelectionProgress(resolved.sanitizedSelection).selectedCount).toBe(
       8,
     );
-    expect(getBuilderResult(resolved.sanitizedSelection, catalogs).status).toBe(
+    expect(getBuilderResult(resolved.sanitizedSelection, catalogs, testFrenchCompatTranslator).status).toBe(
       "incomplete",
     );
   });
@@ -897,7 +898,7 @@ describe("saved builder configurations catalog resolution", () => {
     expect(getBuilderResult(resolved.sanitizedSelection, {
       ...catalogs,
       fcEscStacks: [withdrawnStack],
-    })).toMatchObject({
+    }, testFrenchCompatTranslator)).toMatchObject({
       weight: expect.objectContaining({
         totalGrams: expect.any(Number),
       }),
@@ -931,6 +932,7 @@ describe("saved builder configurations catalog resolution", () => {
     const result = getBuilderResult(
       resolved.sanitizedSelection,
       activeCatalogs,
+      testFrenchCompatTranslator,
     );
 
     expect(resolved.sanitizedSelection).toEqual(selection);

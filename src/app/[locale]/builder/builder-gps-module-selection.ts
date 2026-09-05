@@ -13,9 +13,12 @@ import {
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import {
   classifyCompatibilityResult,
-  collectCompatibilityMessages,
   type CompatibilityStatus,
 } from "./builder-compatibility-status";
+import {
+  resolveCompatibilityDisplayMessages,
+  type CompatTranslator,
+} from "../../../features/compatibility/resolve-compatibility-message";
 
 export const SELECT_REQUIRED_COMPONENTS_BEFORE_GPS_MODULE_MESSAGE =
   "Sélectionne d’abord un contrôleur de vol, un récepteur radio et un émetteur vidéo pour afficher les modules GPS compatibles.";
@@ -63,11 +66,13 @@ export function getGpsModuleBuilderOptions({
   selectedRadioReceiver,
   selectedVideoTransmitter,
   gpsModules,
+  t,
 }: {
   selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
   gpsModules: CatalogGpsModule[];
+  t: CompatTranslator;
 }): GpsModuleBuilderOption[] {
   if (
     !selectedFlightController ||
@@ -94,7 +99,8 @@ export function getGpsModuleBuilderOptions({
       compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
-      incompatibilityMessages: collectCompatibilityMessages(
+      incompatibilityMessages: resolveCompatibilityDisplayMessages(
+        t,
         compatibility,
         compatibilityStatus,
       ),
@@ -107,17 +113,20 @@ export function getCompatibleGpsModules({
   selectedRadioReceiver,
   selectedVideoTransmitter,
   gpsModules,
+  t,
 }: {
   selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
   gpsModules: CatalogGpsModule[];
+  t: CompatTranslator;
 }): CatalogGpsModule[] {
   return getGpsModuleBuilderOptions({
     selectedFlightController,
     selectedRadioReceiver,
     selectedVideoTransmitter,
     gpsModules,
+    t,
   })
     .filter((option) => option.isCompatible)
     .map((option) => option.gpsModule);
@@ -129,12 +138,14 @@ export function getGpsModuleStepState({
   selectedVideoTransmitter,
   gpsModules,
   selectedGpsModuleId,
+  t,
 }: {
   selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
   gpsModules: CatalogGpsModule[];
   selectedGpsModuleId: string;
+  t: CompatTranslator;
 }): GpsModuleStepState {
   if (
     !selectedFlightController ||
@@ -155,6 +166,7 @@ export function getGpsModuleStepState({
     selectedRadioReceiver,
     selectedVideoTransmitter,
     gpsModules,
+    t,
   });
   const compatibleGpsModules = gpsModuleOptions
     .filter((option) => option.isCompatible)

@@ -27,6 +27,7 @@ import {
   updateSelectionAfterVideoTransmitterChange,
 } from "./builder-video-transmitter-selection";
 import { updateSelectionAfterVideoAntennaChange } from "./builder-video-antenna-selection";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const createBattery = (cellCount: number): CatalogBattery => ({
   id: `battery-${cellCount}s`,
@@ -139,6 +140,7 @@ function getState(selectedBuzzerId = "") {
     selectedBattery: battery,
     buzzers,
     selectedBuzzerId,
+    t: testFrenchCompatTranslator,
   });
 }
 
@@ -161,6 +163,7 @@ describe("builder buzzer integration", () => {
       selectedBattery: undefined,
       buzzers,
       selectedBuzzerId: compatibleBuzzer.id,
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.isDisabled).toBe(true);
@@ -174,6 +177,7 @@ describe("builder buzzer integration", () => {
       selectedBattery: undefined,
       buzzers,
       selectedBuzzerId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBe(SELECT_BATTERY_BEFORE_BUZZER_MESSAGE);
@@ -212,6 +216,7 @@ describe("builder buzzer integration", () => {
       selectedBattery: lowCellBattery,
       buzzers: [compatibleBuzzer],
       selectedBuzzerId: "",
+    t: testFrenchCompatTranslator,
     });
 
     const compatibility = state.buzzerOptions[0]?.compatibility;
@@ -247,9 +252,8 @@ describe("builder buzzer integration", () => {
     const option = getOption(belowMinimumBuzzer.id);
 
     expect(option?.isDisabled).toBe(true);
-    expect(option?.incompatibilityMessages).toEqual(
-      option?.compatibility.incompatibilityMessages,
-    );
+    expect(option?.compatibility.incompatibilityMessages).toHaveLength(1);
+    expect(option?.incompatibilityMessages).toHaveLength(1);
   });
 
   it("affiche l'état sans buzzer compatible sans masquer les options", () => {
@@ -257,6 +261,7 @@ describe("builder buzzer integration", () => {
       selectedBattery: battery,
       buzzers: [belowMinimumBuzzer, aboveMaximumBuzzer],
       selectedBuzzerId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBe(NO_COMPATIBLE_BUZZER_MESSAGE);

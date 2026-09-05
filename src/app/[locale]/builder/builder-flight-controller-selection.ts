@@ -16,6 +16,10 @@ import {
   type CompatibilityStatus,
 } from "./builder-compatibility-status";
 import { selectStandaloneEsc } from "./builder-fc-esc-stack-selection";
+import {
+  resolveCompatibilityMessage,
+  type CompatTranslator,
+} from "../../../features/compatibility/resolve-compatibility-message";
 
 export const SELECT_BATTERY_BEFORE_FLIGHT_CONTROLLER_MESSAGE =
   "Sélectionne d’abord une batterie pour préparer la sélection du contrôleur de vol.";
@@ -56,15 +60,18 @@ export function getCompatibleFlightControllers({
   selectedBattery,
   selectedEsc,
   flightControllers,
+  t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedEsc: Pick<CatalogEsc, "specifications"> | undefined;
   flightControllers: CatalogFlightController[];
+  t: CompatTranslator;
 }): CatalogFlightController[] {
   return getFlightControllerBuilderOptions({
     selectedBattery,
     selectedEsc,
     flightControllers,
+    t,
   })
     .filter((option) => option.isCompatible)
     .map((option) => option.flightController);
@@ -74,10 +81,12 @@ export function getFlightControllerBuilderOptions({
   selectedBattery,
   selectedEsc,
   flightControllers,
+  t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedEsc: Pick<CatalogEsc, "specifications"> | undefined;
   flightControllers: CatalogFlightController[];
+  t: CompatTranslator;
 }): FlightControllerBuilderOption[] {
   if (!selectedBattery || !selectedEsc) {
     return [];
@@ -103,8 +112,8 @@ export function getFlightControllerBuilderOptions({
     ]);
     const isCompatible = compatibilityStatus !== "incompatible";
     const incompatibilityMessages = [
-      batteryResult.compatible ? null : batteryResult.message,
-      escResult.compatible ? null : escResult.message,
+      batteryResult.compatible ? null : resolveCompatibilityMessage(t, batteryResult),
+      escResult.compatible ? null : resolveCompatibilityMessage(t, escResult),
     ].filter((message): message is string => Boolean(message));
 
     return {
@@ -124,11 +133,13 @@ export function getFlightControllerStepState({
   selectedEsc,
   flightControllers,
   selectedFlightControllerId,
+  t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedEsc: Pick<CatalogEsc, "specifications"> | undefined;
   flightControllers: CatalogFlightController[];
   selectedFlightControllerId: string;
+  t: CompatTranslator;
 }): FlightControllerStepState {
   if (!selectedBattery) {
     return {
@@ -154,6 +165,7 @@ export function getFlightControllerStepState({
     selectedBattery,
     selectedEsc,
     flightControllers,
+    t,
   });
   const compatibleFlightControllers = flightControllerOptions
     .filter((option) => option.isCompatible)

@@ -2,6 +2,7 @@ import type { JSONValue, TransactionSql } from "postgres";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createEmptyBuilderSelectionIds } from "../../app/[locale]/builder/builder-selection-state";
 import { getBuilderResult } from "../../features/builder/builder-result";
+import { testFrenchCompatTranslator } from "../../features/compatibility/test-compat-translator";
 import { mapFcEscStackRow } from "../../features/catalog/get-fc-esc-stacks";
 import { createPostgresFcEscStackPublicationTransactionRepository } from "../fc-esc-stack-publication/postgres-fc-esc-stack-publication-repository";
 import { createProviderProductFcEscStackLifecycleService } from "../provider-product-fc-esc-stack-lifecycle/provider-product-fc-esc-stack-lifecycle";
@@ -309,7 +310,7 @@ describe("canonical Review FC ESC stack publication integration", () => {
       fpvCameras: [],
       videoAntennas: [],
       fcEscStacks: [],
-    });
+    }, testFrenchCompatTranslator);
 
     expect(result.lines).toEqual([
       expect.objectContaining({

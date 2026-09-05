@@ -16,6 +16,10 @@ import {
   classifyCompatibilityResult,
   type CompatibilityStatus,
 } from "./builder-compatibility-status";
+import {
+  resolveCompatibilityMessage,
+  type CompatTranslator,
+} from "../../../features/compatibility/resolve-compatibility-message";
 
 export const SELECT_DEPENDENCIES_BEFORE_VIDEO_TRANSMITTER_MESSAGE =
   "Sélectionne d’abord une batterie, un contrôleur de vol et un récepteur radio pour afficher les émetteurs vidéo compatibles.";
@@ -63,17 +67,20 @@ export function getCompatibleVideoTransmitters({
   selectedFlightController,
   selectedRadioReceiver,
   videoTransmitters,
+  t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   videoTransmitters: CatalogVideoTransmitter[];
+  t: CompatTranslator;
 }): CatalogVideoTransmitter[] {
   return getVideoTransmitterBuilderOptions({
     selectedBattery,
     selectedFlightController,
     selectedRadioReceiver,
     videoTransmitters,
+    t,
   })
     .filter((option) => option.isCompatible)
     .map((option) => option.videoTransmitter);
@@ -84,11 +91,13 @@ export function getVideoTransmitterBuilderOptions({
   selectedFlightController,
   selectedRadioReceiver,
   videoTransmitters,
+  t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   videoTransmitters: CatalogVideoTransmitter[];
+  t: CompatTranslator;
 }): VideoTransmitterBuilderOption[] {
   if (!selectedBattery || !selectedFlightController || !selectedRadioReceiver) {
     return [];
@@ -111,10 +120,12 @@ export function getVideoTransmitterBuilderOptions({
     ]);
     const isCompatible = compatibilityStatus !== "incompatible";
     const incompatibilityMessages = [
-      batteryCompatibility.compatible ? null : batteryCompatibility.message,
+      batteryCompatibility.compatible
+        ? null
+        : resolveCompatibilityMessage(t, batteryCompatibility),
       uartBudgetCompatibility.compatible
         ? null
-        : uartBudgetCompatibility.message,
+        : resolveCompatibilityMessage(t, uartBudgetCompatibility),
     ].filter((message): message is string => Boolean(message));
 
     return {
@@ -135,12 +146,14 @@ export function getVideoTransmitterStepState({
   selectedRadioReceiver,
   videoTransmitters,
   selectedVideoTransmitterId,
+  t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
   videoTransmitters: CatalogVideoTransmitter[];
   selectedVideoTransmitterId: string;
+  t: CompatTranslator;
 }): VideoTransmitterStepState {
   if (!selectedBattery || !selectedFlightController || !selectedRadioReceiver) {
     return {
@@ -157,6 +170,7 @@ export function getVideoTransmitterStepState({
     selectedFlightController,
     selectedRadioReceiver,
     videoTransmitters,
+    t,
   });
   const compatibleVideoTransmitters = videoTransmitterOptions
     .filter((option) => option.isCompatible)

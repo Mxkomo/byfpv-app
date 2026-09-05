@@ -6,6 +6,10 @@ import {
 } from "../../../features/compatibility/video-transmitter-fpv-camera-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import { classifyCompatibilityResult, type CompatibilityStatus } from "./builder-compatibility-status";
+import {
+  resolveCompatibilityMessage,
+  type CompatTranslator,
+} from "../../../features/compatibility/resolve-compatibility-message";
 
 export const SELECT_VIDEO_TRANSMITTER_BEFORE_FPV_CAMERA_MESSAGE =
   "Sélectionne d’abord un émetteur vidéo pour afficher les caméras FPV compatibles.";
@@ -37,8 +41,9 @@ function formatVoltageRange(minVolts: number, maxVolts: number) {
 export function getCompatibleFpvCamerasForVideoTransmitter(
   videoTransmitter: CatalogVideoTransmitter | undefined,
   fpvCameras: CatalogFpvCamera[],
+  t: CompatTranslator,
 ): CatalogFpvCamera[] {
-  return getFpvCameraBuilderOptions(videoTransmitter, fpvCameras)
+  return getFpvCameraBuilderOptions(videoTransmitter, fpvCameras, t)
     .filter((option) => option.isCompatible)
     .map((option) => option.fpvCamera);
 }
@@ -46,6 +51,7 @@ export function getCompatibleFpvCamerasForVideoTransmitter(
 export function getFpvCameraBuilderOptions(
   videoTransmitter: CatalogVideoTransmitter | undefined,
   fpvCameras: CatalogFpvCamera[],
+  t: CompatTranslator,
 ): FpvCameraBuilderOption[] {
   if (!videoTransmitter) {
     return [];
@@ -66,7 +72,9 @@ export function getFpvCameraBuilderOptions(
       isCompatible,
       isDisabled: !isCompatible,
       incompatibilityMessages:
-        compatibilityStatus === "compatible" ? [] : [compatibility.message],
+        compatibilityStatus === "compatible"
+          ? []
+          : [resolveCompatibilityMessage(t, compatibility)],
     };
   });
 }
@@ -75,10 +83,12 @@ export function getFpvCameraStepState({
   selectedVideoTransmitter,
   fpvCameras,
   selectedFpvCameraId,
+  t,
 }: {
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
   fpvCameras: CatalogFpvCamera[];
   selectedFpvCameraId: string;
+  t: CompatTranslator;
 }): FpvCameraStepState {
   if (!selectedVideoTransmitter) {
     return {
@@ -93,6 +103,7 @@ export function getFpvCameraStepState({
   const fpvCameraOptions = getFpvCameraBuilderOptions(
     selectedVideoTransmitter,
     fpvCameras,
+    t,
   );
   const compatibleFpvCameras = fpvCameraOptions
     .filter((option) => option.isCompatible)

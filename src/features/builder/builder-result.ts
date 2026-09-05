@@ -33,9 +33,12 @@ import { checkVideoTransmitterFpvCameraCompatibility } from "../compatibility/vi
 import { checkVideoTransmitterVideoAntennaCompatibility } from "../compatibility/video-transmitter-video-antenna-compatibility";
 import {
   classifyCompatibilityResult,
-  collectCompatibilityMessages,
   type CompatibilityStatus,
 } from "../../app/[locale]/builder/builder-compatibility-status";
+import {
+  resolveCompatibilityDisplayMessages,
+  type CompatTranslator,
+} from "../compatibility/resolve-compatibility-message";
 import {
   getExactBuilderPublicMarketOfferPriceCents,
   type BuilderPublicMarketOffer,
@@ -615,7 +618,8 @@ function getWeightSummary(
 function buildCheck(
   id: string,
   label: string,
-  result: { compatible: boolean; message: string; verdict?: string; incompatibilityMessages?: readonly string[] },
+  result: { code: string; compatible: boolean; message: string; verdict?: string; incompatibilityMessages?: readonly unknown[] },
+  t: CompatTranslator,
 ): BuilderResultCompatibilityCheck {
   const compatibilityStatus = classifyCompatibilityResult(result);
 
@@ -624,7 +628,7 @@ function buildCheck(
     label,
     compatible: result.compatible,
     compatibilityStatus,
-    reasons: collectCompatibilityMessages(result, compatibilityStatus),
+    reasons: resolveCompatibilityDisplayMessages(t, result, compatibilityStatus),
   };
 }
 
@@ -664,6 +668,7 @@ function getEffectiveFlightControllerAndEscSpecifications(
 // indépendantes de ce choix et doivent toujours être vérifiées.
 function getCompatibilityChecks(
   components: CompleteBuilderResultResolvedComponents,
+  t: CompatTranslator,
 ): BuilderResultCompatibilityCheck[] {
   const { flightController: flightControllerSpecs, esc: escSpecs } =
     getEffectiveFlightControllerAndEscSpecifications(components);
@@ -676,6 +681,7 @@ function getCompatibilityChecks(
         components.frame.specifications,
         components.propeller.specifications,
       ),
+      t,
     ),
     buildCheck(
       "frame-motor",
@@ -684,6 +690,7 @@ function getCompatibilityChecks(
         components.frame.specifications,
         components.motor.specifications,
       ),
+      t,
     ),
     buildCheck(
       "motor-propeller",
@@ -692,6 +699,7 @@ function getCompatibilityChecks(
         components.motor.specifications,
         components.propeller.specifications,
       ),
+      t,
     ),
     buildCheck(
       "motor-battery",
@@ -700,6 +708,7 @@ function getCompatibilityChecks(
         components.motor.specifications,
         components.battery.specifications,
       ),
+      t,
     ),
     buildCheck(
       "frame-fpv-camera",
@@ -708,6 +717,7 @@ function getCompatibilityChecks(
         components.frame.specifications,
         components.fpvCamera.specifications,
       ),
+      t,
     ),
     // Batterie × FC × ESC : un seul verdict combiné (message dédié "stack")
     // quand le FC+ESC vient d'une stack, deux verdicts séparés sinon — dans
@@ -723,6 +733,7 @@ function getCompatibilityChecks(
               flightControllerSpecs,
               escSpecs,
             ),
+            t,
           ),
         ]
       : [
@@ -733,6 +744,7 @@ function getCompatibilityChecks(
               components.battery.specifications,
               escSpecs,
             ),
+            t,
           ),
           buildCheck(
             "battery-flight-controller",
@@ -741,12 +753,14 @@ function getCompatibilityChecks(
               components.battery.specifications,
               flightControllerSpecs,
             ),
+            t,
           ),
         ]),
     buildCheck(
       "esc-flight-controller",
       "ESC - Contrôleur de vol",
       checkEscFlightControllerCompatibility(escSpecs, flightControllerSpecs),
+      t,
     ),
     buildCheck(
       "flight-controller-radio-receiver",
@@ -755,6 +769,7 @@ function getCompatibilityChecks(
         flightControllerSpecs,
         components.radioReceiver.specifications,
       ),
+      t,
     ),
     buildCheck(
       "battery-video-transmitter",
@@ -763,6 +778,7 @@ function getCompatibilityChecks(
         components.battery.specifications,
         components.videoTransmitter.specifications,
       ),
+      t,
     ),
     buildCheck(
       "flight-controller-radio-receiver-video-transmitter",
@@ -772,6 +788,7 @@ function getCompatibilityChecks(
         components.radioReceiver.specifications,
         components.videoTransmitter.specifications,
       ),
+      t,
     ),
     // GPS et buzzer sont optionnels : si absents du build, on ne construit
     // simplement pas leur check plutôt que de bloquer ou d'inventer un
@@ -787,6 +804,7 @@ function getCompatibilityChecks(
               components.videoTransmitter.specifications,
               components.gpsModule.specifications,
             ),
+            t,
           ),
         ]
       : []),
@@ -799,6 +817,7 @@ function getCompatibilityChecks(
               components.battery.specifications,
               components.buzzer.specifications,
             ),
+            t,
           ),
         ]
       : []),
@@ -809,6 +828,7 @@ function getCompatibilityChecks(
         components.videoTransmitter.specifications,
         components.fpvCamera.specifications,
       ),
+      t,
     ),
     buildCheck(
       "video-transmitter-video-antenna",
@@ -817,6 +837,7 @@ function getCompatibilityChecks(
         components.videoTransmitter.specifications,
         components.videoAntenna.specifications,
       ),
+      t,
     ),
   ];
 }
@@ -875,6 +896,7 @@ export function formatBuilderWeightSummary(
 export function getBuilderResult(
   selection: BuilderSelectionIds,
   catalogs: BuilderResultCatalogs,
+  t: CompatTranslator,
 ): BuilderResult {
   const resolvedComponents = getResolvedComponents(selection, catalogs);
   const missingComponents = getMissingComponents(resolvedComponents);
@@ -894,7 +916,7 @@ export function getBuilderResult(
     };
   }
 
-  const compatibilityChecks = getCompatibilityChecks(resolvedComponents);
+  const compatibilityChecks = getCompatibilityChecks(resolvedComponents, t);
   const overallStatus =
     compatibilityChecks.length === 0
       ? "compatible"

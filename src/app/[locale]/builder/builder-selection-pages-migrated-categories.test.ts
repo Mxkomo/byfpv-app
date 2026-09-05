@@ -24,6 +24,7 @@ import {
 import {
   getSelectionPageState,
 } from "./builder-selection-adapters";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const frame: CatalogFrame = {
   id: "frame-good",
@@ -498,7 +499,7 @@ const migratedCategories = [
 ][];
 
 function stateFor(slug: BuilderComponentRouteSlug, selection = completeSelection) {
-  return getSelectionPageState({ slug, selection, catalogs });
+  return getSelectionPageState({ slug, selection, catalogs, t: testFrenchCompatTranslator });
 }
 
 describe.each(migratedCategories)(

@@ -186,6 +186,7 @@ export function BuilderResultPage({
   const tSaved = useTranslations("Builder.saved.errors");
   const tDashboard = useTranslations("Builder.dashboard");
   const tCategories = useTranslations("Builder.categories");
+  const tRoot = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
@@ -227,7 +228,7 @@ export function BuilderResultPage({
     catalogs,
   });
   const selection = sharedResolution.displayedSelection;
-  const baseResult = getBuilderResult(selection, catalogs);
+  const baseResult = getBuilderResult(selection, catalogs, tRoot);
   const resultLineOffers = baseResult.lines.map((line) =>
     resolveBuilderResultLineOffer({ line, catalogs, marketOffers }),
   );

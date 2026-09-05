@@ -9,6 +9,11 @@ import type { BuilderCatalogs } from "./load-builder-catalogs";
 import { normalizeBuilderElectronicsSelection } from "./builder-fc-esc-stack-selection";
 import { evaluateFcEscStackCompatibility } from "./fc-esc-stack-compatibility";
 
+/** Sanitizing only reads `.isDisabled`/`.status` from the resolved page
+ * state — never the display text — so a real translator isn't needed
+ * here; this stands in for it structurally. */
+const IDENTITY_TRANSLATOR = (key: string) => key;
+
 const SELECTION_ID_BY_ROUTE = {
   frame: "frameId",
   propeller: "propellerId",
@@ -51,6 +56,7 @@ export function sanitizeBuilderSelectionIds(
         fcEscStackId: selectedStack?.id ?? "",
       },
       catalogs,
+      t: IDENTITY_TRANSLATOR,
     });
     const option = pageState.options.find(
       (candidate) => candidate.component.id === componentId,
@@ -67,6 +73,7 @@ export function sanitizeBuilderSelectionIds(
     stack: selectedStack,
     selection: { ...sanitized, fcEscStackId: selectedStack.id },
     catalogs,
+    t: IDENTITY_TRANSLATOR,
   }).status === "incompatible") {
     return sanitized;
   }

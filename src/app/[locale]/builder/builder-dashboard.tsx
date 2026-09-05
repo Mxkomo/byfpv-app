@@ -44,6 +44,7 @@ export function BuilderDashboard({
 }) {
   const t = useTranslations("Builder");
   const tCommon = useTranslations("Common");
+  const tRoot = useTranslations();
   const { resetSelection } = useBuilderSelection();
   const { selection, isReady } = useSanitizedBuilderSelection(catalogs);
 
@@ -80,6 +81,7 @@ export function BuilderDashboard({
     selection,
     catalogs,
     marketOffers,
+    t: tRoot,
   });
 
   const handleReset = () => {

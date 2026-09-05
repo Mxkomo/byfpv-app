@@ -61,7 +61,7 @@ const ANALOG_BROADCAST_FORMAT_PATTERN = /\b(pal|ntsc|secam)\b/i;
  * numérique (ex. "Numérique HD (DJI Digital System, non NTSC/PAL)")
  * n'est jamais recodé, même s'il mentionne NTSC/PAL en négation.
  */
-function canonicalizeVideoSystem(value: string): string {
+export function canonicalizeVideoSystem(value: string): string {
   if (DIGITAL_VIDEO_SYSTEM_PATTERN.test(value)) {
     return value;
   }

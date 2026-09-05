@@ -6,6 +6,7 @@ import type { CatalogMotor } from "@/features/catalog/motor-catalog";
 import { getBatteryStepState } from "./builder-battery-selection";
 import { getEscStepState } from "./builder-esc-selection";
 import { getFlightControllerStepState } from "./builder-flight-controller-selection";
+import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const createMotor = (
   overrides: Partial<CatalogMotor["specifications"]> = {},
@@ -199,6 +200,7 @@ function getFlightControllerOption(id: string) {
     selectedEsc: escCompatible,
     flightControllers,
     selectedFlightControllerId: "",
+  t: testFrenchCompatTranslator,
   });
 
   return state.flightControllerOptions.find(
@@ -287,6 +289,7 @@ describe("builder disabled incompatible options", () => {
       selectedEsc: escCompatible,
       flightControllers,
       selectedFlightControllerId: "",
+    t: testFrenchCompatTranslator,
     });
 
     expect(
@@ -336,6 +339,7 @@ describe("builder disabled incompatible options", () => {
       selectedEsc: escCompatible,
       flightControllers,
       selectedFlightControllerId: fcBothIncompatible.id,
+    t: testFrenchCompatTranslator,
     });
 
     expect(state.selectedFlightController).toBeUndefined();
@@ -364,6 +368,7 @@ describe("builder disabled incompatible options", () => {
       selectedEsc: escCompatible,
       flightControllers,
       selectedFlightControllerId: fcCompatible.id,
+    t: testFrenchCompatTranslator,
     });
 
     expect(batteryState.batteryOptions.map((option) => option.battery)).toEqual(
