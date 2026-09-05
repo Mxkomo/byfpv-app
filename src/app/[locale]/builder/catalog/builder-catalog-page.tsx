@@ -132,6 +132,7 @@ function CatalogCard({
   onSelect: (state: BuilderCatalogEntryState) => void;
 }) {
   const t = useTranslations("Builder.categories");
+  const tCard = useTranslations("CatalogComponentCard");
   const entry = state.entry;
 
   return (
@@ -194,7 +195,7 @@ function CatalogCard({
             href={entry.detailPath}
             className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
           >
-            Voir la fiche
+            {tCard("viewDetails")}
           </Link>
           <BuilderComparisonToggle
             compact

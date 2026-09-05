@@ -1,9 +1,49 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CatalogFcEscStack } from "../../../../features/catalog/get-fc-esc-stacks";
+import { testFrenchCompatTranslator } from "../../../../features/compatibility/test-compat-translator";
 import { resolveBuilderComponentComparison } from "../builder-component-comparison";
 import { createBuilderCatalogsFixture } from "../builder-test-fixtures";
 import { ComparisonTable } from "./builder-component-comparison-page";
+
+vi.mock("next-intl", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next-intl")>();
+  const messages = (
+    await import("../../../../../messages/fr.json")
+  ).default as Record<string, unknown>;
+
+  function resolve(path: string) {
+    return path
+      .split(".")
+      .reduce<unknown>(
+        (acc, part) =>
+          acc && typeof acc === "object"
+            ? (acc as Record<string, unknown>)[part]
+            : undefined,
+        messages,
+      );
+  }
+
+  return {
+    ...actual,
+    useTranslations: (namespace?: string) =>
+      (key: string, params?: Record<string, unknown>) => {
+        const value = resolve(namespace ? `${namespace}.${key}` : key);
+
+        if (typeof value !== "string") {
+          return key;
+        }
+
+        return params
+          ? Object.entries(params).reduce(
+              (text, [paramKey, paramValue]) =>
+                text.replaceAll(`{${paramKey}}`, String(paramValue)),
+              value,
+            )
+          : value;
+      },
+  };
+});
 
 function stackFixture(
   overrides: Partial<CatalogFcEscStack> = {},
@@ -86,6 +126,7 @@ describe("tableau natif du comparateur FC + ESC Stack", () => {
         componentSlugs: [core.slug, mini.slug],
       },
       catalogs,
+      testFrenchCompatTranslator,
     );
     const html = renderToStaticMarkup(
       <ComparisonTable details={resolution.details} />,

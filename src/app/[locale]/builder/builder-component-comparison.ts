@@ -25,37 +25,38 @@ import { createTranslator } from "next-intl";
 import type { CompatTranslator } from "../../../features/compatibility/resolve-compatibility-message";
 import messagesFr from "../../../../messages/fr.json";
 
-/** /builder/compare stays 100% French regardless of the active locale (see
- * resolveComparisonLabel below) — compatibility messages resolved on this
- * page must do the same, so this binds a real next-intl translator to the
- * French messages directly instead of following next-intl's routing
- * locale. */
+/** The public /build/[buildId] share route (src/app/build/[buildId]/page.tsx)
+ * lives outside the [locale] segment and stays 100% French by design, so it
+ * binds a real next-intl translator to the French messages directly instead
+ * of following next-intl's routing locale. */
 export function createFrenchCompatTranslator(): CompatTranslator {
   // next-intl's inferred key type only accepts its own literal union of
   // namespaced keys, but resolveCompatibilityMessage builds `Compat.<code>`
   // keys dynamically — same relaxation CompatTranslator already applies to
   // useTranslations()'s return type.
-  return createTranslator({ locale: "fr", messages: messagesFr }) as CompatTranslator;
+  return createTranslator({
+    locale: "fr",
+    messages: messagesFr,
+  }) as CompatTranslator;
 }
 
-// /builder/compare isn't translated yet (deliberately deferred — see
-// project_byfpv-i18n-translation-rollout memory). specificationRows now
-// carries labelKeys instead of raw French labels (Section 5 of the i18n
-// rollout), so this resolves them back to their French text here to keep
-// this untranslated page byte-identical. Falls back to the raw value when
-// it isn't a known Builder.specs key (e.g. the FC+ESC stack comparator's
-// own labels, which are literal French text stored in the same field).
-const SPECS_FR: Record<string, string> = Object.fromEntries(
-  Object.entries(messagesFr.Builder.specs).filter(
-    (entry): entry is [string, string] => typeof entry[1] === "string",
-  ),
-);
-const GROUP_FR: Record<"fc" | "esc", string> = { fc: "FC", esc: "ESC" };
+const SPECS_KEYS = new Set(Object.keys(messagesFr.Builder.specs));
+const GROUP_PREFIX: Record<"fc" | "esc", string> = { fc: "FC", esc: "ESC" };
 
-function resolveComparisonLabel(row: { labelKey: string; groupKey?: "fc" | "esc" }) {
-  const label = SPECS_FR[row.labelKey] ?? row.labelKey;
+// specificationRows carry labelKeys pointing at Builder.specs (Section 5 of
+// the i18n rollout) — but the FC+ESC stack comparator's own rows store their
+// already-resolved label text in the same field instead (see
+// resolveFcEscStackComparisonDetail below), so this falls back to the raw
+// value when it isn't a known Builder.specs key.
+function resolveComparisonLabel(
+  row: { labelKey: string; groupKey?: "fc" | "esc" },
+  t: CompatTranslator,
+) {
+  const label = SPECS_KEYS.has(row.labelKey)
+    ? t(`Builder.specs.${row.labelKey}`)
+    : row.labelKey;
 
-  return row.groupKey ? `${GROUP_FR[row.groupKey]} — ${label}` : label;
+  return row.groupKey ? `${GROUP_PREFIX[row.groupKey]} — ${label}` : label;
 }
 
 export type BuilderComponentComparisonQuery = {
@@ -78,7 +79,7 @@ export type BuilderComponentComparisonResolution = {
 
 export type FcEscStackComparisonDetail = FcEscStackComparisonItem & {
   categorySlug: "fc-esc-stack";
-  categoryLabel: "Stack FC + ESC";
+  categoryLabel: string;
   selectionRoute: "/builder/select/fc-esc-stack";
   componentId: string;
   componentSlug: string;
@@ -88,8 +89,7 @@ export type FcEscStackComparisonDetail = FcEscStackComparisonItem & {
 };
 
 export type BuilderComparisonDetail =
-  | BuilderComponentDetail
-  | FcEscStackComparisonDetail;
+  BuilderComponentDetail | FcEscStackComparisonDetail;
 
 export type BuilderComponentComparisonRow = {
   key: string;
@@ -256,6 +256,7 @@ export function resolveBuilderComponentComparisonEntryState(
 export function resolveBuilderComponentComparison(
   query: BuilderComponentComparisonQuery,
   catalogs: BuilderCatalogs,
+  t: CompatTranslator,
 ): BuilderComponentComparisonResolution {
   if (!query.category || !isBuilderProductRouteSlug(query.category)) {
     return {
@@ -279,8 +280,12 @@ export function resolveBuilderComponentComparison(
   for (const componentSlug of normalizedSlugs.componentSlugs) {
     const detail =
       query.category === "fc-esc-stack"
-        ? resolveFcEscStackComparisonDetail(componentSlug, catalogs)
-        : resolveBuilderComponentDetail(query.category, componentSlug, catalogs);
+        ? resolveFcEscStackComparisonDetail(componentSlug, catalogs, t)
+        : resolveBuilderComponentDetail(
+            query.category,
+            componentSlug,
+            catalogs,
+          );
 
     if (!detail) {
       ignoredComponentSlugs.push(componentSlug);
@@ -309,6 +314,7 @@ export function resolveBuilderComponentComparison(
 
 export function createBuilderComponentComparisonRows(
   details: BuilderComparisonDetail[],
+  t: CompatTranslator,
 ): BuilderComponentComparisonRow[] {
   const keys: string[] = [];
   const labels = new Map<string, string>();
@@ -317,7 +323,7 @@ export function createBuilderComponentComparisonRows(
     for (const row of detail.specificationRows) {
       if (!labels.has(row.key)) {
         keys.push(row.key);
-        labels.set(row.key, resolveComparisonLabel(row));
+        labels.set(row.key, resolveComparisonLabel(row, t));
       }
     }
   }
@@ -340,6 +346,7 @@ export function createBuilderComponentComparisonRows(
 function resolveFcEscStackComparisonDetail(
   componentSlug: string,
   catalogs: BuilderCatalogs,
+  t: CompatTranslator,
 ): FcEscStackComparisonDetail | null {
   const decodedSlug = (() => {
     try {
@@ -349,7 +356,9 @@ function resolveFcEscStackComparisonDetail(
     }
   })();
   const stack =
-    catalogs.fcEscStacks.find((candidate) => candidate.slug === componentSlug) ??
+    catalogs.fcEscStacks.find(
+      (candidate) => candidate.slug === componentSlug,
+    ) ??
     (decodedSlug && decodedSlug !== componentSlug
       ? catalogs.fcEscStacks.find((candidate) => candidate.slug === decodedSlug)
       : undefined);
@@ -359,20 +368,21 @@ function resolveFcEscStackComparisonDetail(
   }
 
   const item = mapFcEscStackComparisonItem(stack);
-  const specificationRows = createFcEscStackComparisonRows([item]).map(
+  const specificationRows = createFcEscStackComparisonRows([item], t).map(
     (row) => ({
       key: row.key,
       // Not a real Builder.specs key — the FC+ESC stack comparator's rows
-      // are literal French text (see resolveComparisonLabel's fallback).
+      // are already-resolved label text (see resolveComparisonLabel's
+      // fallback).
       labelKey: row.label,
-      value: row.values[0] ?? "Non renseigné",
+      value: row.values[0] ?? t("Builder.filters.unknownValue"),
     }),
   );
 
   return {
     ...item,
     categorySlug: "fc-esc-stack",
-    categoryLabel: "Stack FC + ESC",
+    categoryLabel: t("Builder.categories.fc-esc-stack"),
     selectionRoute: "/builder/select/fc-esc-stack",
     componentId: item.id,
     componentSlug: item.slug,

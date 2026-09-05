@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogFcEscStack } from "../../../../features/catalog/get-fc-esc-stacks";
 import {
+  testEnglishCompatTranslator,
+  testFrenchCompatTranslator,
+} from "../../../../features/compatibility/test-compat-translator";
+import {
   createFcEscStackComparisonRows,
   getAvailableFcEscStackComparisonCandidates,
   mapFcEscStackComparisonItem,
@@ -73,9 +77,10 @@ const miniStack: CatalogFcEscStack = {
 
 function valuesByLabel(items: CatalogFcEscStack[]) {
   return new Map(
-    createFcEscStackComparisonRows(items.map(mapFcEscStackComparisonItem)).map(
-      (row) => [row.label, row],
-    ),
+    createFcEscStackComparisonRows(
+      items.map(mapFcEscStackComparisonItem),
+      testFrenchCompatTranslator,
+    ).map((row) => [row.label, row]),
   );
 }
 
@@ -155,7 +160,10 @@ describe("read model du comparateur FC + ESC Stack", () => {
         max_battery_cells: 6,
       },
     });
-    const rows = createFcEscStackComparisonRows([item]);
+    const rows = createFcEscStackComparisonRows(
+      [item],
+      testFrenchCompatTranslator,
+    );
 
     expect(item.minBatteryCells).toBeNull();
     expect(item.maxBatteryCells).toBeNull();
@@ -208,13 +216,30 @@ describe("read model du comparateur FC + ESC Stack", () => {
     expect(rows.get("Prix")?.values[0]).toMatch(/94,90/);
     expect(rows.get("Montage")?.values).toEqual(["30.5x30.5", "20x20"]);
     expect(rows.get("Poids total")?.values).toEqual(["25 g", "22 g"]);
-    expect(rows.get("ESC — Courant continu")?.values).toEqual([
-      "55 A",
-      "45 A",
-    ]);
+    expect(rows.get("ESC — Courant continu")?.values).toEqual(["55 A", "45 A"]);
     expect(rows.get("FC — OSD")?.values).toEqual(["Oui", "Oui"]);
     expect(rows.get("FC — Baromètre")?.values).toEqual(["Non", "Non"]);
     expect(rows.get("Montage")?.isDifferent).toBe(true);
+  });
+
+  it("resolves row labels and fallback values in English when given an English translator", () => {
+    const rows = createFcEscStackComparisonRows(
+      [
+        mapFcEscStackComparisonItem({
+          ...coreStack,
+          priceCents: null,
+          mountPatternMm: "20x20",
+        }),
+      ],
+      testEnglishCompatTranslator,
+    );
+    const byLabel = new Map(rows.map((row) => [row.label, row]));
+
+    expect(byLabel.has("Price")).toBe(true);
+    expect(byLabel.get("Price")?.values).toEqual(["Not specified"]);
+    expect(byLabel.get("Mount")?.values).toEqual(["20x20"]);
+    expect(byLabel.get("FC — OSD")?.values).toEqual(["Yes"]);
+    expect(byLabel.get("FC — Barometer")?.values).toEqual(["No"]);
   });
 
   it("ne propose que les stacks actives dotées d’une offre publique", () => {

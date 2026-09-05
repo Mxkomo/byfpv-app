@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useRouter } from "../../../../i18n/navigation";
 import { useId, useState } from "react";
@@ -27,6 +27,7 @@ import {
 import { useSavedBuilderConfigurations } from "../saved-builder-configurations-provider";
 import { useBuilderShareCopy } from "../use-builder-share-copy";
 import { shareSavedBuilderConfiguration } from "../cloud-saved-builds-actions";
+import { formatSavedBuildDate } from "./format-saved-build-date";
 
 const PANEL_CLASSNAME =
   "rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5";
@@ -36,13 +37,6 @@ const DESTRUCTIVE_BUTTON_CLASSNAME =
   "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-danger)] transition-colors hover:border-[var(--byfpv-danger)]";
 const INPUT_CLASSNAME =
   "w-full rounded-md !border-[#444444] !bg-[#333333] !text-white px-3 py-2 outline-none focus:border-[var(--byfpv-accent)]";
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("fr-FR", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
 
 function RenameForm({
   initialName,
@@ -121,6 +115,7 @@ function SavedBuildCard({
 }) {
   const t = useTranslations("Builder.saved");
   const tRoot = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const { setSelection } = useBuilderSelection();
   const { renameBuild, deleteBuild, duplicateBuild } =
@@ -204,7 +199,7 @@ function SavedBuildCard({
           {build.name}
         </h2>
         <p className="mt-2 text-sm text-[var(--byfpv-muted)]">
-          {t("updatedAt", { date: formatDate(build.updatedAt) })}
+          {t("updatedAt", { date: formatSavedBuildDate(build.updatedAt, locale) })}
         </p>
       </header>
       <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">

@@ -22,7 +22,10 @@ import { resolveBuilderComponentDetail } from "./builder-component-detail";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import { createEmptyBuilderSelectionIds } from "./builder-selection-state";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
-import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
+import {
+  testEnglishCompatTranslator,
+  testFrenchCompatTranslator,
+} from "../../../features/compatibility/test-compat-translator";
 
 const frame = {
   id: "frame-good",
@@ -424,7 +427,7 @@ const completeSelection: BuilderSelectionIds = {
   propellerId: propeller.id,
   motorId: motor.id,
   batteryId: battery.id,
-    fcEscStackId: "",
+  fcEscStackId: "",
   escId: esc.id,
   flightControllerId: flightController.id,
   radioReceiverId: radioReceiver.id,
@@ -436,7 +439,11 @@ const completeSelection: BuilderSelectionIds = {
 };
 
 function requireDetail(categorySlug: string, componentSlug: string) {
-  const detail = resolveBuilderComponentDetail(categorySlug, componentSlug, catalogs);
+  const detail = resolveBuilderComponentDetail(
+    categorySlug,
+    componentSlug,
+    catalogs,
+  );
 
   if (!detail) {
     throw new Error(`Missing detail for ${categorySlug}/${componentSlug}`);
@@ -469,16 +476,20 @@ describe("builder component comparison query parameters", () => {
   });
 
   it("parse les valeurs par défaut", () => {
-    expect(parseBuilderComponentComparisonQuery(new URLSearchParams())).toEqual({
-      query: { category: null, componentSlugs: [] },
-      isInvalid: false,
-    });
+    expect(parseBuilderComponentComparisonQuery(new URLSearchParams())).toEqual(
+      {
+        query: { category: null, componentSlugs: [] },
+        isInvalid: false,
+      },
+    );
   });
 
   it("parse une catégorie avec deux composants valides", () => {
     expect(
       parseBuilderComponentComparisonQuery(
-        new URLSearchParams("category=motor&component=motor-good&component=motor-alt"),
+        new URLSearchParams(
+          "category=motor&component=motor-good&component=motor-alt",
+        ),
       ),
     ).toEqual({
       query: { category: "motor", componentSlugs: ["motor-good", "motor-alt"] },
@@ -553,11 +564,14 @@ describe("builder component comparison query parameters", () => {
 
   it("ignore les doublons de composants", () => {
     const parsed = parseBuilderComponentComparisonQuery(
-      new URLSearchParams("category=motor&component=motor-good&component=motor-good"),
+      new URLSearchParams(
+        "category=motor&component=motor-good&component=motor-good",
+      ),
     );
     const aliasResolution = resolveBuilderComponentComparison(
       { category: "motor", componentSlugs: ["motor-good", "motor%2Dgood"] },
       catalogs,
+      testFrenchCompatTranslator,
     );
 
     expect(parsed.query.componentSlugs).toEqual(["motor-good"]);
@@ -574,7 +588,11 @@ describe("builder component comparison query parameters", () => {
         "category=motor&component=missing&component=motor-good&component=motor-alt&component=motor-third&component=motor-d",
       ),
     );
-    const resolution = resolveBuilderComponentComparison(parsed.query, catalogs);
+    const resolution = resolveBuilderComponentComparison(
+      parsed.query,
+      catalogs,
+      testFrenchCompatTranslator,
+    );
 
     expect(parsed.query.componentSlugs).toEqual([
       "missing",
@@ -587,7 +605,10 @@ describe("builder component comparison query parameters", () => {
       motor.id,
       motorAlt.id,
     ]);
-    expect(resolution.ignoredComponentSlugs).toEqual(["missing", "motor-third"]);
+    expect(resolution.ignoredComponentSlugs).toEqual([
+      "missing",
+      "motor-third",
+    ]);
   });
 
   it("réinitialise une catégorie inconnue", () => {
@@ -638,6 +659,7 @@ describe("builder component comparison resolution and rows", () => {
     const resolution = resolveBuilderComponentComparison(
       { category: "motor", componentSlugs: [motor.slug, motorAlt.slug] },
       catalogs,
+      testFrenchCompatTranslator,
     );
 
     expect(resolution.details.map((detail) => detail.componentId)).toEqual([
@@ -650,6 +672,7 @@ describe("builder component comparison resolution and rows", () => {
     const resolution = resolveBuilderComponentComparison(
       { category: "frame", componentSlugs: [frameAlt.slug, frame.slug] },
       catalogs,
+      testFrenchCompatTranslator,
     );
 
     expect(resolution.details.map((detail) => detail.componentSlug)).toEqual([
@@ -662,6 +685,7 @@ describe("builder component comparison resolution and rows", () => {
     const resolution = resolveBuilderComponentComparison(
       { category: "motor", componentSlugs: [motor.slug, "missing"] },
       catalogs,
+      testFrenchCompatTranslator,
     );
 
     expect(resolution.details.map((detail) => detail.componentId)).toEqual([
@@ -672,6 +696,7 @@ describe("builder component comparison resolution and rows", () => {
       resolveBuilderComponentComparison(
         { category: "motor", componentSlugs: ["missing"] },
         catalogs,
+        testFrenchCompatTranslator,
       ).ignoredComponentSlugs,
     ).toEqual(["missing"]);
     expect(resolution.isInvalid).toBe(true);
@@ -681,6 +706,7 @@ describe("builder component comparison resolution and rows", () => {
     const resolution = resolveBuilderComponentComparison(
       { category: "frame", componentSlugs: [motor.slug] },
       catalogs,
+      testFrenchCompatTranslator,
     );
 
     expect(resolution.details).toEqual([]);
@@ -692,17 +718,24 @@ describe("builder component comparison resolution and rows", () => {
     const querySnapshot = structuredClone(query);
     const catalogSnapshot = structuredClone(catalogs);
 
-    resolveBuilderComponentComparison(query, catalogs);
+    resolveBuilderComponentComparison(
+      query,
+      catalogs,
+      testFrenchCompatTranslator,
+    );
 
     expect(query).toEqual(querySnapshot);
     expect(catalogs).toEqual(catalogSnapshot);
   });
 
   it("produit l’union stable des caractéristiques", () => {
-    const rows = createBuilderComponentComparisonRows([
-      requireDetail("frame", frame.slug),
-      requireDetail("frame", frameAlt.slug),
-    ]);
+    const rows = createBuilderComponentComparisonRows(
+      [
+        requireDetail("frame", frame.slug),
+        requireDetail("frame", frameAlt.slug),
+      ],
+      testFrenchCompatTranslator,
+    );
 
     expect(rows.map((row) => row.key).slice(0, 3)).toEqual([
       "wheelbase",
@@ -712,10 +745,13 @@ describe("builder component comparison resolution and rows", () => {
   });
 
   it("aligne correctement les valeurs", () => {
-    const rows = createBuilderComponentComparisonRows([
-      requireDetail("motor", motor.slug),
-      requireDetail("motor", motorAlt.slug),
-    ]);
+    const rows = createBuilderComponentComparisonRows(
+      [
+        requireDetail("motor", motor.slug),
+        requireDetail("motor", motorAlt.slug),
+      ],
+      testFrenchCompatTranslator,
+    );
 
     expect(rows.find((row) => row.key === "kv")?.values).toEqual([
       "1950 KV",
@@ -732,7 +768,10 @@ describe("builder component comparison resolution and rows", () => {
         (row) => row.key !== "stack-mount",
       ),
     };
-    const rows = createBuilderComponentComparisonRows([detail, sparseDetail]);
+    const rows = createBuilderComponentComparisonRows(
+      [detail, sparseDetail],
+      testFrenchCompatTranslator,
+    );
 
     expect(rows.find((row) => row.key === "stack-mount")?.values).toEqual([
       "20x20",
@@ -744,10 +783,10 @@ describe("builder component comparison resolution and rows", () => {
   });
 
   it("marque une ligne identique comme non différente", () => {
-    const rows = createBuilderComponentComparisonRows([
-      requireDetail("frame", frame.slug),
-      requireDetail("frame", frame.slug),
-    ]);
+    const rows = createBuilderComponentComparisonRows(
+      [requireDetail("frame", frame.slug), requireDetail("frame", frame.slug)],
+      testFrenchCompatTranslator,
+    );
 
     expect(rows.find((row) => row.key === "format")?.isDifferent).toBe(false);
     expect(areBuilderComponentComparisonValuesDifferent([1599, 1599])).toBe(
@@ -757,13 +796,18 @@ describe("builder component comparison resolution and rows", () => {
   });
 
   it("marque une ligne différente comme différente", () => {
-    const rows = createBuilderComponentComparisonRows([
-      requireDetail("frame", frame.slug),
-      requireDetail("frame", frameAlt.slug),
-    ]);
+    const rows = createBuilderComponentComparisonRows(
+      [
+        requireDetail("frame", frame.slug),
+        requireDetail("frame", frameAlt.slug),
+      ],
+      testFrenchCompatTranslator,
+    );
 
     expect(rows.find((row) => row.key === "wheelbase")?.isDifferent).toBe(true);
-    expect(areBuilderComponentComparisonValuesDifferent([1599, null])).toBe(true);
+    expect(areBuilderComponentComparisonValuesDifferent([1599, null])).toBe(
+      true,
+    );
     expect(areBuilderComponentComparisonValuesDifferent([33, 31])).toBe(true);
   });
 });
@@ -776,6 +820,7 @@ describe("builder component comparison compatibility and selection", () => {
         componentSlugs: [coreStack.slug, coreStack.slug],
       },
       catalogs,
+      testFrenchCompatTranslator,
     );
 
     expect(resolution.details).toHaveLength(1);
@@ -792,6 +837,21 @@ describe("builder component comparison compatibility and selection", () => {
     );
   });
 
+  it("resolves the FC+ESC stack category label per locale instead of always French", () => {
+    const resolution = resolveBuilderComponentComparison(
+      {
+        category: "fc-esc-stack",
+        componentSlugs: [coreStack.slug],
+      },
+      catalogs,
+      testEnglishCompatTranslator,
+    );
+
+    expect(resolution.details[0]).toMatchObject({
+      categoryLabel: "FC + ESC Stack",
+    });
+  });
+
   it("conserve l’ordre, refuse les doublons et assainit une stack inconnue", () => {
     const resolution = resolveBuilderComponentComparison(
       {
@@ -804,11 +864,13 @@ describe("builder component comparison compatibility and selection", () => {
         ],
       },
       catalogs,
+      testFrenchCompatTranslator,
     );
 
-    expect(
-      resolution.details.map((detail) => detail.componentSlug),
-    ).toEqual([miniStack.slug, coreStack.slug]);
+    expect(resolution.details.map((detail) => detail.componentSlug)).toEqual([
+      miniStack.slug,
+      coreStack.slug,
+    ]);
     expect(resolution.ignoredComponentSlugs).toEqual(["stack-inconnue"]);
     expect(resolution.isInvalid).toBe(true);
   });
@@ -824,8 +886,12 @@ describe("builder component comparison compatibility and selection", () => {
         ],
       },
       catalogs,
+      testFrenchCompatTranslator,
     );
-    const rows = createBuilderComponentComparisonRows(resolution.details);
+    const rows = createBuilderComponentComparisonRows(
+      resolution.details,
+      testFrenchCompatTranslator,
+    );
 
     expect(resolution.details.map((detail) => detail.model)).toEqual([
       "Core F7 55A Stack",
@@ -857,6 +923,7 @@ describe("builder component comparison compatibility and selection", () => {
         componentSlugs: [coreStack.slug, esc.slug],
       },
       catalogs,
+      testFrenchCompatTranslator,
     );
 
     expect(resolution.details.map((detail) => detail.componentId)).toEqual([
@@ -882,6 +949,7 @@ describe("builder component comparison compatibility and selection", () => {
         ),
         historicalFcEscStacks: [withdrawnStack],
       },
+      testFrenchCompatTranslator,
     );
 
     expect(resolution.details).toEqual([]);

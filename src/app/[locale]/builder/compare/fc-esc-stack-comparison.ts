@@ -1,6 +1,7 @@
 import type { CatalogFcEscStack } from "../../../../features/catalog/get-fc-esc-stacks";
 import { formatComponentPrice } from "../../../../features/builder/format-component-price";
 import type { BuilderComponentComparisonRow } from "../builder-component-comparison";
+import type { CompatTranslator } from "../../../../features/compatibility/resolve-compatibility-message";
 
 export type FcEscStackComparisonItem = Readonly<{
   id: string;
@@ -41,27 +42,27 @@ export type FcEscStackComparisonItem = Readonly<{
 
 type FcEscStackComparisonRowDefinition = Readonly<{
   key: string;
-  label: string;
-  getValue: (item: FcEscStackComparisonItem) => string;
+  getValue: (item: FcEscStackComparisonItem, t: CompatTranslator) => string;
 }>;
-
-const NOT_PROVIDED = "Non renseigné";
 
 function areValuesDifferent(values: string[]) {
   return values.length > 0 && values.some((value) => value !== values[0]);
 }
 
-function formatBoolean(value: boolean) {
-  return value ? "Oui" : "Non";
+function formatBoolean(value: boolean, t: CompatTranslator) {
+  return value ? t("Builder.filters.yes") : t("Builder.filters.no");
 }
 
-function formatBatteryCellRange(item: FcEscStackComparisonItem) {
+function formatBatteryCellRange(
+  item: FcEscStackComparisonItem,
+  t: CompatTranslator,
+) {
   if (
     !item.hasCompatibleBatteryCellRange ||
     item.minBatteryCells === null ||
     item.maxBatteryCells === null
   ) {
-    return "Plages FC/ESC incompatibles";
+    return t("Builder.compare.incompatibleCellRanges");
   }
 
   return `${item.minBatteryCells}S–${item.maxBatteryCells}S`;
@@ -72,14 +73,8 @@ export function mapFcEscStackComparisonItem(
 ): FcEscStackComparisonItem {
   const fc = stack.flightControllerSpecifications;
   const esc = stack.escSpecifications;
-  const minBatteryCells = Math.max(
-    fc.min_battery_cells,
-    esc.min_battery_cells,
-  );
-  const maxBatteryCells = Math.min(
-    fc.max_battery_cells,
-    esc.max_battery_cells,
-  );
+  const minBatteryCells = Math.max(fc.min_battery_cells, esc.min_battery_cells);
+  const maxBatteryCells = Math.min(fc.max_battery_cells, esc.max_battery_cells);
   const hasCompatibleBatteryCellRange = minBatteryCells <= maxBatteryCells;
 
   return {
@@ -129,140 +124,160 @@ export function getAvailableFcEscStackComparisonCandidates(
 }
 
 const FC_ESC_STACK_COMPARISON_ROWS: FcEscStackComparisonRowDefinition[] = [
-  { key: "brand", label: "Marque", getValue: (item) => item.brand },
-  { key: "model", label: "Modèle", getValue: (item) => item.model },
+  { key: "brand", getValue: (item) => item.brand },
+  { key: "model", getValue: (item) => item.model },
   {
     key: "price",
-    label: "Prix",
-    getValue: (item) =>
+    getValue: (item, t) =>
       item.priceCents === null
-        ? NOT_PROVIDED
+        ? t("Builder.filters.unknownValue")
         : formatComponentPrice(item.priceCents),
   },
   {
     key: "total-weight",
-    label: "Poids total",
     getValue: (item) => `${item.totalWeightGrams} g`,
   },
   {
     key: "mount-pattern",
-    label: "Montage",
-    getValue: (item) => item.mountPatternMm || NOT_PROVIDED,
+    getValue: (item, t) =>
+      item.mountPatternMm || t("Builder.filters.unknownValue"),
   },
   {
     key: "fc-esc-connection",
-    label: "Connexion FC ↔ ESC",
-    getValue: (item) => item.fcEscConnection || NOT_PROVIDED,
+    getValue: (item, t) =>
+      item.fcEscConnection || t("Builder.filters.unknownValue"),
   },
   {
     key: "stack-height",
-    label: "Hauteur de stack",
-    getValue: (item) =>
-      item.stackHeightMm === null ? NOT_PROVIDED : `${item.stackHeightMm} mm`,
+    getValue: (item, t) =>
+      item.stackHeightMm === null
+        ? t("Builder.filters.unknownValue")
+        : `${item.stackHeightMm} mm`,
   },
   {
     key: "battery-cell-range",
-    label: "Plage de cellules",
     getValue: formatBatteryCellRange,
   },
   {
     key: "fc-mcu",
-    label: "FC — MCU",
-    getValue: (item) => item.flightController.mcu || NOT_PROVIDED,
+    getValue: (item, t) =>
+      item.flightController.mcu || t("Builder.filters.unknownValue"),
   },
   {
     key: "fc-gyro",
-    label: "FC — Gyroscope",
-    getValue: (item) => item.flightController.gyro || NOT_PROVIDED,
+    getValue: (item, t) =>
+      item.flightController.gyro || t("Builder.filters.unknownValue"),
   },
   {
     key: "fc-uart",
-    label: "FC — UART",
-    getValue: (item) =>
+    getValue: (item, t) =>
       item.flightController.uartCount === null
-        ? NOT_PROVIDED
+        ? t("Builder.filters.unknownValue")
         : String(item.flightController.uartCount),
   },
   {
     key: "fc-motor-outputs",
-    label: "FC — Sorties moteurs",
     getValue: (item) => String(item.flightController.motorOutputCount),
   },
   {
     key: "fc-firmware",
-    label: "FC — Firmware",
-    getValue: (item) => item.flightController.firmware || NOT_PROVIDED,
+    getValue: (item, t) =>
+      item.flightController.firmware || t("Builder.filters.unknownValue"),
   },
   {
     key: "fc-osd",
-    label: "FC — OSD",
-    getValue: (item) => formatBoolean(item.flightController.hasOsd),
+    getValue: (item, t) => formatBoolean(item.flightController.hasOsd, t),
   },
   {
     key: "fc-blackbox",
-    label: "FC — Mémoire Blackbox",
-    getValue: (item) =>
+    getValue: (item, t) =>
       item.flightController.blackboxStorageMb === null
-        ? NOT_PROVIDED
+        ? t("Builder.filters.unknownValue")
         : `${item.flightController.blackboxStorageMb} MB`,
   },
   {
     key: "fc-barometer",
-    label: "FC — Baromètre",
-    getValue: (item) => formatBoolean(item.flightController.hasBarometer),
+    getValue: (item, t) => formatBoolean(item.flightController.hasBarometer, t),
   },
   {
     key: "fc-weight",
-    label: "FC — Poids",
     getValue: (item) => `${item.flightController.weightGrams} g`,
   },
   {
     key: "esc-type",
-    label: "ESC — Type d’ESC",
-    getValue: (item) => item.esc.escType || NOT_PROVIDED,
+    getValue: (item, t) =>
+      item.esc.escType || t("Builder.filters.unknownValue"),
   },
   {
     key: "esc-motor-outputs",
-    label: "ESC — Sorties moteurs",
     getValue: (item) => String(item.esc.motorOutputCount),
   },
   {
     key: "esc-continuous-current",
-    label: "ESC — Courant continu",
     getValue: (item) => `${item.esc.continuousCurrentAmps} A`,
   },
   {
     key: "esc-burst-current",
-    label: "ESC — Courant burst",
     getValue: (item) => `${item.esc.burstCurrentAmps} A`,
   },
   {
     key: "esc-firmware",
-    label: "ESC — Firmware",
-    getValue: (item) => item.esc.firmware || NOT_PROVIDED,
+    getValue: (item, t) =>
+      item.esc.firmware || t("Builder.filters.unknownValue"),
   },
   {
     key: "esc-power-connector",
-    label: "ESC — Connecteur d’alimentation",
-    getValue: (item) => item.esc.powerConnectorType || NOT_PROVIDED,
+    getValue: (item, t) =>
+      item.esc.powerConnectorType || t("Builder.filters.unknownValue"),
   },
   {
     key: "esc-weight",
-    label: "ESC — Poids",
-    getValue: (item) =>
-      item.esc.weightGrams === null ? NOT_PROVIDED : `${item.esc.weightGrams} g`,
+    getValue: (item, t) =>
+      item.esc.weightGrams === null
+        ? t("Builder.filters.unknownValue")
+        : `${item.esc.weightGrams} g`,
   },
 ];
 
+const FC_ESC_STACK_COMPARISON_ROW_LABEL_KEYS: Record<string, string> = {
+  brand: "brand",
+  model: "model",
+  price: "price",
+  "total-weight": "totalWeight",
+  "mount-pattern": "mountPattern",
+  "fc-esc-connection": "fcEscConnection",
+  "stack-height": "stackHeight",
+  "battery-cell-range": "batteryCellRange",
+  "fc-mcu": "fcMcu",
+  "fc-gyro": "fcGyro",
+  "fc-uart": "fcUart",
+  "fc-motor-outputs": "fcMotorOutputs",
+  "fc-firmware": "fcFirmware",
+  "fc-osd": "fcOsd",
+  "fc-blackbox": "fcBlackbox",
+  "fc-barometer": "fcBarometer",
+  "fc-weight": "fcWeight",
+  "esc-type": "escType",
+  "esc-motor-outputs": "escMotorOutputs",
+  "esc-continuous-current": "escContinuousCurrent",
+  "esc-burst-current": "escBurstCurrent",
+  "esc-firmware": "escFirmware",
+  "esc-power-connector": "escPowerConnector",
+  "esc-weight": "escWeight",
+};
+
 export function createFcEscStackComparisonRows(
   items: FcEscStackComparisonItem[],
+  t: CompatTranslator,
 ): BuilderComponentComparisonRow[] {
   return FC_ESC_STACK_COMPARISON_ROWS.map((definition) => {
-    const values = items.map(definition.getValue);
+    const values = items.map((item) => definition.getValue(item, t));
 
     return {
       key: definition.key,
-      label: definition.label,
+      label: t(
+        `Builder.compare.stackRows.${FC_ESC_STACK_COMPARISON_ROW_LABEL_KEYS[definition.key]}`,
+      ),
       values,
       isDifferent: areValuesDifferent(values),
     };

@@ -4,13 +4,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../../i18n/navigation";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   createBuilderPublicMarketOfferPath,
   createBuilderPublicMarketOfferTargetKey,
@@ -28,7 +22,6 @@ import {
   createBuilderComparisonDetailPath,
   createBuilderComponentComparisonPath,
   createBuilderComponentComparisonRows,
-  createFrenchCompatTranslator,
   parseBuilderComponentComparisonQuery,
   resolveBuilderComponentComparison,
   resolveBuilderComponentComparisonEntryState,
@@ -36,6 +29,7 @@ import {
   type BuilderComponentComparisonResolution,
   type FcEscStackComparisonDetail,
 } from "../builder-component-comparison";
+import type { CompatTranslator } from "../../../../features/compatibility/resolve-compatibility-message";
 import {
   applyBuilderSelectionChange,
   getCatalogComponentForRoute,
@@ -63,31 +57,27 @@ type ComparisonCatalogProduct = Pick<
 
 export type ComparisonEntryState = Pick<
   BuilderCatalogEntryState,
-  | "isSelected"
-  | "canSelect"
-  | "isIncompatible"
-  | "isUnavailable"
-  | "messages"
+  "isSelected" | "canSelect" | "isIncompatible" | "isUnavailable" | "messages"
 > & {
   entry: { detailPath: string };
-  statusLabel?: "Compatible" | "Incompatible" | "À vérifier" | "Indisponible";
+  statusLabel?: string;
 };
 
-function getPriceLabel(priceCents: number | null) {
+function getPriceLabel(priceCents: number | null, t: CompatTranslator) {
   return priceCents === null
-    ? "Non renseigné"
+    ? t("Builder.filters.unknownValue")
     : formatComponentPrice(priceCents);
 }
 
-function getWeightLabel(weightGrams: number | null) {
+function getWeightLabel(weightGrams: number | null, t: CompatTranslator) {
   return weightGrams === null
-    ? "Non renseigné"
+    ? t("Builder.filters.unknownValue")
     : formatBuilderWeight(weightGrams);
 }
 
-function getStatusLabel(state: ComparisonEntryState) {
+function getStatusLabel(state: ComparisonEntryState, t: CompatTranslator) {
   if (state.isSelected) {
-    return "Sélectionné";
+    return t("Builder.detail.compatibility.status.selected");
   }
 
   if (state.statusLabel) {
@@ -95,53 +85,55 @@ function getStatusLabel(state: ComparisonEntryState) {
   }
 
   if (state.canSelect) {
-    return "Compatible";
+    return t("Builder.detail.compatibility.status.compatible");
   }
 
   if (state.isIncompatible) {
-    return "Incompatible";
+    return t("Builder.detail.compatibility.status.incompatible");
   }
 
-  return "Indisponible";
+  return t("Builder.detail.compatibility.status.unavailable");
 }
 
-function getButtonLabel(state: ComparisonEntryState) {
+function getButtonLabel(state: ComparisonEntryState, t: CompatTranslator) {
   if (state.isSelected) {
-    return "Composant sélectionné";
+    return t("Builder.detail.compatibility.selectButton.selected");
   }
 
   if (state.canSelect) {
-    return "Sélectionner";
+    return t("Builder.detail.compatibility.selectButton.select");
   }
 
   if (state.isIncompatible) {
-    return "Composant incompatible";
+    return t("Builder.detail.compatibility.selectButton.incompatible");
   }
 
-  return "Composant indisponible";
+  return t("Builder.detail.compatibility.selectButton.unavailable");
 }
 
-function ComponentImage({ detail }: { detail: BuilderComparisonDetail }) {
+function ComponentImage({
+  detail,
+  t,
+}: {
+  detail: BuilderComparisonDetail;
+  t: CompatTranslator;
+}) {
+  const alt = t("Common.componentImageAlt", {
+    brand: detail.brand,
+    model: detail.model,
+  });
+  const comingSoon = t("CatalogComponentCard.imageComingSoon");
+
   return (
     <div
       className="flex aspect-[16/9] items-center justify-center rounded-t-md bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
       role={detail.imageUrl ? "img" : undefined}
-      aria-label={
-        detail.imageUrl
-          ? `Image de ${detail.brand} ${detail.model}`
-          : "Image à venir"
-      }
+      aria-label={detail.imageUrl ? alt : comingSoon}
       style={
         detail.imageUrl ? { backgroundImage: `url(${detail.imageUrl})` } : {}
       }
     >
-      {detail.imageUrl ? (
-        <span className="sr-only">
-          Image de {detail.brand} {detail.model}
-        </span>
-      ) : (
-        "Image à venir"
-      )}
+      {detail.imageUrl ? <span className="sr-only">{alt}</span> : comingSoon}
     </div>
   );
 }
@@ -154,6 +146,7 @@ function ComparisonSelector({
   resolution: BuilderComponentComparisonResolution;
 }) {
   const tCategories = useTranslations("Builder.categories");
+  const t = useTranslations();
   const router = useRouter();
   const [category, setCategory] = useState<BuilderProductRouteSlug | "">(
     resolution.category ?? "",
@@ -200,7 +193,7 @@ function ComparisonSelector({
             htmlFor="builder-comparison-category"
             className="text-sm font-semibold text-[var(--byfpv-muted)]"
           >
-            Catégorie
+            {t("Builder.compare.category")}
           </label>
           <select
             id="builder-comparison-category"
@@ -211,7 +204,9 @@ function ComparisonSelector({
             }}
             className="mt-2 min-h-12 w-full rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-base text-[var(--byfpv-text)] outline-none focus:border-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
           >
-            <option value="">Sélectionner une catégorie</option>
+            <option value="">
+              {t("Builder.compare.selectCategoryPlaceholder")}
+            </option>
             {BUILDER_PRODUCT_ROUTES.map((route) => (
               <option key={route.slug} value={route.slug}>
                 {tCategories(route.slug)}
@@ -222,66 +217,70 @@ function ComparisonSelector({
 
         <fieldset className="min-w-0">
           <legend className="text-sm font-semibold text-[var(--byfpv-muted)]">
-            Composants
+            {t("Builder.compare.componentsLegend")}
           </legend>
-          <p aria-live="polite" className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
-            {selectedSlugs.length} composant
-            {selectedSlugs.length > 1 ? "s" : ""} sélectionné
-            {selectedSlugs.length > 1 ? "s" : ""} sur 4
+          <p
+            aria-live="polite"
+            className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]"
+          >
+            {t("Builder.compare.selectedCount", {
+              count: selectedSlugs.length,
+            })}
           </p>
           {category ? (
             components.length > 0 ? (
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {components.map((component) => {
-                const isChecked = selectedSlugs.includes(component.slug);
-                const stack =
-                  category === "fc-esc-stack"
-                    ? catalogs.fcEscStacks.find(
-                        (candidate) => candidate.id === component.id,
-                      )
-                    : undefined;
+                  const isChecked = selectedSlugs.includes(component.slug);
+                  const stack =
+                    category === "fc-esc-stack"
+                      ? catalogs.fcEscStacks.find(
+                          (candidate) => candidate.id === component.id,
+                        )
+                      : undefined;
 
-                return (
-                  <label
-                    key={component.id}
-                    className="flex min-w-0 items-start gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-3 text-sm leading-6 text-[var(--byfpv-text)]"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      disabled={!isChecked && selectedSlugs.length >= 4}
-                      onChange={() => toggleComponent(component)}
-                      className="mt-1 size-4 rounded border-zinc-300"
-                    />
-                    <span className="min-w-0 break-words">
-                      <span className="font-semibold">{component.brand}</span>{" "}
-                      {component.model}
-                      {stack ? (
-                        <span className="mt-1 block text-xs text-[var(--byfpv-muted)]">
-                          {stack.mountPatternMm} · {stack.totalWeightGrams} g ·{" "}
-                          {getPriceLabel(stack.priceCents)} · Disponible
+                  return (
+                    <label
+                      key={component.id}
+                      className="flex min-w-0 items-start gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-3 text-sm leading-6 text-[var(--byfpv-text)]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        disabled={!isChecked && selectedSlugs.length >= 4}
+                        onChange={() => toggleComponent(component)}
+                        className="mt-1 size-4 rounded border-zinc-300"
+                      />
+                      <span className="min-w-0 break-words">
+                        <span className="font-semibold">{component.brand}</span>{" "}
+                        {component.model}
+                        {stack ? (
+                          <span className="mt-1 block text-xs text-[var(--byfpv-muted)]">
+                            {stack.mountPatternMm} · {stack.totalWeightGrams} g
+                            · {getPriceLabel(stack.priceCents, t)} ·{" "}
+                            {t("Builder.compare.stackAvailable")}
+                          </span>
+                        ) : null}
+                        <span className="mt-1 block text-xs font-semibold">
+                          {isChecked
+                            ? t("Builder.compare.remove")
+                            : t("Builder.compare.addToComparison")}
                         </span>
-                      ) : null}
-                      <span className="mt-1 block text-xs font-semibold">
-                        {isChecked
-                          ? "Retirer"
-                          : "Ajouter à la comparaison"}
                       </span>
-                    </span>
-                  </label>
-                );
+                    </label>
+                  );
                 })}
               </div>
             ) : (
               <p className="mt-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4 text-sm text-[var(--byfpv-muted)]">
                 {category === "fc-esc-stack"
-                  ? "Aucune stack FC + ESC disponible avec une offre publique pour ce marché."
-                  : "Aucun composant n’est disponible pour cette catégorie."}
+                  ? t("Builder.compare.noStackAvailable")
+                  : t("Builder.compare.noComponentAvailable")}
               </p>
             )
           ) : (
             <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
-              Choisis une catégorie pour afficher ses composants.
+              {t("Builder.compare.chooseCategoryPrompt")}
             </p>
           )}
         </fieldset>
@@ -293,13 +292,13 @@ function ComparisonSelector({
           disabled={selectedSlugs.length < 2}
           className="byfpv-accent-button inline-flex min-h-11 items-center justify-center px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Comparer les composants
+          {t("Builder.compare.submitCompare")}
         </button>
         <Link
           href="/builder/compare"
           className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--byfpv-border)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] outline-none transition-colors hover:border-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
         >
-          Réinitialiser la comparaison
+          {t("Builder.compare.resetComparison")}
         </Link>
       </div>
     </form>
@@ -320,6 +319,7 @@ export function ComparedComponentCard({
   offer: BuilderPublicMarketOffer | null;
 }) {
   const tCategories = useTranslations("Builder.categories");
+  const t = useTranslations();
   const offerPath = createBuilderPublicMarketOfferPath(offer);
   const displayCategorySlug =
     "displayCategorySlug" in detail
@@ -328,7 +328,7 @@ export function ComparedComponentCard({
 
   return (
     <article className="min-w-0 overflow-hidden rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] shadow-sm">
-      <ComponentImage detail={detail} />
+      <ComponentImage detail={detail} t={t} />
       <div className="flex flex-col gap-4 p-5">
         <header className="min-w-0">
           <p className="text-sm font-semibold text-[var(--byfpv-accent)]">
@@ -346,25 +346,29 @@ export function ComparedComponentCard({
 
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div className="min-w-0">
-            <dt className="font-medium text-[var(--byfpv-muted)]">Prix</dt>
+            <dt className="font-medium text-[var(--byfpv-muted)]">
+              {t("Builder.compare.price")}
+            </dt>
             <dd className="mt-1 break-words font-semibold text-[var(--byfpv-text)]">
-              {getPriceLabel(detail.priceCents)}
+              {getPriceLabel(detail.priceCents, t)}
             </dd>
           </div>
           <div className="min-w-0">
             <dt className="font-medium text-[var(--byfpv-muted)]">
               {detail.categorySlug === "fc-esc-stack"
-                ? "Poids total"
-                : "Poids unitaire"}
+                ? t("Builder.compare.totalWeight")
+                : t("Builder.compare.unitWeight")}
             </dt>
             <dd className="mt-1 break-words font-semibold text-[var(--byfpv-text)]">
-              {getWeightLabel(detail.weightGrams)}
+              {getWeightLabel(detail.weightGrams, t)}
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="font-medium text-[var(--byfpv-muted)]">Statut</dt>
+            <dt className="font-medium text-[var(--byfpv-muted)]">
+              {t("Builder.compare.statusLabel")}
+            </dt>
             <dd className="mt-1 break-words font-semibold text-[var(--byfpv-text)]">
-              {getStatusLabel(state)}
+              {getStatusLabel(state, t)}
             </dd>
           </div>
         </dl>
@@ -387,29 +391,30 @@ export function ComparedComponentCard({
             onClick={() => onSelect(detail)}
             className="byfpv-accent-button inline-flex min-h-11 items-center justify-center px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {getButtonLabel(state)}
+            {getButtonLabel(state, t)}
           </button>
           <button
             type="button"
             onClick={() => onRemove(detail)}
             className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--byfpv-border)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] outline-none transition-colors hover:border-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
           >
-            Retirer
+            {t("Builder.compare.remove")}
           </button>
           <Link
             href={state.entry.detailPath}
             className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--byfpv-border)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] outline-none transition-colors hover:border-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
           >
-            Voir la fiche
+            {t("CatalogComponentCard.viewDetails")}
           </Link>
         </div>
         {offer?.scope === "listing" ? (
           <p className="text-sm leading-6 text-[var(--byfpv-muted)]">
-            Prix de l’annonce fournisseur :{" "}
-            {offer.priceCents === null
-              ? "Non renseigné"
-              : formatComponentPrice(offer.priceCents)}. Ce montant n’est pas
-            utilisé comme prix exact de cette variante.
+            {t("Builder.compare.listingPriceNotice", {
+              price:
+                offer.priceCents === null
+                  ? t("Builder.filters.unknownValue")
+                  : formatComponentPrice(offer.priceCents),
+            })}
           </p>
         ) : null}
         {offerPath ? (
@@ -419,11 +424,11 @@ export function ComparedComponentCard({
             rel="sponsored noopener noreferrer"
             className="byfpv-accent-button inline-flex min-h-11 items-center justify-center px-4 py-2 text-sm"
           >
-            Voir l’offre
+            {t("Builder.detail.offer.viewOffer")}
           </Link>
         ) : (
           <p className="text-sm font-semibold text-[var(--byfpv-muted)]">
-            Aucune offre
+            {t("Builder.compare.noOffer")}
           </p>
         )}
       </div>
@@ -436,44 +441,50 @@ export function ComparisonTable({
 }: {
   details: BuilderComparisonDetail[];
 }) {
+  const t = useTranslations();
   const stackDetails = details.filter(
     (detail): detail is FcEscStackComparisonDetail =>
       detail.categorySlug === "fc-esc-stack",
   );
-  const rows = stackDetails.length === details.length
-    ? createFcEscStackComparisonRows(stackDetails)
-    : [
-        {
-          key: "price",
-          label: "Prix",
-          values: details.map((detail) => getPriceLabel(detail.priceCents)),
-          isDifferent: areBuilderComponentComparisonValuesDifferent(
-            details.map((detail) => detail.priceCents),
-          ),
-        },
-        {
-          key: "weight",
-          label: "Poids unitaire",
-          values: details.map((detail) => getWeightLabel(detail.weightGrams)),
-          isDifferent: areBuilderComponentComparisonValuesDifferent(
-            details.map((detail) => detail.weightGrams),
-          ),
-        },
-        ...createBuilderComponentComparisonRows(details),
-      ];
+  const rows =
+    stackDetails.length === details.length
+      ? createFcEscStackComparisonRows(stackDetails, t)
+      : [
+          {
+            key: "price",
+            label: t("Builder.compare.price"),
+            values: details.map((detail) =>
+              getPriceLabel(detail.priceCents, t),
+            ),
+            isDifferent: areBuilderComponentComparisonValuesDifferent(
+              details.map((detail) => detail.priceCents),
+            ),
+          },
+          {
+            key: "weight",
+            label: t("Builder.compare.unitWeight"),
+            values: details.map((detail) =>
+              getWeightLabel(detail.weightGrams, t),
+            ),
+            isDifferent: areBuilderComponentComparisonValuesDifferent(
+              details.map((detail) => detail.weightGrams),
+            ),
+          },
+          ...createBuilderComponentComparisonRows(details, t),
+        ];
 
   return (
     <section className="rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-5">
       <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-        Comparaison technique
+        {t("Builder.compare.technicalComparisonTitle")}
       </h2>
       <div
         className="mt-5 overflow-x-auto rounded-xl border border-[var(--byfpv-border)]"
-        aria-label="Tableau de comparaison défilable horizontalement"
+        aria-label={t("Builder.compare.scrollableTableAriaLabel")}
       >
         <table className="w-full min-w-[720px] border-collapse text-left text-sm">
           <caption className="sr-only">
-            Comparaison technique des composants sélectionnés
+            {t("Builder.compare.tableCaption")}
           </caption>
           <thead>
             <tr className="sticky top-0 border-b border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)]">
@@ -481,7 +492,7 @@ export function ComparisonTable({
                 scope="col"
                 className="sticky left-0 z-10 bg-[var(--byfpv-surface-raised)] p-3 font-semibold text-[var(--byfpv-muted)]"
               >
-                Caractéristique
+                {t("Builder.compare.characteristicHeader")}
               </th>
               {details.map((detail) => (
                 <th
@@ -499,7 +510,9 @@ export function ComparisonTable({
               <tr
                 key={row.key}
                 className={`border-b border-[var(--byfpv-border)] last:border-0 ${
-                  row.isDifferent ? "bg-[color-mix(in_srgb,var(--byfpv-accent)_5%,transparent)]" : ""
+                  row.isDifferent
+                    ? "bg-[color-mix(in_srgb,var(--byfpv-accent)_5%,transparent)]"
+                    : ""
                 }`}
               >
                 <th
@@ -509,7 +522,7 @@ export function ComparisonTable({
                   <span className="break-words">{row.label}</span>
                   {row.isDifferent ? (
                     <span className="mt-1 block text-xs font-semibold text-[var(--byfpv-accent)]">
-                      Différence
+                      {t("Builder.compare.differenceLabel")}
                     </span>
                   ) : null}
                 </th>
@@ -519,7 +532,7 @@ export function ComparisonTable({
                     className="p-3 text-[var(--byfpv-text)]"
                   >
                     <span className="break-words">
-                      {value ?? "Non renseigné"}
+                      {value ?? t("Builder.filters.unknownValue")}
                     </span>
                   </td>
                 ))}
@@ -537,11 +550,13 @@ function getStateByComponentId({
   category,
   selection,
   catalogs,
+  t,
 }: {
   details: BuilderComparisonDetail[];
   category: BuilderProductRouteSlug | null;
   selection: BuilderSelectionIds;
   catalogs: BuilderCatalogs;
+  t: CompatTranslator;
 }) {
   if (!category) {
     return new Map<string, BuilderCatalogEntryState>();
@@ -563,7 +578,7 @@ function getStateByComponentId({
                 stack,
                 selection,
                 catalogs,
-                t: createFrenchCompatTranslator(),
+                t,
               })
             : null;
           const isSelected = selection.fcEscStackId === detail.id;
@@ -578,12 +593,10 @@ function getStateByComponentId({
             !isIncompatible;
           const messages = [
             ...(hasStandaloneElectronics
-              ? [
-                  "Retirez l’ESC ou le contrôleur de vol autonome avant de sélectionner une stack.",
-                ]
+              ? [t("Builder.compare.removeElectronicsMessage")]
               : []),
             ...(compatibility?.messages ?? [
-              "Cette stack n’est plus disponible dans le catalogue actif.",
+              t("Builder.compare.stackNoLongerAvailable"),
             ]),
           ];
           const state: ComparisonEntryState = {
@@ -598,12 +611,12 @@ function getStateByComponentId({
             isUnavailable,
             messages,
             statusLabel: isUnavailable
-              ? "Indisponible"
+              ? t("Builder.detail.compatibility.status.unavailable")
               : compatibility?.status === "compatible"
-                ? "Compatible"
+                ? t("Builder.detail.compatibility.status.compatible")
                 : compatibility?.status === "incompatible"
-                  ? "Incompatible"
-                  : "À vérifier",
+                  ? t("Builder.detail.compatibility.status.incompatible")
+                  : t("Builder.compare.needsReviewStatus"),
           };
 
           return [detail.componentId, state] as const;
@@ -615,13 +628,15 @@ function getStateByComponentId({
     slug: category,
     selection,
     catalogs,
-    t: createFrenchCompatTranslator(),
+    t,
   });
 
   return new Map(
     details
       .filter(
-        (detail): detail is Exclude<
+        (
+          detail,
+        ): detail is Exclude<
           BuilderComparisonDetail,
           FcEscStackComparisonDetail
         > => detail.categorySlug !== "fc-esc-stack",
@@ -640,6 +655,7 @@ export function BuilderComponentComparisonPage({
   catalogs: BuilderCatalogs;
   marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {
+  const t = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
@@ -658,8 +674,8 @@ export function BuilderComponentComparisonPage({
     [searchParams],
   );
   const resolution = useMemo(
-    () => resolveBuilderComponentComparison(parsedQuery.query, catalogs),
-    [catalogs, parsedQuery.query],
+    () => resolveBuilderComponentComparison(parsedQuery.query, catalogs, t),
+    [catalogs, parsedQuery.query, t],
   );
   const stateByComponentId = useMemo(
     () =>
@@ -669,9 +685,10 @@ export function BuilderComponentComparisonPage({
             category: resolution.category,
             selection,
             catalogs,
+            t,
           })
         : new Map<string, BuilderCatalogEntryState>(),
-    [catalogs, isReady, resolution.category, resolution.details, selection],
+    [catalogs, isReady, resolution.category, resolution.details, selection, t],
   );
 
   useEffect(() => {
@@ -692,9 +709,7 @@ export function BuilderComponentComparisonPage({
     replacePersistedComparisonSelection({
       version: BUILDER_COMPARISON_SELECTION_VERSION,
       category: resolution.category,
-      componentSlugs: resolution.details.map(
-        (detail) => detail.componentSlug,
-      ),
+      componentSlugs: resolution.details.map((detail) => detail.componentSlug),
     });
   }, [
     parsedQuery.isInvalid,
@@ -721,7 +736,7 @@ export function BuilderComponentComparisonPage({
       );
       selectionRef.current = nextSelection;
       setSelection(nextSelection);
-      setSelectionMessage("Stack FC + ESC sélectionnée.");
+      setSelectionMessage(t("Builder.compare.stackSelectedMessage"));
       return;
     }
 
@@ -729,7 +744,7 @@ export function BuilderComponentComparisonPage({
       slug: detail.categorySlug,
       selection: currentSelection,
       catalogs,
-      t: createFrenchCompatTranslator(),
+      t,
     });
     const currentState = resolveBuilderComponentComparisonEntryState(
       detail,
@@ -748,7 +763,7 @@ export function BuilderComponentComparisonPage({
 
     selectionRef.current = nextSelection;
     setSelection(nextSelection);
-    setSelectionMessage("Composant sélectionné.");
+    setSelectionMessage(t("Builder.compare.componentSelectedMessage"));
   };
 
   const handleRemove = (detail: BuilderComparisonDetail) => {
@@ -771,16 +786,17 @@ export function BuilderComponentComparisonPage({
               href="/builder"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
             >
-              <span aria-hidden="true">←</span> Retour à la configuration
+              <span aria-hidden="true">←</span>{" "}
+              {t("Builder.compare.backToConfiguration")}
             </Link>
             <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
-              Comparer des composants
+              {t("Builder.compare.title")}
             </h1>
             <p
               aria-live="polite"
               className="mt-6 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-5 text-sm font-semibold leading-6 text-[var(--byfpv-muted)]"
             >
-              Restauration de la configuration…
+              {t("Builder.compare.restoring")}
             </p>
           </header>
         </section>
@@ -796,15 +812,14 @@ export function BuilderComponentComparisonPage({
             href="/builder"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
           >
-            <span aria-hidden="true">←</span> Retour à la configuration
+            <span aria-hidden="true">←</span>{" "}
+            {t("Builder.compare.backToConfiguration")}
           </Link>
           <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
-            Comparer des composants
+            {t("Builder.compare.title")}
           </h1>
           <p className="mt-5 text-lg leading-8 text-[var(--byfpv-muted)]">
-            Compare deux à quatre composants d’une même catégorie, puis
-            sélectionne explicitement une option compatible si elle convient à
-            la configuration courante.
+            {t("Builder.compare.subtitle")}
           </p>
         </header>
 
@@ -813,8 +828,7 @@ export function BuilderComponentComparisonPage({
             role="status"
             className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 text-sm font-semibold leading-6 text-[var(--byfpv-muted)]"
           >
-            Certains éléments de comparaison de l’URL n’étaient pas valides et
-            ont été ignorés.
+            {t("Builder.compare.invalidSelectionNotice")}
           </p>
         ) : null}
 
@@ -824,18 +838,20 @@ export function BuilderComponentComparisonPage({
           resolution={resolution}
         />
 
-        <p aria-live="polite" className="text-sm font-semibold text-[var(--byfpv-muted)]">
+        <p
+          aria-live="polite"
+          className="text-sm font-semibold text-[var(--byfpv-muted)]"
+        >
           {selectionMessage}
         </p>
 
         {resolution.details.length === 0 ? (
           <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-5">
             <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-              Préparer la comparaison
+              {t("Builder.compare.prepareTitle")}
             </h2>
             <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
-              Choisis une catégorie et au moins deux composants pour afficher
-              une comparaison technique.
+              {t("Builder.compare.prepareSubtitle")}
             </p>
           </section>
         ) : (
@@ -868,8 +884,7 @@ export function BuilderComponentComparisonPage({
 
         {resolution.details.length === 1 ? (
           <p className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-5 text-sm font-semibold leading-6 text-[var(--byfpv-muted)]">
-            Sélectionnez au moins un autre composant de la même catégorie pour
-            lancer la comparaison.
+            {t("Builder.compare.needAnotherComponent")}
           </p>
         ) : null}
 
