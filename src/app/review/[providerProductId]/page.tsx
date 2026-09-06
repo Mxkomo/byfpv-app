@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getActiveMarketCountryCode } from "@/lib/market/market-server";
+import { getReviewMarketCountryCode } from "@/lib/market/market-server";
 import { isProviderProductPublicationUiEnabled } from "@/server/provider-product-publication/provider-product-publication-ui-access";
 import { getProviderProductReviewProduct } from "@/server/provider-product-review/provider-product-review";
 import { ProviderProductReviewError } from "@/server/provider-product-review/provider-product-review-errors";
@@ -147,7 +147,7 @@ export default async function ProviderProductReviewDetailPage({
     params,
     searchParams,
   ]);
-  const activeMarket = await getActiveMarketCountryCode();
+  const activeMarket = await getReviewMarketCountryCode();
   const runtime = getRuntimeOrNotFound();
   const feedbackMessage = getReviewFeedbackMessage(query.review);
   const product = await getProviderProductReviewProduct({

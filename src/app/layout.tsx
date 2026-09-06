@@ -3,16 +3,11 @@ import { Analytics } from "@vercel/analytics/next";
 import { getLocale, getTranslations } from "next-intl/server";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  getSupportedMarketLabel,
-  PUBLIC_MARKET_SELECTOR_COUNTRY_CODES,
-} from "@/lib/market/market-context";
-import { getActiveMarketCountryCode } from "@/lib/market/market-server";
+import { getLanguageName } from "../i18n/language-names";
 import { getLocalizedPathname } from "../i18n/pathnames";
 import byfpvLogo from "./logos/ByFPV_logo_white.png";
 import { HeaderAuthStatus } from "./header-auth-status";
-import { MarketSelector } from "./market-selector";
-import { MarketSelectorMenu } from "./market-selector-menu";
+import { LanguageSelector } from "./language-selector";
 import { SiteHeaderNav } from "./site-header-nav";
 import { SiteFooter } from "./site-footer";
 import "./globals.css";
@@ -45,21 +40,17 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const activeMarket = await getActiveMarketCountryCode();
   const locale = await getLocale();
   const t = await getTranslations("SiteHeader");
-  const tMarket = await getTranslations("MarketSelector");
-  const marketSelector = (
-    <MarketSelectorMenu
-      ariaLabel={tMarket("changeAriaLabel", {
-        label: getSupportedMarketLabel(activeMarket),
+  const tLanguage = await getTranslations("LanguageSelector");
+  const languageSelector = (
+    <LanguageSelector
+      locale={locale}
+      label={tLanguage("label")}
+      ariaLabel={tLanguage("changeAriaLabel", {
+        label: getLanguageName(locale),
       })}
-    >
-      <MarketSelector
-        activeCountryCode={activeMarket}
-        countryCodes={PUBLIC_MARKET_SELECTOR_COUNTRY_CODES}
-      />
-    </MarketSelectorMenu>
+    />
   );
 
   return (
@@ -114,7 +105,7 @@ export default async function RootLayout({
               mobileAuthStatus={
                 <HeaderAuthStatus variant="mobile" locale={locale} />
               }
-              marketSelector={marketSelector}
+              languageSelector={languageSelector}
             />
           </div>
         </header>

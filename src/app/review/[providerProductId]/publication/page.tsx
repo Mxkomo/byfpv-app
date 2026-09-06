@@ -31,7 +31,7 @@ import {
   type PropellerSpecifications,
 } from "../../../../features/catalog/propeller-specifications";
 import { createReviewMarketOfferViewModel } from "@/app/review/provider-product-review-ui";
-import { getActiveMarketCountryCode } from "@/lib/market/market-server";
+import { getReviewMarketCountryCode } from "@/lib/market/market-server";
 import {
   PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE,
 } from "@/server/provider-product-component-publication-action";
@@ -653,7 +653,7 @@ export default async function ProviderPublicationDraftPage({
     );
   }
 
-  const activeMarket = await getActiveMarketCountryCode();
+  const activeMarket = await getReviewMarketCountryCode();
   const product = await getProviderProductReviewProduct({
     repository: runtime.repository,
     providerProductId,

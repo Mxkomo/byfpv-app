@@ -801,8 +801,11 @@
   "MarketSelector": {
     "defaultLabel": "Country / Market",
     "apply": "Apply",
-    "selectedLabel": "Selected market: {label}",
-    "changeAriaLabel": "Market: {label}. Change market."
+    "selectedLabel": "Selected market: {label}"
+  },
+  "LanguageSelector": {
+    "label": "Language",
+    "changeAriaLabel": "Language: {label}. Change language."
   },
   "Legal": {
     "mentions": {

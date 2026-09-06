@@ -6,7 +6,7 @@ export function SiteHeaderNav({
   navLinks,
   desktopAuthStatus,
   mobileAuthStatus,
-  marketSelector,
+  languageSelector,
   mainNavLabel,
   openMenuLabel,
   closeMenuLabel,
@@ -14,7 +14,7 @@ export function SiteHeaderNav({
   navLinks: ReactNode;
   desktopAuthStatus: ReactNode;
   mobileAuthStatus: ReactNode;
-  marketSelector: ReactNode;
+  languageSelector: ReactNode;
   mainNavLabel: string;
   openMenuLabel: string;
   closeMenuLabel: string;
@@ -40,7 +40,7 @@ export function SiteHeaderNav({
     <nav aria-label={mainNavLabel} className="flex min-w-0 flex-1 items-center justify-end">
       <div className="hidden min-w-0 items-center gap-6 md:flex">
         {navLinks}
-        {marketSelector}
+        {languageSelector}
         {desktopAuthStatus}
       </div>
 
@@ -86,7 +86,7 @@ export function SiteHeaderNav({
             className="absolute inset-x-4 top-full z-20 mt-2 flex flex-col gap-4 rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 md:hidden"
           >
             <div className="flex flex-col items-start gap-4">{navLinks}</div>
-            <div className="border-t border-[var(--byfpv-border)] pt-4">{marketSelector}</div>
+            <div className="border-t border-[var(--byfpv-border)] pt-4">{languageSelector}</div>
             <div className="border-t border-[var(--byfpv-border)] pt-4">{mobileAuthStatus}</div>
           </div>
         </>

@@ -553,7 +553,7 @@ vi.mock("./provider-product-propeller-publication", () => ({
 vi.mock(
   "@/lib/market/market-server",
   () => ({
-    getActiveMarketCountryCode: vi.fn().mockResolvedValue("FR"),
+    getReviewMarketCountryCode: vi.fn().mockResolvedValue("FR"),
   }),
   // @ts-expect-error Vitest supports virtual module mocks at runtime.
   { virtual: true },
