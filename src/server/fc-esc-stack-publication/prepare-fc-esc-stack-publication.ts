@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { ComponentBundleIntegrationMode } from "../../features/catalog/component-bundle";
+import { normalizeMountPatternMm } from "../../features/compatibility/normalize-mount-pattern";
 import {
   EscSpecificationsSchema,
   type EscSpecifications,
@@ -362,7 +363,10 @@ function validateInternalCompatibility(
 ) {
   if (!flightController || !esc) return;
 
-  if (flightController.mount_pattern_mm !== normalized.mountPatternMm) {
+  if (
+    normalizeMountPatternMm(flightController.mount_pattern_mm) !==
+    normalizeMountPatternMm(normalized.mountPatternMm)
+  ) {
     addBlocker(
       blockers,
       blocker(
@@ -373,7 +377,10 @@ function validateInternalCompatibility(
       ),
     );
   }
-  if (esc.mount_pattern_mm !== normalized.mountPatternMm) {
+  if (
+    normalizeMountPatternMm(esc.mount_pattern_mm) !==
+    normalizeMountPatternMm(normalized.mountPatternMm)
+  ) {
     addBlocker(
       blockers,
       blocker(

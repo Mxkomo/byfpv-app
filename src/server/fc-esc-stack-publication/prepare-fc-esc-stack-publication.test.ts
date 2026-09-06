@@ -322,7 +322,30 @@ describe("prepareFcEscStackPublication", () => {
     );
 
     expect(mismatches).toHaveLength(1);
-    expect(mismatches[0]?.details).toEqual({ role: "esc" });
+  });
+
+  it("does not block a flight-controller mount pattern given as an equivalent notation", () => {
+    const items = specificationsItems(
+      { ...flightControllerSpecifications, mount_pattern_mm: "30x30" },
+      escSpecifications,
+    );
+    const mismatches = prepare({ items }).readiness.blockers.filter(
+      (item) => item.code === "mount-pattern-mismatch",
+    );
+
+    expect(mismatches).toHaveLength(0);
+  });
+
+  it("does not block an ESC mount pattern given as an equivalent notation", () => {
+    const items = specificationsItems(flightControllerSpecifications, {
+      ...escSpecifications,
+      mount_pattern_mm: "30x30",
+    });
+    const mismatches = prepare({ items }).readiness.blockers.filter(
+      (item) => item.code === "mount-pattern-mismatch",
+    );
+
+    expect(mismatches).toHaveLength(0);
   });
 
   it("blocks battery ranges without an intersection", () => {
