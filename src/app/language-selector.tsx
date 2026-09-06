@@ -53,9 +53,18 @@ export function LanguageSelector({
   label: string;
   ariaLabel: string;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  // The menu is open only while we are still on the page it was opened
+  // from, so a completed navigation closes it on its own. Deliberately NOT
+  // closed from the menu item's onClick: a click is a discrete-priority
+  // event, so React would flush that state update synchronously and unmount
+  // the <form> before the browser dispatches "submit" on it — the server
+  // action then never fires and the click does nothing at all, silently.
+  // Real mouse clicks hit this; a programmatic element.click() does not,
+  // which makes it easy to "verify" a fix that is still broken.
+  const [openedAtPathname, setOpenedAtPathname] = useState<string | null>(null);
+  const isOpen = openedAtPathname === pathname;
 
   useEffect(() => {
     if (!isOpen) {
@@ -67,13 +76,13 @@ export function LanguageSelector({
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        setIsOpen(false);
+        setOpenedAtPathname(null);
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setIsOpen(false);
+        setOpenedAtPathname(null);
       }
     };
 
@@ -92,7 +101,7 @@ export function LanguageSelector({
         aria-expanded={isOpen}
         aria-haspopup="true"
         aria-label={ariaLabel}
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() => setOpenedAtPathname(isOpen ? null : pathname)}
         className="flex h-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-[var(--byfpv-muted)] outline-none transition-colors hover:bg-[var(--byfpv-surface-raised)] hover:text-[var(--byfpv-text)] focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)]"
       >
         <GlobeIcon />
@@ -119,7 +128,6 @@ export function LanguageSelector({
                   role="menuitem"
                   lang={option}
                   aria-current={isActive ? "true" : undefined}
-                  onClick={() => setIsOpen(false)}
                   className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-[10px] px-2 py-2 text-left text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)] ${
                     isActive
                       ? "bg-[var(--byfpv-surface)] text-[var(--byfpv-accent)]"
