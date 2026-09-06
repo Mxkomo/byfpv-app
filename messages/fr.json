@@ -165,6 +165,18 @@
     },
     "unknownCategory": "Catégorie inconnue",
     "catalogActiveCategory": "Catégorie active : {category}",
+    "comparisonTray": {
+      "loading": "Chargement de la comparaison…",
+      "unavailableProduct": "Produit indisponible",
+      "emptyState": "Aucune sélection de comparaison.",
+      "ariaLabel": "Sélection de comparaison",
+      "title": "Comparaison",
+      "clear": "Vider",
+      "remove": "Retirer",
+      "removeAriaLabel": "Retirer {brand} {model} de la comparaison",
+      "toggleRemove": "Retirer de la comparaison",
+      "toggleAdd": "Ajouter à la comparaison"
+    },
     "dashboard": {
       "restoring": "Restauration de la configuration…",
       "notReadyTitle": "Construire une configuration composant par composant",

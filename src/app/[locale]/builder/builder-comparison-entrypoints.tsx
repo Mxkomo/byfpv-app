@@ -28,11 +28,12 @@ export function BuilderComparisonToggleButton({
   compact?: boolean;
   iconOnly?: boolean;
 }) {
+  const t = useTranslations("Builder");
   const label = isSelected
-    ? "Retirer de la comparaison"
+    ? t("comparisonTray.toggleRemove")
     : compact
-      ? "Comparer"
-      : "Ajouter à la comparaison";
+      ? t("dashboard.compare")
+      : t("comparisonTray.toggleAdd");
 
   if (iconOnly) {
     return (
@@ -62,7 +63,7 @@ export function BuilderComparisonToggleButton({
       onClick={onToggle}
       className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-wait disabled:opacity-60"
     >
-      {isReady ? label : "Chargement de la comparaison…"}
+      {isReady ? label : t("comparisonTray.loading")}
     </button>
   );
 }
@@ -94,6 +95,7 @@ export function BuilderComparisonToggle({
 function getComparisonProducts(
   selection: BuilderComparisonSelectionV1,
   catalogs: BuilderCatalogs,
+  unavailableProductLabel: string,
 ): BuilderComparisonProduct[] {
   if (!selection.category) {
     return [];
@@ -120,7 +122,7 @@ function getComparisonProducts(
       : {
           category,
           slug,
-          brand: "Produit indisponible",
+          brand: unavailableProductLabel,
           model: slug,
         };
   });
@@ -150,7 +152,7 @@ export function BuilderComparisonTrayContent({
       <aside className="mx-auto mt-6 w-full max-w-7xl px-5 pb-6 sm:px-8">
         <div className="rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4">
           <p role="status" className="text-sm text-[var(--byfpv-muted)]">
-            Chargement de la comparaison…
+            {t("comparisonTray.loading")}
           </p>
         </div>
       </aside>
@@ -169,7 +171,7 @@ export function BuilderComparisonTrayContent({
       </aside>
     ) : (
       <p aria-live="polite" className="sr-only">
-        Aucune sélection de comparaison.
+        {t("comparisonTray.emptyState")}
       </p>
     );
   }
@@ -181,7 +183,7 @@ export function BuilderComparisonTrayContent({
 
   return (
     <aside
-      aria-label="Sélection de comparaison"
+      aria-label={t("comparisonTray.ariaLabel")}
       className="mx-auto mt-6 w-full max-w-7xl px-5 pb-6 sm:px-8"
     >
       <div className="rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 shadow-lg sm:p-5">
@@ -189,7 +191,7 @@ export function BuilderComparisonTrayContent({
           <div>
             <div className="flex flex-wrap items-baseline gap-3">
               <h2 className="text-lg font-bold text-[var(--byfpv-text)]">
-                Comparaison
+                {t("comparisonTray.title")}
               </h2>
               <span className="rounded-full bg-[var(--byfpv-surface-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--byfpv-accent)]">
                 {selection.componentSlugs.length} / 4
@@ -206,14 +208,14 @@ export function BuilderComparisonTrayContent({
               onClick={onClear}
               className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--byfpv-border)] px-4 text-sm font-semibold text-[var(--byfpv-text)] hover:border-[var(--byfpv-danger)]"
             >
-              Vider
+              {t("comparisonTray.clear")}
             </button>
             {canCompare ? (
               <Link
                 href={comparisonPath}
                 className="byfpv-accent-button inline-flex min-h-11 items-center justify-center px-4 text-sm"
               >
-                Comparer
+                {t("dashboard.compare")}
               </Link>
             ) : (
               <button
@@ -221,7 +223,7 @@ export function BuilderComparisonTrayContent({
                 disabled
                 className="byfpv-accent-button inline-flex min-h-11 cursor-not-allowed items-center justify-center px-4 text-sm opacity-50"
               >
-                Comparer
+                {t("dashboard.compare")}
               </button>
             )}
           </div>
@@ -244,10 +246,13 @@ export function BuilderComparisonTrayContent({
               <button
                 type="button"
                 onClick={() => onRemove(product)}
-                aria-label={`Retirer ${product.brand} ${product.model} de la comparaison`}
+                aria-label={t("comparisonTray.removeAriaLabel", {
+                  brand: product.brand,
+                  model: product.model,
+                })}
                 className="min-h-11 shrink-0 rounded-lg border border-[var(--byfpv-border)] px-3 text-xs font-semibold text-[var(--byfpv-muted)] hover:border-[var(--byfpv-danger)] hover:text-[var(--byfpv-danger)]"
               >
-                Retirer
+                {t("comparisonTray.remove")}
               </button>
             </li>
           ))}
@@ -266,6 +271,7 @@ export function BuilderComparisonTray({
 }: {
   catalogs: BuilderCatalogs;
 }) {
+  const t = useTranslations("Builder");
   const {
     selection,
     isReady,
@@ -279,7 +285,11 @@ export function BuilderComparisonTray({
     <BuilderComparisonTrayContent
       isReady={isReady}
       selection={selection}
-      products={getComparisonProducts(selection, catalogs)}
+      products={getComparisonProducts(
+        selection,
+        catalogs,
+        t("comparisonTray.unavailableProduct"),
+      )}
       comparisonPath={comparisonPath}
       lastMessage={lastMessage}
       onRemove={removeProduct}

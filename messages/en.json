@@ -165,6 +165,18 @@
     },
     "unknownCategory": "Unknown category",
     "catalogActiveCategory": "Active category: {category}",
+    "comparisonTray": {
+      "loading": "Loading comparison…",
+      "unavailableProduct": "Unavailable product",
+      "emptyState": "No comparison selection.",
+      "ariaLabel": "Comparison selection",
+      "title": "Comparison",
+      "clear": "Clear",
+      "remove": "Remove",
+      "removeAriaLabel": "Remove {brand} {model} from comparison",
+      "toggleRemove": "Remove from comparison",
+      "toggleAdd": "Add to comparison"
+    },
     "dashboard": {
       "restoring": "Restoring your build…",
       "notReadyTitle": "Build your setup component by component",
