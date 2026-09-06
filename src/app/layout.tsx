@@ -12,21 +12,23 @@ import { SiteHeaderNav } from "./site-header-nav";
 import { SiteFooter } from "./site-footer";
 import "./globals.css";
 
-const SITE_DESCRIPTION =
-  "ByFPV aide à construire une configuration de drone FPV compatible.";
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("SiteMeta");
+  const description = t("description");
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://byfpv.app"),
-  title: "ByFPV",
-  description: SITE_DESCRIPTION,
-  openGraph: {
-    type: "website",
-    locale: "fr_FR",
-    siteName: "ByFPV",
+  return {
+    metadataBase: new URL("https://byfpv.app"),
     title: "ByFPV",
-    description: SITE_DESCRIPTION,
-  },
-};
+    description,
+    openGraph: {
+      type: "website",
+      locale: t("ogLocale"),
+      siteName: "ByFPV",
+      title: "ByFPV",
+      description,
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#e8520a",

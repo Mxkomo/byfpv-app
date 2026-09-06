@@ -21,12 +21,15 @@ import { createBuilderComponentDetailPath } from "./builder/builder-component-de
 import { CatalogComponentCard } from "./components/catalog-component-card";
 import { ScrollReveal } from "../scroll-reveal";
 
-export const metadata: Metadata = {
-  title: "ByFPV — Configurateur de drone FPV",
-  description:
-    "Configure ton drone FPV étape par étape. Vérifie la compatibilité des composants et trouve les meilleures offres AliExpress.",
-  alternates: { canonical: "/" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Home");
+
+  return {
+    title: t("metaTitle"),
+    description: t("metaDescription"),
+    alternates: { canonical: "/" },
+  };
+}
 
 function FrameIcon() {
   return (

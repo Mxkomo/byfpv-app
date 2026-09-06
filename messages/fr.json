@@ -5,6 +5,8 @@
     "fpvConfiguratorKicker": "Configurateur FPV"
   },
   "Home": {
+    "metaTitle": "ByFPV — Configurateur de drone FPV",
+    "metaDescription": "Configure ton drone FPV étape par étape. Vérifie la compatibilité des composants et trouve les meilleures offres AliExpress.",
     "heroKicker": "Configurateur FPV",
     "heroTitle": "Construis ton drone FPV",
     "heroSubtitle": "Choisis tes composants, on vérifie qu’ils matchent. Fini les surprises à la réception.",
@@ -806,6 +808,18 @@
   "LanguageSelector": {
     "label": "Langue",
     "changeAriaLabel": "Langue : {label}. Changer de langue."
+  },
+  "SiteMeta": {
+    "description": "ByFPV aide à construire une configuration de drone FPV compatible.",
+    "ogLocale": "fr_FR",
+    "ogImageAlt": "ByFPV — Configurateur de drone FPV"
+  },
+  "BuilderMeta": {
+    "metaTitle": "Builder FPV — ByFPV",
+    "metaDescription": "Configure ton drone FPV composant par composant avec une vérification de compatibilité en temps réel."
+  },
+  "SuggestMeta": {
+    "metaTitle": "Proposer un composant — ByFPV"
   },
   "Legal": {
     "mentions": {

@@ -9,10 +9,14 @@ import {
 } from "./component-suggestion-actions";
 import { SuggestComponentForm } from "./suggest-component-form";
 
-export const metadata: Metadata = {
-  title: "Proposer un composant — ByFPV",
-  alternates: { canonical: "/suggest" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("SuggestMeta");
+
+  return {
+    title: t("metaTitle"),
+    alternates: { canonical: "/suggest" },
+  };
+}
 
 const STATUS_LABELS: Record<ComponentSuggestionStatus, string> = {
   pending: "En attente",

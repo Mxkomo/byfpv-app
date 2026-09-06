@@ -5,6 +5,8 @@
     "fpvConfiguratorKicker": "FPV Configurator"
   },
   "Home": {
+    "metaTitle": "ByFPV — FPV drone builder",
+    "metaDescription": "Build your FPV drone step by step. Check component compatibility and find the best AliExpress deals.",
     "heroKicker": "FPV configurator",
     "heroTitle": "Build your FPV drone",
     "heroSubtitle": "Pick your components — we'll check they match. No more surprises when the parts arrive.",
@@ -806,6 +808,18 @@
   "LanguageSelector": {
     "label": "Language",
     "changeAriaLabel": "Language: {label}. Change language."
+  },
+  "SiteMeta": {
+    "description": "ByFPV helps you put together a compatible FPV drone build.",
+    "ogLocale": "en_US",
+    "ogImageAlt": "ByFPV — FPV drone builder"
+  },
+  "BuilderMeta": {
+    "metaTitle": "FPV Builder — ByFPV",
+    "metaDescription": "Build your FPV drone component by component, with real-time compatibility checking."
+  },
+  "SuggestMeta": {
+    "metaTitle": "Suggest a component — ByFPV"
   },
   "Legal": {
     "mentions": {
