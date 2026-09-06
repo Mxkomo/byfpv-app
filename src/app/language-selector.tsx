@@ -55,16 +55,21 @@ export function LanguageSelector({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
-  // The menu is open only while we are still on the page it was opened
-  // from, so a completed navigation closes it on its own. Deliberately NOT
-  // closed from the menu item's onClick: a click is a discrete-priority
-  // event, so React would flush that state update synchronously and unmount
-  // the <form> before the browser dispatches "submit" on it — the server
-  // action then never fires and the click does nothing at all, silently.
-  // Real mouse clicks hit this; a programmatic element.click() does not,
-  // which makes it easy to "verify" a fix that is still broken.
-  const [openedAtPathname, setOpenedAtPathname] = useState<string | null>(null);
-  const isOpen = openedAtPathname === pathname;
+  const [isOpen, setIsOpen] = useState(false);
+  const [lastPathname, setLastPathname] = useState(pathname);
+
+  // Close on a completed navigation, using React's "adjust state during
+  // render" pattern. Deliberately NOT closed from the menu item's onClick:
+  // a click is a discrete-priority event, so React would flush that state
+  // update synchronously and unmount the <form> before the browser
+  // dispatches "submit" on it — the server action then never fires and the
+  // click does nothing at all, silently. Real mouse clicks hit this; a
+  // programmatic element.click() does not, which makes it easy to "verify"
+  // a fix that is still broken.
+  if (lastPathname !== pathname) {
+    setLastPathname(pathname);
+    setIsOpen(false);
+  }
 
   useEffect(() => {
     if (!isOpen) {
@@ -76,13 +81,13 @@ export function LanguageSelector({
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        setOpenedAtPathname(null);
+        setIsOpen(false);
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setOpenedAtPathname(null);
+        setIsOpen(false);
       }
     };
 
@@ -101,7 +106,7 @@ export function LanguageSelector({
         aria-expanded={isOpen}
         aria-haspopup="true"
         aria-label={ariaLabel}
-        onClick={() => setOpenedAtPathname(isOpen ? null : pathname)}
+        onClick={() => setIsOpen((open) => !open)}
         className="flex h-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-[var(--byfpv-muted)] outline-none transition-colors hover:bg-[var(--byfpv-surface-raised)] hover:text-[var(--byfpv-text)] focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)]"
       >
         <GlobeIcon />
