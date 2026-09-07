@@ -13,6 +13,7 @@ import type {
 } from "../generic-component-publication";
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
 import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
+import type { DigitalVtxSystemSpecifications } from "../../features/catalog/digital-vtx-system-specifications";
 import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
 import type { GpsModuleSpecifications } from "../../features/catalog/gps-module-specifications";
 import type { BuzzerSpecifications } from "../../features/catalog/buzzer-specifications";
@@ -63,6 +64,13 @@ type ProviderProductComponentPublicationEvaluationContracts = {
     draft: GenericProviderProductPublicationDraft<
       "video-antenna",
       VideoAntennaSpecifications
+    >;
+    quality: GenericPublicationQualityAssessment;
+  };
+  "digital-vtx-system": {
+    draft: GenericProviderProductPublicationDraft<
+      "digital-vtx-system",
+      DigitalVtxSystemSpecifications
     >;
     quality: GenericPublicationQualityAssessment;
   };

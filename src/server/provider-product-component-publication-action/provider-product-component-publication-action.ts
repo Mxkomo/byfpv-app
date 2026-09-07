@@ -272,6 +272,24 @@ export async function executeProviderProductComponentPublicationAction({
             revalidationPaths: [],
           };
         }
+        case "digital-vtx-system": {
+          const evaluation = await evaluationService.evaluate({
+            category: "digital-vtx-system",
+            parsedForm,
+          });
+          return {
+            state: {
+              kind: "validated-preview",
+              category: "digital-vtx-system",
+              parsedForm,
+              evaluation,
+              ...(structuredSourceHydration
+                ? { structuredSourceRevision: structuredSourceHydration.revision }
+                : {}),
+            },
+            revalidationPaths: [],
+          };
+        }
         case "radio-receiver": {
           const evaluation = await evaluationService.evaluate({
             category: "radio-receiver",
@@ -605,6 +623,45 @@ export async function executeProviderProductComponentPublicationAction({
           revalidationPaths:
             createProviderProductComponentPublicationRevalidationPaths({
               category: "video-antenna",
+              providerProductId:
+                parsedForm.executionArguments.input.providerProductId,
+              result,
+            }),
+        };
+      }
+      case "digital-vtx-system": {
+        const evaluation = await evaluationService.evaluate({
+          category: "digital-vtx-system",
+          parsedForm,
+        });
+
+        if (!evaluation.quality.canProceedToPublicationValidation) {
+          return {
+            state: {
+              kind: "error",
+              category: "digital-vtx-system",
+              code: "publication-failed",
+              message:
+                "La validation du brouillon système vidéo numérique ne permet pas la publication.",
+              issues: [],
+            },
+            revalidationPaths: [],
+          };
+        }
+
+        const result = await lifecycleService.executePublication({
+          category: "digital-vtx-system",
+          executionArguments: publicationExecutionArguments(
+            parsedForm,
+            structuredSourceHydration?.revision,
+          ),
+        });
+
+        return {
+          state: { kind: "published", category: "digital-vtx-system", result },
+          revalidationPaths:
+            createProviderProductComponentPublicationRevalidationPaths({
+              category: "digital-vtx-system",
               providerProductId:
                 parsedForm.executionArguments.input.providerProductId,
               result,

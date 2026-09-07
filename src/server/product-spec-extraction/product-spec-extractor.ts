@@ -4,6 +4,7 @@ import { FlightControllerSpecificationsSchema } from "../../features/catalog/fli
 import {
   SUPPORTED_PRODUCT_SPEC_CATEGORIES,
   type BuzzerSpecs,
+  type DigitalVtxSystemSpecs,
   type FpvCameraFormFactor,
   type FpvCameraSpecs,
   type GpsChipset,
@@ -1021,6 +1022,9 @@ export function extractProductSpecs(
   input: ProductSpecExtractionInput & { category: "video-antenna" },
 ): { category: "video-antenna"; specs: VideoAntennaSpecs };
 export function extractProductSpecs(
+  input: ProductSpecExtractionInput & { category: "digital-vtx-system" },
+): { category: "digital-vtx-system"; specs: DigitalVtxSystemSpecs };
+export function extractProductSpecs(
   input: ProductSpecExtractionInput & { category: "gps-module" },
 ): { category: "gps-module"; specs: GpsModuleSpecs };
 export function extractProductSpecs(
@@ -1063,6 +1067,11 @@ export function extractProductSpecs(
       return { category: input.category, specs: extractFpvCameraSpecs(text) };
     case "video-antenna":
       return { category: input.category, specs: extractVideoAntennaSpecs(text) };
+    // Pas d'extraction automatique : catégorie sourcée uniquement via
+    // l'import par ID exact (systèmes propriétaires en kit), voir
+    // digital-vtx-system-config.ts.
+    case "digital-vtx-system":
+      return { category: input.category, specs: {} };
     case "gps-module":
       return { category: input.category, specs: extractGpsModuleSpecs(text) };
     case "buzzer":

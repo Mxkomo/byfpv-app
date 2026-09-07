@@ -22,6 +22,10 @@ import {
   createPostgresVideoAntennaPublicationTransactionRepository,
 } from "../generic-component-publication-configs/postgres-video-antenna-publication-repository";
 import {
+  createPostgresDigitalVtxSystemPublicationRepository,
+  createPostgresDigitalVtxSystemPublicationTransactionRepository,
+} from "../generic-component-publication-configs/postgres-digital-vtx-system-publication-repository";
+import {
   createPostgresRadioReceiverPublicationRepository,
   createPostgresRadioReceiverPublicationTransactionRepository,
 } from "../generic-component-publication-configs/postgres-radio-receiver-publication-repository";
@@ -118,6 +122,10 @@ export function createPostgresProviderProductComponentLifecycleService({
         config,
         sql,
       }),
+      "digital-vtx-system": createPostgresDigitalVtxSystemPublicationRepository({
+        config,
+        sql,
+      }),
       "radio-receiver": createPostgresRadioReceiverPublicationRepository({
         config,
         sql,
@@ -181,6 +189,10 @@ export function createPostgresProviderProductComponentLifecycleTransactionServic
         }),
       "video-antenna":
         createPostgresVideoAntennaPublicationTransactionRepository({
+          transaction,
+        }),
+      "digital-vtx-system":
+        createPostgresDigitalVtxSystemPublicationTransactionRepository({
           transaction,
         }),
       "radio-receiver":

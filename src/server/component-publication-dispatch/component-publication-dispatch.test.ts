@@ -338,6 +338,7 @@ describe("component publication dispatch types", () => {
       | "fpv-camera"
       | "video-transmitter"
       | "video-antenna"
+      | "digital-vtx-system"
       | "radio-receiver"
       | "gps-module"
       | "buzzer"
@@ -433,6 +434,10 @@ describe("component publication dispatch types", () => {
       | Readonly<{
           category: "video-antenna";
           publicationArguments: ComponentPublicationArguments<"video-antenna">;
+        }>
+      | Readonly<{
+          category: "digital-vtx-system";
+          publicationArguments: ComponentPublicationArguments<"digital-vtx-system">;
         }>
       | Readonly<{
           category: "radio-receiver";

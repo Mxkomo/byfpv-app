@@ -697,6 +697,9 @@ function createEvaluationService(): {
     "fpv-camera": vi.fn(async () => fpvCameraEvaluation),
     "video-transmitter": vi.fn(async () => videoTransmitterEvaluation),
     "video-antenna": vi.fn(async () => videoAntennaEvaluation),
+    "digital-vtx-system": vi.fn(async (): Promise<never> => {
+      throw new Error("digital-vtx-system evaluator not used in this test.");
+    }),
     "radio-receiver": vi.fn(async () => radioReceiverEvaluation),
     "gps-module": vi.fn(async (): Promise<never> => {
       throw new Error("gps-module evaluator not used in this test.");
@@ -773,6 +776,7 @@ describe("types and states", () => {
       | "fpv-camera"
       | "video-transmitter"
       | "video-antenna"
+      | "digital-vtx-system"
       | "radio-receiver"
       | "gps-module"
       | "buzzer"

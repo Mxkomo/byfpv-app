@@ -20,12 +20,14 @@ import {
 } from "../fpv-camera-publication";
 import type { VideoTransmitterPublicationRepository } from "../generic-component-publication-configs/video-transmitter-publication";
 import type { VideoAntennaPublicationRepository } from "../generic-component-publication-configs/video-antenna-publication";
+import type { DigitalVtxSystemPublicationRepository } from "../generic-component-publication-configs/digital-vtx-system-publication";
 import type { RadioReceiverPublicationRepository } from "../generic-component-publication-configs/radio-receiver-publication";
 import type { GpsModulePublicationRepository } from "../generic-component-publication-configs/gps-module-publication";
 import type { BuzzerPublicationRepository } from "../generic-component-publication-configs/buzzer-publication";
 import type { GenericPublicationTransaction } from "../generic-component-publication";
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
 import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
+import type { DigitalVtxSystemSpecifications } from "../../features/catalog/digital-vtx-system-specifications";
 import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
 import type { GpsModuleSpecifications } from "../../features/catalog/gps-module-specifications";
 import type { BuzzerSpecifications } from "../../features/catalog/buzzer-specifications";
@@ -150,6 +152,7 @@ const repositoryExecutions = {
   fpvCameraPublication: vi.fn(),
   videoTransmitterPublication: vi.fn(),
   videoAntennaPublication: vi.fn(),
+  digitalVtxSystemPublication: vi.fn(),
   radioReceiverPublication: vi.fn(),
   gpsModulePublication: vi.fn(),
   buzzerPublication: vi.fn(),
@@ -244,6 +247,23 @@ function createVideoAntennaPublicationRepository(): VideoAntennaPublicationRepos
       ) => Promise<T>,
     ): Promise<T> {
       repositoryExecutions.videoAntennaPublication();
+      void operation;
+      return Promise.reject(new Error("Repository must not execute."));
+    },
+  };
+}
+
+function createDigitalVtxSystemPublicationRepository(): DigitalVtxSystemPublicationRepository {
+  return {
+    withTransaction<T>(
+      operation: (
+        transaction: GenericPublicationTransaction<
+          "digital-vtx-system",
+          DigitalVtxSystemSpecifications
+        >,
+      ) => Promise<T>,
+    ): Promise<T> {
+      repositoryExecutions.digitalVtxSystemPublication();
       void operation;
       return Promise.reject(new Error("Repository must not execute."));
     },
@@ -351,6 +371,7 @@ function createDependencies() {
     fpvCameraPublication: createFpvCameraPublicationRepository(),
     videoTransmitterPublication: createVideoTransmitterPublicationRepository(),
     videoAntennaPublication: createVideoAntennaPublicationRepository(),
+    digitalVtxSystemPublication: createDigitalVtxSystemPublicationRepository(),
     radioReceiverPublication: createRadioReceiverPublicationRepository(),
     gpsModulePublication: createGpsModulePublicationRepository(),
     buzzerPublication: createBuzzerPublicationRepository(),
@@ -384,6 +405,7 @@ function createDependencies() {
       "fpv-camera": repositories.fpvCameraPublication,
       "video-transmitter": repositories.videoTransmitterPublication,
       "video-antenna": repositories.videoAntennaPublication,
+      "digital-vtx-system": repositories.digitalVtxSystemPublication,
       "radio-receiver": repositories.radioReceiverPublication,
       "gps-module": repositories.gpsModulePublication,
       buzzer: repositories.buzzerPublication,
@@ -714,6 +736,7 @@ describe("provider product component lifecycle types and dependencies", () => {
       | "fpv-camera"
       | "video-transmitter"
       | "video-antenna"
+      | "digital-vtx-system"
       | "radio-receiver"
       | "gps-module"
       | "buzzer"
@@ -870,6 +893,11 @@ describe("provider product component lifecycle types and dependencies", () => {
             ComponentPublicationExecutionArguments<"video-antenna">;
         }>
       | Readonly<{
+          category: "digital-vtx-system";
+          executionArguments:
+            ComponentPublicationExecutionArguments<"digital-vtx-system">;
+        }>
+      | Readonly<{
           category: "radio-receiver";
           executionArguments:
             ComponentPublicationExecutionArguments<"radio-receiver">;
@@ -1012,6 +1040,7 @@ describe("provider product component lifecycle types and dependencies", () => {
       | "fpv-camera"
       | "video-transmitter"
       | "video-antenna"
+      | "digital-vtx-system"
       | "radio-receiver"
       | "gps-module"
       | "buzzer"

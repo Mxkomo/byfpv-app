@@ -49,6 +49,10 @@ export function publishRegisteredProviderProduct(
       return resolveRegisteredComponentPublisher("video-antenna").publish(
         request.publicationArguments,
       );
+    case "digital-vtx-system":
+      return resolveRegisteredComponentPublisher("digital-vtx-system").publish(
+        request.publicationArguments,
+      );
     case "radio-receiver":
       return resolveRegisteredComponentPublisher("radio-receiver").publish(
         request.publicationArguments,

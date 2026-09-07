@@ -1,6 +1,7 @@
 import type { BuilderComponentRouteSlug } from "../../features/builder/builder-component-routes";
 import type { BatterySpecifications } from "../../features/catalog/battery-specifications";
 import type { BuzzerSpecifications } from "../../features/catalog/buzzer-specifications";
+import type { DigitalVtxSystemSpecifications } from "../../features/catalog/digital-vtx-system-specifications";
 import type { EscSpecifications } from "../../features/catalog/esc-specifications";
 import type { FlightControllerSpecifications } from "../../features/catalog/flight-controller-specifications";
 import type { FpvCameraSpecifications } from "../../features/catalog/fpv-camera-specifications";
@@ -36,6 +37,12 @@ import type {
   PublishVideoAntennaProviderProductResult,
   VideoAntennaPublicationRepository,
 } from "../generic-component-publication-configs/video-antenna-publication";
+import type { publishDigitalVtxSystemProviderProduct } from "../generic-component-publication-configs/digital-vtx-system-publication";
+import type {
+  PublishDigitalVtxSystemProviderProductInput,
+  PublishDigitalVtxSystemProviderProductResult,
+  DigitalVtxSystemPublicationRepository,
+} from "../generic-component-publication-configs/digital-vtx-system-publication";
 import type { publishRadioReceiverProviderProduct } from "../generic-component-publication-configs/radio-receiver-publication";
 import type {
   PublishRadioReceiverProviderProductInput,
@@ -98,6 +105,7 @@ export type ComponentSpecificationContracts = {
   buzzer: BuzzerSpecifications;
   "fpv-camera": FpvCameraSpecifications;
   "video-antenna": VideoAntennaSpecifications;
+  "digital-vtx-system": DigitalVtxSystemSpecifications;
 };
 
 export type AvailableComponentPublicationContracts = {
@@ -184,6 +192,13 @@ export type AvailableComponentPublicationContracts = {
     result: PublishBuzzerProviderProductResult;
     repository: BuzzerPublicationRepository;
     publish: typeof publishBuzzerProviderProduct;
+  };
+  "digital-vtx-system": {
+    specifications: DigitalVtxSystemSpecifications;
+    input: PublishDigitalVtxSystemProviderProductInput;
+    result: PublishDigitalVtxSystemProviderProductResult;
+    repository: DigitalVtxSystemPublicationRepository;
+    publish: typeof publishDigitalVtxSystemProviderProduct;
   };
 };
 

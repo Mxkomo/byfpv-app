@@ -426,6 +426,7 @@ describe("presentation types", () => {
       | "fpv-camera"
       | "video-transmitter"
       | "video-antenna"
+      | "digital-vtx-system"
       | "radio-receiver"
       | "gps-module"
       | "buzzer"

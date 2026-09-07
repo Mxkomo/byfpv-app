@@ -403,6 +403,7 @@ describe("Postgres structured spec source revision lifecycle", () => {
       sourceVersion: "frame-draft-v1",
       draft: {
         frame_format: "squashed-x",
+        digital_vtx_mount_patterns_mm: null,
         wheelbase_mm: 225,
         max_prop_size_inches: 5,
         motor_mount_patterns_mm: ["16x16"],

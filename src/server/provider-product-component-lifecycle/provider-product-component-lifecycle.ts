@@ -69,6 +69,15 @@ export function createProviderProductComponentLifecycleService(
               dependencies.publicationRepositories["video-antenna"],
           },
         });
+      case "digital-vtx-system":
+        return publishRegisteredProviderProduct({
+          category: "digital-vtx-system",
+          publicationArguments: {
+            ...request.executionArguments,
+            repository:
+              dependencies.publicationRepositories["digital-vtx-system"],
+          },
+        });
       case "radio-receiver":
         return publishRegisteredProviderProduct({
           category: "radio-receiver",

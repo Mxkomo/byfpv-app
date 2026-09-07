@@ -72,6 +72,7 @@ const unavailableCategories = [
   "buzzer",
   "fpv-camera",
   "video-antenna",
+  "digital-vtx-system",
 ] as const;
 
 beforeEach(() => {
@@ -79,10 +80,10 @@ beforeEach(() => {
 });
 
 describe("component publication withdrawal registry", () => {
-  it("contains exactly the twelve canonical keys", () => {
+  it("contains exactly the thirteen canonical keys", () => {
     const keys = Object.keys(COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY);
 
-    expect(keys).toHaveLength(12);
+    expect(keys).toHaveLength(13);
     expect(new Set(keys)).toEqual(new Set(BUILDER_COMPONENT_ROUTE_SLUGS));
   });
 

@@ -54,6 +54,7 @@ import type {
 import type { GenericPublicationSource } from "../generic-component-publication";
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
 import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
+import type { DigitalVtxSystemSpecifications } from "../../features/catalog/digital-vtx-system-specifications";
 import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
 import {
   createProviderProductComponentPublicationEvaluators,
@@ -241,6 +242,7 @@ function frameDraft(): FrameProviderProductPublicationDraft {
       camera_widths_mm: missingField(),
       frame_weight_grams: missingField(),
       frame_format: missingField(),
+      digital_vtx_mount_patterns_mm: missingField(),
     },
     price: {
       priceCents: null,
@@ -551,6 +553,30 @@ function videoAntennaSource(): GenericPublicationSource<
           evidence: "MMCX",
         },
       },
+    },
+  };
+}
+
+function digitalVtxSystemSource(): GenericPublicationSource<
+  "digital-vtx-system",
+  DigitalVtxSystemSpecifications
+> {
+  return {
+    providerProduct: {
+      id: "provider-digital-vtx-system",
+      reviewStatus: "approved",
+      reviewedCategory: "digital-vtx-system",
+      title: "DJI O4 Air Unit Pro",
+      imageUrl: "https://example.test/digital-vtx-system.jpg",
+      classification: {
+        category: "digital-vtx-system",
+        confidence: "high",
+      },
+    },
+    extraction: {
+      extractorVersion: "extractor-v2",
+      category: "digital-vtx-system",
+      specifications: {},
     },
   };
 }
@@ -870,6 +896,7 @@ function createHarness() {
     fpvCamera: fpvCameraSource(),
     videoTransmitter: videoTransmitterSource(),
     videoAntenna: videoAntennaSource(),
+    digitalVtxSystem: digitalVtxSystemSource(),
     radioReceiver: radioReceiverSource(),
     esc: escSource(),
     flightController: flightControllerSource(),
@@ -908,6 +935,7 @@ function createHarness() {
     fpvCameraQuality: vi.fn(),
     videoTransmitterLoad: vi.fn(),
     videoAntennaLoad: vi.fn(),
+    digitalVtxSystemLoad: vi.fn(),
     radioReceiverLoad: vi.fn(),
     gpsModuleLoad: vi.fn(),
     buzzerLoad: vi.fn(),
@@ -1058,6 +1086,12 @@ function createHarness() {
       async loadSource(input) {
         calls.videoAntennaLoad(input);
         return sources.videoAntenna;
+      },
+    },
+    "digital-vtx-system": {
+      async loadSource(input) {
+        calls.digitalVtxSystemLoad(input);
+        return sources.digitalVtxSystem;
       },
     },
     "radio-receiver": {
@@ -1232,6 +1266,7 @@ describe("provider product component publication evaluator contracts", () => {
       "fpv-camera",
       "video-transmitter",
       "video-antenna",
+      "digital-vtx-system",
       "radio-receiver",
       "gps-module",
       "buzzer",

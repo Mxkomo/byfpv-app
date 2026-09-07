@@ -177,6 +177,19 @@ export type FpvCameraSpecs = {
   cameraWeightGrams?: ExtractedSpecValue<number>;
 };
 
+export type DigitalVtxSystemSpecs = {
+  systemBrand?: ExtractedSpecValue<string>;
+  systemGeneration?: ExtractedSpecValue<string>;
+  includesAirUnit?: ExtractedSpecValue<boolean>;
+  includesGoggles?: ExtractedSpecValue<boolean>;
+  includesAntenna?: ExtractedSpecValue<boolean>;
+  maxResolution?: ExtractedSpecValue<string>;
+  latencyMs?: ExtractedSpecValue<number>;
+  weightGrams?: ExtractedSpecValue<number>;
+  mountPatternMm?: ExtractedSpecValue<string>;
+  compatibleGoggles?: ExtractedSpecValue<string>;
+};
+
 export type VideoAntennaSpecs = {
   frequencyMhz?: ExtractedSpecValue<number>;
   polarization?: ExtractedSpecValue<AntennaPolarization>;
@@ -286,6 +299,7 @@ export type ProductSpecExtractionResult =
   | { category: "buzzer"; specs: BuzzerSpecs }
   | { category: "fpv-camera"; specs: FpvCameraSpecs }
   | { category: "video-antenna"; specs: VideoAntennaSpecs }
+  | { category: "digital-vtx-system"; specs: DigitalVtxSystemSpecs }
   | { category: "fc-esc-stack"; specs: FcEscStackSpecs };
 
 export type ProviderProductForSpecExtraction = {

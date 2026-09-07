@@ -269,6 +269,9 @@ const evaluators:
     "video-antenna": vi.fn(async () => {
       throw new Error("video antenna evaluator sentinel");
     }),
+    "digital-vtx-system": vi.fn(async () => {
+      throw new Error("digital vtx system evaluator sentinel");
+    }),
     "radio-receiver": vi.fn(async () => {
       throw new Error("radio receiver evaluator sentinel");
     }),

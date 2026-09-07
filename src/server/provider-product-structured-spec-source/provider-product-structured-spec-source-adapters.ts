@@ -1,6 +1,7 @@
 import type {
   BatterySpecs,
   BuzzerSpecs,
+  DigitalVtxSystemSpecs,
   EscSpecs,
   ExtractedSpecValue,
   FcEscStackSpecs,
@@ -43,6 +44,7 @@ export type ProviderProductStructuredSpecExtractionMap = Readonly<{
   "radio-receiver": RadioReceiverSpecs;
   "gps-module": GpsModuleSpecs;
   buzzer: BuzzerSpecs;
+  "digital-vtx-system": DigitalVtxSystemSpecs;
 }>;
 
 export type ProviderProductStructuredSpecExtraction<
@@ -413,6 +415,28 @@ export function structuredSourceToExtractionSpecs<
           specs.mounting_style ?? undefined,
         ),
         buzzerWeightGrams: confirmed(specs.buzzer_weight_grams),
+      } as ProviderProductStructuredSpecExtraction<TCategory>;
+    }
+    case "digital-vtx-system": {
+      const specs = draft as ProviderProductStructuredSpecSourceDraft<"digital-vtx-system">;
+      return {
+        systemBrand: confirmed(specs.system_brand),
+        systemGeneration: confirmed(specs.system_generation),
+        includesAirUnit: confirmed(specs.includes_air_unit),
+        includesGoggles: confirmed(specs.includes_goggles),
+        includesAntenna: confirmed(specs.includes_antenna),
+        maxResolution: confirmed(specs.max_resolution),
+        // Nullable en catalogue (voir digital-vtx-system-specifications.ts) :
+        // non publié systématiquement par les revendeurs — on omet la clé
+        // plutôt que de forcer une valeur invalide.
+        latencyMs: confirmedWhenDefined(specs.latency_ms ?? undefined),
+        weightGrams: confirmedWhenDefined(specs.weight_grams ?? undefined),
+        mountPatternMm: confirmedWhenDefined(
+          specs.mount_pattern_mm ?? undefined,
+        ),
+        compatibleGoggles: confirmedWhenDefined(
+          specs.compatible_goggles ?? undefined,
+        ),
       } as ProviderProductStructuredSpecExtraction<TCategory>;
     }
   }

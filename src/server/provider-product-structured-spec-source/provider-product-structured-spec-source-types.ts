@@ -1,6 +1,7 @@
 import type { ProviderProductStructuredSpecExtraction } from "./provider-product-structured-spec-source-adapters";
 import type { BatterySpecifications } from "../../features/catalog/battery-specifications";
 import type { BuzzerSpecifications } from "../../features/catalog/buzzer-specifications";
+import type { DigitalVtxSystemSpecifications } from "../../features/catalog/digital-vtx-system-specifications";
 import type { EscSpecifications } from "../../features/catalog/esc-specifications";
 import type { FlightControllerSpecifications } from "../../features/catalog/flight-controller-specifications";
 import type { FpvCameraSpecifications } from "../../features/catalog/fpv-camera-specifications";
@@ -26,6 +27,7 @@ export const STRUCTURED_SPEC_SOURCE_VERSIONS = Object.freeze({
   "radio-receiver": "radio-receiver-draft-v1",
   "gps-module": "gps-module-draft-v1",
   buzzer: "buzzer-draft-v1",
+  "digital-vtx-system": "digital-vtx-system-draft-v1",
 } as const);
 
 export type ProviderProductStructuredSpecSourceCategory =
@@ -72,6 +74,7 @@ export type ProviderProductStructuredSpecSourceDraftMap = Readonly<{
   "radio-receiver": RadioReceiverSpecifications;
   "gps-module": GpsModuleSpecifications;
   buzzer: BuzzerSpecifications;
+  "digital-vtx-system": DigitalVtxSystemSpecifications;
 }>;
 
 export type ProviderProductStructuredSpecSourceDraft<

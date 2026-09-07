@@ -14,6 +14,7 @@ import { MotorSpecificationsSchema } from "../../features/catalog/motor-specific
 import { PropellerSpecificationsSchema } from "../../features/catalog/propeller-specifications";
 import { RadioReceiverSpecificationsSchema } from "../../features/catalog/radio-receiver-specifications";
 import { VideoAntennaSpecificationsSchema } from "../../features/catalog/video-antenna-specifications";
+import { DigitalVtxSystemSpecificationsSchema } from "../../features/catalog/digital-vtx-system-specifications";
 import { VideoTransmitterSpecificationsSchema } from "../../features/catalog/video-transmitter-specifications";
 import { ComponentPublicationDomainError } from "../component-publication/component-publication-errors";
 import type {
@@ -54,6 +55,12 @@ import type {
   VideoAntennaPublicationRepository,
 } from "../generic-component-publication-configs/video-antenna-publication";
 import { publishVideoAntennaProviderProduct } from "../generic-component-publication-configs/video-antenna-publication";
+import type {
+  PublishDigitalVtxSystemProviderProductInput,
+  PublishDigitalVtxSystemProviderProductResult,
+  DigitalVtxSystemPublicationRepository,
+} from "../generic-component-publication-configs/digital-vtx-system-publication";
+import { publishDigitalVtxSystemProviderProduct } from "../generic-component-publication-configs/digital-vtx-system-publication";
 import type {
   PublishRadioReceiverProviderProductInput,
   PublishRadioReceiverProviderProductResult,
@@ -108,6 +115,7 @@ const publisherMocks = vi.hoisted(() => ({
   fpvCamera: vi.fn(),
   videoTransmitter: vi.fn(),
   videoAntenna: vi.fn(),
+  digitalVtxSystem: vi.fn(),
   radioReceiver: vi.fn(),
   gpsModule: vi.fn(),
   buzzer: vi.fn(),
@@ -129,6 +137,9 @@ vi.mock("../generic-component-publication-configs/video-transmitter-publication"
 }));
 vi.mock("../generic-component-publication-configs/video-antenna-publication", () => ({
   publishVideoAntennaProviderProduct: publisherMocks.videoAntenna,
+}));
+vi.mock("../generic-component-publication-configs/digital-vtx-system-publication", () => ({
+  publishDigitalVtxSystemProviderProduct: publisherMocks.digitalVtxSystem,
 }));
 vi.mock("../generic-component-publication-configs/radio-receiver-publication", () => ({
   publishRadioReceiverProviderProduct: publisherMocks.radioReceiver,
@@ -168,6 +179,7 @@ const availableCategories = [
   "buzzer",
   "fpv-camera",
   "video-antenna",
+  "digital-vtx-system",
 ] as const satisfies readonly AvailableComponentPublicationCategory[];
 
 const specificationSchemas = {
@@ -183,10 +195,11 @@ const specificationSchemas = {
   buzzer: BuzzerSpecificationsSchema,
   "fpv-camera": FpvCameraSpecificationsSchema,
   "video-antenna": VideoAntennaSpecificationsSchema,
+  "digital-vtx-system": DigitalVtxSystemSpecificationsSchema,
 } as const;
 
 describe("component publication category registry structure", () => {
-  it("contains exactly the twelve canonical keys in canonical order", () => {
+  it("contains exactly the thirteen canonical keys in canonical order", () => {
     expect(Object.keys(COMPONENT_PUBLICATION_CATEGORY_REGISTRY)).toEqual(
       BUILDER_COMPONENT_ROUTE_SLUGS,
     );
@@ -288,6 +301,17 @@ describe("available component publication contracts", () => {
     expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishVideoAntennaProviderProductInput>();
     expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishVideoAntennaProviderProductResult>();
     expectTypeOf<Contract["repository"]>().toEqualTypeOf<VideoAntennaPublicationRepository>();
+  });
+
+  it("references the exact digital-vtx-system publisher and correlated contracts", () => {
+    type Contract = AvailableComponentPublicationContracts["digital-vtx-system"];
+
+    expect(
+      COMPONENT_PUBLICATION_CATEGORY_REGISTRY["digital-vtx-system"].publish,
+    ).toBe(publishDigitalVtxSystemProviderProduct);
+    expectTypeOf<Contract["input"]>().toEqualTypeOf<PublishDigitalVtxSystemProviderProductInput>();
+    expectTypeOf<Contract["result"]>().toEqualTypeOf<PublishDigitalVtxSystemProviderProductResult>();
+    expectTypeOf<Contract["repository"]>().toEqualTypeOf<DigitalVtxSystemPublicationRepository>();
   });
 
   it("references the exact radio-receiver publisher and correlated contracts", () => {

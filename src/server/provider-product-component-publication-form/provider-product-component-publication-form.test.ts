@@ -233,6 +233,7 @@ describe("provider product component publication form types and contracts", () =
       | "fpv-camera"
       | "video-transmitter"
       | "video-antenna"
+      | "digital-vtx-system"
       | "radio-receiver"
       | "gps-module"
       | "buzzer"
@@ -308,6 +309,7 @@ describe("provider product component publication form types and contracts", () =
       | ParsedProviderProductComponentPublicationFormFor<"fpv-camera">
       | ParsedProviderProductComponentPublicationFormFor<"video-transmitter">
       | ParsedProviderProductComponentPublicationFormFor<"video-antenna">
+      | ParsedProviderProductComponentPublicationFormFor<"digital-vtx-system">
       | ParsedProviderProductComponentPublicationFormFor<"radio-receiver">
       | ParsedProviderProductComponentPublicationFormFor<"gps-module">
       | ParsedProviderProductComponentPublicationFormFor<"buzzer">

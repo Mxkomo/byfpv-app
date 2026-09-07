@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { BatterySpecificationsSchema } from "../../features/catalog/battery-specifications";
 import { BuzzerSpecificationsSchema } from "../../features/catalog/buzzer-specifications";
+import { DigitalVtxSystemSpecificationsSchema } from "../../features/catalog/digital-vtx-system-specifications";
 import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
 import { FlightControllerSpecificationsSchema } from "../../features/catalog/flight-controller-specifications";
 import { FpvCameraSpecificationsSchema } from "../../features/catalog/fpv-camera-specifications";
@@ -114,6 +115,13 @@ const definitions = {
     sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS.buzzer,
     schema: BuzzerSpecificationsSchema,
     toExtractionSpecs: (draft) => structuredSourceToExtractionSpecs("buzzer", draft),
+  },
+  "digital-vtx-system": {
+    category: "digital-vtx-system",
+    sourceVersion: STRUCTURED_SPEC_SOURCE_VERSIONS["digital-vtx-system"],
+    schema: DigitalVtxSystemSpecificationsSchema,
+    toExtractionSpecs: (draft) =>
+      structuredSourceToExtractionSpecs("digital-vtx-system", draft),
   },
 } satisfies {
   [TCategory in ProviderProductStructuredSpecSourceCategory]:

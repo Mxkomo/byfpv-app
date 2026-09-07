@@ -12,6 +12,7 @@ import { GpsModuleSpecificationsSchema } from "../../features/catalog/gps-module
 import { MotorSpecificationsSchema } from "../../features/catalog/motor-specifications";
 import { PropellerSpecificationsSchema } from "../../features/catalog/propeller-specifications";
 import { RadioReceiverSpecificationsSchema } from "../../features/catalog/radio-receiver-specifications";
+import { DigitalVtxSystemSpecificationsSchema } from "../../features/catalog/digital-vtx-system-specifications";
 import { VideoAntennaSpecificationsSchema } from "../../features/catalog/video-antenna-specifications";
 import { VideoTransmitterSpecificationsSchema } from "../../features/catalog/video-transmitter-specifications";
 import {
@@ -35,6 +36,9 @@ import {
 import {
   publishBuzzerProviderProduct,
 } from "../generic-component-publication-configs/buzzer-publication";
+import {
+  publishDigitalVtxSystemProviderProduct,
+} from "../generic-component-publication-configs/digital-vtx-system-publication";
 import { publishEscProviderProduct } from "../esc-publication/esc-publication";
 import { publishFlightControllerProviderProduct } from "../flight-controller-publication/flight-controller-publication";
 import { publishFrameProviderProduct } from "../frame-publication/frame-publication";
@@ -120,6 +124,12 @@ export const COMPONENT_PUBLICATION_CATEGORY_REGISTRY: Readonly<ComponentPublicat
       category: "video-antenna",
       specificationsSchema: VideoAntennaSpecificationsSchema,
       publish: publishVideoAntennaProviderProduct,
+    },
+    "digital-vtx-system": {
+      status: "available",
+      category: "digital-vtx-system",
+      specificationsSchema: DigitalVtxSystemSpecificationsSchema,
+      publish: publishDigitalVtxSystemProviderProduct,
     },
   } satisfies ComponentPublicationCategoryRegistry);
 

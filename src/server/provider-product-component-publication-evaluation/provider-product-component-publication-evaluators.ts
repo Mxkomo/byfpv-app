@@ -27,6 +27,8 @@ import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "../generic-component-publi
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
 import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-antenna-config";
 import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
+import { DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG } from "../generic-component-publication-configs/digital-vtx-system-config";
+import type { DigitalVtxSystemSpecifications } from "../../features/catalog/digital-vtx-system-specifications";
 import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/radio-receiver-config";
 import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
 import { GPS_MODULE_PUBLICATION_CONFIG } from "../generic-component-publication-configs/gps-module-config";
@@ -153,6 +155,12 @@ type BuzzerLoadSource = (
   GenericPublicationSource<"buzzer", BuzzerSpecifications>
 >;
 
+type DigitalVtxSystemLoadSource = (
+  input: Readonly<{ providerProductId: string }>,
+) => Promise<
+  GenericPublicationSource<"digital-vtx-system", DigitalVtxSystemSpecifications>
+>;
+
 type PropellerLoadDraftWithSource = (
   input: Omit<
     Parameters<
@@ -203,6 +211,9 @@ export type ProviderProductComponentPublicationEvaluatorDependencies =
     }>;
     buzzer: Readonly<{
       loadSource: BuzzerLoadSource;
+    }>;
+    "digital-vtx-system": Readonly<{
+      loadSource: DigitalVtxSystemLoadSource;
     }>;
     "flight-controller": Readonly<{
       loadSource: FlightControllerLoadSource;
@@ -369,6 +380,42 @@ export function createProviderProductComponentPublicationEvaluators(
       );
 
       return { category: "video-antenna", draft, quality };
+    };
+
+  const digitalVtxSystem:
+    ProviderProductComponentPublicationEvaluator<"digital-vtx-system"> =
+    async (request) => {
+      const input = request.parsedForm.executionArguments.input;
+      const source = await dependencies["digital-vtx-system"].loadSource({
+        providerProductId: input.providerProductId,
+      });
+      const extraction = narrowGenericPublicationExtraction(
+        DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG,
+        source.extraction,
+      );
+      const providerProduct = toGenericPublicationDraftProviderProduct(
+        DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG,
+        {
+          providerProduct: source.providerProduct,
+          providerProductId: input.providerProductId,
+        },
+      );
+      const draft = prepareGenericPublicationDraft(
+        DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG,
+        { providerProduct, extraction, overrides: input.overrides },
+      );
+      const quality = evaluateGenericPublicationQuality(
+        DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG,
+        {
+          providerTitle: source.providerProduct.title,
+          classification: source.providerProduct.classification,
+          draft,
+          extraction,
+          acknowledgedWarnings: input.acknowledgedQualityWarnings,
+        },
+      );
+
+      return { category: "digital-vtx-system", draft, quality };
     };
 
   const radioReceiver:
@@ -643,6 +690,7 @@ export function createProviderProductComponentPublicationEvaluators(
     "fpv-camera": fpvCamera,
     "video-transmitter": videoTransmitter,
     "video-antenna": videoAntenna,
+    "digital-vtx-system": digitalVtxSystem,
     "radio-receiver": radioReceiver,
     "gps-module": gpsModule,
     buzzer,

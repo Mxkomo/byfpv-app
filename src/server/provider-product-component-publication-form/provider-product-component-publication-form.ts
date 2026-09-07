@@ -15,6 +15,7 @@ import {
 } from "../generic-component-publication/generic-component-publication-form";
 import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-transmitter-config";
 import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "../generic-component-publication-configs/video-antenna-config";
+import { DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG } from "../generic-component-publication-configs/digital-vtx-system-config";
 import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/radio-receiver-config";
 import { GPS_MODULE_PUBLICATION_CONFIG } from "../generic-component-publication-configs/gps-module-config";
 import { BUZZER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/buzzer-config";
@@ -973,6 +974,45 @@ function parseVideoAntennaForm({
   };
 }
 
+const digitalVtxSystemFormSchemas = buildGenericPublicationFormSchemas(
+  DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG,
+);
+
+function parseDigitalVtxSystemForm({
+  providerProductId,
+  formData,
+  intent,
+  confirmed,
+}: {
+  providerProductId: string;
+  formData: FormData;
+  intent: ProviderProductComponentPublicationFormIntent;
+  confirmed: boolean;
+}): ParsedProviderProductComponentPublicationFormFor<"digital-vtx-system"> {
+  const fields = parseGenericPublicationFormFields(
+    DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG,
+    digitalVtxSystemFormSchemas,
+    formData,
+    intent,
+  );
+
+  return {
+    category: "digital-vtx-system",
+    intent,
+    confirmed,
+    executionArguments: {
+      input: {
+        providerProductId,
+        overrides: buildGenericPublicationOverrides(
+          DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG,
+          fields,
+        ),
+        acknowledgedQualityWarnings: fields.qualityWarningAcknowledgement,
+      },
+    },
+  };
+}
+
 const radioReceiverFormSchemas = buildGenericPublicationFormSchemas(
   RADIO_RECEIVER_PUBLICATION_CONFIG,
 );
@@ -1297,6 +1337,13 @@ export function parseProviderProductComponentPublicationForm({
       });
     case "video-antenna":
       return parseVideoAntennaForm({
+        providerProductId: normalizedProviderProductId,
+        formData,
+        intent,
+        confirmed,
+      });
+    case "digital-vtx-system":
+      return parseDigitalVtxSystemForm({
         providerProductId: normalizedProviderProductId,
         formData,
         intent,

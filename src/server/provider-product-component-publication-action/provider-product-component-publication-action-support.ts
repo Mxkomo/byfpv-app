@@ -26,6 +26,8 @@ function publicComponentSlug(
       return input.result.slug;
     case "video-antenna":
       return input.result.slug;
+    case "digital-vtx-system":
+      return input.result.slug;
     case "radio-receiver":
       return input.result.slug;
     case "gps-module":

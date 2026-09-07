@@ -42,6 +42,7 @@ import type {
 } from "../generic-component-publication";
 import type { VideoTransmitterSpecifications } from "../../features/catalog/video-transmitter-specifications";
 import type { VideoAntennaSpecifications } from "../../features/catalog/video-antenna-specifications";
+import type { DigitalVtxSystemSpecifications } from "../../features/catalog/digital-vtx-system-specifications";
 import type { RadioReceiverSpecifications } from "../../features/catalog/radio-receiver-specifications";
 import {
   createProviderProductComponentPublicationEvaluationService,
@@ -190,6 +191,7 @@ function frameDraft(): FrameProviderProductPublicationDraft {
       camera_widths_mm: missingField(),
       frame_weight_grams: missingField(),
       frame_format: missingField(),
+      digital_vtx_mount_patterns_mm: missingField(),
     },
     price: {
       priceCents: null,
@@ -679,6 +681,68 @@ function videoAntennaResult(): ProviderProductComponentPublicationEvaluationResu
   };
 }
 
+function digitalVtxSystemDraft(): GenericProviderProductPublicationDraft<
+  "digital-vtx-system",
+  DigitalVtxSystemSpecifications
+> {
+  return {
+    providerProductId: "provider-digital-vtx-system",
+    category: "digital-vtx-system",
+    reviewedCategory: "digital-vtx-system",
+    identity: {
+      brand: missingField(),
+      model: missingField(),
+      slug: missingField(),
+      description: missingField(),
+      imageUrl: missingField(),
+    },
+    specifications: {
+      system_brand: missingField(),
+      system_generation: missingField(),
+      includes_air_unit: missingField(),
+      includes_goggles: missingField(),
+      includes_antenna: missingField(),
+      max_resolution: missingField(),
+      latency_ms: missingField(),
+      weight_grams: missingField(),
+      mount_pattern_mm: missingField(),
+      compatible_goggles: missingField(),
+    },
+    price: {
+      priceCents: null,
+      source: "market-offer-not-global-price",
+    },
+    readiness: {
+      status: "incomplete",
+      missingFields: [],
+      fieldsRequiringHumanConfirmation: [],
+      lowConfidenceFields: [],
+      variantSensitiveFields: [],
+      blockingIssues: [],
+      slugUniquenessCheckRequired: true,
+    },
+  };
+}
+
+function digitalVtxSystemQuality(): GenericPublicationQualityAssessment {
+  return {
+    blockers: [],
+    warnings: [],
+    acknowledgedWarnings: [],
+    unacknowledgedWarnings: [],
+    staleAcknowledgements: [],
+    canProceedToPublicationValidation: false,
+  };
+}
+
+function digitalVtxSystemResult(): ProviderProductComponentPublicationEvaluationResultFor<"digital-vtx-system"> {
+  return {
+    category: "digital-vtx-system",
+    draft: digitalVtxSystemDraft(),
+    quality: digitalVtxSystemQuality(),
+  };
+}
+
 function radioReceiverResult(): ProviderProductComponentPublicationEvaluationResultFor<"radio-receiver"> {
   return {
     category: "radio-receiver",
@@ -734,6 +798,7 @@ function harness() {
     fpvCamera: fpvCameraResult(),
     videoTransmitter: videoTransmitterResult(),
     videoAntenna: videoAntennaResult(),
+    digitalVtxSystem: digitalVtxSystemResult(),
     radioReceiver: radioReceiverResult(),
     esc: escResult(),
     flightController: flightControllerResult(),
@@ -776,6 +841,15 @@ function harness() {
       ) => {
         void request;
         return results.videoAntenna;
+      },
+    ),
+    "digital-vtx-system": vi.fn(
+      async (
+        request:
+          ProviderProductComponentPublicationEvaluationRequestFor<"digital-vtx-system">,
+      ) => {
+        void request;
+        return results.digitalVtxSystem;
       },
     ),
     "radio-receiver": vi.fn(
@@ -861,6 +935,7 @@ describe("provider product component publication evaluation types", () => {
       | "fpv-camera"
       | "video-transmitter"
       | "video-antenna"
+      | "digital-vtx-system"
       | "radio-receiver"
       | "gps-module"
       | "buzzer"

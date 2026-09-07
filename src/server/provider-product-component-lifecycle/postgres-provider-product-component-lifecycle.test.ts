@@ -35,6 +35,8 @@ const factoryMocks = vi.hoisted(() => ({
   videoTransmitterPublicationTransaction: vi.fn(),
   videoAntennaPublication: vi.fn(),
   videoAntennaPublicationTransaction: vi.fn(),
+  digitalVtxSystemPublication: vi.fn(),
+  digitalVtxSystemPublicationTransaction: vi.fn(),
   radioReceiverPublication: vi.fn(),
   radioReceiverPublicationTransaction: vi.fn(),
   gpsModulePublication: vi.fn(),
@@ -108,6 +110,13 @@ vi.mock("../generic-component-publication-configs/postgres-video-antenna-publica
     factoryMocks.videoAntennaPublication,
   createPostgresVideoAntennaPublicationTransactionRepository:
     factoryMocks.videoAntennaPublicationTransaction,
+}));
+
+vi.mock("../generic-component-publication-configs/postgres-digital-vtx-system-publication-repository", () => ({
+  createPostgresDigitalVtxSystemPublicationRepository:
+    factoryMocks.digitalVtxSystemPublication,
+  createPostgresDigitalVtxSystemPublicationTransactionRepository:
+    factoryMocks.digitalVtxSystemPublicationTransaction,
 }));
 
 vi.mock("../generic-component-publication-configs/postgres-radio-receiver-publication-repository", () => ({
@@ -270,6 +279,7 @@ const repositories = {
   fpvCameraPublication: repositoryDouble("fpv-camera-publication"),
   videoTransmitterPublication: repositoryDouble("video-transmitter-publication"),
   videoAntennaPublication: repositoryDouble("video-antenna-publication"),
+  digitalVtxSystemPublication: repositoryDouble("digital-vtx-system-publication"),
   radioReceiverPublication: repositoryDouble("radio-receiver-publication"),
   gpsModulePublication: repositoryDouble("gps-module-publication"),
   buzzerPublication: repositoryDouble("buzzer-publication"),
@@ -299,6 +309,9 @@ const repositories = {
   ),
   videoAntennaPublicationTransaction: repositoryDouble(
     "video-antenna-publication-transaction",
+  ),
+  digitalVtxSystemPublicationTransaction: repositoryDouble(
+    "digital-vtx-system-publication-transaction",
   ),
   radioReceiverPublicationTransaction: repositoryDouble(
     "radio-receiver-publication-transaction",
@@ -375,6 +388,9 @@ function configureFactoryReturns() {
   factoryMocks.videoAntennaPublication.mockReturnValue(
     repositories.videoAntennaPublication,
   );
+  factoryMocks.digitalVtxSystemPublication.mockReturnValue(
+    repositories.digitalVtxSystemPublication,
+  );
   factoryMocks.radioReceiverPublication.mockReturnValue(
     repositories.radioReceiverPublication,
   );
@@ -429,6 +445,9 @@ function configureFactoryReturns() {
   );
   factoryMocks.videoAntennaPublicationTransaction.mockReturnValue(
     repositories.videoAntennaPublicationTransaction,
+  );
+  factoryMocks.digitalVtxSystemPublicationTransaction.mockReturnValue(
+    repositories.digitalVtxSystemPublicationTransaction,
   );
   factoryMocks.radioReceiverPublicationTransaction.mockReturnValue(
     repositories.radioReceiverPublicationTransaction,
@@ -643,6 +662,7 @@ describe("autonomous postgres lifecycle construction", () => {
       factoryMocks.fpvCameraPublication,
       factoryMocks.videoTransmitterPublication,
       factoryMocks.videoAntennaPublication,
+      factoryMocks.digitalVtxSystemPublication,
       factoryMocks.radioReceiverPublication,
       factoryMocks.gpsModulePublication,
       factoryMocks.buzzerPublication,
@@ -671,6 +691,7 @@ describe("autonomous postgres lifecycle construction", () => {
         "fpv-camera": repositories.fpvCameraPublication,
         "video-transmitter": repositories.videoTransmitterPublication,
         "video-antenna": repositories.videoAntennaPublication,
+        "digital-vtx-system": repositories.digitalVtxSystemPublication,
         "radio-receiver": repositories.radioReceiverPublication,
         "gps-module": repositories.gpsModulePublication,
         buzzer: repositories.buzzerPublication,
@@ -795,6 +816,7 @@ describe("transaction-bound postgres lifecycle construction", () => {
       factoryMocks.fpvCameraPublicationTransaction,
       factoryMocks.videoTransmitterPublicationTransaction,
       factoryMocks.videoAntennaPublicationTransaction,
+      factoryMocks.digitalVtxSystemPublicationTransaction,
       factoryMocks.radioReceiverPublicationTransaction,
       factoryMocks.gpsModulePublicationTransaction,
       factoryMocks.buzzerPublicationTransaction,
@@ -828,6 +850,8 @@ describe("transaction-bound postgres lifecycle construction", () => {
           repositories.videoTransmitterPublicationTransaction,
         "video-antenna":
           repositories.videoAntennaPublicationTransaction,
+        "digital-vtx-system":
+          repositories.digitalVtxSystemPublicationTransaction,
         "radio-receiver":
           repositories.radioReceiverPublicationTransaction,
         "gps-module": repositories.gpsModulePublicationTransaction,
@@ -871,6 +895,7 @@ describe("postgres lifecycle construction effects and mode separation", () => {
       factoryMocks.fpvCameraPublicationTransaction,
       factoryMocks.videoTransmitterPublicationTransaction,
       factoryMocks.videoAntennaPublicationTransaction,
+      factoryMocks.digitalVtxSystemPublicationTransaction,
       factoryMocks.radioReceiverPublicationTransaction,
       factoryMocks.escPublicationTransaction,
       factoryMocks.framePublicationTransaction,

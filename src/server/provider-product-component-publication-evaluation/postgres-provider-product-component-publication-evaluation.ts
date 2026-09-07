@@ -26,6 +26,7 @@ import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "../generic-component-publicati
 import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/radio-receiver-config";
 import { GPS_MODULE_PUBLICATION_CONFIG } from "../generic-component-publication-configs/gps-module-config";
 import { BUZZER_PUBLICATION_CONFIG } from "../generic-component-publication-configs/buzzer-config";
+import { DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG } from "../generic-component-publication-configs/digital-vtx-system-config";
 import {
   createGenericPublicationPostgresErrors,
   createGenericPublicationPostgresMessages,
@@ -122,6 +123,14 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
       messages: createGenericPublicationPostgresMessages(VIDEO_ANTENNA_PUBLICATION_CONFIG),
     },
   );
+  const digitalVtxSystemReadModel = createPostgresGenericPublicationSourceReadModel(
+    DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG,
+    {
+      sql,
+      errors: createGenericPublicationPostgresErrors(DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG),
+      messages: createGenericPublicationPostgresMessages(DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG),
+    },
+  );
   const radioReceiverReadModel = createPostgresGenericPublicationSourceReadModel(
     RADIO_RECEIVER_PUBLICATION_CONFIG,
     {
@@ -198,6 +207,14 @@ export function createPostgresProviderProductComponentPublicationEvaluationServi
         loadSource({ providerProductId }) {
           return loadGenericPublicationSource(VIDEO_ANTENNA_PUBLICATION_CONFIG, {
             reader: videoAntennaReadModel,
+            providerProductId,
+          });
+        },
+      },
+      "digital-vtx-system": {
+        loadSource({ providerProductId }) {
+          return loadGenericPublicationSource(DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG, {
+            reader: digitalVtxSystemReadModel,
             providerProductId,
           });
         },

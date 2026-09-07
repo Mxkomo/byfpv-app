@@ -13,6 +13,7 @@ export const PUBLIC_COMPONENT_ROUTE_SLUGS = [
   "buzzer",
   "fpv-camera",
   "video-antenna",
+  "digital-vtx-system",
 ] as const;
 
 /** Builder products include public components and native bundles. */
@@ -163,6 +164,7 @@ const BUILDER_COMPONENT_TITLES = [
   "Buzzer",
   "Caméra FPV",
   "Antenne vidéo",
+  "Système vidéo numérique",
 ] as const satisfies readonly string[];
 
 export const BUILDER_COMPONENT_ROUTES: BuilderComponentRouteConfig[] =

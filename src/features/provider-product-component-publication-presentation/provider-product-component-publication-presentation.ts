@@ -68,6 +68,18 @@ function presentPublishedState(
         ),
         result: state.result,
       };
+    case "digital-vtx-system":
+      return {
+        kind: "published",
+        category: "digital-vtx-system",
+        title: PUBLISHED_TITLE,
+        message: PUBLISHED_MESSAGE,
+        publicHref: createBuilderComponentDetailPath(
+          "digital-vtx-system",
+          state.result.slug,
+        ),
+        result: state.result,
+      };
     case "radio-receiver":
       return {
         kind: "published",
@@ -202,6 +214,14 @@ export function presentProviderProductComponentPublicationActionState(
           return {
             kind: "preview",
             category: "video-antenna",
+            title: PREVIEW_TITLE,
+            message: PREVIEW_MESSAGE,
+            parsedForm: state.parsedForm,
+          };
+        case "digital-vtx-system":
+          return {
+            kind: "preview",
+            category: "digital-vtx-system",
             title: PREVIEW_TITLE,
             message: PREVIEW_MESSAGE,
             parsedForm: state.parsedForm,

@@ -31,6 +31,8 @@ export function createProviderProductComponentPublicationEvaluationService(
         return dependencies.evaluators["video-transmitter"](request);
       case "video-antenna":
         return dependencies.evaluators["video-antenna"](request);
+      case "digital-vtx-system":
+        return dependencies.evaluators["digital-vtx-system"](request);
       case "radio-receiver":
         return dependencies.evaluators["radio-receiver"](request);
       case "gps-module":

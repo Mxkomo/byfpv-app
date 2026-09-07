@@ -77,6 +77,11 @@ export const COMPONENT_PUBLICATION_WITHDRAWAL_REGISTRY: Readonly<ComponentPublic
       category: "video-antenna",
       reason: "withdrawal-not-implemented",
     },
+    "digital-vtx-system": {
+      status: "unavailable",
+      category: "digital-vtx-system",
+      reason: "withdrawal-not-implemented",
+    },
   } satisfies ComponentPublicationWithdrawalRegistry);
 
 export function getComponentPublicationWithdrawalDefinition<
