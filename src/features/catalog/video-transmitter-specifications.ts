@@ -33,7 +33,12 @@ export const VideoTransmitterSpecificationsSchema = z
     transmitter_type: nonEmptyText("transmitter_type"),
     video_system: nonEmptyText("video_system"),
     frequency_band: nonEmptyText("frequency_band"),
-    channel_count: positiveInteger("channel_count"),
+    // Nullable : les VTX numériques (HDZero, DJI...) ne publient pas de
+    // nombre de canaux RF discret comparable aux VTX analogiques (bandes
+    // A/B/E/Raceband) — voir la doc HDZero Race V3 (docs.hd-zero.com/race-v3),
+    // qui ne mentionne aucun total de canaux. Affichage uniquement, non
+    // consommé par une vérification de compatibilité.
+    channel_count: positiveInteger("channel_count").nullable(),
     // Nullable : aucune source AliExpress fiable trouvée pour ce champ sur
     // les VTX vérifiés (titre d'annonce, détail API, fiche produit en
     // direct) — voir docs/video-transmitter-import-blocked-missing-specs.md.

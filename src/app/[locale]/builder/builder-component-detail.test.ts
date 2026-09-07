@@ -563,6 +563,29 @@ describe("builder component detail formatting", () => {
     expect(formatBuilderComponentSpecificationValue(undefined)).toBeNull();
     expect(formatBuilderComponentSpecificationValue("")).toBeNull();
   });
+
+  it("omet la puissance d'entrée et la longueur de câble d'antenne quand elles sont nulles, plutôt que d'afficher 'null'", () => {
+    const antennaWithoutOptionalFields = {
+      ...videoAntenna,
+      specifications: {
+        ...videoAntenna.specifications,
+        max_input_power_watts: null,
+        cable_length_mm: null,
+      },
+    };
+    const detail = resolveBuilderComponentDetail(
+      "video-antenna",
+      antennaWithoutOptionalFields.slug,
+      { ...catalogs, videoAntennas: [antennaWithoutOptionalFields] },
+    );
+
+    expect(
+      detail?.specificationRows.find((row) => row.key === "max-power"),
+    ).toBeUndefined();
+    expect(
+      detail?.specificationRows.find((row) => row.key === "cable-length"),
+    ).toBeUndefined();
+  });
 });
 
 describe("builder component detail selection state", () => {

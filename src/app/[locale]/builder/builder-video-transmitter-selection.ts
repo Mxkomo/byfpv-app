@@ -226,7 +226,10 @@ export function getVideoTransmitterSummaryValues(
     model: videoTransmitter.model,
     videoSystem: videoTransmitter.specifications.video_system,
     frequency: videoTransmitter.specifications.frequency_band,
-    channels: String(videoTransmitter.specifications.channel_count),
+    channels:
+      videoTransmitter.specifications.channel_count === null
+        ? "Non communiqué"
+        : String(videoTransmitter.specifications.channel_count),
     batteryRange: formatNullableCellRange(
       videoTransmitter.specifications.min_battery_cells,
       videoTransmitter.specifications.max_battery_cells,

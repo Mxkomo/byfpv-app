@@ -242,11 +242,11 @@ export function structuredSourceToExtractionSpecs<
         transmitterType: confirmed(specs.transmitter_type),
         videoSystemText: confirmed(specs.video_system),
         frequencyBandText: confirmed(specs.frequency_band),
-        channelCount: confirmed(specs.channel_count),
         // Nullable en catalogue (voir video-transmitter-specifications.ts) :
         // aucune source AliExpress fiable trouvée — on omet la clé plutôt
         // que de forcer une valeur invalide (ExtractedSpecValue<T> ne doit
         // jamais contenir null).
+        channelCount: confirmedWhenDefined(specs.channel_count ?? undefined),
         minBatteryCells: confirmedWhenDefined(
           specs.min_battery_cells ?? undefined,
         ),

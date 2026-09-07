@@ -503,8 +503,18 @@ export function getBuilderComponentSpecificationRows(
           spec.impedance_ohms === null ? null : `${spec.impedance_ohms} Ω`,
         ),
         row("vswr", "vswr", spec.vswr),
-        row("max-power", "maxInputPower", `${spec.max_input_power_watts} W`),
-        row("cable-length", "cableLength", `${spec.cable_length_mm} mm`),
+        row(
+          "max-power",
+          "maxInputPower",
+          spec.max_input_power_watts === null
+            ? null
+            : `${spec.max_input_power_watts} W`,
+        ),
+        row(
+          "cable-length",
+          "cableLength",
+          spec.cable_length_mm === null ? null : `${spec.cable_length_mm} mm`,
+        ),
         row("antenna-length", "antennaLength", `${spec.antenna_length_mm} mm`),
         row("mounting-style", "mount", spec.mounting_style),
         row("weather-resistant", "weatherResistant", spec.weather_resistant),
