@@ -13,6 +13,7 @@ import { saveProviderProductBatteryStructuredSpecSourceAction } from "@/server/p
 import { saveProviderProductFpvCameraStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-fpv-camera-structured-spec-source-action";
 import { saveProviderProductVideoTransmitterStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-video-transmitter-structured-spec-source-action";
 import { saveProviderProductVideoAntennaStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-video-antenna-structured-spec-source-action";
+import { saveProviderProductDigitalVtxSystemStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-digital-vtx-system-structured-spec-source-action";
 import { saveProviderProductRadioReceiverStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-radio-receiver-structured-spec-source-action";
 import { saveProviderProductGpsModuleStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-gps-module-structured-spec-source-action";
 import { saveProviderProductBuzzerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-buzzer-structured-spec-source-action";
@@ -22,6 +23,7 @@ import { saveProviderProductFlightControllerStructuredSpecSourceAction } from "@
 import { buildFieldDefinitions } from "@/server/generic-component-publication/generic-component-publication-config";
 import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-transmitter-config";
 import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-antenna-config";
+import { DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/digital-vtx-system-config";
 import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/radio-receiver-config";
 import { GPS_MODULE_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/gps-module-config";
 import { BUZZER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/buzzer-config";
@@ -271,6 +273,13 @@ export default async function ProviderProductReviewDetailPage({
       ? await runtime.structuredSpecSourceRepository.getSource(
           providerProductId,
           "video-antenna",
+        )
+      : null;
+  const digitalVtxSystemStructuredSource =
+    product.classification.category === "digital-vtx-system"
+      ? await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "digital-vtx-system",
         )
       : null;
   const radioReceiverStructuredSource =
@@ -684,6 +693,20 @@ export default async function ProviderProductReviewDetailPage({
                       VIDEO_ANTENNA_PUBLICATION_CONFIG,
                     )}
                     initialDraft={videoAntennaStructuredSource?.specs ?? null}
+                  />
+                </div>
+              ) : product.classification.category === "digital-vtx-system" ? (
+                <div className="mt-5">
+                  <GenericStructuredSpecSourceForm
+                    action={saveProviderProductDigitalVtxSystemStructuredSpecSourceAction}
+                    providerProductId={providerProductId}
+                    categoryDisplayName={
+                      DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG.categoryDisplayName
+                    }
+                    fields={buildFieldDefinitions(
+                      DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG,
+                    )}
+                    initialDraft={digitalVtxSystemStructuredSource?.specs ?? null}
                   />
                 </div>
               ) : product.classification.category === "radio-receiver" ? (

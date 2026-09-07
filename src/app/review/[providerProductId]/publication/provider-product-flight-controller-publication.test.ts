@@ -53,6 +53,7 @@ function createService() {
         "fpv-camera": unexpected,
         "video-transmitter": unexpected,
         "video-antenna": unexpected,
+        "digital-vtx-system": unexpected,
         "radio-receiver": unexpected,
         "gps-module": unexpected,
         buzzer: unexpected,

@@ -67,6 +67,7 @@ const frameDraft = {
     camera_widths_mm: suggested([19, 20]),
     frame_weight_grams: missing<number>(),
     frame_format: suggested("freestyle-x"),
+    digital_vtx_mount_patterns_mm: confirmed(null),
   },
   price: { priceCents: null, source: "market-offer-not-global-price" },
   readiness: {

@@ -15,6 +15,8 @@ export function resolveProviderProductPublicationPageCategory(
       return "video-transmitter";
     case "video-antenna":
       return "video-antenna";
+    case "digital-vtx-system":
+      return "digital-vtx-system";
     case "radio-receiver":
       return "radio-receiver";
     case "gps-module":
@@ -42,6 +44,7 @@ export type ProviderProductPublicationPageRoute =
   | "generic-fpv-camera"
   | "generic-video-transmitter"
   | "generic-video-antenna"
+  | "generic-digital-vtx-system"
   | "generic-radio-receiver"
   | "generic-gps-module"
   | "generic-buzzer"
@@ -67,6 +70,8 @@ export function resolveProviderProductPublicationPageRoute(
       return "generic-video-transmitter";
     case "video-antenna":
       return "generic-video-antenna";
+    case "digital-vtx-system":
+      return "generic-digital-vtx-system";
     case "radio-receiver":
       return "generic-radio-receiver";
     case "gps-module":

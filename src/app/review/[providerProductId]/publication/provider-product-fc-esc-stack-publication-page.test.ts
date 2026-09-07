@@ -145,6 +145,15 @@ vi.mock(
 );
 
 vi.mock(
+  "@/server/provider-product-review/provider-product-digital-vtx-system-structured-spec-source-action",
+  () => ({
+    saveProviderProductDigitalVtxSystemStructuredSpecSourceAction: vi.fn(),
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
   "@/server/provider-product-review/provider-product-radio-receiver-structured-spec-source-action",
   () => ({
     saveProviderProductRadioReceiverStructuredSpecSourceAction: vi.fn(),
@@ -199,6 +208,19 @@ vi.mock(
     VIDEO_ANTENNA_PUBLICATION_CONFIG: {
       category: "video-antenna",
       categoryDisplayName: "antenne vidéo",
+      specificationFields: [],
+    },
+  }),
+  // @ts-expect-error Vitest supports virtual module mocks at runtime.
+  { virtual: true },
+);
+
+vi.mock(
+  "@/server/generic-component-publication-configs/digital-vtx-system-config",
+  () => ({
+    DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG: {
+      category: "digital-vtx-system",
+      categoryDisplayName: "système vidéo numérique",
       specificationFields: [],
     },
   }),

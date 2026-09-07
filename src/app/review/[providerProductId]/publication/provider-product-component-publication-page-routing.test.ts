@@ -152,6 +152,11 @@ function createInitialMotorEvaluationService() {
     async () => {
       throw new Error("Unexpected video antenna evaluation.");
     };
+  const digitalVtxSystem:
+    ProviderProductComponentPublicationEvaluator<"digital-vtx-system"> =
+    async () => {
+      throw new Error("Unexpected digital vtx system evaluation.");
+    };
   const radioReceiver:
     ProviderProductComponentPublicationEvaluator<"radio-receiver"> =
     async () => {
@@ -178,6 +183,7 @@ function createInitialMotorEvaluationService() {
           "fpv-camera": fpvCamera,
           "video-transmitter": videoTransmitter,
           "video-antenna": videoAntenna,
+          "digital-vtx-system": digitalVtxSystem,
           "radio-receiver": radioReceiver,
           "gps-module": gpsModule,
           buzzer,

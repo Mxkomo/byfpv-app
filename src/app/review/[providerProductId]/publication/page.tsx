@@ -124,12 +124,14 @@ import {
 } from "./provider-product-fpv-camera-publication";
 import { saveProviderProductVideoTransmitterStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-video-transmitter-structured-spec-source-action";
 import { saveProviderProductVideoAntennaStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-video-antenna-structured-spec-source-action";
+import { saveProviderProductDigitalVtxSystemStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-digital-vtx-system-structured-spec-source-action";
 import { saveProviderProductRadioReceiverStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-radio-receiver-structured-spec-source-action";
 import { saveProviderProductGpsModuleStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-gps-module-structured-spec-source-action";
 import { saveProviderProductBuzzerStructuredSpecSourceAction } from "@/server/provider-product-review/provider-product-buzzer-structured-spec-source-action";
 import { buildFieldDefinitions } from "@/server/generic-component-publication/generic-component-publication-config";
 import { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-transmitter-config";
 import { VIDEO_ANTENNA_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/video-antenna-config";
+import { DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/digital-vtx-system-config";
 import { RADIO_RECEIVER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/radio-receiver-config";
 import { GPS_MODULE_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/gps-module-config";
 import { BUZZER_PUBLICATION_CONFIG } from "@/server/generic-component-publication-configs/buzzer-config";
@@ -1200,6 +1202,122 @@ export default async function ProviderPublicationDraftPage({
                 VIDEO_ANTENNA_PUBLICATION_CONFIG.categoryDisplayName
               }
               fields={videoAntennaFields}
+              action={action}
+              initialState={PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE}
+              initialEvaluation={evaluation}
+              marketOffer={publicationMarketOffer}
+              structuredSourceRevision={
+                existingStructuredSource?.revision ?? null
+              }
+            />
+          </section>
+        </main>
+      );
+    }
+    case "generic-digital-vtx-system": {
+      if (!publicationEnabled) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Publication fournisseur désactivée."
+          />
+        );
+      }
+
+      const evaluationService =
+        createPostgresProviderProductComponentPublicationEvaluationService({
+          config: { databaseUrl: runtime.databaseUrl },
+          sql: runtime.sql,
+        });
+      const initialEvaluation = await loadInitialGenericPublicationEvaluation({
+        category: "digital-vtx-system",
+        providerProductId,
+        evaluationService,
+      }).catch((error) => {
+        const failure = resolveGenericInitialPublicationEvaluationFailure(error);
+
+        if (failure === "not-found") {
+          notFound();
+        }
+
+        return null;
+      });
+
+      if (!initialEvaluation) {
+        return (
+          <UnsupportedDraftMessage
+            providerProductId={providerProductId}
+            message="Le brouillon système vidéo numérique est temporairement indisponible."
+          />
+        );
+      }
+
+      const existingStructuredSource =
+        await runtime.structuredSpecSourceRepository.getSource(
+          providerProductId,
+          "digital-vtx-system",
+        );
+      const { evaluation } = initialEvaluation;
+      const digitalVtxSystemFields = buildFieldDefinitions(
+        DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG,
+      );
+      const structuredSpecInitialDraft =
+        existingStructuredSource?.specs ??
+        resolveGenericStructuredSpecDraftFromEvaluation(
+          DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG,
+          evaluation,
+        );
+      const action = submitProviderProductComponentPublicationAction.bind(
+        null,
+        "digital-vtx-system",
+        providerProductId,
+      );
+      return (
+        <main className="min-h-screen px-6 py-10 sm:px-10">
+          <section className="mx-auto flex max-w-6xl flex-col gap-8">
+            <header className="max-w-4xl">
+              <Link
+                href={`/review/${providerProductId}`}
+                className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+              >
+                Retour à la fiche review
+              </Link>
+              <p className="mt-6 text-sm font-semibold uppercase text-zinc-500">
+                Publication non enregistrée
+              </p>
+              <h1 className="mt-2 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+                Préparer la publication système vidéo numérique
+              </h1>
+              <p className="mt-4 text-base leading-7 text-zinc-700">
+                Les données techniques de référence sont la source unique des
+                spécifications publiées. L’aperçu ne permet de modifier que
+                l’identité publique et les confirmations de publication.
+              </p>
+            </header>
+
+            <GenericStructuredSpecSourceForm
+              action={saveProviderProductDigitalVtxSystemStructuredSpecSourceAction}
+              providerProductId={providerProductId}
+              categoryDisplayName={
+                DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG.categoryDisplayName
+              }
+              fields={digitalVtxSystemFields}
+              initialDraft={structuredSpecInitialDraft}
+            />
+            {existingStructuredSource ? (
+              <p className="text-xs text-zinc-500">
+                Source privée du système vidéo numérique, révision{" "}
+                {existingStructuredSource.revision}, mise à jour le{" "}
+                {existingStructuredSource.updatedAt.toISOString()}.
+              </p>
+            ) : null}
+            <GenericComponentPublicationForm
+              key={`digital-vtx-system-${providerProductId}-${existingStructuredSource?.revision ?? "none"}`}
+              category="digital-vtx-system"
+              categoryDisplayName={
+                DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG.categoryDisplayName
+              }
+              fields={digitalVtxSystemFields}
               action={action}
               initialState={PROVIDER_PRODUCT_COMPONENT_PUBLICATION_INITIAL_STATE}
               initialEvaluation={evaluation}
