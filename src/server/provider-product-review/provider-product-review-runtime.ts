@@ -53,7 +53,7 @@ export type ProviderProductReviewRuntime = Readonly<{
   frameCommercialConfigurationResolutionRepository: FrameCommercialConfigurationResolutionRepository;
 }>;
 
-const PROVIDER_PRODUCT_REVIEW_RUNTIME_CACHE_VERSION = 4 as const;
+const PROVIDER_PRODUCT_REVIEW_RUNTIME_CACHE_VERSION = 5 as const;
 
 type ProviderProductReviewRuntimeCache = Readonly<{
   version: typeof PROVIDER_PRODUCT_REVIEW_RUNTIME_CACHE_VERSION;

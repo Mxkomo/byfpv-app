@@ -44,6 +44,20 @@ export const FrameSpecificationsSchema = z
     frame_weight_grams: positiveNumber("frame_weight_grams").nullable(),
     // Nullable, même raison que camera_widths_mm ci-dessus — affichage uniquement.
     frame_format: nonEmptyText("frame_format").nullable(),
+    // Nullable : distinct de stack_mount_patterns_mm — un système vidéo
+    // numérique intégré (DJI O4, Walksnail, HDZero en kit) n'utilise pas
+    // forcément le même standard de montage qu'un stack FC/ESC classique,
+    // et de nombreuses frames n'ont pas de standard documenté pour ce cas.
+    // Consommé par checkFrameDigitalVtxSystemCompatibility
+    // (src/features/compatibility/) : la donnée manquante produit un
+    // verdict "missing-data" explicite plutôt qu'un faux
+    // compatible/incompatible (voir Priorité 5).
+    digital_vtx_mount_patterns_mm: z
+      .array(nonEmptyText("digital_vtx_mount_patterns_mm"), {
+        error: "digital_vtx_mount_patterns_mm doit être un tableau.",
+      })
+      .nonempty("digital_vtx_mount_patterns_mm doit contenir au moins une valeur.")
+      .nullable(),
   })
   .strict();
 

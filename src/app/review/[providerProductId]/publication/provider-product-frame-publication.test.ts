@@ -80,6 +80,9 @@ function service() {
           "video-antenna": async () => {
             throw new Error("Unexpected video antenna evaluation.");
           },
+          "digital-vtx-system": async () => {
+            throw new Error("Unexpected digital vtx system evaluation.");
+          },
           "radio-receiver": async () => {
             throw new Error("Unexpected radio receiver evaluation.");
           },

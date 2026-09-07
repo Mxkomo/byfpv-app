@@ -41,6 +41,7 @@ const frame = {
     camera_widths_mm: [19],
     frame_weight_grams: 120,
     frame_format: "Freestyle",
+    digital_vtx_mount_patterns_mm: null,
   },
 };
 

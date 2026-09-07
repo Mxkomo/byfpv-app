@@ -139,6 +139,9 @@ export async function saveProviderProductFrameStructuredSpecSourceAction(
     camera_widths_mm: cameraWidths,
     frame_weight_grams: formNullableNumber(formData, "frame_weight_grams"),
     frame_format: formNullableText(formData, "frame_format"),
+    // No review form input yet (see digital-vtx-system-specifications.ts) —
+    // always null until that UI exists.
+    digital_vtx_mount_patterns_mm: null,
   });
 
   if (

@@ -73,6 +73,8 @@ function extractionSpecifications(snapshot: FrameRepublicationSnapshot) {
     stack_mount_patterns_mm: value.stackMountPatternsMm?.value,
     camera_widths_mm: value.cameraWidthsMm?.value,
     frame_weight_grams: value.frameWeightGrams?.value,
+    // No automatic extraction ever produces this field (human-only).
+    digital_vtx_mount_patterns_mm: null,
   });
   return canonical.success ? canonical.data : null;
 }

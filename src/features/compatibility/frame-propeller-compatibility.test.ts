@@ -16,6 +16,7 @@ const createFrameSpecifications = (
   camera_widths_mm: [19, 20],
   frame_weight_grams: 118,
   frame_format: "freestyle-x",
+  digital_vtx_mount_patterns_mm: null,
   ...overrides,
 });
 
@@ -251,6 +252,7 @@ describe("checkFramePropellerCompatibility", () => {
       createFrameSpecifications({
         max_prop_size_inches: 5,
         frame_format: "freestyle-x",
+        digital_vtx_mount_patterns_mm: null,
         frame_weight_grams: 118,
       }),
       propeller,
@@ -259,6 +261,7 @@ describe("checkFramePropellerCompatibility", () => {
       createFrameSpecifications({
         max_prop_size_inches: 5,
         frame_format: "long-range-deadcat",
+        digital_vtx_mount_patterns_mm: null,
         frame_weight_grams: 148,
       }),
       propeller,

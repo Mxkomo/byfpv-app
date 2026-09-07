@@ -30,6 +30,7 @@ const createFrameSpecifications = (
   camera_widths_mm: [14, 19],
   frame_weight_grams: 118,
   frame_format: "freestyle-x",
+  digital_vtx_mount_patterns_mm: null,
   ...overrides,
 });
 
@@ -93,6 +94,7 @@ describe("checkFrameFpvCameraCompatibility", () => {
     const baseResult = checkFrameFpvCameraCompatibility(
       createFrameSpecifications({
         frame_format: "freestyle-x",
+        digital_vtx_mount_patterns_mm: null,
         frame_weight_grams: 100,
       }),
       fpvCamera,
@@ -100,6 +102,7 @@ describe("checkFrameFpvCameraCompatibility", () => {
     const changedResult = checkFrameFpvCameraCompatibility(
       createFrameSpecifications({
         frame_format: "cinematic",
+        digital_vtx_mount_patterns_mm: null,
         frame_weight_grams: 400,
       }),
       fpvCamera,

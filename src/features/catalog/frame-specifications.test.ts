@@ -16,6 +16,7 @@ const demoFrameSpecifications = [
     camera_widths_mm: [19, 20],
     frame_weight_grams: 118,
     frame_format: "freestyle-x",
+    digital_vtx_mount_patterns_mm: null,
   },
   {
     wheelbase_mm: 185,
@@ -25,6 +26,7 @@ const demoFrameSpecifications = [
     camera_widths_mm: [14, 19],
     frame_weight_grams: 82,
     frame_format: "compact-deadcat",
+    digital_vtx_mount_patterns_mm: null,
   },
   {
     wheelbase_mm: 230,
@@ -34,6 +36,7 @@ const demoFrameSpecifications = [
     camera_widths_mm: [19, 20],
     frame_weight_grams: 124,
     frame_format: "freestyle-stretched-x",
+    digital_vtx_mount_patterns_mm: null,
   },
   {
     wheelbase_mm: 210,
@@ -43,6 +46,7 @@ const demoFrameSpecifications = [
     camera_widths_mm: [14, 19],
     frame_weight_grams: 94,
     frame_format: "lightweight-x",
+    digital_vtx_mount_patterns_mm: null,
   },
   {
     wheelbase_mm: 255,
@@ -52,6 +56,7 @@ const demoFrameSpecifications = [
     camera_widths_mm: [19, 20],
     frame_weight_grams: 148,
     frame_format: "long-range-deadcat",
+    digital_vtx_mount_patterns_mm: null,
   },
   {
     wheelbase_mm: 250,
@@ -61,6 +66,7 @@ const demoFrameSpecifications = [
     camera_widths_mm: [19, 20, 22],
     frame_weight_grams: 138,
     frame_format: "cinematic-wide-x",
+    digital_vtx_mount_patterns_mm: null,
   },
 ] satisfies FrameSpecifications[];
 
@@ -81,6 +87,7 @@ describe("FrameSpecificationsSchema", () => {
       camera_widths_mm: validFrameSpecifications.camera_widths_mm,
       frame_weight_grams: validFrameSpecifications.frame_weight_grams,
       frame_format: validFrameSpecifications.frame_format,
+      digital_vtx_mount_patterns_mm: null,
     };
 
     expect(safeParseFrameSpecifications(withoutWheelbase).success).toBe(false);
@@ -152,6 +159,7 @@ describe("FrameSpecificationsSchema", () => {
       camera_widths_mm: null,
       frame_weight_grams: null,
       frame_format: null,
+      digital_vtx_mount_patterns_mm: null,
     });
 
     expect(result.success).toBe(true);

@@ -65,6 +65,7 @@ const draft = {
     camera_widths_mm: suggested([19, 20]),
     frame_weight_grams: missing<number>(),
     frame_format: suggested("freestyle-x"),
+    digital_vtx_mount_patterns_mm: { status: "confirmed", source: "human", value: null },
   },
   price: {
     priceCents: null,
@@ -155,6 +156,7 @@ const previewState = {
             camera_widths_mm: [19, 20],
             frame_weight_grams: 121,
             frame_format: "deadcat",
+            digital_vtx_mount_patterns_mm: null,
           },
         },
         acknowledgedQualityWarnings: [

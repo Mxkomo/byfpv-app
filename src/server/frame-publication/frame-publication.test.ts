@@ -32,6 +32,7 @@ function completeSpecifications(
     camera_widths_mm: [19, 20],
     frame_weight_grams: 118,
     frame_format: "freestyle-x",
+    digital_vtx_mount_patterns_mm: null,
     ...overrides,
   };
 }
@@ -200,7 +201,7 @@ describe("frame publication nominal contract", () => {
     expect(store.components[0]?.categoryId).toBe("category-frame");
   });
 
-  it("inserts exactly the seven validated frame specifications", async () => {
+  it("inserts exactly the eight validated frame specifications", async () => {
     const store = createStore();
     await publishWithStore(store);
 
@@ -212,6 +213,7 @@ describe("frame publication nominal contract", () => {
       "camera_widths_mm",
       "frame_weight_grams",
       "frame_format",
+      "digital_vtx_mount_patterns_mm",
     ]);
     expect(store.components[0]?.specifications).toEqual(completeSpecifications());
   });

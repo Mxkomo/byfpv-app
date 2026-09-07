@@ -53,6 +53,7 @@ function completeSpecifications(
     camera_widths_mm: [19, 20],
     frame_weight_grams: 118,
     frame_format: "freestyle-x",
+    digital_vtx_mount_patterns_mm: null,
     ...overrides,
   };
 }
@@ -163,6 +164,7 @@ describe("frame publication quality general contract", () => {
           motor_mount_patterns_mm: ["unknown"],
           stack_mount_patterns_mm: ["n/a"],
           frame_format: "generic",
+          digital_vtx_mount_patterns_mm: null,
         },
       }),
     });

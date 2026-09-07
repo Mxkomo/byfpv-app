@@ -99,6 +99,7 @@ const expectedSpecs: FrameSpecifications = {
   camera_widths_mm: [19, 20],
   frame_weight_grams: 118,
   frame_format: "freestyle-x",
+  digital_vtx_mount_patterns_mm: null,
 };
 
 class SmokeRollback extends Error {

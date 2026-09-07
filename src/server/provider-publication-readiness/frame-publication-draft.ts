@@ -25,6 +25,7 @@ const FRAME_SPECIFICATION_FIELDS = [
   "camera_widths_mm",
   "frame_weight_grams",
   "frame_format",
+  "digital_vtx_mount_patterns_mm",
 ] as const;
 
 const FrameSpecificationOverridesSchema = FrameSpecificationsSchema.partial();
@@ -85,6 +86,7 @@ export type FrameProviderProductPublicationDraft = {
     camera_widths_mm: DraftField<number[] | null>;
     frame_weight_grams: DraftField<number | null>;
     frame_format: DraftField<string | null>;
+    digital_vtx_mount_patterns_mm: DraftField<string[] | null>;
   };
   price: {
     priceCents: null;
@@ -428,6 +430,16 @@ function buildSpecifications(
       : extraction?.specifications.frameFormat
         ? extractedField(extraction.specifications.frameFormat)
         : missingField(),
+    // No automatic extraction produces this field (human-only, no
+    // AliExpress listing states a digital-vtx-system mount standard) and
+    // no review UI sets it yet — always "confirmed" defaulting to null
+    // rather than "missing", so it never blocks frame publication
+    // readiness. Flows through once a human override does exist.
+    digital_vtx_mount_patterns_mm: humanField(
+      hasOwn(specificationOverrides, "digital_vtx_mount_patterns_mm")
+        ? (specificationOverrides.digital_vtx_mount_patterns_mm ?? null)
+        : null,
+    ),
   };
 }
 

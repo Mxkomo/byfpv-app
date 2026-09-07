@@ -16,6 +16,7 @@ const createFrameSpecifications = (
   camera_widths_mm: [19, 20],
   frame_weight_grams: 118,
   frame_format: "freestyle-x",
+  digital_vtx_mount_patterns_mm: null,
   ...overrides,
 });
 
@@ -196,6 +197,7 @@ describe("checkFrameMotorCompatibility", () => {
       createFrameSpecifications({
         motor_mount_patterns_mm: ["16x16", "19x19"],
         frame_format: "freestyle-x",
+        digital_vtx_mount_patterns_mm: null,
       }),
       motor,
     );
@@ -203,6 +205,7 @@ describe("checkFrameMotorCompatibility", () => {
       createFrameSpecifications({
         motor_mount_patterns_mm: ["16x16", "19x19"],
         frame_format: "long-range-deadcat",
+        digital_vtx_mount_patterns_mm: null,
       }),
       motor,
     );

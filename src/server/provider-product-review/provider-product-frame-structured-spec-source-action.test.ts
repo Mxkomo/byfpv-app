@@ -127,6 +127,7 @@ describe("frame structured spec source action", () => {
           camera_widths_mm: [19, 20],
           frame_weight_grams: 118.5,
           frame_format: "deadcat",
+          digital_vtx_mount_patterns_mm: null,
         },
         createdBy: "review-manual-spec-edit",
         sourceSnapshotId: "snapshot-frame-1",

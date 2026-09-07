@@ -25,6 +25,7 @@ function preparation(eligible = true): FrameRepublicationPreparation {
     specifications: eligible
       ? {
           frame_format: "squashed-x",
+          digital_vtx_mount_patterns_mm: null,
           wheelbase_mm: 225,
           max_prop_size_inches: 5,
           motor_mount_patterns_mm: ["16x16", "19x19"],
