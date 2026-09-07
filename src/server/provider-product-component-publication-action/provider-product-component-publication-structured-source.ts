@@ -121,6 +121,18 @@ const SPECIFICATION_FIELDS = Object.freeze({
     "weather_resistant",
     "antenna_weight_grams",
   ]),
+  "digital-vtx-system": Object.freeze([
+    "system_brand",
+    "system_generation",
+    "includes_air_unit",
+    "includes_goggles",
+    "includes_antenna",
+    "max_resolution",
+    "latency_ms",
+    "weight_grams",
+    "mount_pattern_mm",
+    "compatible_goggles",
+  ]),
   "radio-receiver": Object.freeze([
     "receiver_type",
     "radio_protocol",
@@ -238,6 +250,8 @@ function specificationFields(
       return SPECIFICATION_FIELDS.propeller;
     case "video-antenna":
       return SPECIFICATION_FIELDS["video-antenna"];
+    case "digital-vtx-system":
+      return SPECIFICATION_FIELDS["digital-vtx-system"];
     case "radio-receiver":
       return SPECIFICATION_FIELDS["radio-receiver"];
     case "gps-module":
@@ -444,6 +458,34 @@ export async function hydrateProviderProductComponentPublicationFormFromStructur
       });
 
       for (const field of SPECIFICATION_FIELDS["video-antenna"]) {
+        setScalar(
+          hydrated,
+          field,
+          source.specs[field as keyof typeof source.specs],
+        );
+      }
+
+      return Object.freeze({ formData: hydrated, revision: source.revision });
+    }
+    case "digital-vtx-system": {
+      const source = await repository.getSource(
+        providerProductId,
+        "digital-vtx-system",
+      );
+
+      if (!source) {
+        throw formError(
+          "Enregistrez les données techniques du système vidéo numérique avant publication.",
+          "missing-structured-source",
+        );
+      }
+
+      assertCurrentRevision({
+        expectedRevision,
+        actualRevision: source.revision,
+      });
+
+      for (const field of SPECIFICATION_FIELDS["digital-vtx-system"]) {
         setScalar(
           hydrated,
           field,

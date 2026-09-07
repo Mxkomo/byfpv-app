@@ -40,6 +40,11 @@ import {
   runAliExpressVideoAntennaImport,
 } from "../src/server/aliexpress-video-antenna-ingestion/aliexpress-video-antenna-ingestion";
 import {
+  assertLocalAliExpressDigitalVtxSystemImportDatabase,
+  createSafeAliExpressDigitalVtxSystemImportSummary,
+  runAliExpressDigitalVtxSystemImport,
+} from "../src/server/aliexpress-digital-vtx-system-ingestion/aliexpress-digital-vtx-system-ingestion";
+import {
   assertLocalAliExpressRadioReceiverImportDatabase,
   createSafeAliExpressRadioReceiverImportSummary,
   runAliExpressRadioReceiverImport,
@@ -91,6 +96,7 @@ const CATEGORIES = [
   "propeller",
   "video-transmitter",
   "video-antenna",
+  "digital-vtx-system",
   "radio-receiver",
   "esc",
   "flight-controller",
@@ -352,6 +358,28 @@ async function main() {
         assertLocalAliExpressVideoAntennaImportDatabase(config);
         summary = createSafeAliExpressVideoAntennaImportSummary(
           await runAliExpressVideoAntennaImport({
+            source,
+            lookupRepository: createPostgresAliExpressCategoryImportLookupRepository({
+              config,
+              sql,
+            }),
+            repositories: options.execute
+              ? {
+                  productIngestion: createPostgresProductIngestionRepository({ config, sql }),
+                  classification: createPostgresProductClassificationRepository({ config, sql }),
+                  specExtraction: createPostgresProductSpecExtractionRepository({ config, sql }),
+                  marketOffer: createPostgresProviderMarketOfferRepository({ config, sql }),
+                }
+              : undefined,
+            input,
+          }),
+        );
+        break;
+      }
+      case "digital-vtx-system": {
+        assertLocalAliExpressDigitalVtxSystemImportDatabase(config);
+        summary = createSafeAliExpressDigitalVtxSystemImportSummary(
+          await runAliExpressDigitalVtxSystemImport({
             source,
             lookupRepository: createPostgresAliExpressCategoryImportLookupRepository({
               config,
