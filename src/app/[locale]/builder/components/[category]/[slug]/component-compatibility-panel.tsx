@@ -57,7 +57,7 @@ export function ComponentCompatibilityPanel({
   const isUnavailable = !state.isSelected && !canSelect && !isIncompatible;
 
   const handleSelect = () => {
-    if (!canSelect) {
+    if (!canSelect || detail.categorySlug === "digital-vtx-system") {
       return;
     }
 

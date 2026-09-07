@@ -11,12 +11,12 @@ import {
   getBestKnownBuilderPublicMarketOfferPriceCents,
   type BuilderPublicMarketOffer,
 } from "../../../../features/builder/builder-public-market-offer";
-import type { BuilderComponentRouteSlug } from "@/features/builder/builder-component-routes";
 import { createBuilderComponentDetailPath } from "../builder-component-detail";
 import {
   applyBuilderSelectionChange,
   filterSelectionOptionsBySearch,
   getSelectionPageState,
+  type SelectableComponentRouteSlug,
   type SelectionPageOption,
 } from "../builder-selection-adapters";
 import type { BuilderCatalogs } from "../load-builder-catalogs";
@@ -100,7 +100,7 @@ export function ComponentCard({
   onSelect,
 }: {
   option: SelectionPageOption;
-  componentType: BuilderComponentRouteSlug;
+  componentType: SelectableComponentRouteSlug;
   offer: BuilderPublicMarketOffer | null;
   onSelect: (componentId: string) => void;
 }) {
@@ -268,7 +268,7 @@ function ComponentSelectionPageContent({
   catalogs,
   marketOffers = {},
 }: {
-  componentType: BuilderComponentRouteSlug;
+  componentType: SelectableComponentRouteSlug;
   catalogs: BuilderCatalogs;
   marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {
@@ -463,7 +463,7 @@ function ComponentSelectionPageContent({
 }
 
 export function ComponentSelectionPage(props: {
-  componentType: BuilderComponentRouteSlug;
+  componentType: SelectableComponentRouteSlug;
   catalogs: BuilderCatalogs;
   marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {

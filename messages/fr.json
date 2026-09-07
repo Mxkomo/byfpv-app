@@ -160,8 +160,10 @@
         "gps-module": "Modules GPS",
         "buzzer": "Buzzers",
         "fpv-camera": "Caméras FPV",
-        "video-antenna": "Antennes vidéo"
-      }
+        "video-antenna": "Antennes vidéo",
+        "digital-vtx-system": "Systèmes vidéo numériques"
+      },
+      "digital-vtx-system": "Système vidéo numérique"
     },
     "unknownCategory": "Catégorie inconnue",
     "catalogActiveCategory": "Catégorie active : {category}",
@@ -395,7 +397,15 @@
       },
       "motorFrameMount": "Montage frame",
       "battery": "Batterie",
-      "maxPowerShort": "Puissance max"
+      "maxPowerShort": "Puissance max",
+      "systemBrand": "Marque du système",
+      "systemGeneration": "Génération",
+      "includesAirUnit": "Module air inclus",
+      "includesGoggles": "Lunettes incluses",
+      "includesAntenna": "Antenne incluse",
+      "maxResolution": "Résolution maximale",
+      "latency": "Latence",
+      "compatibleGoggles": "Lunettes compatibles"
     },
     "filters": {
       "frameFormat": "Format",
@@ -427,7 +437,10 @@
       "firmware": "Firmware",
       "unknownValue": "Non renseigné",
       "yes": "Oui",
-      "no": "Non"
+      "no": "Non",
+      "systemBrand": "Marque du système",
+      "includesGoggles": "Lunettes incluses",
+      "latency": "Latence"
     },
     "detail": {
       "backToSelection": "Retour à la sélection",
@@ -982,5 +995,8 @@
     "FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS_GENERAL": "Une stack quad doit disposer d’au moins quatre sorties moteur côté FC et ESC.",
     "FC_ESC_STACK_FRAME_MOUNT_NOT_SUPPORTED": "La frame ne prend pas en charge le montage {mountPattern} de la stack.",
     "FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS": "Le nombre de sorties moteur de la stack est insuffisant."
+  },
+  "DigitalVtxSystem": {
+    "proprietarySystemWarning": "Système propriétaire fermé — nécessite des lunettes {brand} compatibles. Vérifie ton équipement existant avant achat."
   }
 }

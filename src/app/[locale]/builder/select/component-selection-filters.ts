@@ -6,6 +6,7 @@ import type { CatalogVideoTransmitter } from "@/features/catalog/video-transmitt
 import type { CatalogFpvCamera } from "@/features/catalog/fpv-camera-catalog";
 import type { CatalogRadioReceiver } from "@/features/catalog/radio-receiver-catalog";
 import type { CatalogVideoAntenna } from "@/features/catalog/video-antenna-catalog";
+import type { CatalogDigitalVtxSystem } from "@/features/catalog/digital-vtx-system-catalog";
 import type { CatalogGpsModule } from "@/features/catalog/gps-module-catalog";
 import type { CatalogBuzzer } from "@/features/catalog/buzzer-catalog";
 import type { CatalogFlightController } from "@/features/catalog/flight-controller-catalog";
@@ -307,6 +308,39 @@ const ESC_FILTER_DEFINITIONS: FieldDefinition<CatalogEsc>[] = [
   },
 ];
 
+const DIGITAL_VTX_SYSTEM_FILTER_DEFINITIONS: FieldDefinition<CatalogDigitalVtxSystem>[] =
+  [
+    {
+      kind: "chip",
+      key: "system_brand",
+      labelKey: "systemBrand",
+      getValues: (system) => [system.specifications.system_brand],
+    },
+    {
+      kind: "chip",
+      key: "max_resolution",
+      labelKey: "resolution",
+      getValues: (system) => [system.specifications.max_resolution],
+    },
+    {
+      kind: "chip",
+      key: "includes_goggles",
+      labelKey: "includesGoggles",
+      getValues: (system) => [
+        String(system.specifications.includes_goggles),
+      ],
+      formatValueLabel: formatBooleanLabel,
+      sortValues: sortBooleanValues,
+    },
+    {
+      kind: "range",
+      key: "latency_ms",
+      labelKey: "latency",
+      unit: "ms",
+      getValue: (system) => system.specifications.latency_ms,
+    },
+  ];
+
 const EMPTY_FILTER_DEFINITIONS: FieldDefinition<BuilderCatalogComponent>[] = [];
 
 // Chaque tableau n'est lu que pour la clé de registre correspondante
@@ -332,6 +366,8 @@ const SELECTION_FILTER_DEFINITIONS: Partial<
     RADIO_RECEIVER_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
   "video-antenna":
     VIDEO_ANTENNA_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
+  "digital-vtx-system":
+    DIGITAL_VTX_SYSTEM_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
   "gps-module":
     GPS_MODULE_FILTER_DEFINITIONS as unknown as FieldDefinition<BuilderCatalogComponent>[],
   buzzer:

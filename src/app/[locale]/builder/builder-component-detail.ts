@@ -6,6 +6,7 @@ import {
 import { formatBuilderWeight } from "../../../features/builder/builder-result";
 import type { CatalogBattery } from "../../../features/catalog/battery-catalog";
 import type { CatalogBuzzer } from "../../../features/catalog/buzzer-catalog";
+import type { CatalogDigitalVtxSystem } from "../../../features/catalog/digital-vtx-system-catalog";
 import type { CatalogEsc } from "../../../features/catalog/esc-catalog";
 import type { CatalogFlightController } from "../../../features/catalog/flight-controller-catalog";
 import type { CatalogFrame } from "../../../features/catalog/frame-catalog";
@@ -185,6 +186,8 @@ export function getBuilderComponentWeightGrams(
       return (component as CatalogFpvCamera).specifications.camera_weight_grams;
     case "video-antenna":
       return (component as CatalogVideoAntenna).specifications.antenna_weight_grams;
+    case "digital-vtx-system":
+      return (component as CatalogDigitalVtxSystem).specifications.weight_grams;
   }
 }
 
@@ -521,6 +524,34 @@ export function getBuilderComponentSpecificationRows(
         row("weight", "weight", `${spec.antenna_weight_grams} g`),
       ]);
     }
+    case "digital-vtx-system": {
+      const spec = (component as CatalogDigitalVtxSystem).specifications;
+
+      return rows([
+        row("system-brand", "systemBrand", spec.system_brand),
+        row("system-generation", "systemGeneration", spec.system_generation),
+        row("includes-air-unit", "includesAirUnit", spec.includes_air_unit),
+        row("includes-goggles", "includesGoggles", spec.includes_goggles),
+        row("includes-antenna", "includesAntenna", spec.includes_antenna),
+        row("max-resolution", "maxResolution", spec.max_resolution),
+        row(
+          "latency",
+          "latency",
+          spec.latency_ms === null ? null : `${spec.latency_ms} ms`,
+        ),
+        row(
+          "mount-pattern",
+          "mount",
+          spec.mount_pattern_mm === null ? null : `${spec.mount_pattern_mm} mm`,
+        ),
+        row("compatible-goggles", "compatibleGoggles", spec.compatible_goggles),
+        row(
+          "weight",
+          "weight",
+          spec.weight_grams === null ? null : `${spec.weight_grams} g`,
+        ),
+      ]);
+    }
   }
 }
 
@@ -637,6 +668,12 @@ export function getBuilderComponentDetailSelectionState({
   catalogs: BuilderCatalogs;
   t: CompatTranslator;
 }): BuilderComponentDetailSelectionState {
+  if (detail.categorySlug === "digital-vtx-system") {
+    // No builder selection slot for digital-vtx-system — see
+    // SelectableComponentRouteSlug.
+    return { option: null, isSelected: false, isCompatible: false, isDisabled: true, messages: [] };
+  }
+
   const pageState = getSelectionPageState({
     slug: detail.categorySlug,
     selection,

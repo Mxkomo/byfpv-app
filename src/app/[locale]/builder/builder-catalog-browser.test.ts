@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyBuilderSelectionChange,
+  type SelectableComponentRouteSlug,
 } from "./builder-selection-adapters";
 import {
   createBuilderCatalogEntries,
@@ -32,6 +33,7 @@ const frame = {
     camera_widths_mm: [19],
     frame_weight_grams: 118,
     frame_format: "Freestyle",
+    digital_vtx_mount_patterns_mm: null,
   },
 };
 
@@ -317,6 +319,7 @@ const catalogs = {
   buzzers: [buzzer],
   fpvCameras: [fpvCamera],
   videoAntennas: [videoAntenna],
+  digitalVtxSystems: [],
 } satisfies BuilderCatalogs;
 
 const completeSelection: BuilderSelectionIds = {
@@ -709,7 +712,7 @@ describe("builder catalog selection state", () => {
     );
     const nextSelection = applyBuilderSelectionChange(
       selection,
-      state?.entry.categorySlug ?? "frame",
+      (state?.entry.categorySlug ?? "frame") as SelectableComponentRouteSlug,
       state?.entry.componentId ?? "",
     );
     const secondSource = structuredClone(nextSelection);
@@ -718,7 +721,7 @@ describe("builder catalog selection state", () => {
     );
     const secondSelection = applyBuilderSelectionChange(
       nextSelection,
-      propellerState?.entry.categorySlug ?? "propeller",
+      (propellerState?.entry.categorySlug ?? "propeller") as SelectableComponentRouteSlug,
       propellerState?.entry.componentId ?? "",
     );
 

@@ -1,8 +1,8 @@
-import { BUILDER_COMPONENT_ROUTE_SLUGS } from "../../../features/builder/builder-component-routes";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import {
   applyBuilderSelectionChange,
   getSelectionPageState,
+  type SelectableComponentRouteSlug,
 } from "./builder-selection-adapters";
 import { createEmptyBuilderSelectionIds } from "./builder-selection-state";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
@@ -27,10 +27,11 @@ const SELECTION_ID_BY_ROUTE = {
   buzzer: "buzzerId",
   "fpv-camera": "fpvCameraId",
   "video-antenna": "videoAntennaId",
-} as const satisfies Record<
-  (typeof BUILDER_COMPONENT_ROUTE_SLUGS)[number],
-  keyof BuilderSelectionIds
->;
+} as const satisfies Record<SelectableComponentRouteSlug, keyof BuilderSelectionIds>;
+
+const SELECTABLE_COMPONENT_ROUTE_SLUGS = Object.keys(
+  SELECTION_ID_BY_ROUTE,
+) as SelectableComponentRouteSlug[];
 
 export function sanitizeBuilderSelectionIds(
   selection: BuilderSelectionIds,
@@ -42,7 +43,7 @@ export function sanitizeBuilderSelectionIds(
 
   let sanitized = createEmptyBuilderSelectionIds();
 
-  for (const slug of BUILDER_COMPONENT_ROUTE_SLUGS) {
+  for (const slug of SELECTABLE_COMPONENT_ROUTE_SLUGS) {
     const componentId = selection[SELECTION_ID_BY_ROUTE[slug]];
 
     if (componentId === "") {

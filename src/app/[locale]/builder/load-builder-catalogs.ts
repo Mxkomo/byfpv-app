@@ -1,5 +1,6 @@
 import { getBatteries } from "@/features/catalog/get-batteries";
 import { getBuzzers } from "@/features/catalog/get-buzzers";
+import { getDigitalVtxSystems } from "@/features/catalog/get-digital-vtx-systems";
 import { getEscs } from "@/features/catalog/get-escs";
 import { getFlightControllers } from "@/features/catalog/get-flight-controllers";
 import { getFcEscStacks } from "@/features/catalog/get-fc-esc-stacks";
@@ -28,6 +29,7 @@ export async function loadBuilderCatalogs() {
     buzzers,
     fpvCameras,
     videoAntennas,
+    digitalVtxSystems,
     fcEscStacks,
     historicalFcEscStacks,
   ] = await Promise.all([
@@ -43,6 +45,7 @@ export async function loadBuilderCatalogs() {
     getBuzzers(),
     getFpvCameras(),
     getVideoAntennas(),
+    getDigitalVtxSystems(),
     getFcEscStacks({ market }),
     getFcEscStacks({ market, catalogStatus: "withdrawn" }),
   ]);
@@ -62,6 +65,7 @@ export async function loadBuilderCatalogs() {
     buzzers,
     fpvCameras,
     videoAntennas,
+    digitalVtxSystems,
   };
 }
 

@@ -160,8 +160,10 @@
         "gps-module": "GPS Modules",
         "buzzer": "Buzzers",
         "fpv-camera": "FPV Cameras",
-        "video-antenna": "Video Antennas"
-      }
+        "video-antenna": "Video Antennas",
+        "digital-vtx-system": "Digital video systems"
+      },
+      "digital-vtx-system": "Digital video system"
     },
     "unknownCategory": "Unknown category",
     "catalogActiveCategory": "Active category: {category}",
@@ -395,7 +397,15 @@
       },
       "motorFrameMount": "Frame mount",
       "battery": "Battery",
-      "maxPowerShort": "Max power"
+      "maxPowerShort": "Max power",
+      "systemBrand": "System brand",
+      "systemGeneration": "Generation",
+      "includesAirUnit": "Includes air unit",
+      "includesGoggles": "Includes goggles",
+      "includesAntenna": "Includes antenna",
+      "maxResolution": "Max resolution",
+      "latency": "Latency",
+      "compatibleGoggles": "Compatible goggles"
     },
     "filters": {
       "frameFormat": "Format",
@@ -427,7 +437,10 @@
       "firmware": "Firmware",
       "unknownValue": "Not specified",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "systemBrand": "System brand",
+      "includesGoggles": "Includes goggles",
+      "latency": "Latency"
     },
     "detail": {
       "backToSelection": "Back to selection",
@@ -982,5 +995,8 @@
     "FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS_GENERAL": "A quad stack must have at least four motor outputs on both the FC and ESC sides.",
     "FC_ESC_STACK_FRAME_MOUNT_NOT_SUPPORTED": "The frame doesn't support the stack's {mountPattern} mount.",
     "FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS": "The stack's motor output count is insufficient."
+  },
+  "DigitalVtxSystem": {
+    "proprietarySystemWarning": "Closed proprietary system — requires compatible {brand} goggles. Check your existing gear before buying."
   }
 }

@@ -25,6 +25,7 @@ import {
   type BuilderComponentDetail,
 } from "../../../builder-component-detail";
 import { BuilderComparisonToggle } from "../../../builder-comparison-entrypoints";
+import { DigitalVtxSystemProprietaryWarning } from "../../digital-vtx-system-proprietary-warning";
 import { ConfigureWithComponentButton } from "../../../configure-with-component-button";
 import { BuilderPublicMarketOfferCard } from "../../../builder-public-market-offer-card";
 import { BuilderPublicMarketOfferComparisonTable } from "../../../builder-public-market-offer-comparison-table";
@@ -176,6 +177,12 @@ export default async function BuilderComponentDetailPage({
       )
     ] ?? null;
   const headerPriceCents = marketOffer?.priceCents ?? detail.priceCents;
+  const digitalVtxSystemBrand =
+    detail.categorySlug === "digital-vtx-system"
+      ? catalogs.digitalVtxSystems.find(
+          (system) => system.id === detail.componentId,
+        )?.specifications.system_brand ?? detail.brand
+      : null;
 
   return (
     <main className="byfpv-builder-page px-6 py-10 sm:px-10">
@@ -201,15 +208,21 @@ export default async function BuilderComponentDetailPage({
               </Link>
             )}
           </div>
-          <BuilderComparisonToggle
-            product={{
-              category: detail.categorySlug,
-              slug: detail.componentSlug,
-              brand: detail.brand,
-              model: detail.model,
-            }}
-          />
+          {detail.categorySlug === "digital-vtx-system" ? null : (
+            <BuilderComparisonToggle
+              product={{
+                category: detail.categorySlug,
+                slug: detail.componentSlug,
+                brand: detail.brand,
+                model: detail.model,
+              }}
+            />
+          )}
         </div>
+
+        {digitalVtxSystemBrand !== null ? (
+          <DigitalVtxSystemProprietaryWarning systemBrand={digitalVtxSystemBrand} />
+        ) : null}
 
         <header className="flex flex-col gap-5 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5 sm:flex-row sm:items-center">
           <ComponentImage detail={detail} />

@@ -8,6 +8,7 @@ import type { CatalogFcEscStack } from "../../../features/catalog/get-fc-esc-sta
 import {
   applyBuilderSelectionChange,
   getSelectionPageState,
+  type SelectableComponentRouteSlug,
 } from "./builder-selection-adapters";
 import {
   areBuilderComponentComparisonValuesDifferent,
@@ -43,6 +44,7 @@ const frame = {
     camera_widths_mm: [19],
     frame_weight_grams: 118,
     frame_format: "Freestyle",
+    digital_vtx_mount_patterns_mm: null,
   },
 };
 
@@ -420,6 +422,7 @@ const catalogs = {
   buzzers: [buzzer],
   fpvCameras: [fpvCamera],
   videoAntennas: [videoAntenna],
+  digitalVtxSystems: [],
 } satisfies BuilderCatalogs;
 
 const completeSelection: BuilderSelectionIds = {
@@ -1003,7 +1006,7 @@ describe("builder component comparison compatibility and selection", () => {
     const state = getComparisonState("frame", frame.slug, selection);
     const nextSelection = applyBuilderSelectionChange(
       selection,
-      state.entry.categorySlug,
+      state.entry.categorySlug as SelectableComponentRouteSlug,
       state.entry.componentId,
     );
 

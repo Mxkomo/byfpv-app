@@ -1,5 +1,6 @@
 import type { CatalogBattery } from "@/features/catalog/battery-catalog";
 import type { CatalogBuzzer } from "@/features/catalog/buzzer-catalog";
+import type { CatalogDigitalVtxSystem } from "@/features/catalog/digital-vtx-system-catalog";
 import type { CatalogEsc } from "@/features/catalog/esc-catalog";
 import type { CatalogFlightController } from "@/features/catalog/flight-controller-catalog";
 import type { CatalogFrame } from "@/features/catalog/frame-catalog";
@@ -12,9 +13,25 @@ import type { CatalogVideoAntenna } from "@/features/catalog/video-antenna-catal
 import type { CatalogVideoTransmitter } from "@/features/catalog/video-transmitter-catalog";
 import {
   getBuilderComponentRoute,
+  PUBLIC_COMPONENT_ROUTE_SLUGS,
   type BuilderComponentRouteConfig,
   type BuilderComponentRouteSlug,
 } from "../../../features/builder/builder-component-routes";
+
+/** Component categories with a selection slot in the builder flow.
+ * digital-vtx-system is publishable and viewable but has no builder slot
+ * (no automatic compatibility beyond the frame mount check), so it is
+ * deliberately excluded from this selection/prerequisite machinery. */
+export type SelectableComponentRouteSlug = Exclude<
+  BuilderComponentRouteSlug,
+  "digital-vtx-system"
+>;
+
+export const SELECTABLE_COMPONENT_ROUTE_SLUGS: SelectableComponentRouteSlug[] =
+  PUBLIC_COMPONENT_ROUTE_SLUGS.filter(
+    (slug): slug is SelectableComponentRouteSlug =>
+      slug !== "digital-vtx-system",
+  );
 import { checkFrameMotorCompatibility } from "../../../features/compatibility/frame-motor-compatibility";
 import { checkFramePropellerCompatibility } from "../../../features/compatibility/frame-propeller-compatibility";
 import { checkMotorPropellerCompatibility } from "../../../features/compatibility/motor-propeller-compatibility";
@@ -86,7 +103,8 @@ export type BuilderCatalogComponent =
   | CatalogGpsModule
   | CatalogBuzzer
   | CatalogFpvCamera
-  | CatalogVideoAntenna;
+  | CatalogVideoAntenna
+  | CatalogDigitalVtxSystem;
 
 export type SelectedBuilderComponents = {
   frame: CatalogFrame | undefined;
@@ -312,7 +330,7 @@ function getDisabledPrerequisiteOptions({
   message,
   t,
 }: {
-  slug: BuilderComponentRouteSlug;
+  slug: SelectableComponentRouteSlug;
   catalogs: BuilderCatalogs;
   message: string;
   t: CompatTranslator;
@@ -332,7 +350,7 @@ function getDisabledPrerequisiteOptions({
 }
 
 function getFallbackPrimaryDetails(
-  slug: BuilderComponentRouteSlug,
+  slug: SelectableComponentRouteSlug,
   component: BuilderCatalogComponent,
 ) {
   switch (slug) {
@@ -1270,7 +1288,7 @@ export type BuilderMissingPrerequisiteTarget =
  * render a localized message (see the Builder.prerequisites messages).
  */
 export function getMissingPrerequisiteTarget(
-  slug: BuilderComponentRouteSlug,
+  slug: SelectableComponentRouteSlug,
   selected: SelectedBuilderComponents,
 ): BuilderMissingPrerequisiteTarget | null {
   switch (slug) {
@@ -1315,7 +1333,7 @@ export function getMissingPrerequisiteTarget(
 }
 
 export function getMissingPrerequisiteMessage(
-  slug: BuilderComponentRouteSlug,
+  slug: SelectableComponentRouteSlug,
   selected: SelectedBuilderComponents,
   t: CompatTranslator,
 ): string | null {
@@ -1361,6 +1379,8 @@ export function getCatalogComponentForRoute(
       return catalogs.fpvCameras;
     case "video-antenna":
       return catalogs.videoAntennas;
+    case "digital-vtx-system":
+      return catalogs.digitalVtxSystems;
   }
 }
 
@@ -1432,7 +1452,7 @@ export function getSelectionPageState({
   catalogs,
   t,
 }: {
-  slug: BuilderComponentRouteSlug;
+  slug: SelectableComponentRouteSlug;
   selection: BuilderSelectionIds;
   catalogs: BuilderCatalogs;
   t: CompatTranslator;
@@ -1655,7 +1675,7 @@ export function getSelectionPageState({
 
 export function applyBuilderSelectionChange(
   selection: BuilderSelectionIds,
-  slug: BuilderComponentRouteSlug,
+  slug: SelectableComponentRouteSlug,
   componentId: string,
 ): BuilderSelectionIds {
   switch (slug) {

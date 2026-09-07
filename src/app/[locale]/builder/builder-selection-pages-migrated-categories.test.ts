@@ -11,10 +11,7 @@ import type { CatalogPropeller } from "@/features/catalog/propeller-catalog";
 import type { CatalogRadioReceiver } from "@/features/catalog/radio-receiver-catalog";
 import type { CatalogVideoAntenna } from "@/features/catalog/video-antenna-catalog";
 import type { CatalogVideoTransmitter } from "@/features/catalog/video-transmitter-catalog";
-import {
-  getBuilderComponentRoute,
-  type BuilderComponentRouteSlug,
-} from "../../../features/builder/builder-component-routes";
+import { getBuilderComponentRoute } from "../../../features/builder/builder-component-routes";
 import { createEmptyBuilderSelectionIds } from "./builder-selection-state";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
@@ -23,6 +20,7 @@ import {
 } from "./builder-dashboard-state";
 import {
   getSelectionPageState,
+  type SelectableComponentRouteSlug,
 } from "./builder-selection-adapters";
 import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
@@ -42,6 +40,7 @@ const frame: CatalogFrame = {
     camera_widths_mm: [19],
     frame_weight_grams: 118,
     frame_format: "freestyle-x",
+    digital_vtx_mount_patterns_mm: null,
   },
 };
 
@@ -431,6 +430,7 @@ const catalogs: BuilderCatalogs = {
   buzzers: [buzzer, incompatibleBuzzer],
   fpvCameras: [fpvCamera, incompatibleFpvCamera],
   videoAntennas: [videoAntenna, incompatibleVideoAntenna],
+  digitalVtxSystems: [],
 };
 
 const completeSelection: BuilderSelectionIds = {
@@ -492,13 +492,13 @@ const migratedCategories = [
     "videoTransmitter",
   ],
 ] as const satisfies readonly [
-  BuilderComponentRouteSlug,
+  SelectableComponentRouteSlug,
   string,
   string,
   string,
 ][];
 
-function stateFor(slug: BuilderComponentRouteSlug, selection = completeSelection) {
+function stateFor(slug: SelectableComponentRouteSlug, selection = completeSelection) {
   return getSelectionPageState({ slug, selection, catalogs, t: testFrenchCompatTranslator });
 }
 

@@ -740,6 +740,13 @@ export function BuilderComponentComparisonPage({
       return;
     }
 
+    if (detail.categorySlug === "digital-vtx-system") {
+      // Never reached in practice — comparison queries are scoped to
+      // BuilderProductRouteSlug, which excludes digital-vtx-system (no
+      // builder selection slot; see SelectableComponentRouteSlug).
+      return;
+    }
+
     const pageState = getSelectionPageState({
       slug: detail.categorySlug,
       selection: currentSelection,

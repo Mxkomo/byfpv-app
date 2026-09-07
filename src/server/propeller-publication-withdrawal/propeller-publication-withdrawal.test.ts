@@ -115,6 +115,7 @@ function emptyCatalogs(): BuilderCatalogs {
     buzzers: [],
     fpvCameras: [],
     videoAntennas: [],
+    digitalVtxSystems: [],
   };
 }
 

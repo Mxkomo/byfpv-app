@@ -421,6 +421,12 @@ export function getBuilderCatalogEntryStates({
   const pageStates = new Map<BuilderComponentRouteSlug, SelectionPageState>();
 
   for (const route of BUILDER_COMPONENT_ROUTES) {
+    if (route.slug === "digital-vtx-system") {
+      // digital-vtx-system has no builder selection slot — see
+      // SelectableComponentRouteSlug.
+      continue;
+    }
+
     pageStates.set(
       route.slug,
       getSelectionPageState({

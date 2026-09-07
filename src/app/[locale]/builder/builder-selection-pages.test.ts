@@ -45,6 +45,7 @@ const createFrame = ({
     camera_widths_mm: [19, 20],
     frame_weight_grams: 118,
     frame_format: "Freestyle",
+    digital_vtx_mount_patterns_mm: null,
   },
 });
 
@@ -80,6 +81,7 @@ const catalogs: BuilderCatalogs = {
   buzzers: [],
   fpvCameras: [],
   videoAntennas: [],
+  digitalVtxSystems: [],
 };
 
 function createCompleteSelection(): BuilderSelectionIds {
@@ -101,21 +103,23 @@ function createCompleteSelection(): BuilderSelectionIds {
 }
 
 describe("builder selection pages", () => {
-  it("contient exactement douze catégories", () => {
-    expect(BUILDER_COMPONENT_CATEGORIES).toHaveLength(12);
+  it("contient exactement treize catégories", () => {
+    expect(BUILDER_COMPONENT_CATEGORIES).toHaveLength(13);
   });
 
-  it("conserve les douze catégories dans l'ordre attendu", () => {
-    expect(BUILDER_COMPONENT_CATEGORIES.map((category) => category.title)).toEqual(
-      BUILDER_SELECTION_STEPS,
-    );
+  it("conserve les douze catégories de sélection dans l'ordre attendu", () => {
+    expect(
+      BUILDER_COMPONENT_CATEGORIES.filter(
+        (category) => category.slug !== "digital-vtx-system",
+      ).map((category) => category.title),
+    ).toEqual(BUILDER_SELECTION_STEPS);
   });
 
-  it("déclare douze slugs uniques", () => {
-    expect(new Set(BUILDER_COMPONENT_ROUTE_SLUGS).size).toBe(12);
+  it("déclare treize slugs uniques", () => {
+    expect(new Set(BUILDER_COMPONENT_ROUTE_SLUGS).size).toBe(13);
   });
 
-  it("déclare les douze chemins de sélection exacts", () => {
+  it("déclare les treize chemins de sélection exacts", () => {
     expect(BUILDER_COMPONENT_SELECTION_PATHS).toEqual([
       "/builder/select/frame",
       "/builder/select/propeller",
@@ -129,6 +133,7 @@ describe("builder selection pages", () => {
       "/builder/select/buzzer",
       "/builder/select/fpv-camera",
       "/builder/select/video-antenna",
+      "/builder/select/digital-vtx-system",
     ]);
   });
 
@@ -138,12 +143,12 @@ describe("builder selection pages", () => {
     );
   });
 
-  it("reconnaît les onze autres routes de sélection", () => {
+  it("reconnaît les douze autres routes de sélection", () => {
     const routes = BUILDER_COMPONENT_ROUTE_SLUGS.filter(
       (slug) => slug !== "frame",
     ).map((slug) => getBuilderComponentRoute(slug)?.path);
 
-    expect(routes).toHaveLength(11);
+    expect(routes).toHaveLength(12);
     expect(routes.every(Boolean)).toBe(true);
   });
 

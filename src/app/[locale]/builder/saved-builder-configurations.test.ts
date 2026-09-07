@@ -42,6 +42,7 @@ const frame = {
     camera_widths_mm: [19],
     frame_weight_grams: 118,
     frame_format: "Freestyle",
+    digital_vtx_mount_patterns_mm: null,
   },
 };
 
@@ -335,6 +336,7 @@ const catalogs = {
   buzzers: [buzzer],
   fpvCameras: [fpvCamera],
   videoAntennas: [videoAntenna],
+  digitalVtxSystems: [],
 } satisfies BuilderCatalogs;
 
 const parseSavedBuilderConfigurations = (value: string | null) =>

@@ -197,15 +197,17 @@ function CatalogCard({
           >
             {tCard("viewDetails")}
           </Link>
-          <BuilderComparisonToggle
-            compact
-            product={{
-              category: entry.categorySlug,
-              slug: entry.componentSlug,
-              brand: entry.brand,
-              model: entry.model,
-            }}
-          />
+          {entry.categorySlug === "digital-vtx-system" ? null : (
+            <BuilderComparisonToggle
+              compact
+              product={{
+                category: entry.categorySlug,
+                slug: entry.componentSlug,
+                brand: entry.brand,
+                model: entry.model,
+              }}
+            />
+          )}
         </div>
       </div>
     </article>
@@ -281,9 +283,17 @@ export function BuilderCatalogPage({
   };
 
   const handleSelect = (state: BuilderCatalogEntryState) => {
+    const categorySlug = state.entry.categorySlug;
+
+    if (categorySlug === "digital-vtx-system") {
+      // No builder selection slot for digital-vtx-system — see
+      // SelectableComponentRouteSlug.
+      return;
+    }
+
     const currentSelection = selectionRef.current;
     const pageState = getSelectionPageState({
-      slug: state.entry.categorySlug,
+      slug: categorySlug,
       selection: currentSelection,
       catalogs,
       t: tRoot,
@@ -296,7 +306,7 @@ export function BuilderCatalogPage({
 
     const nextSelection = applyBuilderSelectionChange(
       currentSelection,
-      currentState.entry.categorySlug,
+      categorySlug,
       currentState.entry.componentId,
     );
 

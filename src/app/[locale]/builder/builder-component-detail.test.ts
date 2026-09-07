@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { applyBuilderSelectionChange } from "./builder-selection-adapters";
+import {
+  applyBuilderSelectionChange,
+  type SelectableComponentRouteSlug,
+} from "./builder-selection-adapters";
 import {
   createBuilderComponentDetailPath,
   formatBuilderComponentSpecificationValue,
@@ -27,6 +30,7 @@ const frame = {
     camera_widths_mm: [19],
     frame_weight_grams: 118,
     frame_format: "Freestyle",
+    digital_vtx_mount_patterns_mm: null,
   },
 };
 
@@ -326,6 +330,7 @@ const catalogs = {
   buzzers: [buzzer],
   fpvCameras: [fpvCamera],
   videoAntennas: [videoAntenna],
+  digitalVtxSystems: [],
 } satisfies BuilderCatalogs;
 
 const completeSelection: BuilderSelectionIds = {
@@ -662,7 +667,7 @@ describe("builder component detail selection state", () => {
     });
     const nextSelection = applyBuilderSelectionChange(
       selection,
-      detail.categorySlug,
+      detail.categorySlug as SelectableComponentRouteSlug,
       detail.componentId,
     );
 

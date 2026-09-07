@@ -15,7 +15,7 @@ export function createBuilderCatalogsFixture(
     frames: [], motors: [], propellers: [], batteries: [], escs: [],
     flightControllers: [], fcEscStacks: [], historicalFcEscStacks: [],
     radioReceivers: [], videoTransmitters: [], gpsModules: [], buzzers: [],
-    fpvCameras: [], videoAntennas: [],
+    fpvCameras: [], videoAntennas: [], digitalVtxSystems: [],
     ...overrides,
   };
 }
