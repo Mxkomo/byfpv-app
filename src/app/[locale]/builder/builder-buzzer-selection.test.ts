@@ -133,6 +133,7 @@ const completeSelection = {
   buzzerId: "buzzer-1",
   fpvCameraId: "camera-1",
   videoAntennaId: "antenna-1",
+  digitalVtxSystemId: "",
 };
 
 function getState(selectedBuzzerId = "") {

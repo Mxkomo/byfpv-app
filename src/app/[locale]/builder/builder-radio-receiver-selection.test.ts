@@ -241,6 +241,7 @@ describe("builder radio receiver integration", () => {
         buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
+        digitalVtxSystemId: "",
       },
       "fc-2",
     );
@@ -270,6 +271,7 @@ describe("builder radio receiver integration", () => {
         buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
+        digitalVtxSystemId: "",
       },
       "frame-2",
     );

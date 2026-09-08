@@ -324,6 +324,7 @@ describe("builder video antenna integration", () => {
         buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
+        digitalVtxSystemId: "",
       },
       "vtx-2",
     );
@@ -351,6 +352,7 @@ describe("builder video antenna integration", () => {
         buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
+        digitalVtxSystemId: "",
       },
       "frame-2",
     );
@@ -378,6 +380,7 @@ describe("builder video antenna integration", () => {
         buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
+        digitalVtxSystemId: "",
       },
       "camera-2",
     );

@@ -47,7 +47,10 @@ export type BuilderDashboardSlotMessage =
   | { kind: "missingPrerequisite"; target: BuilderMissingPrerequisiteTarget }
   | { kind: "stackProvidesElectronics" }
   | { kind: "standaloneElectronicsSelected" }
-  | { kind: "stackSelectedRemoveToSeparate" };
+  | { kind: "stackSelectedRemoveToSeparate" }
+  | { kind: "digitalVtxSystemProvidesVideo" }
+  | { kind: "standaloneVideoComponentsSelected" }
+  | { kind: "digitalVtxSystemSelectedRemoveToSeparate" };
 
 export type BuilderDashboardSlotState = {
   category: Pick<BuilderComponentCategoryConfig, "title" | "position"> & {
@@ -172,6 +175,62 @@ function resolveStackDashboardSlot({
   };
 }
 
+function resolveDigitalVtxSystemDashboardSlot({
+  slot,
+  selection,
+  catalogs,
+  marketOffers,
+}: {
+  slot: BuilderSelectionSlotConfig;
+  selection: BuilderSelectionIds;
+  catalogs: BuilderCatalogs;
+  marketOffers: Record<string, BuilderPublicMarketOffer>;
+}): BuilderDashboardSlotState {
+  const selectedDigitalVtxSystem = catalogs.digitalVtxSystems.find(
+    (candidate) => candidate.id === selection.digitalVtxSystemId,
+  );
+  const hasStandaloneVideoComponents =
+    selection.videoTransmitterId !== "" ||
+    selection.videoAntennaId !== "" ||
+    selection.radioReceiverId !== "";
+  const componentOffer = selectedDigitalVtxSystem
+    ? (marketOffers[
+        createBuilderPublicMarketOfferTargetKey(
+          "component",
+          selectedDigitalVtxSystem.id,
+        )
+      ] ?? null)
+    : null;
+
+  return {
+    category: slot,
+    value: selectedDigitalVtxSystem
+      ? `${selectedDigitalVtxSystem.brand} — ${selectedDigitalVtxSystem.model}`
+      : null,
+    priceLabel: selectedDigitalVtxSystem
+      ? resolveDashboardPriceLabel({
+          offer: componentOffer,
+          fallbackPriceCents: selectedDigitalVtxSystem.priceCents,
+        })
+      : null,
+    status: selectedDigitalVtxSystem
+      ? "selected"
+      : hasStandaloneVideoComponents
+        ? "disabled"
+        : "toSelect",
+    actionLabel: selectedDigitalVtxSystem ? "modify" : "choose",
+    href: hasStandaloneVideoComponents ? null : slot.path,
+    isDisabled: hasStandaloneVideoComponents,
+    message: selectedDigitalVtxSystem
+      ? { kind: "digitalVtxSystemProvidesVideo" }
+      : hasStandaloneVideoComponents
+        ? { kind: "standaloneVideoComponentsSelected" }
+        : null,
+    selectedComponent: undefined,
+    required: !isBuilderCategoryOptional(slot.slug),
+  };
+}
+
 function resolveUnitDashboardSlot({
   slot,
   selection,
@@ -185,6 +244,10 @@ function resolveUnitDashboardSlot({
 }): BuilderDashboardSlotState {
   if (slot.slug === "fc-esc-stack") {
     throw new Error("La stack FC + ESC utilise son resolver dédié.");
+  }
+
+  if (slot.slug === "digital-vtx-system") {
+    throw new Error("Le système vidéo numérique utilise son resolver dédié.");
   }
 
   const category: BuilderDashboardSlotState["category"] = slot;
@@ -222,16 +285,35 @@ function resolveUnitDashboardSlot({
     required: !isBuilderCategoryOptional(slot.slug),
   };
 
-  return selection.fcEscStackId !== "" &&
+  if (
+    selection.fcEscStackId !== "" &&
     (slot.slug === "esc" || slot.slug === "flight-controller")
-    ? {
-        ...unitSlot,
-        status: "disabled",
-        href: null,
-        isDisabled: true,
-        message: { kind: "stackSelectedRemoveToSeparate" },
-      }
-    : unitSlot;
+  ) {
+    return {
+      ...unitSlot,
+      status: "disabled",
+      href: null,
+      isDisabled: true,
+      message: { kind: "stackSelectedRemoveToSeparate" },
+    };
+  }
+
+  if (
+    selection.digitalVtxSystemId !== "" &&
+    (slot.slug === "video-transmitter" ||
+      slot.slug === "video-antenna" ||
+      slot.slug === "radio-receiver")
+  ) {
+    return {
+      ...unitSlot,
+      status: "disabled",
+      href: null,
+      isDisabled: true,
+      message: { kind: "digitalVtxSystemSelectedRemoveToSeparate" },
+    };
+  }
+
+  return unitSlot;
 }
 
 export function getBuilderDashboardSlotStates({
@@ -250,9 +332,20 @@ export function getBuilderDashboardSlotStates({
       throw new Error(`Slot Builder introuvable: ${slug}`);
     }
 
-    return slot.slug === "fc-esc-stack"
-      ? resolveStackDashboardSlot({ slot, selection, catalogs, marketOffers })
-      : resolveUnitDashboardSlot({ slot, selection, selected, marketOffers });
+    if (slot.slug === "fc-esc-stack") {
+      return resolveStackDashboardSlot({ slot, selection, catalogs, marketOffers });
+    }
+
+    if (slot.slug === "digital-vtx-system") {
+      return resolveDigitalVtxSystemDashboardSlot({
+        slot,
+        selection,
+        catalogs,
+        marketOffers,
+      });
+    }
+
+    return resolveUnitDashboardSlot({ slot, selection, selected, marketOffers });
   });
 }
 

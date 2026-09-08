@@ -262,6 +262,7 @@ describe("builder ESC integration", () => {
         buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
+        digitalVtxSystemId: "",
       },
       "battery-6s",
     );
@@ -293,6 +294,7 @@ describe("builder ESC integration", () => {
         buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
+        digitalVtxSystemId: "",
       },
       "motor-2",
     );
@@ -325,6 +327,7 @@ describe("builder ESC integration", () => {
         buzzerId: "buzzer-1",
         fpvCameraId: "camera-1",
         videoAntennaId: "antenna-1",
+        digitalVtxSystemId: "",
       },
       "frame-2",
     );

@@ -32,6 +32,12 @@ function resolveSlotMessageText(
       return t("dashboard.messages.standaloneElectronicsSelected");
     case "stackSelectedRemoveToSeparate":
       return t("dashboard.messages.stackSelectedRemoveToSeparate");
+    case "digitalVtxSystemProvidesVideo":
+      return t("dashboard.messages.digitalVtxSystemProvidesVideo");
+    case "standaloneVideoComponentsSelected":
+      return t("dashboard.messages.standaloneVideoComponentsSelected");
+    case "digitalVtxSystemSelectedRemoveToSeparate":
+      return t("dashboard.messages.digitalVtxSystemSelectedRemoveToSeparate");
   }
 }
 

@@ -66,6 +66,14 @@ function buildParams(
       .join(", ");
   }
 
+  if (Array.isArray(result.frameDigitalVtxMountPatternsMm)) {
+    params.frameDigitalVtxMountPatternsDisplay = (
+      result.frameDigitalVtxMountPatternsMm as string[]
+    )
+      .map((pattern) => `${pattern} mm`)
+      .join(", ");
+  }
+
   if (typeof result.remainingUartCount === "number") {
     params.remainingUartAbs = Math.abs(result.remainingUartCount);
   }

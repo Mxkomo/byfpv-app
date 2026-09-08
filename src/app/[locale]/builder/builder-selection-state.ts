@@ -14,6 +14,7 @@ export const BUILDER_SELECTION_ID_KEYS = [
   "buzzerId",
   "fpvCameraId",
   "videoAntennaId",
+  "digitalVtxSystemId",
 ] as const satisfies readonly (keyof BuilderSelectionIds)[];
 
 export function createEmptyBuilderSelectionIds(): BuilderSelectionIds {
@@ -31,6 +32,7 @@ export function createEmptyBuilderSelectionIds(): BuilderSelectionIds {
     buzzerId: "",
     fpvCameraId: "",
     videoAntennaId: "",
+    digitalVtxSystemId: "",
   };
 }
 

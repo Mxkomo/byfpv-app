@@ -349,6 +349,7 @@ const completeSelection: BuilderSelectionIds = {
   buzzerId: buzzer.id,
   fpvCameraId: fpvCamera.id,
   videoAntennaId: videoAntenna.id,
+  digitalVtxSystemId: "",
 };
 
 const localSelection: BuilderSelectionIds = {
@@ -557,6 +558,7 @@ describe("builder share extraction and resolution", () => {
       searchParams: paramsForSelection({
         ...completeSelection,
         videoAntennaId: "missing-antenna",
+        digitalVtxSystemId: "",
       }),
       catalogs,
     });
@@ -567,6 +569,7 @@ describe("builder share extraction and resolution", () => {
       ...completeSelection,
       fcEscStackId: "",
       videoAntennaId: "",
+      digitalVtxSystemId: "",
     });
   });
 

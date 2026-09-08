@@ -129,6 +129,11 @@
         "description": "Les antennes vidéo indiquent leur bande de fréquence, leur polarisation, leur connecteur, leur gain et leurs contraintes physiques.",
         "emptyTitle": "Aucune antenne vidéo disponible",
         "emptyDescription": "La catégorie video-antenna existe, mais aucun composant n’est encore publié dans le catalogue."
+      },
+      "digital-vtx-system": {
+        "description": "Les systèmes vidéo numériques propriétaires (DJI O4, Walksnail Avatar HD, HDZero...) intègrent module air, antenne et parfois lunettes en un seul kit.",
+        "emptyTitle": "Aucun système vidéo numérique disponible",
+        "emptyDescription": "La catégorie digital-vtx-system existe, mais aucun composant n’est encore publié dans le catalogue."
       }
     }
   },

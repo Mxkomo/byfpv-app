@@ -129,6 +129,11 @@
         "description": "Video antennas list their frequency band, polarization, connector, gain, and physical constraints.",
         "emptyTitle": "No video antennas available",
         "emptyDescription": "The video-antenna category exists, but no component has been published to the catalog yet."
+      },
+      "digital-vtx-system": {
+        "description": "Proprietary digital video systems (DJI O4, Walksnail Avatar HD, HDZero...) bundle the air unit, antenna, and sometimes goggles into a single kit.",
+        "emptyTitle": "No digital video systems available",
+        "emptyDescription": "The digital-vtx-system category exists, but no component has been published to the catalog yet."
       }
     }
   },

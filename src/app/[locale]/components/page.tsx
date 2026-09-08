@@ -41,6 +41,10 @@ import {
 import {
   getFcEscStacks,
 } from "@/features/catalog/get-fc-esc-stacks";
+import {
+  getDigitalVtxSystems,
+  type CatalogDigitalVtxSystem,
+} from "@/features/catalog/get-digital-vtx-systems";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import { createBuilderComponentDetailPath } from "../builder/builder-component-detail";
 import {
@@ -110,7 +114,8 @@ async function CatalogSection({
     | "gps-module"
     | "buzzer"
     | "fpv-camera"
-    | "video-antenna";
+    | "video-antenna"
+    | "digital-vtx-system";
   countLabel: string;
   isEmpty: boolean;
   children: ReactNode;
@@ -717,6 +722,53 @@ async function VideoAntennaCard({
   );
 }
 
+async function DigitalVtxSystemCard({
+  digitalVtxSystem,
+  marketOffers,
+}: {
+  digitalVtxSystem: CatalogDigitalVtxSystem;
+  marketOffers: Record<string, BuilderPublicMarketOffer>;
+}) {
+  const t = await getTranslations("Common");
+  const tSpecs = await getTranslations("Builder.specs");
+  const specifications = digitalVtxSystem.specifications;
+  const price = resolvePriceDisplay({
+    marketOffers,
+    componentId: digitalVtxSystem.id,
+    fallbackPriceCents: digitalVtxSystem.priceCents,
+  });
+
+  return (
+    <CatalogComponentCard
+      brand={digitalVtxSystem.brand}
+      model={digitalVtxSystem.model}
+      imageUrl={digitalVtxSystem.imageUrl}
+      imageLabel={t("componentImageAlt", {
+        brand: digitalVtxSystem.brand,
+        model: digitalVtxSystem.model,
+      })}
+      priceCents={price.priceCents}
+      isListingPrice={price.isListingPrice}
+      detailHref={createBuilderComponentDetailPath(
+        "digital-vtx-system",
+        digitalVtxSystem.slug,
+      )}
+      specs={[
+        { label: tSpecs("systemGeneration"), value: specifications.system_generation },
+        { label: tSpecs("maxResolution"), value: specifications.max_resolution },
+        {
+          label: tSpecs("latency"),
+          value: formatNullableUnit(specifications.latency_ms, "ms"),
+        },
+        {
+          label: tSpecs("weight"),
+          value: formatNullableUnit(specifications.weight_grams, "g"),
+        },
+      ]}
+    />
+  );
+}
+
 export default async function ComponentsPage() {
   const t = await getTranslations("Components");
   const activeMarket = await getActiveMarketCountryCode();
@@ -734,6 +786,7 @@ export default async function ComponentsPage() {
     fpvCameras,
     videoAntennas,
     fcEscStacks,
+    digitalVtxSystems,
   ] = await Promise.all([
     getFrames(),
     getMotors(),
@@ -748,6 +801,7 @@ export default async function ComponentsPage() {
     getFpvCameras(),
     getVideoAntennas(),
     getFcEscStacks({ market: activeMarket }),
+    getDigitalVtxSystems(),
   ]);
   let marketOffers: Record<string, BuilderPublicMarketOffer> = {};
   try {
@@ -773,7 +827,8 @@ export default async function ComponentsPage() {
     buzzers.length +
     fpvCameras.length +
     videoAntennas.length;
-  const catalogEntryCount = componentCount + activeFcEscStacks.length;
+  const catalogEntryCount =
+    componentCount + activeFcEscStacks.length + digitalVtxSystems.length;
 
   return (
     <main className="byfpv-builder-page px-6 py-10 sm:px-10">
@@ -970,6 +1025,20 @@ export default async function ComponentsPage() {
             <VideoAntennaCard
               key={videoAntenna.id}
               videoAntenna={videoAntenna}
+              marketOffers={marketOffers}
+            />
+          ))}
+        </CatalogSection>
+
+        <CatalogSection
+          categorySlug="digital-vtx-system"
+          countLabel={t("componentCount", { count: digitalVtxSystems.length })}
+          isEmpty={digitalVtxSystems.length === 0}
+        >
+          {digitalVtxSystems.map((digitalVtxSystem) => (
+            <DigitalVtxSystemCard
+              key={digitalVtxSystem.id}
+              digitalVtxSystem={digitalVtxSystem}
               marketOffers={marketOffers}
             />
           ))}

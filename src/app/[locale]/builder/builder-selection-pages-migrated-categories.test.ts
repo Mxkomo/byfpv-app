@@ -447,6 +447,7 @@ const completeSelection: BuilderSelectionIds = {
   buzzerId: buzzer.id,
   fpvCameraId: fpvCamera.id,
   videoAntennaId: videoAntenna.id,
+  digitalVtxSystemId: "",
 };
 
 const migratedCategories = [

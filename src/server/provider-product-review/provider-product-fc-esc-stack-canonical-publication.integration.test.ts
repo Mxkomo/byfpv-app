@@ -310,6 +310,7 @@ describe("canonical Review FC ESC stack publication integration", () => {
       fpvCameras: [],
       videoAntennas: [],
       fcEscStacks: [],
+      digitalVtxSystems: [],
     }, testFrenchCompatTranslator);
 
     expect(result.lines).toEqual([

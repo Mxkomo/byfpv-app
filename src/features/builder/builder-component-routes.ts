@@ -31,6 +31,7 @@ export const BUILDER_PRODUCT_ROUTE_SLUGS = [
   "buzzer",
   "fpv-camera",
   "video-antenna",
+  "digital-vtx-system",
 ] as const;
 
 /** Ordered slots rendered by the builder. Unlike publication routes, this
@@ -49,6 +50,7 @@ export const BUILDER_SELECTION_SLOT_SLUGS = [
   "buzzer",
   "fpv-camera",
   "video-antenna",
+  "digital-vtx-system",
 ] as const satisfies readonly BuilderProductRouteSlug[];
 
 export type BuilderSelectionSlotKey =
@@ -64,7 +66,8 @@ export type BuilderSelectionSlotKey =
   | "gpsModuleId"
   | "buzzerId"
   | "fpvCameraId"
-  | "videoAntennaId";
+  | "videoAntennaId"
+  | "digitalVtxSystemId";
 
 export type BuilderSelectionSlotConfig = {
   slug: BuilderProductRouteSlug;
@@ -89,6 +92,7 @@ const BUILDER_SELECTION_SLOT_TITLES = [
   "Buzzer",
   "Caméra FPV",
   "Antenne vidéo",
+  "Système vidéo numérique",
 ] as const;
 
 const BUILDER_SELECTION_SLOT_KEYS = [
@@ -105,6 +109,7 @@ const BUILDER_SELECTION_SLOT_KEYS = [
   "buzzerId",
   "fpvCameraId",
   "videoAntennaId",
+  "digitalVtxSystemId",
 ] as const satisfies readonly BuilderSelectionSlotKey[];
 
 /** Canonical, ordered dashboard configuration. It includes strategies which

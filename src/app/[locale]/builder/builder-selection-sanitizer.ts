@@ -27,6 +27,7 @@ const SELECTION_ID_BY_ROUTE = {
   buzzer: "buzzerId",
   "fpv-camera": "fpvCameraId",
   "video-antenna": "videoAntennaId",
+  "digital-vtx-system": "digitalVtxSystemId",
 } as const satisfies Record<SelectableComponentRouteSlug, keyof BuilderSelectionIds>;
 
 const SELECTABLE_COMPONENT_ROUTE_SLUGS = Object.keys(

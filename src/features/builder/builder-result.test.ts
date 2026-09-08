@@ -336,6 +336,7 @@ const completeSelection: BuilderSelectionIds = {
   buzzerId: buzzer.id,
   fpvCameraId: fpvCamera.id,
   videoAntennaId: videoAntenna.id,
+  digitalVtxSystemId: "",
 };
 
 const stackBundleId = "11111111-1111-4111-8111-111111111111";
@@ -524,9 +525,16 @@ describe("builder result completeness", () => {
   });
 
   it("résout les douze composants sélectionnés", () => {
-    expect(Object.values(getCompleteResult().resolvedComponents)).not.toContain(
-      undefined,
+    // digitalVtxSystem est légitimement undefined ici : ce fixture utilise
+    // un émetteur vidéo/antenne/récepteur radio autonomes, pas un système
+    // vidéo numérique (les deux sont mutuellement exclusifs).
+    const resolvedComponents = getCompleteResult().resolvedComponents;
+    const otherComponents = Object.fromEntries(
+      Object.entries(resolvedComponents).filter(
+        ([key]) => key !== "digitalVtxSystem",
+      ),
     );
+    expect(Object.values(otherComponents)).not.toContain(undefined);
   });
 
   it("counts a correlated FC + ESC stack exactly once", () => {

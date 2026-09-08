@@ -4,6 +4,7 @@ import {
 } from "../../app/[locale]/builder/builder-battery-selection";
 import type { CatalogBattery } from "../catalog/battery-catalog";
 import type { CatalogBuzzer } from "../catalog/buzzer-catalog";
+import type { CatalogDigitalVtxSystem } from "../catalog/digital-vtx-system-catalog";
 import type { CatalogEsc } from "../catalog/esc-catalog";
 import type { CatalogFlightController } from "../catalog/flight-controller-catalog";
 import type { CatalogFrame } from "../catalog/frame-catalog";
@@ -24,6 +25,7 @@ import { checkEscFlightControllerCompatibility } from "../compatibility/esc-flig
 import { checkFlightControllerRadioReceiverCompatibility } from "../compatibility/flight-controller-radio-receiver-compatibility";
 import { checkFlightControllerRadioReceiverVideoTransmitterCompatibility } from "../compatibility/flight-controller-radio-receiver-video-transmitter-compatibility";
 import { checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility } from "../compatibility/flight-controller-radio-receiver-video-transmitter-gps-module-compatibility";
+import { checkFrameDigitalVtxSystemCompatibility } from "../compatibility/frame-digital-vtx-system-compatibility";
 import { checkFrameFpvCameraCompatibility } from "../compatibility/frame-fpv-camera-compatibility";
 import { checkFrameMotorCompatibility } from "../compatibility/frame-motor-compatibility";
 import { checkFramePropellerCompatibility } from "../compatibility/frame-propeller-compatibility";
@@ -58,6 +60,7 @@ export type BuilderResultCatalogs = {
   fpvCameras: CatalogFpvCamera[];
   videoAntennas: CatalogVideoAntenna[];
   fcEscStacks: CatalogFcEscStack[];
+  digitalVtxSystems: CatalogDigitalVtxSystem[];
 };
 
 export type BuilderResultStatus =
@@ -79,7 +82,8 @@ export type BuilderResultComponentSlug =
   | "gps-module"
   | "buzzer"
   | "fpv-camera"
-  | "video-antenna";
+  | "video-antenna"
+  | "digital-vtx-system";
 
 export type BuilderResultLinePriceSource = "exact" | "listing" | "unavailable";
 
@@ -119,6 +123,7 @@ export type BuilderResultResolvedComponents = {
   fpvCamera: CatalogFpvCamera | undefined;
   videoAntenna: CatalogVideoAntenna | undefined;
   fcEscStack: CatalogFcEscStack | null;
+  digitalVtxSystem: CatalogDigitalVtxSystem | undefined;
 };
 
 type CompleteBuilderResultResolvedComponents = {
@@ -128,6 +133,13 @@ type CompleteBuilderResultResolvedComponents = {
   battery: CatalogBattery;
   esc: CatalogEsc;
   flightController: CatalogFlightController;
+  // radioReceiver/videoTransmitter/videoAntenna are typed non-optional but
+  // may be `undefined` at runtime when a digitalVtxSystem is selected
+  // instead (see isBuilderVideoGroupComplete, which requires either all
+  // three or a digitalVtxSystem) — same accepted pattern as
+  // esc/flightController when a fcEscStack is used. Any check that reads
+  // them must guard on `components.digitalVtxSystem` first, exactly like
+  // getEffectiveFlightControllerAndEscSpecifications does for esc/FC.
   radioReceiver: CatalogRadioReceiver;
   videoTransmitter: CatalogVideoTransmitter;
   // Optionnels : un build peut être complet sans GPS ni buzzer, voir
@@ -137,6 +149,7 @@ type CompleteBuilderResultResolvedComponents = {
   fpvCamera: CatalogFpvCamera;
   videoAntenna: CatalogVideoAntenna;
   fcEscStack: CatalogFcEscStack | null;
+  digitalVtxSystem: CatalogDigitalVtxSystem | undefined;
 };
 
 export type BuilderResultPriceSummary = {
@@ -186,6 +199,7 @@ export const BUILDER_RESULT_QUANTITIES = {
   buzzer: 1,
   "fpv-camera": 1,
   "video-antenna": 1,
+  "digital-vtx-system": 1,
 } as const satisfies Record<BuilderResultComponentSlug, number>;
 
 const RESULT_COMPONENT_ORDER = [
@@ -297,6 +311,21 @@ const RESULT_COMPONENT_ORDER = [
     componentKey: "videoAntenna",
     required: true,
   },
+  {
+    slug: "digital-vtx-system",
+    title: "Système vidéo numérique",
+    missingLabel: "un système vidéo numérique",
+    selectionKey: "digitalVtxSystemId",
+    catalogKey: "digitalVtxSystems",
+    componentKey: "digitalVtxSystem",
+    // Optionnel comme GPS/buzzer : un build classique n'a jamais besoin de
+    // le sélectionner. Quand il l'est, il remplace émetteur vidéo +
+    // antenne + récepteur radio plutôt que de s'y ajouter — voir
+    // isBuilderVideoGroupComplete et les exclusions dédiées dans
+    // getMissingComponents/getResultLines/hasAllComponents/
+    // getCompatibilityChecks ci-dessous.
+    required: false,
+  },
 ] as const;
 
 type ResultComponentConfig = (typeof RESULT_COMPONENT_ORDER)[number];
@@ -326,7 +355,8 @@ type CatalogComponent =
   | CatalogGpsModule
   | CatalogBuzzer
   | CatalogFpvCamera
-  | CatalogVideoAntenna;
+  | CatalogVideoAntenna
+  | CatalogDigitalVtxSystem;
 
 function findById<T extends { id: string }>(items: T[], id: string) {
   return id === "" ? undefined : items.find((item) => item.id === id);
@@ -357,6 +387,10 @@ function getResolvedComponents(
     buzzer: findById(catalogs.buzzers, selection.buzzerId),
     fpvCamera: findById(catalogs.fpvCameras, selection.fpvCameraId),
     videoAntenna: findById(catalogs.videoAntennas, selection.videoAntennaId),
+    digitalVtxSystem: findById(
+      catalogs.digitalVtxSystems,
+      selection.digitalVtxSystemId,
+    ),
   };
 }
 
@@ -366,6 +400,28 @@ function getComponentFromResolved(
 ) {
   return resolvedComponents[config.componentKey];
 }
+
+/** Un digitalVtxSystem remplace émetteur vidéo + antenne + récepteur radio
+ * plutôt que de s'y ajouter (voir le commentaire sur l'entrée
+ * "digital-vtx-system" de RESULT_COMPONENT_ORDER) : le groupe est complet
+ * si les trois composants autonomes sont sélectionnés, OU si un
+ * digitalVtxSystem l'est — jamais les deux à la fois requis. */
+function isBuilderVideoGroupComplete(
+  resolvedComponents: BuilderResultResolvedComponents,
+) {
+  return Boolean(resolvedComponents.digitalVtxSystem) ||
+    Boolean(
+      resolvedComponents.videoTransmitter &&
+        resolvedComponents.videoAntenna &&
+        resolvedComponents.radioReceiver,
+    );
+}
+
+const VIDEO_GROUP_SLUGS = new Set<string>([
+  "video-transmitter",
+  "video-antenna",
+  "radio-receiver",
+]);
 
 function getMissingComponents(
   resolvedComponents: BuilderResultResolvedComponents,
@@ -377,6 +433,10 @@ function getMissingComponents(
     if (
       resolvedComponents.fcEscStack &&
       (config.slug === "esc" || config.slug === "flight-controller")
+    ) continue;
+    if (
+      resolvedComponents.digitalVtxSystem &&
+      VIDEO_GROUP_SLUGS.has(config.slug)
     ) continue;
     if (!getComponentFromResolved(config, resolvedComponents)) {
       missingComponents.push(config.missingLabel);
@@ -420,6 +480,9 @@ function getUnitWeightGrams(
     case "video-antenna":
       return (component as CatalogVideoAntenna).specifications
         .antenna_weight_grams;
+    case "digital-vtx-system":
+      return (component as CatalogDigitalVtxSystem).specifications
+        .weight_grams;
     case "fc-esc-stack":
       return 0;
   }
@@ -467,6 +530,10 @@ function getResultLines(
     const component = getComponentFromResolved(config, resolvedComponents);
 
     if (!component || (resolvedComponents.fcEscStack && (config.slug === "esc" || config.slug === "flight-controller"))) {
+      return [];
+    }
+
+    if (resolvedComponents.digitalVtxSystem && VIDEO_GROUP_SLUGS.has(config.slug)) {
       return [];
     }
 
@@ -762,52 +829,95 @@ function getCompatibilityChecks(
       checkEscFlightControllerCompatibility(escSpecs, flightControllerSpecs),
       t,
     ),
-    buildCheck(
-      "flight-controller-radio-receiver",
-      "Contrôleur de vol - Récepteur radio",
-      checkFlightControllerRadioReceiverCompatibility(
-        flightControllerSpecs,
-        components.radioReceiver.specifications,
-      ),
-      t,
-    ),
-    buildCheck(
-      "battery-video-transmitter",
-      "Batterie - Émetteur vidéo",
-      checkBatteryVideoTransmitterCompatibility(
-        components.battery.specifications,
-        components.videoTransmitter.specifications,
-      ),
-      t,
-    ),
-    buildCheck(
-      "flight-controller-radio-receiver-video-transmitter",
-      "Contrôleur de vol - Récepteur radio - Émetteur vidéo",
-      checkFlightControllerRadioReceiverVideoTransmitterCompatibility(
-        flightControllerSpecs,
-        components.radioReceiver.specifications,
-        components.videoTransmitter.specifications,
-      ),
-      t,
-    ),
-    // GPS et buzzer sont optionnels : si absents du build, on ne construit
-    // simplement pas leur check plutôt que de bloquer ou d'inventer un
-    // résultat "non applicable".
-    ...(components.gpsModule
+    // Émetteur vidéo + antenne + récepteur radio autonomes, OU un
+    // digitalVtxSystem qui les remplace : ce sont deux ensembles de
+    // vérifications mutuellement exclusifs, jamais les deux en même temps
+    // (voir isBuilderVideoGroupComplete). digitalVtxSystem est un système
+    // propriétaire fermé : sa seule vérification automatique est le motif
+    // de montage avec la frame (checkFrameDigitalVtxSystemCompatibility),
+    // pas de règle fréquence/connecteur/UART comme pour les composants
+    // séparés — voir digital-vtx-system-specifications.ts.
+    ...(components.digitalVtxSystem
       ? [
           buildCheck(
-            "flight-controller-radio-receiver-video-transmitter-gps-module",
-            "Contrôleur de vol - Récepteur radio - Émetteur vidéo - Module GPS",
-            checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility(
-              flightControllerSpecs,
-              components.radioReceiver.specifications,
-              components.videoTransmitter.specifications,
-              components.gpsModule.specifications,
+            "frame-digital-vtx-system",
+            "Frame - Système vidéo numérique",
+            checkFrameDigitalVtxSystemCompatibility(
+              components.frame.specifications,
+              components.digitalVtxSystem.specifications,
             ),
             t,
           ),
         ]
-      : []),
+      : [
+          buildCheck(
+            "flight-controller-radio-receiver",
+            "Contrôleur de vol - Récepteur radio",
+            checkFlightControllerRadioReceiverCompatibility(
+              flightControllerSpecs,
+              components.radioReceiver.specifications,
+            ),
+            t,
+          ),
+          buildCheck(
+            "battery-video-transmitter",
+            "Batterie - Émetteur vidéo",
+            checkBatteryVideoTransmitterCompatibility(
+              components.battery.specifications,
+              components.videoTransmitter.specifications,
+            ),
+            t,
+          ),
+          buildCheck(
+            "flight-controller-radio-receiver-video-transmitter",
+            "Contrôleur de vol - Récepteur radio - Émetteur vidéo",
+            checkFlightControllerRadioReceiverVideoTransmitterCompatibility(
+              flightControllerSpecs,
+              components.radioReceiver.specifications,
+              components.videoTransmitter.specifications,
+            ),
+            t,
+          ),
+          // GPS est optionnel : si absent du build, on ne construit
+          // simplement pas ce check plutôt que de bloquer ou d'inventer un
+          // résultat "non applicable".
+          ...(components.gpsModule
+            ? [
+                buildCheck(
+                  "flight-controller-radio-receiver-video-transmitter-gps-module",
+                  "Contrôleur de vol - Récepteur radio - Émetteur vidéo - Module GPS",
+                  checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility(
+                    flightControllerSpecs,
+                    components.radioReceiver.specifications,
+                    components.videoTransmitter.specifications,
+                    components.gpsModule.specifications,
+                  ),
+                  t,
+                ),
+              ]
+            : []),
+          buildCheck(
+            "video-transmitter-fpv-camera",
+            "Émetteur vidéo - Caméra FPV",
+            checkVideoTransmitterFpvCameraCompatibility(
+              components.videoTransmitter.specifications,
+              components.fpvCamera.specifications,
+            ),
+            t,
+          ),
+          buildCheck(
+            "video-transmitter-video-antenna",
+            "Émetteur vidéo - Antenne vidéo",
+            checkVideoTransmitterVideoAntennaCompatibility(
+              components.videoTransmitter.specifications,
+              components.videoAntenna.specifications,
+            ),
+            t,
+          ),
+        ]),
+    // Buzzer est optionnel : si absent du build, on ne construit
+    // simplement pas ce check plutôt que de bloquer ou d'inventer un
+    // résultat "non applicable".
     ...(components.buzzer
       ? [
           buildCheck(
@@ -821,24 +931,6 @@ function getCompatibilityChecks(
           ),
         ]
       : []),
-    buildCheck(
-      "video-transmitter-fpv-camera",
-      "Émetteur vidéo - Caméra FPV",
-      checkVideoTransmitterFpvCameraCompatibility(
-        components.videoTransmitter.specifications,
-        components.fpvCamera.specifications,
-      ),
-      t,
-    ),
-    buildCheck(
-      "video-transmitter-video-antenna",
-      "Émetteur vidéo - Antenne vidéo",
-      checkVideoTransmitterVideoAntennaCompatibility(
-        components.videoTransmitter.specifications,
-        components.videoAntenna.specifications,
-      ),
-      t,
-    ),
   ];
 }
 
@@ -850,12 +942,17 @@ function hasAllComponents(
     return false;
   }
 
+  if (!isBuilderVideoGroupComplete(components)) {
+    return false;
+  }
+
   return RESULT_COMPONENT_ORDER
     .filter(
       (config) =>
         config.required !== false &&
         config.slug !== "esc" &&
-        config.slug !== "flight-controller",
+        config.slug !== "flight-controller" &&
+        !VIDEO_GROUP_SLUGS.has(config.slug),
     )
     .every((config) => Boolean(getComponentFromResolved(config, components)));
 }

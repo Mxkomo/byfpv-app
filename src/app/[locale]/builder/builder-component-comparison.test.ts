@@ -439,6 +439,7 @@ const completeSelection: BuilderSelectionIds = {
   buzzerId: buzzer.id,
   fpvCameraId: fpvCamera.id,
   videoAntennaId: videoAntenna.id,
+  digitalVtxSystemId: "",
 };
 
 function requireDetail(categorySlug: string, componentSlug: string) {

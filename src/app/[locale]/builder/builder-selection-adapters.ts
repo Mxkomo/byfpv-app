@@ -19,19 +19,15 @@ import {
 } from "../../../features/builder/builder-component-routes";
 
 /** Component categories with a selection slot in the builder flow.
- * digital-vtx-system is publishable and viewable but has no builder slot
- * (no automatic compatibility beyond the frame mount check), so it is
- * deliberately excluded from this selection/prerequisite machinery. */
-export type SelectableComponentRouteSlug = Exclude<
-  BuilderComponentRouteSlug,
-  "digital-vtx-system"
->;
+ * digital-vtx-system coexists with video-transmitter/video-antenna/
+ * radio-receiver: selecting one disables the other three (see
+ * resolveDigitalVtxSystemDashboardSlot / the digital-vtx-system override in
+ * resolveUnitDashboardSlot, in builder-dashboard-state.ts), but it has no
+ * automatic compatibility check of its own beyond the frame mount check. */
+export type SelectableComponentRouteSlug = BuilderComponentRouteSlug;
 
 export const SELECTABLE_COMPONENT_ROUTE_SLUGS: SelectableComponentRouteSlug[] =
-  PUBLIC_COMPONENT_ROUTE_SLUGS.filter(
-    (slug): slug is SelectableComponentRouteSlug =>
-      slug !== "digital-vtx-system",
-  );
+  [...PUBLIC_COMPONENT_ROUTE_SLUGS];
 import { checkFrameMotorCompatibility } from "../../../features/compatibility/frame-motor-compatibility";
 import { checkFramePropellerCompatibility } from "../../../features/compatibility/frame-propeller-compatibility";
 import { checkMotorPropellerCompatibility } from "../../../features/compatibility/motor-propeller-compatibility";
@@ -119,6 +115,7 @@ export type SelectedBuilderComponents = {
   buzzer: CatalogBuzzer | undefined;
   fpvCamera: CatalogFpvCamera | undefined;
   videoAntenna: CatalogVideoAntenna | undefined;
+  digitalVtxSystem: CatalogDigitalVtxSystem | undefined;
   electronics: BuilderElectronicsContext | undefined;
 };
 
@@ -512,6 +509,24 @@ function getFallbackPrimaryDetails(
         { labelKey: "frequency", value: videoAntenna.specifications.frequency_band },
         { labelKey: "connector", value: videoAntenna.specifications.connector_type },
         { labelKey: "polarization", value: videoAntenna.specifications.polarization },
+      ];
+    }
+    case "digital-vtx-system": {
+      const digitalVtxSystem = component as CatalogDigitalVtxSystem;
+
+      return [
+        {
+          labelKey: "systemGeneration",
+          value: digitalVtxSystem.specifications.system_generation,
+        },
+        {
+          labelKey: "maxResolution",
+          value: digitalVtxSystem.specifications.max_resolution,
+        },
+        {
+          labelKey: "includesAntenna",
+          value: formatBoolean(digitalVtxSystem.specifications.includes_antenna),
+        },
       ];
     }
   }
@@ -1254,6 +1269,9 @@ export function getSelectedBuilderComponents(
     selectedVideoAntennaId: selection.videoAntennaId,
     t,
   }).selectedVideoAntenna;
+  const digitalVtxSystem = catalogs.digitalVtxSystems.find(
+    (candidate) => candidate.id === selection.digitalVtxSystemId,
+  );
 
   return {
     frame,
@@ -1268,6 +1286,7 @@ export function getSelectedBuilderComponents(
     buzzer,
     fpvCamera,
     videoAntenna,
+    digitalVtxSystem,
     electronics,
   };
 }
@@ -1329,6 +1348,8 @@ export function getMissingPrerequisiteTarget(
     case "fpv-camera":
     case "video-antenna":
       return selected.videoTransmitter ? null : "videoTransmitter";
+    case "digital-vtx-system":
+      return null;
   }
 }
 
@@ -1443,6 +1464,8 @@ export function getSelectedComponentForRoute(
       return selected.fpvCamera;
     case "video-antenna":
       return selected.videoAntenna;
+    case "digital-vtx-system":
+      return selected.digitalVtxSystem;
   }
 }
 
@@ -1482,6 +1505,42 @@ export function getSelectionPageState({
     (slug === "esc" || slug === "flight-controller")
   ) {
     const message = t("Builder.dashboard.messages.stackSelectedRemoveToSeparate");
+    return {
+      ...disabledState,
+      isDisabled: true,
+      message,
+      changePrerequisiteRedirect: null,
+      options: getDisabledPrerequisiteOptions({ slug, catalogs, message, t }),
+    };
+  }
+
+  if (
+    selection.digitalVtxSystemId &&
+    (slug === "video-transmitter" ||
+      slug === "video-antenna" ||
+      slug === "radio-receiver")
+  ) {
+    const message = t(
+      "Builder.dashboard.messages.digitalVtxSystemSelectedRemoveToSeparate",
+    );
+    return {
+      ...disabledState,
+      isDisabled: true,
+      message,
+      changePrerequisiteRedirect: null,
+      options: getDisabledPrerequisiteOptions({ slug, catalogs, message, t }),
+    };
+  }
+
+  if (
+    slug === "digital-vtx-system" &&
+    (selection.videoTransmitterId ||
+      selection.videoAntennaId ||
+      selection.radioReceiverId)
+  ) {
+    const message = t(
+      "Builder.dashboard.messages.standaloneVideoComponentsSelected",
+    );
     return {
       ...disabledState,
       isDisabled: true,
@@ -1617,6 +1676,45 @@ export function getSelectionPageState({
           selection.videoAntennaId,
           t,
         );
+      case "digital-vtx-system":
+        return catalogs.digitalVtxSystems.map((digitalVtxSystem) =>
+          optionForComponent({
+            component: digitalVtxSystem,
+            compatibilityStatus: "compatible",
+            isSelected: digitalVtxSystem.id === selection.digitalVtxSystemId,
+            compatibilityMessages: [
+              t("Builder.selectionPage.compatibilityStatus.compatible"),
+            ],
+            incompatibilityMessages: [],
+            t,
+            primaryDetails: getFallbackPrimaryDetails(
+              "digital-vtx-system",
+              digitalVtxSystem,
+            ),
+            secondaryDetails: [
+              {
+                labelKey: "includesGoggles",
+                value: formatBoolean(
+                  digitalVtxSystem.specifications.includes_goggles,
+                ),
+              },
+              {
+                labelKey: "latency",
+                value:
+                  digitalVtxSystem.specifications.latency_ms === null
+                    ? "non communiqué"
+                    : `${digitalVtxSystem.specifications.latency_ms} ms`,
+              },
+              {
+                labelKey: "weight",
+                value:
+                  digitalVtxSystem.specifications.weight_grams === null
+                    ? "non communiqué"
+                    : `${digitalVtxSystem.specifications.weight_grams} g`,
+              },
+            ],
+          }),
+        );
     }
   })();
 
@@ -1703,5 +1801,7 @@ export function applyBuilderSelectionChange(
       return updateSelectionAfterFpvCameraChange(selection, componentId);
     case "video-antenna":
       return updateSelectionAfterVideoAntennaChange(selection, componentId);
+    case "digital-vtx-system":
+      return { ...selection, digitalVtxSystemId: componentId };
   }
 }

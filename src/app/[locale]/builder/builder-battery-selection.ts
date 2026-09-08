@@ -44,6 +44,7 @@ export type BuilderSelectionIds = {
   buzzerId: string;
   fpvCameraId: string;
   videoAntennaId: string;
+  digitalVtxSystemId: string;
 };
 
 export type BuilderConfigurationCompletenessInput = {
@@ -231,6 +232,7 @@ export function updateSelectionAfterFrameChange(
     buzzerId: "",
     fpvCameraId: "",
     videoAntennaId: "",
+    digitalVtxSystemId: "",
   };
 }
 
@@ -252,6 +254,7 @@ export function updateSelectionAfterPropellerChange(
     buzzerId: "",
     fpvCameraId: "",
     videoAntennaId: "",
+    digitalVtxSystemId: "",
   };
 }
 
@@ -272,6 +275,7 @@ export function updateSelectionAfterMotorChange(
     buzzerId: "",
     fpvCameraId: "",
     videoAntennaId: "",
+    digitalVtxSystemId: "",
   };
 }
 

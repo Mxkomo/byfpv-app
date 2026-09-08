@@ -402,6 +402,7 @@ const completeSelection: BuilderSelectionIds = {
   buzzerId: buzzer.id,
   fpvCameraId: fpvCamera.id,
   videoAntennaId: videoAntenna.id,
+  digitalVtxSystemId: "",
 };
 
 describe("builder selection persistence", () => {
@@ -665,8 +666,9 @@ describe("builder selection state helpers", () => {
     expect(isBuilderSelectionEmpty(createEmptyBuilderSelectionIds())).toBe(true);
   });
 
-  it("produit un reset avec exactement treize IDs vides", () => {
+  it("produit un reset avec exactement quatorze IDs vides", () => {
     expect(Object.values(createEmptyBuilderSelectionIds())).toEqual([
+      "",
       "",
       "",
       "",

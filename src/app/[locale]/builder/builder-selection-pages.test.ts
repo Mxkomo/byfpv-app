@@ -99,6 +99,7 @@ function createCompleteSelection(): BuilderSelectionIds {
     buzzerId: "buzzer-1",
     fpvCameraId: "camera-1",
     videoAntennaId: "antenna-1",
+    digitalVtxSystemId: "",
   };
 }
 
@@ -171,6 +172,7 @@ describe("builder selection pages", () => {
       buzzerId: "",
       fpvCameraId: "",
       videoAntennaId: "",
+      digitalVtxSystemId: "",
     });
   });
 
