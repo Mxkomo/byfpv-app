@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { Link } from "../../../i18n/navigation";
 import {
   createBuilderPublicMarketOfferPath,
   formatBuilderPublicMarketOfferProviderLabel,
@@ -97,14 +96,17 @@ export async function BuilderPublicMarketOfferCard({
         </dl>
 
         {offerPath ? (
-          <Link
+          // Native <a>, not next-intl's Link: /out/offer/[offerId] lives
+          // outside [locale] and must never get an /en prefix (see
+          // UNLOCALIZED_PATH_PREFIXES in proxy.ts).
+          <a
             href={offerPath}
             target="_blank"
             rel="sponsored noopener noreferrer"
             className="byfpv-accent-button inline-flex min-h-11 shrink-0 items-center justify-center px-4 py-2 text-sm"
           >
             {t("viewOffer")}
-          </Link>
+          </a>
         ) : (
           <p className="max-w-56 text-sm font-semibold leading-6 text-[var(--byfpv-muted)]">
             {t("noOfferForMarket")}

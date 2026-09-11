@@ -158,14 +158,17 @@ export function ResultLineCard({
         </Link>
       ) : null}
       {offerPath ? (
-        <Link
+        // Native <a>, not next-intl's Link: /out/offer/[offerId] lives
+        // outside [locale] and must never get an /en prefix (see
+        // UNLOCALIZED_PATH_PREFIXES in proxy.ts).
+        <a
           href={offerPath}
           target="_blank"
           rel="sponsored noopener noreferrer"
           className="byfpv-accent-button ml-0 mt-3 inline-flex min-h-10 items-center justify-center px-4 text-sm sm:ml-3"
         >
           {tOffer("viewOffer")}
-        </Link>
+        </a>
       ) : (
         <p className="mt-3 text-sm font-medium text-[var(--byfpv-muted)]">
           {tOffer("noOfferForMarket")}

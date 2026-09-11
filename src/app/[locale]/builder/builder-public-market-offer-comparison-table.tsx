@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { Link } from "../../../i18n/navigation";
 import { formatBuilderPublicMarketOfferProviderLabel } from "../../../features/builder/builder-public-market-offer";
 import type { BuilderPublicComponentMarketOffer } from "@/server/builder-public-market-offers";
 
@@ -74,14 +73,17 @@ export async function BuilderPublicMarketOfferComparisonTable({
                 </td>
                 <td className="py-3 pr-4">
                   {isOfferLinkable(offer) ? (
-                    <Link
+                    // Native <a>, not next-intl's Link: /out/offer/[offerId]
+                    // lives outside [locale] and must never get an /en
+                    // prefix (see UNLOCALIZED_PATH_PREFIXES in proxy.ts).
+                    <a
                       href={`/out/offer/${encodeURIComponent(offer.id)}`}
                       target="_blank"
                       rel="sponsored noopener noreferrer"
                       className="byfpv-accent-button inline-flex min-h-9 items-center justify-center px-3 py-1.5 text-sm"
                     >
                       {t("viewOffer")}
-                    </Link>
+                    </a>
                   ) : (
                     <span className="text-[var(--byfpv-muted)]">{t("unavailable")}</span>
                   )}

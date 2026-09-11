@@ -418,14 +418,17 @@ export function ComparedComponentCard({
           </p>
         ) : null}
         {offerPath ? (
-          <Link
+          // Native <a>, not next-intl's Link: /out/offer/[offerId] lives
+          // outside [locale] and must never get an /en prefix (see
+          // UNLOCALIZED_PATH_PREFIXES in proxy.ts).
+          <a
             href={offerPath}
             target="_blank"
             rel="sponsored noopener noreferrer"
             className="byfpv-accent-button inline-flex min-h-11 items-center justify-center px-4 py-2 text-sm"
           >
             {t("Builder.detail.offer.viewOffer")}
-          </Link>
+          </a>
         ) : (
           <p className="text-sm font-semibold text-[var(--byfpv-muted)]">
             {t("Builder.compare.noOffer")}
