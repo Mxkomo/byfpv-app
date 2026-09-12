@@ -1,6 +1,8 @@
 import { useTranslations } from "next-intl";
 import { Link } from "../../../i18n/navigation";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
+import { BuilderComparisonToggle } from "../builder/builder-comparison-entrypoints";
+import type { BuilderComparisonProduct } from "../builder/builder-comparison-selection";
 
 export type CatalogCardSpec = { label: string; value: string };
 
@@ -10,7 +12,7 @@ function CatalogDetailLink({ href }: { href: string | null }) {
   return (
     <Link
       href={href ?? "#"}
-      className="flex min-h-10 w-full items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+      className="flex min-h-10 flex-1 items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
     >
       {t("viewDetails")}
     </Link>
@@ -54,6 +56,7 @@ export function CatalogComponentCard({
   isListingPrice,
   specs,
   detailHref,
+  comparisonProduct,
 }: {
   categoryLabel?: string;
   brand: string;
@@ -64,6 +67,7 @@ export function CatalogComponentCard({
   isListingPrice: boolean;
   specs: CatalogCardSpec[];
   detailHref: string | null;
+  comparisonProduct?: BuilderComparisonProduct;
 }) {
   const t = useTranslations("CatalogComponentCard");
 
@@ -108,7 +112,12 @@ export function CatalogComponentCard({
         </dl>
       ) : null}
 
-      <CatalogDetailLink href={detailHref} />
+      <div className="flex items-center gap-2">
+        <CatalogDetailLink href={detailHref} />
+        {comparisonProduct ? (
+          <BuilderComparisonToggle compact product={comparisonProduct} />
+        ) : null}
+      </div>
     </article>
   );
 }

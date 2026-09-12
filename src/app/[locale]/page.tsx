@@ -121,6 +121,26 @@ async function HowItWorksSection() {
   );
 }
 
+async function ComparisonHighlightSection() {
+  const t = await getTranslations("Home.comparisonHighlight");
+
+  return (
+    <section className="byfpv-builder-container px-6 sm:px-10">
+      <div className="flex flex-col items-center gap-4 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-8 text-center">
+        <h2 className="text-2xl font-bold text-[var(--byfpv-text)] sm:text-3xl">
+          {t("title")}
+        </h2>
+        <p className="max-w-2xl text-sm leading-6 text-[var(--byfpv-muted)] sm:text-base">
+          {t("description")}
+        </p>
+        <Link href="/builder/compare" className="byfpv-accent-button inline-flex min-h-11 items-center justify-center px-5 text-sm">
+          {t("cta")}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 function resolveRecentComponentPrice({
   marketOffers,
   component,
@@ -301,6 +321,9 @@ export default async function Home() {
 
       <ScrollReveal delayMs={100}>
         <HowItWorksSection />
+      </ScrollReveal>
+      <ScrollReveal delayMs={150}>
+        <ComparisonHighlightSection />
       </ScrollReveal>
       <ScrollReveal delayMs={200}>
         <RecentComponentsSection

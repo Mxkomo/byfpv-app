@@ -307,7 +307,7 @@ function FcEscStackSelectionContent({
                           {t("viewSheet")}
                         </Link>
                         <BuilderComparisonToggle
-                          iconOnly
+                          compact
                           product={{
                             category: "fc-esc-stack",
                             slug: stack.slug,

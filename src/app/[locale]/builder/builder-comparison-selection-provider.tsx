@@ -20,11 +20,25 @@ import {
   sanitizeBuilderComparisonSelection,
   toggleBuilderComparisonProduct,
   writeBuilderComparisonSelection,
+  type BuilderComparisonMutationCode,
   type BuilderComparisonMutationResult,
+  type BuilderComparisonNoticeCode,
   type BuilderComparisonProduct,
   type BuilderComparisonSelectionV1,
   type BuilderComparisonStorage,
 } from "./builder-comparison-selection";
+
+/** A UI-facing notice: a code the consumer translates (see
+ * Builder.comparisonTray.messages.<code> in messages/*.json), plus the
+ * brand/model params some of those translations interpolate. Kept
+ * separate from BuilderComparisonMutationResult's own French `message` —
+ * that field stays untouched (existing tests assert on it) and is simply
+ * not used for display anymore. */
+export type BuilderComparisonNotice = {
+  code: BuilderComparisonMutationCode | BuilderComparisonNoticeCode | "storage-unavailable";
+  brand?: string;
+  model?: string;
+};
 
 type BuilderComparisonSelectionContextValue = {
   selection: BuilderComparisonSelectionV1;
@@ -42,7 +56,7 @@ type BuilderComparisonSelectionContextValue = {
   comparisonPath: string;
   count: number;
   maxCount: number;
-  lastMessage: string;
+  lastNotice: BuilderComparisonNotice | null;
 };
 
 const BuilderComparisonSelectionContext =
@@ -61,11 +75,16 @@ export function initializeBuilderComparisonSelection({
   onSelection,
   onReady,
   onMessage,
+  onCode,
 }: {
   storage: BuilderComparisonStorage | null;
   onSelection: (selection: BuilderComparisonSelectionV1) => void;
   onReady: () => void;
   onMessage: (message: string) => void;
+  /** Optional: the UI provider uses this to translate instead of
+   * displaying `onMessage`'s French string. Kept optional so the existing
+   * unit tests calling this function directly don't need to change. */
+  onCode?: (code: BuilderComparisonNoticeCode | "storage-unavailable") => void;
 }) {
   try {
     if (!storage) {
@@ -73,6 +92,7 @@ export function initializeBuilderComparisonSelection({
       onMessage(
         "Le stockage local est inaccessible. La comparaison reste disponible pour cette session.",
       );
+      onCode?.("storage-unavailable");
       return;
     }
 
@@ -81,12 +101,17 @@ export function initializeBuilderComparisonSelection({
 
     if (parsed.message) {
       onMessage(parsed.message);
+
+      if (parsed.code) {
+        onCode?.(parsed.code);
+      }
     }
   } catch {
     onSelection(createEmptyBuilderComparisonSelection());
     onMessage(
       "Le stockage local est inaccessible. La comparaison reste disponible pour cette session.",
     );
+    onCode?.("storage-unavailable");
   } finally {
     onReady();
   }
@@ -101,14 +126,17 @@ export function BuilderComparisonSelectionProvider({
     createEmptyBuilderComparisonSelection,
   );
   const [isReady, setIsReady] = useState(false);
-  const [lastMessage, setLastMessage] = useState("");
+  const [lastNotice, setLastNotice] = useState<BuilderComparisonNotice | null>(
+    null,
+  );
 
   useEffect(() => {
     initializeBuilderComparisonSelection({
       storage: getBrowserComparisonStorage(),
       onSelection: setSelection,
       onReady: () => setIsReady(true),
-      onMessage: setLastMessage,
+      onMessage: () => {},
+      onCode: (code) => setLastNotice({ code }),
     });
   }, []);
 
@@ -126,35 +154,38 @@ export function BuilderComparisonSelectionProvider({
     try {
       writeBuilderComparisonSelection(storage, selection);
     } catch {
-      queueMicrotask(() =>
-        setLastMessage(
-          "Le stockage local est inaccessible. La comparaison reste disponible pour cette session.",
-        ),
-      );
+      queueMicrotask(() => setLastNotice({ code: "storage-unavailable" }));
     }
   }, [isReady, selection]);
 
-  const applyMutation = useCallback((result: BuilderComparisonMutationResult) => {
-    if (result.changed) {
-      setSelection(result.selection);
-    }
-    setLastMessage(result.message);
-    return result;
-  }, []);
+  const applyMutation = useCallback(
+    (result: BuilderComparisonMutationResult, product?: BuilderComparisonProduct) => {
+      if (result.changed) {
+        setSelection(result.selection);
+      }
+      setLastNotice({
+        code: result.code,
+        brand: product?.brand,
+        model: product?.model,
+      });
+      return result;
+    },
+    [],
+  );
 
   const addProduct = useCallback(
     (product: BuilderComparisonProduct) =>
-      applyMutation(addBuilderComparisonProduct(selection, product)),
+      applyMutation(addBuilderComparisonProduct(selection, product), product),
     [applyMutation, selection],
   );
   const removeProduct = useCallback(
     (product: BuilderComparisonProduct) =>
-      applyMutation(removeBuilderComparisonProduct(selection, product)),
+      applyMutation(removeBuilderComparisonProduct(selection, product), product),
     [applyMutation, selection],
   );
   const toggleProduct = useCallback(
     (product: BuilderComparisonProduct) =>
-      applyMutation(toggleBuilderComparisonProduct(selection, product)),
+      applyMutation(toggleBuilderComparisonProduct(selection, product), product),
     [applyMutation, selection],
   );
   const clearSelection = useCallback(
@@ -196,14 +227,14 @@ export function BuilderComparisonSelectionProvider({
       comparisonPath: createBuilderComparisonSelectionPath(selection),
       count: selection.componentSlugs.length,
       maxCount: BUILDER_COMPARISON_MAX_PRODUCTS,
-      lastMessage,
+      lastNotice,
     }),
     [
       addProduct,
       clearSelection,
       isReady,
       isSelected,
-      lastMessage,
+      lastNotice,
       removeProduct,
       replaceSelection,
       selection,

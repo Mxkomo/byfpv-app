@@ -8,11 +8,32 @@ import {
 } from "./builder-selection-adapters";
 import {
   useBuilderComparisonSelection,
+  type BuilderComparisonNotice,
 } from "./builder-comparison-selection-provider";
 import type {
   BuilderComparisonProduct,
   BuilderComparisonSelectionV1,
 } from "./builder-comparison-selection";
+
+function toCamelCase(kebabCase: string) {
+  return kebabCase.replace(/-([a-z])/g, (_, letter: string) =>
+    letter.toUpperCase(),
+  );
+}
+
+function resolveComparisonNoticeMessage(
+  notice: BuilderComparisonNotice | null,
+  t: ReturnType<typeof useTranslations>,
+) {
+  if (!notice) {
+    return "";
+  }
+
+  return t(`comparisonTray.messages.${toCamelCase(notice.code)}`, {
+    brand: notice.brand ?? "",
+    model: notice.model ?? "",
+  });
+}
 import type { BuilderCatalogs } from "./load-builder-catalogs";
 
 export function BuilderComparisonToggleButton({
@@ -276,7 +297,7 @@ export function BuilderComparisonTray({
     selection,
     isReady,
     comparisonPath,
-    lastMessage,
+    lastNotice,
     removeProduct,
     clearSelection,
   } = useBuilderComparisonSelection();
@@ -291,7 +312,7 @@ export function BuilderComparisonTray({
         t("comparisonTray.unavailableProduct"),
       )}
       comparisonPath={comparisonPath}
-      lastMessage={lastMessage}
+      lastMessage={resolveComparisonNoticeMessage(lastNotice, t)}
       onRemove={removeProduct}
       onClear={clearSelection}
     />

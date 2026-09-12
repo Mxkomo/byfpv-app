@@ -222,7 +222,7 @@ export function ComponentCard({
           </Link>
         ) : null}
         <BuilderComparisonToggle
-          iconOnly
+          compact
           product={{
             category: componentType,
             slug: component.slug,

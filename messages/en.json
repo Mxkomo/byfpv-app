@@ -39,6 +39,11 @@
       "brandCount": "brands listed",
       "dailyLabel": "Every day",
       "dailyDescription": "catalog and prices updated automatically"
+    },
+    "comparisonHighlight": {
+      "title": "Compare before you choose",
+      "description": "Compare up to four components from the same category side by side — price, weight, technical specs — before adding them to your build.",
+      "cta": "Open the comparison tool"
     }
   },
   "CatalogComponentCard": {
@@ -182,7 +187,21 @@
       "remove": "Remove",
       "removeAriaLabel": "Remove {brand} {model} from comparison",
       "toggleRemove": "Remove from comparison",
-      "toggleAdd": "Add to comparison"
+      "toggleAdd": "Add to comparison",
+      "messages": {
+        "added": "{brand} {model} was added to the comparison.",
+        "removed": "{brand} {model} was removed from the comparison.",
+        "removedNoop": "{brand} {model} wasn’t in the comparison.",
+        "duplicate": "{brand} {model} is already in the comparison.",
+        "limitReached": "Comparison is limited to four products.",
+        "invalidProduct": "This product can’t be added to the comparison.",
+        "categoryReplaced": "The previous comparison selection was replaced because these components belong to a different category.",
+        "cleared": "The comparison selection was cleared.",
+        "invalidSelectionReset": "The comparison selection was invalid and was reset.",
+        "corruptedSelectionReset": "The saved comparison selection was corrupted and was reset.",
+        "partialSelectionCleanup": "The comparison selection contained invalid data that was removed.",
+        "storageUnavailable": "Local storage is unavailable. Comparison stays available for this session."
+      }
     },
     "dashboard": {
       "restoring": "Restoring your build…",
@@ -223,7 +242,10 @@
       "messages": {
         "stackProvidesElectronics": "The stack includes the ESC and flight controller.",
         "standaloneElectronicsSelected": "A standalone ESC or flight controller is already selected.",
-        "stackSelectedRemoveToSeparate": "An FC + ESC stack is selected. Remove it to pick these components separately."
+        "stackSelectedRemoveToSeparate": "An FC + ESC stack is selected. Remove it to pick these components separately.",
+        "digitalVtxSystemProvidesVideo": "The digital video system includes the video transmitter, antenna, and radio receiver.",
+        "standaloneVideoComponentsSelected": "A standalone video transmitter, antenna, or radio receiver is already selected.",
+        "digitalVtxSystemSelectedRemoveToSeparate": "A digital video system is selected. Remove it to pick these components separately."
       }
     },
     "prerequisites": {
@@ -265,7 +287,8 @@
         "buzzer": "Pick a buzzer",
         "fpv-camera": "Pick an FPV camera",
         "video-antenna": "Pick a video antenna",
-        "fc-esc-stack": "Pick an FC + ESC stack"
+        "fc-esc-stack": "Pick an FC + ESC stack",
+        "digital-vtx-system": "Pick a digital video system"
       },
       "description": "Pick a component from the catalog. Your choice applies the usual compatibility cascades.",
       "genericSearchPlaceholder": "Search for a component",
@@ -726,7 +749,8 @@
       "builder": "Builder",
       "components": "Components",
       "savedConfigurations": "My builds"
-    }
+    },
+    "comparisonBadgeAriaLabel": "{count, plural, one {Comparison, one component} other {Comparison, # components}}"
   },
   "AccountMenu": {
     "login": "Log in",
@@ -1007,7 +1031,10 @@
     "FC_ESC_STACK_CELL_RANGE_NO_OVERLAP": "The FC and ESC cell ranges don't overlap.",
     "FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS_GENERAL": "A quad stack must have at least four motor outputs on both the FC and ESC sides.",
     "FC_ESC_STACK_FRAME_MOUNT_NOT_SUPPORTED": "The frame doesn't support the stack's {mountPattern} mount.",
-    "FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS": "The stack's motor output count is insufficient."
+    "FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS": "The stack's motor output count is insufficient.",
+    "DIGITAL_VTX_SYSTEM_MOUNT_PATTERN_FITS_FRAME": "The {systemMountPatternMm} mm pattern is accepted by the frame.",
+    "DIGITAL_VTX_SYSTEM_MOUNT_PATTERN_NOT_SUPPORTED_BY_FRAME": "The {systemMountPatternMm} mm pattern is not accepted by the frame. Accepted patterns: {frameDigitalVtxMountPatternsDisplay}.",
+    "FRAME_DIGITAL_VTX_SYSTEM_COMPATIBILITY_MISSING_DATA": "The digital video system or frame mount pattern is not documented: compatibility cannot be verified."
   },
   "DigitalVtxSystem": {
     "proprietarySystemWarning": "Closed proprietary system — requires compatible {brand} goggles. Check your existing gear before buying."

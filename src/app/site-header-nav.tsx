@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 export function SiteHeaderNav({
   navLinks,
+  comparisonBadge,
   desktopAuthStatus,
   mobileAuthStatus,
   languageSelector,
@@ -12,6 +13,7 @@ export function SiteHeaderNav({
   closeMenuLabel,
 }: {
   navLinks: ReactNode;
+  comparisonBadge: ReactNode;
   desktopAuthStatus: ReactNode;
   mobileAuthStatus: ReactNode;
   languageSelector: ReactNode;
@@ -41,6 +43,7 @@ export function SiteHeaderNav({
       <div className="hidden min-w-0 items-center gap-6 md:flex">
         {navLinks}
         {languageSelector}
+        {comparisonBadge}
         {desktopAuthStatus}
       </div>
 
@@ -87,6 +90,11 @@ export function SiteHeaderNav({
           >
             <div className="flex flex-col items-start gap-4">{navLinks}</div>
             <div className="border-t border-[var(--byfpv-border)] pt-4">{languageSelector}</div>
+            {comparisonBadge ? (
+              <div className="border-t border-[var(--byfpv-border)] pt-4">
+                {comparisonBadge}
+              </div>
+            ) : null}
             <div className="border-t border-[var(--byfpv-border)] pt-4">{mobileAuthStatus}</div>
           </div>
         </>

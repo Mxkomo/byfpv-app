@@ -246,6 +246,7 @@ describe("sélection persistante du comparateur Builder", () => {
       selection,
       wasReset: false,
       message: null,
+      code: null,
     });
   });
 

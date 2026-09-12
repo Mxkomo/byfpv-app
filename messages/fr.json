@@ -39,6 +39,11 @@
       "brandCount": "marques référencées",
       "dailyLabel": "Chaque jour",
       "dailyDescription": "catalogue et prix mis à jour automatiquement"
+    },
+    "comparisonHighlight": {
+      "title": "Compare avant de choisir",
+      "description": "Compare jusqu’à quatre composants d’une même catégorie côte à côte — prix, poids, caractéristiques techniques — avant de les ajouter à ta configuration.",
+      "cta": "Ouvrir le comparateur"
     }
   },
   "CatalogComponentCard": {
@@ -182,7 +187,21 @@
       "remove": "Retirer",
       "removeAriaLabel": "Retirer {brand} {model} de la comparaison",
       "toggleRemove": "Retirer de la comparaison",
-      "toggleAdd": "Ajouter à la comparaison"
+      "toggleAdd": "Ajouter à la comparaison",
+      "messages": {
+        "added": "{brand} {model} a été ajouté à la comparaison.",
+        "removed": "{brand} {model} a été retiré de la comparaison.",
+        "removedNoop": "{brand} {model} n’était pas dans la comparaison.",
+        "duplicate": "{brand} {model} est déjà dans la comparaison.",
+        "limitReached": "La comparaison est limitée à quatre produits.",
+        "invalidProduct": "Ce produit ne peut pas être ajouté à la comparaison.",
+        "categoryReplaced": "La sélection de comparaison précédente a été remplacée car les composants appartiennent à une autre catégorie.",
+        "cleared": "La sélection de comparaison a été vidée.",
+        "invalidSelectionReset": "La sélection de comparaison était invalide et a été réinitialisée.",
+        "corruptedSelectionReset": "La sélection de comparaison enregistrée était corrompue et a été réinitialisée.",
+        "partialSelectionCleanup": "La sélection de comparaison contenait des données invalides qui ont été supprimées.",
+        "storageUnavailable": "Le stockage local est inaccessible. La comparaison reste disponible pour cette session."
+      }
     },
     "dashboard": {
       "restoring": "Restauration de la configuration…",
@@ -223,7 +242,10 @@
       "messages": {
         "stackProvidesElectronics": "La stack fournit l’ESC et le contrôleur de vol.",
         "standaloneElectronicsSelected": "Un ESC ou un contrôleur de vol séparé est déjà sélectionné.",
-        "stackSelectedRemoveToSeparate": "Une stack FC + ESC est sélectionnée. Retirez-la pour choisir ces composants séparément."
+        "stackSelectedRemoveToSeparate": "Une stack FC + ESC est sélectionnée. Retirez-la pour choisir ces composants séparément.",
+        "digitalVtxSystemProvidesVideo": "Le système vidéo numérique fournit l’émetteur vidéo, l’antenne et le récepteur radio.",
+        "standaloneVideoComponentsSelected": "Un émetteur vidéo, une antenne ou un récepteur radio séparé est déjà sélectionné.",
+        "digitalVtxSystemSelectedRemoveToSeparate": "Un système vidéo numérique est sélectionné. Retire-le pour choisir ces composants séparément."
       }
     },
     "prerequisites": {
@@ -265,7 +287,8 @@
         "buzzer": "Choisir un buzzer",
         "fpv-camera": "Choisir une caméra FPV",
         "video-antenna": "Choisir une antenne vidéo",
-        "fc-esc-stack": "Choisir une stack FC + ESC"
+        "fc-esc-stack": "Choisir une stack FC + ESC",
+        "digital-vtx-system": "Choisir un système vidéo numérique"
       },
       "description": "Sélectionne un composant du catalogue. La sélection applique les cascades existantes.",
       "genericSearchPlaceholder": "Rechercher un composant",
@@ -726,7 +749,8 @@
       "builder": "Builder",
       "components": "Composants",
       "savedConfigurations": "Configurations"
-    }
+    },
+    "comparisonBadgeAriaLabel": "{count, plural, one {Comparateur, un composant} other {Comparateur, # composants}}"
   },
   "AccountMenu": {
     "login": "Se connecter",
@@ -1007,7 +1031,10 @@
     "FC_ESC_STACK_CELL_RANGE_NO_OVERLAP": "Les plages de cellules FC et ESC ne se recoupent pas.",
     "FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS_GENERAL": "Une stack quad doit disposer d’au moins quatre sorties moteur côté FC et ESC.",
     "FC_ESC_STACK_FRAME_MOUNT_NOT_SUPPORTED": "La frame ne prend pas en charge le montage {mountPattern} de la stack.",
-    "FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS": "Le nombre de sorties moteur de la stack est insuffisant."
+    "FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS": "Le nombre de sorties moteur de la stack est insuffisant.",
+    "DIGITAL_VTX_SYSTEM_MOUNT_PATTERN_FITS_FRAME": "Le motif {systemMountPatternMm} mm est accepté par la frame.",
+    "DIGITAL_VTX_SYSTEM_MOUNT_PATTERN_NOT_SUPPORTED_BY_FRAME": "Le motif {systemMountPatternMm} mm n’est pas accepté par la frame. Motifs acceptés : {frameDigitalVtxMountPatternsDisplay}.",
+    "FRAME_DIGITAL_VTX_SYSTEM_COMPATIBILITY_MISSING_DATA": "Le motif de montage du système vidéo numérique ou de la frame n’est pas renseigné : la compatibilité ne peut pas être vérifiée."
   },
   "DigitalVtxSystem": {
     "proprietarySystemWarning": "Système propriétaire fermé — nécessite des lunettes {brand} compatibles. Vérifie ton équipement existant avant achat."

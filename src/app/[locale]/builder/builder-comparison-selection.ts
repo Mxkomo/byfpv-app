@@ -25,6 +25,7 @@ export type BuilderComparisonProduct = {
 export type BuilderComparisonMutationCode =
   | "added"
   | "removed"
+  | "removed-noop"
   | "duplicate"
   | "limit-reached"
   | "invalid-product"
@@ -38,10 +39,21 @@ export type BuilderComparisonMutationResult = {
   message: string;
 };
 
+/** Codes for the non-mutation notices (parsing/sanitizing a persisted or
+ * shared selection) — added alongside the existing French `message` (kept
+ * as-is, still asserted on by tests) so the UI layer can translate instead
+ * of displaying it verbatim. Purely additive metadata: doesn't change
+ * which branch runs or what `selection`/`wasReset` come out as. */
+export type BuilderComparisonNoticeCode =
+  | "invalid-selection-reset"
+  | "corrupted-selection-reset"
+  | "partial-selection-cleanup";
+
 export type BuilderComparisonSelectionParseResult = {
   selection: BuilderComparisonSelectionV1;
   wasReset: boolean;
   message: string | null;
+  code: BuilderComparisonNoticeCode | null;
 };
 
 export type BuilderComparisonStorage = Pick<
@@ -104,6 +116,7 @@ export function sanitizeBuilderComparisonSelection(
       selection: createEmptyBuilderComparisonSelection(),
       wasReset: true,
       message: "La sélection de comparaison était invalide et a été réinitialisée.",
+      code: "invalid-selection-reset",
     };
   }
 
@@ -121,6 +134,7 @@ export function sanitizeBuilderComparisonSelection(
       wasReset: true,
       message:
         "La catégorie de comparaison était invalide et la sélection a été réinitialisée.",
+      code: "invalid-selection-reset",
     };
   }
 
@@ -132,6 +146,7 @@ export function sanitizeBuilderComparisonSelection(
       selection: createEmptyBuilderComparisonSelection(),
       wasReset: true,
       message: "La sélection de comparaison était invalide et a été réinitialisée.",
+      code: "invalid-selection-reset",
     };
   }
 
@@ -150,6 +165,7 @@ export function sanitizeBuilderComparisonSelection(
     message: wasReset
       ? "La sélection de comparaison contenait des données invalides qui ont été supprimées."
       : null,
+    code: wasReset ? "partial-selection-cleanup" : null,
   };
 }
 
@@ -161,6 +177,7 @@ export function parseBuilderComparisonSelection(
       selection: createEmptyBuilderComparisonSelection(),
       wasReset: false,
       message: null,
+      code: null,
     };
   }
 
@@ -172,6 +189,7 @@ export function parseBuilderComparisonSelection(
       wasReset: true,
       message:
         "La sélection de comparaison enregistrée était corrompue et a été réinitialisée.",
+      code: "corrupted-selection-reset",
     };
   }
 }
@@ -268,7 +286,7 @@ export function removeBuilderComparisonProduct(
   if (componentSlugs.length === selection.componentSlugs.length) {
     return {
       selection,
-      code: "removed",
+      code: "removed-noop",
       changed: false,
       message: `${product.brand} ${product.model} n’était pas dans la comparaison.`,
     };

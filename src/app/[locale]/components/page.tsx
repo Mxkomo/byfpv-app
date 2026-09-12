@@ -204,6 +204,12 @@ async function FrameCard({
       priceCents={price.priceCents}
       isListingPrice={price.isListingPrice}
       detailHref={createBuilderComponentDetailPath("frame", frame.slug)}
+      comparisonProduct={{
+        category: "frame",
+        slug: frame.slug,
+        brand: frame.brand,
+        model: frame.model,
+      }}
       specs={[
         { label: tSpecs("wheelbase"), value: `${specifications.wheelbase_mm} mm` },
         {
@@ -248,6 +254,12 @@ async function MotorCard({
       priceCents={price.priceCents}
       isListingPrice={price.isListingPrice}
       detailHref={createBuilderComponentDetailPath("motor", motor.slug)}
+      comparisonProduct={{
+        category: "motor",
+        slug: motor.slug,
+        brand: motor.brand,
+        model: motor.model,
+      }}
       specs={[
         {
           label: tSpecs("stator"),
@@ -295,6 +307,12 @@ async function PropellerCard({
       priceCents={price.priceCents}
       isListingPrice={price.isListingPrice}
       detailHref={createBuilderComponentDetailPath("propeller", propeller.slug)}
+      comparisonProduct={{
+        category: "propeller",
+        slug: propeller.slug,
+        brand: propeller.brand,
+        model: propeller.model,
+      }}
       specs={[
         { label: tSpecs("diameter"), value: `${specifications.diameter_inches}″` },
         {
@@ -336,6 +354,12 @@ async function BatteryCard({
       priceCents={price.priceCents}
       isListingPrice={price.isListingPrice}
       detailHref={createBuilderComponentDetailPath("battery", battery.slug)}
+      comparisonProduct={{
+        category: "battery",
+        slug: battery.slug,
+        brand: battery.brand,
+        model: battery.model,
+      }}
       specs={[
         { label: tSpecs("cellCount"), value: `${specifications.cell_count}S` },
         { label: tSpecs("capacity"), value: `${specifications.capacity_mah} mAh` },
@@ -377,6 +401,12 @@ async function EscCard({
       priceCents={price.priceCents}
       isListingPrice={price.isListingPrice}
       detailHref={createBuilderComponentDetailPath("esc", esc.slug)}
+      comparisonProduct={{
+        category: "esc",
+        slug: esc.slug,
+        brand: esc.brand,
+        model: esc.model,
+      }}
       specs={[
         { label: tSpecs("type"), value: specifications.esc_type },
         {
@@ -424,6 +454,12 @@ async function FlightControllerCard({
         "flight-controller",
         flightController.slug,
       )}
+      comparisonProduct={{
+        category: "flight-controller",
+        slug: flightController.slug,
+        brand: flightController.brand,
+        model: flightController.model,
+      }}
       specs={[
         { label: tSpecs("mcu"), value: specifications.mcu },
         {
@@ -474,6 +510,12 @@ async function RadioReceiverCard({
         "radio-receiver",
         radioReceiver.slug,
       )}
+      comparisonProduct={{
+        category: "radio-receiver",
+        slug: radioReceiver.slug,
+        brand: radioReceiver.brand,
+        model: radioReceiver.model,
+      }}
       specs={[
         { label: tSpecs("protocol"), value: specifications.radio_protocol },
         { label: tSpecs("frequency"), value: specifications.frequency_band },
@@ -518,6 +560,12 @@ async function VideoTransmitterCard({
         "video-transmitter",
         videoTransmitter.slug,
       )}
+      comparisonProduct={{
+        category: "video-transmitter",
+        slug: videoTransmitter.slug,
+        brand: videoTransmitter.brand,
+        model: videoTransmitter.model,
+      }}
       specs={[
         { label: tSpecs("videoSystemFull"), value: specifications.video_system },
         {
@@ -562,6 +610,12 @@ async function GpsModuleCard({
       priceCents={price.priceCents}
       isListingPrice={price.isListingPrice}
       detailHref={createBuilderComponentDetailPath("gps-module", gpsModule.slug)}
+      comparisonProduct={{
+        category: "gps-module",
+        slug: gpsModule.slug,
+        brand: gpsModule.brand,
+        model: gpsModule.model,
+      }}
       specs={[
         { label: tSpecs("type"), value: specifications.module_type },
         {
@@ -609,6 +663,12 @@ async function BuzzerCard({
       priceCents={price.priceCents}
       isListingPrice={price.isListingPrice}
       detailHref={createBuilderComponentDetailPath("buzzer", buzzer.slug)}
+      comparisonProduct={{
+        category: "buzzer",
+        slug: buzzer.slug,
+        brand: buzzer.brand,
+        model: buzzer.model,
+      }}
       specs={[
         { label: tSpecs("type"), value: specifications.buzzer_type },
         {
@@ -665,6 +725,12 @@ async function FpvCameraCard({
       priceCents={price.priceCents}
       isListingPrice={price.isListingPrice}
       detailHref={createBuilderComponentDetailPath("fpv-camera", fpvCamera.slug)}
+      comparisonProduct={{
+        category: "fpv-camera",
+        slug: fpvCamera.slug,
+        brand: fpvCamera.brand,
+        model: fpvCamera.model,
+      }}
       specs={[
         { label: tSpecs("videoSystemFull"), value: specifications.video_system },
         { label: tSpecs("resolution"), value: specifications.video_resolution },
@@ -712,6 +778,12 @@ async function VideoAntennaCard({
         "video-antenna",
         videoAntenna.slug,
       )}
+      comparisonProduct={{
+        category: "video-antenna",
+        slug: videoAntenna.slug,
+        brand: videoAntenna.brand,
+        model: videoAntenna.model,
+      }}
       specs={[
         { label: tSpecs("frequency"), value: specifications.frequency_band },
         { label: tSpecs("connector"), value: specifications.connector_type },
@@ -753,6 +825,12 @@ async function DigitalVtxSystemCard({
         "digital-vtx-system",
         digitalVtxSystem.slug,
       )}
+      comparisonProduct={{
+        category: "digital-vtx-system",
+        slug: digitalVtxSystem.slug,
+        brand: digitalVtxSystem.brand,
+        model: digitalVtxSystem.model,
+      }}
       specs={[
         { label: tSpecs("systemGeneration"), value: specifications.system_generation },
         { label: tSpecs("maxResolution"), value: specifications.max_resolution },
