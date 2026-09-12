@@ -18,6 +18,8 @@ import {
   createBuilderSharePath,
 } from "../builder-selection-share";
 import { getBuilderSelectionProgress } from "../builder-dashboard-state";
+import { createBuilderPublicMarketOfferPath } from "@/features/builder/builder-public-market-offer";
+import { OpenAllOffersButton } from "../open-all-offers-button";
 import type { BuilderCatalogs } from "../load-builder-catalogs";
 import {
   getSavedBuilderConfigurationNameValidationError,
@@ -137,6 +139,9 @@ function SavedBuildCard({
     offers: resultLineOffers,
   });
   const progress = getBuilderSelectionProgress(resolution.sanitizedSelection);
+  const offerPaths = resultLineOffers
+    .map((offer) => createBuilderPublicMarketOfferPath(offer))
+    .filter((path): path is string => path !== null);
   const sharePath = createBuilderSharePath(resolution.sanitizedSelection);
   const canUse =
     !resolution.isUnavailable && resolution.withdrawnStack === null;
@@ -335,6 +340,9 @@ function SavedBuildCard({
           aria-label={t("manualInputLabel")}
         />
       ) : null}
+      <div className="mt-4">
+        <OpenAllOffersButton offerPaths={offerPaths} />
+      </div>
       {isRenaming ? (
         <RenameForm
           initialName={build.name}

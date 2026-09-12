@@ -706,6 +706,14 @@
         "escWeight": "ESC — Poids"
       },
       "needsReviewStatus": "À vérifier"
+    },
+    "openAllOffers": {
+      "openButton": "{count, plural, one {Ouvrir l’offre disponible} other {Ouvrir les # offres disponibles}}",
+      "copyAllButton": "Copier tous les liens",
+      "openedAll": "Toutes les offres ont été ouvertes dans de nouveaux onglets.",
+      "popupBlockedWarning": "{count, plural, one {Le navigateur a bloqué un onglet.} other {Le navigateur a bloqué # onglets.}} Autorise les popups pour ce site pour tout ouvrir, ou clique sur chaque offre individuellement ci-dessous.",
+      "copiedAllLinks": "Tous les liens ont été copiés dans le presse-papiers.",
+      "manualLinksLabel": "Liens des offres à copier manuellement"
     }
   },
   "SiteHeader": {

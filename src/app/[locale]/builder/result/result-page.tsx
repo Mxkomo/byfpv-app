@@ -32,6 +32,7 @@ import { useSanitizedBuilderSelection } from "../use-sanitized-builder-selection
 import { useBuilderShareCopy } from "../use-builder-share-copy";
 import { useSavedBuilderConfigurations } from "../saved-builder-configurations-provider";
 import { getSavedBuilderConfigurationNameValidationError } from "../saved-builder-configurations";
+import { OpenAllOffersButton } from "../open-all-offers-button";
 
 const SECONDARY_BUTTON_CLASSNAME =
   "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
@@ -239,9 +240,10 @@ export function BuilderResultPage({
     result: baseResult,
     offers: resultLineOffers,
   });
-  const availableOfferCount = resultLineOffers.filter((offer) =>
-    Boolean(createBuilderPublicMarketOfferPath(offer)),
-  ).length;
+  const offerPaths = resultLineOffers
+    .map((offer) => createBuilderPublicMarketOfferPath(offer))
+    .filter((path): path is string => path !== null);
+  const availableOfferCount = offerPaths.length;
   const offerCoverageLabel =
     availableOfferCount === result.lines.length && result.lines.length > 0
       ? t("offerCoverage.all")
@@ -567,6 +569,9 @@ export function BuilderResultPage({
               <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
                 {offerCoverageLabel}
               </p>
+              <div className="mt-4">
+                <OpenAllOffersButton offerPaths={offerPaths} />
+              </div>
               <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {result.lines.map((line, index) => (
                   <ResultLineCard

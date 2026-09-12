@@ -706,6 +706,14 @@
         "escWeight": "ESC — Weight"
       },
       "needsReviewStatus": "Needs review"
+    },
+    "openAllOffers": {
+      "openButton": "{count, plural, one {Open the available offer} other {Open all # available offers}}",
+      "copyAllButton": "Copy all links",
+      "openedAll": "All offers were opened in new tabs.",
+      "popupBlockedWarning": "{count, plural, one {Your browser blocked one tab.} other {Your browser blocked # tabs.}} Allow pop-ups for this site to open them all, or click each offer individually below.",
+      "copiedAllLinks": "All links were copied to the clipboard.",
+      "manualLinksLabel": "Offer links to copy manually"
     }
   },
   "SiteHeader": {
