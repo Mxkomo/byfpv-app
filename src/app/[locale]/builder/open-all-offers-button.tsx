@@ -101,7 +101,7 @@ export function OpenAllOffersButton({
           value={manualLinks}
           onFocus={(event) => event.currentTarget.select()}
           rows={Math.min(offerPaths.length, 6)}
-          className="min-h-24 w-full rounded-md !border-[#444444] !bg-[#333333] !text-white px-4 py-2 text-sm outline-none focus:border-[var(--byfpv-accent)]"
+          className="min-h-24 w-full rounded-md !border-[var(--byfpv-border)] !bg-[var(--byfpv-surface-raised)] !text-[var(--byfpv-text)] px-4 py-2 text-sm outline-none focus:border-[var(--byfpv-accent)]"
           aria-label={t("manualLinksLabel")}
         />
       ) : null}
