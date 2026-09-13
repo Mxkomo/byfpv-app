@@ -392,7 +392,7 @@ export function BuilderResultPage({
               readOnly
               value={manualShareUrl}
               onFocus={(event) => event.currentTarget.select()}
-              className="mt-3 min-h-12 w-full rounded-md !border-[#444444] !bg-[#333333] !text-white px-4 py-2 text-sm outline-none focus:border-[var(--byfpv-accent)]"
+              className="mt-3 min-h-12 w-full rounded-md !border-[var(--byfpv-border)] !bg-[var(--byfpv-surface-raised)] !text-[var(--byfpv-text)] px-4 py-2 text-sm outline-none focus:border-[var(--byfpv-accent)]"
               aria-label={t("share.manualInputLabel")}
             />
           ) : null}
@@ -429,7 +429,7 @@ export function BuilderResultPage({
                   setIsSaveNameError(false);
                 }
               }}
-              className="mt-2 min-h-12 w-full rounded-md !border-[#444444] !bg-[#333333] !text-white px-4 py-2 text-base outline-none focus:border-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-2 min-h-12 w-full rounded-md !border-[var(--byfpv-border)] !bg-[var(--byfpv-surface-raised)] !text-[var(--byfpv-text)] px-4 py-2 text-base outline-none focus:border-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
           <button
