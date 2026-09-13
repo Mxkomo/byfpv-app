@@ -74,17 +74,35 @@ export type CatalogStats = {
 export async function getCatalogStats(): Promise<CatalogStats> {
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("components")
-    .select("brand")
-    .eq("catalog_status", "active")
-    .eq("is_fixture", false);
+  const [componentsResult, bundlesResult] = await Promise.all([
+    supabase
+      .from("components")
+      .select("brand")
+      .eq("catalog_status", "active")
+      .eq("is_fixture", false),
+    supabase
+      .from("component_bundles")
+      .select("brand")
+      .eq("bundle_type", "fc-esc-stack")
+      .eq("catalog_status", "active")
+      .eq("is_fixture", false),
+  ]);
 
-  if (error || !data) {
+  if (componentsResult.error || !componentsResult.data) {
     return { componentCount: 0, brandCount: 0 };
   }
 
-  const brands = new Set((data as { brand: string }[]).map((row) => row.brand));
+  const componentRows = componentsResult.data as { brand: string }[];
+  const bundleRows = bundlesResult.error
+    ? []
+    : ((bundlesResult.data ?? []) as { brand: string }[]);
 
-  return { componentCount: data.length, brandCount: brands.size };
+  const brands = new Set(
+    [...componentRows, ...bundleRows].map((row) => row.brand),
+  );
+
+  return {
+    componentCount: componentRows.length + bundleRows.length,
+    brandCount: brands.size,
+  };
 }
