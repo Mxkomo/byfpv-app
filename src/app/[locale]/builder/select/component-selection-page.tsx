@@ -185,12 +185,22 @@ export function ComponentCard({
       {option.secondaryDetails.length > 0 ? (
         <details className="group border-t border-[var(--byfpv-border)] pt-2 text-xs">
           <summary className="flex cursor-pointer list-none items-center gap-1.5 font-medium text-[var(--byfpv-muted)] [&::-webkit-details-marker]:hidden">
-            <span
+            <svg
               aria-hidden="true"
-              className="inline-block transition-transform group-open:rotate-90"
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              className="inline-block shrink-0 transition-transform group-open:rotate-90"
             >
-              ▸
-            </span>
+              <path
+                d="M9 6l6 6-6 6"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
             {t("viewDetails")}
           </summary>
           <div className="mt-3">
