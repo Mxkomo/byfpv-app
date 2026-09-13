@@ -45,6 +45,7 @@ import {
   getDigitalVtxSystems,
   type CatalogDigitalVtxSystem,
 } from "@/features/catalog/get-digital-vtx-systems";
+import { getCatalogStats } from "@/features/catalog/get-catalog-stats";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import { createBuilderComponentDetailPath } from "../builder/builder-component-detail";
 import {
@@ -865,6 +866,7 @@ export default async function ComponentsPage() {
     videoAntennas,
     fcEscStacks,
     digitalVtxSystems,
+    catalogStats,
   ] = await Promise.all([
     getFrames(),
     getMotors(),
@@ -880,6 +882,7 @@ export default async function ComponentsPage() {
     getVideoAntennas(),
     getFcEscStacks({ market: activeMarket }),
     getDigitalVtxSystems(),
+    getCatalogStats(),
   ]);
   let marketOffers: Record<string, BuilderPublicMarketOffer> = {};
   try {
@@ -892,21 +895,7 @@ export default async function ComponentsPage() {
     // DATABASE_URL absent ou offres indisponibles — on continue sans offres
   }
   const activeFcEscStacks = getActiveFcEscStacks(fcEscStacks);
-  const componentCount =
-    frames.length +
-    motors.length +
-    propellers.length +
-    batteries.length +
-    escs.length +
-    flightControllers.length +
-    radioReceivers.length +
-    videoTransmitters.length +
-    gpsModules.length +
-    buzzers.length +
-    fpvCameras.length +
-    videoAntennas.length;
-  const catalogEntryCount =
-    componentCount + activeFcEscStacks.length + digitalVtxSystems.length;
+  const catalogEntryCount = catalogStats.componentCount;
 
   return (
     <main className="byfpv-builder-page px-6 py-10 sm:px-10">

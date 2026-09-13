@@ -5,10 +5,10 @@ import Image from "next/image";
 import { Link } from "../../i18n/navigation";
 import byfpvIcon from "../logos/ByFPV_logo_white2.png";
 import {
-  getCatalogStats,
   getRecentComponents,
   type RecentCatalogComponent,
 } from "@/features/catalog/get-recent-components";
+import { getCatalogStats } from "@/features/catalog/get-catalog-stats";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import {
   createBuilderPublicMarketOfferTargetKey,
