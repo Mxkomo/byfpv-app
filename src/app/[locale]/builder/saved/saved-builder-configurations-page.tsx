@@ -38,7 +38,7 @@ const SECONDARY_BUTTON_CLASSNAME =
 const DESTRUCTIVE_BUTTON_CLASSNAME =
   "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-danger)] transition-colors hover:border-[var(--byfpv-danger)]";
 const INPUT_CLASSNAME =
-  "w-full rounded-md !border-[#444444] !bg-[#333333] !text-white px-3 py-2 outline-none focus:border-[var(--byfpv-accent)]";
+  "w-full rounded-md !border-[var(--byfpv-border)] !bg-[var(--byfpv-surface-raised)] !text-[var(--byfpv-text)] px-3 py-2 outline-none focus:border-[var(--byfpv-accent)]";
 
 function RenameForm({
   initialName,
