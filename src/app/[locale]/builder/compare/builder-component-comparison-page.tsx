@@ -249,7 +249,7 @@ function ComparisonSelector({
                         checked={isChecked}
                         disabled={!isChecked && selectedSlugs.length >= 4}
                         onChange={() => toggleComponent(component)}
-                        className="mt-1 size-4 rounded border-zinc-300"
+                        className="byfpv-checkbox mt-1"
                       />
                       <span className="min-w-0 break-words">
                         <span className="font-semibold">{component.brand}</span>{" "}
