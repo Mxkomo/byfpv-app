@@ -13,10 +13,7 @@ import { formatComponentPrice } from "@/features/builder/format-component-price"
 import type { BuilderPublicMarketOffer } from "@/features/builder/builder-public-market-offer";
 import { useBuilderSelection } from "../builder-selection-provider";
 import { resolveBuilderResultLineOffer } from "../builder-selection-adapters";
-import {
-  canShareBuilderSelection,
-  createBuilderSharePath,
-} from "../builder-selection-share";
+import { createBuilderSharePath } from "../builder-selection-share";
 import { getBuilderSelectionProgress } from "../builder-dashboard-state";
 import { createBuilderPublicMarketOfferPath } from "@/features/builder/builder-public-market-offer";
 import { OpenAllOffersButton } from "../open-all-offers-button";
@@ -32,11 +29,13 @@ import { shareSavedBuilderConfiguration } from "../cloud-saved-builds-actions";
 import { formatSavedBuildDate } from "./format-saved-build-date";
 
 const PANEL_CLASSNAME =
-  "rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5";
+  "rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 shadow-lg sm:p-5";
 const SECONDARY_BUTTON_CLASSNAME =
   "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
-const DESTRUCTIVE_BUTTON_CLASSNAME =
-  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-danger)] transition-colors hover:border-[var(--byfpv-danger)]";
+const GHOST_BUTTON_CLASSNAME =
+  "inline-flex min-h-9 items-center justify-center rounded-md px-3 text-xs font-semibold text-[var(--byfpv-muted)] transition-colors hover:text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-[var(--byfpv-muted)]";
+const DESTRUCTIVE_GHOST_BUTTON_CLASSNAME =
+  "inline-flex min-h-9 items-center justify-center rounded-md px-3 text-xs font-semibold text-[var(--byfpv-muted)] transition-colors hover:text-[var(--byfpv-danger)]";
 const INPUT_CLASSNAME =
   "w-full rounded-md !border-[var(--byfpv-border)] !bg-[var(--byfpv-surface-raised)] !text-[var(--byfpv-text)] px-3 py-2 outline-none focus:border-[var(--byfpv-accent)]";
 
@@ -166,12 +165,6 @@ function SavedBuildCard({
     }
   };
 
-  const handleCopy = async () => {
-    if (sharePath) {
-      await copyShareUrl(sharePath);
-    }
-  };
-
   const handleDuplicate = () => {
     const result = duplicateBuild(build.id);
     setDuplicateStatus(result.ok ? "" : result.error);
@@ -198,7 +191,7 @@ function SavedBuildCard({
   };
 
   return (
-    <article className={`min-w-0 shadow-sm ${PANEL_CLASSNAME}`}>
+    <article className={`min-w-0 ${PANEL_CLASSNAME}`}>
       <header>
         <h2 className="break-words text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
           {build.name}
@@ -253,64 +246,55 @@ function SavedBuildCard({
           })}
         </p>
       ) : null}
-      <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <button
-          type="button"
-          disabled={!canUse}
-          onClick={handleLoad}
-          className="byfpv-accent-button inline-flex min-h-10 items-center justify-center px-4 text-sm"
-        >
-          {t("loadButton")}
-        </button>
-        {sharePath ? (
-          <Link href={sharePath} className={SECONDARY_BUTTON_CLASSNAME}>
-            {t("viewResult")}
-          </Link>
-        ) : (
-          <button type="button" disabled className={SECONDARY_BUTTON_CLASSNAME}>
-            {t("viewResult")}
-          </button>
-        )}
-        <div className="flex flex-col gap-1">
+      <div className="mt-5 flex flex-col gap-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <button
             type="button"
-            disabled={!canUse || !canShareBuilderSelection(resolution.sanitizedSelection)}
-            onClick={handleCopy}
-            className={SECONDARY_BUTTON_CLASSNAME}
+            disabled={!canUse}
+            onClick={handleLoad}
+            className="byfpv-accent-button inline-flex min-h-10 items-center justify-center px-4 text-sm"
           >
-            {t("copyCurrentLink")}
+            {t("loadButton")}
           </button>
-          <p className="max-w-[220px] text-xs leading-5 text-[var(--byfpv-muted)]">
-            {t("privateLinkNotice")}
-          </p>
+          {sharePath ? (
+            <Link href={sharePath} className={SECONDARY_BUTTON_CLASSNAME}>
+              {t("viewResult")}
+            </Link>
+          ) : (
+            <button type="button" disabled className={SECONDARY_BUTTON_CLASSNAME}>
+              {t("viewResult")}
+            </button>
+          )}
+          <div className="flex flex-col gap-1">
+            <button
+              type="button"
+              disabled={!isSignedIn || shareStatus === "pending"}
+              onClick={handleShare}
+              title={isSignedIn ? undefined : t("signInToShareTooltip")}
+              className={SECONDARY_BUTTON_CLASSNAME}
+            >
+              {t("createPublicLink")}
+            </button>
+            <p className="max-w-[220px] text-xs leading-5 text-[var(--byfpv-muted)]">
+              {t("publicLinkNotice")}
+            </p>
+          </div>
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-1 border-t border-[var(--byfpv-border)] pt-3">
           <button
             type="button"
-            disabled={!isSignedIn || shareStatus === "pending"}
-            onClick={handleShare}
-            title={isSignedIn ? undefined : t("signInToShareTooltip")}
-            className={SECONDARY_BUTTON_CLASSNAME}
+            onClick={() => setIsRenaming(true)}
+            className={GHOST_BUTTON_CLASSNAME}
           >
-            {t("createPublicLink")}
+            {t("rename")}
           </button>
-          <p className="max-w-[220px] text-xs leading-5 text-[var(--byfpv-muted)]">
-            {t("publicLinkNotice")}
-          </p>
+          <button type="button" onClick={handleDuplicate} className={GHOST_BUTTON_CLASSNAME}>
+            {t("duplicate")}
+          </button>
+          <button type="button" onClick={handleDelete} className={DESTRUCTIVE_GHOST_BUTTON_CLASSNAME}>
+            {t("delete")}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setIsRenaming(true)}
-          className={SECONDARY_BUTTON_CLASSNAME}
-        >
-          {t("rename")}
-        </button>
-        <button type="button" onClick={handleDuplicate} className={SECONDARY_BUTTON_CLASSNAME}>
-          {t("duplicate")}
-        </button>
-        <button type="button" onClick={handleDelete} className={DESTRUCTIVE_BUTTON_CLASSNAME}>
-          {t("delete")}
-        </button>
       </div>
       <p aria-live="polite" className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
         {copyStatus === "copied" ? t("copied") : null}
