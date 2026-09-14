@@ -140,11 +140,8 @@ export function BuilderDashboard({
             const actionLabelText = t(`dashboard.action.${slot.actionLabel}`);
             const categoryTitle = t(`categories.${slot.category.slug}`);
 
-            return (
-              <article
-                key={slot.category.slug}
-                className="byfpv-builder-card group flex min-h-[84px] min-w-0 items-center gap-4 p-[18px] transition-colors"
-              >
+            const rowContent = (
+              <>
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--byfpv-surface-raised)] text-xs font-bold text-[var(--byfpv-accent)]">
                   {String(slot.category.position).padStart(2, "0")}
                 </span>
@@ -171,22 +168,35 @@ export function BuilderDashboard({
                       : t("dashboard.status.optional")
                     : t(`dashboard.status.${slot.status}`)}
                 </span>
-                {slot.href ? (
-                  <Link
-                    href={slot.href}
-                    aria-label={t("dashboard.slotActionAriaLabel", {
-                      action: actionLabelText,
-                      title: categoryTitle,
-                    })}
-                    className="flex size-10 shrink-0 items-center justify-center rounded-lg text-2xl text-[var(--byfpv-muted)] hover:bg-[var(--byfpv-surface-raised)] hover:text-[var(--byfpv-text)]"
-                  >
-                    ›
-                  </Link>
-                ) : (
-                  <span className="w-10 shrink-0 text-center text-[var(--byfpv-muted)] opacity-30">
-                    —
-                  </span>
-                )}
+                <span
+                  aria-hidden="true"
+                  className={`flex size-10 shrink-0 items-center justify-center rounded-lg text-2xl text-[var(--byfpv-muted)] ${
+                    slot.href ? "" : "opacity-30"
+                  }`}
+                >
+                  {slot.href ? "›" : "—"}
+                </span>
+              </>
+            );
+
+            return slot.href ? (
+              <Link
+                key={slot.category.slug}
+                href={slot.href}
+                aria-label={t("dashboard.slotActionAriaLabel", {
+                  action: actionLabelText,
+                  title: categoryTitle,
+                })}
+                className="byfpv-builder-card group flex min-h-[84px] min-w-0 cursor-pointer items-center gap-4 p-[18px] transition-colors"
+              >
+                {rowContent}
+              </Link>
+            ) : (
+              <article
+                key={slot.category.slug}
+                className="byfpv-builder-card group flex min-h-[84px] min-w-0 items-center gap-4 p-[18px] transition-colors"
+              >
+                {rowContent}
               </article>
             );
           })}
