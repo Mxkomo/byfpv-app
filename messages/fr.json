@@ -762,6 +762,28 @@
     }
   },
   "Community": {
+    "new": {
+      "metaTitle": "Publier un build — ByFPV",
+      "title": "Publier un build",
+      "subtitle": "Partage la construction, ses photos et son histoire avec la communauté.",
+      "buildLabel": "Configuration source",
+      "buildPlaceholder": "Choisis une configuration",
+      "noBuildsMessage": "Tu n'as encore aucune configuration partagée publiquement.",
+      "noBuildsCta": "Va dans Mes configurations pour en partager une d'abord.",
+      "titleLabel": "Titre",
+      "titleCounter": "{count} / 100",
+      "storyLabel": "Récit",
+      "storyCounter": "{count} / 5000",
+      "photosLabel": "Photos",
+      "photosHint": "Jusqu'à 10 photos (jpg, png ou webp, 5 Mo max chacune).",
+      "addPhotosButton": "Ajouter des photos",
+      "removePhoto": "Retirer cette photo",
+      "moveLeft": "Déplacer vers la gauche",
+      "moveRight": "Déplacer vers la droite",
+      "publishButton": "Publier",
+      "publishingStatus": "Publication du post…",
+      "uploadingPhotosStatus": "Envoi des photos ({current} / {total})…"
+    },
     "errors": {
       "signInRequired": "Connecte-toi pour publier sur la communauté.",
       "tooManyRequests": "Trop d'actions en peu de temps : réessaie dans une minute.",

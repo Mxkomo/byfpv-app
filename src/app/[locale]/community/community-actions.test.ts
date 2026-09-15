@@ -43,6 +43,7 @@ import {
   createCommunityPost,
   deleteCommunityPost,
   deleteCommunityPostPhoto,
+  listOwnCommunityEligibleBuilds,
   updateCommunityPost,
   uploadCommunityPostPhoto,
 } from "./community-actions";
@@ -60,6 +61,59 @@ function mockUnauthenticated() {
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
   } as never);
 }
+
+describe("listOwnCommunityEligibleBuilds", () => {
+  it("returns an empty list when no user is authenticated", async () => {
+    mockUnauthenticated();
+
+    expect(await listOwnCommunityEligibleBuilds()).toEqual([]);
+  });
+
+  it("returns the user's public builds ordered by the query", async () => {
+    const order = vi.fn().mockResolvedValue({
+      data: [{ id: "build-uuid-1", name: "Mon build" }],
+      error: null,
+    });
+    const eq2 = vi.fn().mockReturnValue({ order });
+    const eq1 = vi.fn().mockReturnValue({ eq: eq2 });
+    const select = vi.fn().mockReturnValue({ eq: eq1 });
+
+    vi.mocked(createClient).mockResolvedValue({
+      auth: {
+        getUser: vi
+          .fn()
+          .mockResolvedValue({ data: { user: { id: "user-1" } } }),
+      },
+      from: vi.fn().mockReturnValue({ select }),
+    } as never);
+
+    const result = await listOwnCommunityEligibleBuilds();
+
+    expect(result).toEqual([{ id: "build-uuid-1", name: "Mon build" }]);
+    expect(eq1).toHaveBeenCalledWith("user_id", "user-1");
+    expect(eq2).toHaveBeenCalledWith("is_public", true);
+  });
+
+  it("returns an empty list when the query fails", async () => {
+    const order = vi
+      .fn()
+      .mockResolvedValue({ data: null, error: new Error("boom") });
+    const eq2 = vi.fn().mockReturnValue({ order });
+    const eq1 = vi.fn().mockReturnValue({ eq: eq2 });
+    const select = vi.fn().mockReturnValue({ eq: eq1 });
+
+    vi.mocked(createClient).mockResolvedValue({
+      auth: {
+        getUser: vi
+          .fn()
+          .mockResolvedValue({ data: { user: { id: "user-1" } } }),
+      },
+      from: vi.fn().mockReturnValue({ select }),
+    } as never);
+
+    expect(await listOwnCommunityEligibleBuilds()).toEqual([]);
+  });
+});
 
 describe("createCommunityPost", () => {
   function mockSupabaseForCreate({

@@ -762,6 +762,28 @@
     }
   },
   "Community": {
+    "new": {
+      "metaTitle": "Post a build — ByFPV",
+      "title": "Post a build",
+      "subtitle": "Share the build, its photos and its story with the community.",
+      "buildLabel": "Source configuration",
+      "buildPlaceholder": "Choose a configuration",
+      "noBuildsMessage": "You don't have any publicly shared configuration yet.",
+      "noBuildsCta": "Go to My configurations to share one first.",
+      "titleLabel": "Title",
+      "titleCounter": "{count} / 100",
+      "storyLabel": "Story",
+      "storyCounter": "{count} / 5000",
+      "photosLabel": "Photos",
+      "photosHint": "Up to 10 photos (jpg, png or webp, 5 MB max each).",
+      "addPhotosButton": "Add photos",
+      "removePhoto": "Remove this photo",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "publishButton": "Publish",
+      "publishingStatus": "Publishing post…",
+      "uploadingPhotosStatus": "Uploading photos ({current} / {total})…"
+    },
     "errors": {
       "signInRequired": "Sign in to post to the community.",
       "tooManyRequests": "Too many actions in a short time: try again in a minute.",

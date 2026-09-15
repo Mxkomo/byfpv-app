@@ -69,6 +69,39 @@ function validateCommunityPostFields(title: string, story: string | null) {
   };
 }
 
+export type CommunityEligibleBuild = { id: string; name: string };
+
+// Un post communautaire doit rester lisible par n'importe quel visiteur
+// anonyme (RLS community_posts : select public), y compris la configuration
+// du build lié qu'il affiche (Étape 5). Seuls les builds déjà partagés
+// publiquement (is_public = true) sont donc proposés ici : un build privé
+// resterait invisible pour les autres visiteurs via user_saved_builds_select_public.
+export async function listOwnCommunityEligibleBuilds(): Promise<
+  CommunityEligibleBuild[]
+> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from(USER_SAVED_BUILDS_TABLE)
+    .select("id, name")
+    .eq("user_id", user.id)
+    .eq("is_public", true)
+    .order("updated_at", { ascending: false });
+
+  if (error || !data) {
+    return [];
+  }
+
+  return data as CommunityEligibleBuild[];
+}
+
 export type CreateCommunityPostResult =
   | { ok: true; postId: string }
   | { ok: false; error: string };
