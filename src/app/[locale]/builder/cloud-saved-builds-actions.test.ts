@@ -77,6 +77,8 @@ describe("loadCloudSavedBuilds", () => {
             selection: { frameId: "frame-1" },
             created_at: "2026-01-01T00:00:00.000Z",
             updated_at: "2026-01-02T00:00:00.000Z",
+            description: "Un super build freestyle",
+            photo_url: "https://example.test/build-1.png",
           },
         ],
         error: null,
@@ -101,6 +103,8 @@ describe("loadCloudSavedBuilds", () => {
         selection: { frameId: "frame-1" },
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-02T00:00:00.000Z",
+        description: "Un super build freestyle",
+        photoUrl: "https://example.test/build-1.png",
       },
     ]);
     expect(selectQuery.eq).toHaveBeenCalledWith("user_id", "user-1");

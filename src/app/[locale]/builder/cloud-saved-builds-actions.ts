@@ -24,6 +24,8 @@ export type CloudSavedBuildRecord = {
   selection: unknown;
   createdAt: string;
   updatedAt: string;
+  description: string | null;
+  photoUrl: string | null;
 };
 
 type UserSavedBuildRow = {
@@ -32,6 +34,8 @@ type UserSavedBuildRow = {
   selection: unknown;
   created_at: string;
   updated_at: string;
+  description: string | null;
+  photo_url: string | null;
 };
 
 export async function loadCloudSavedBuilds(): Promise<CloudSavedBuildRecord[]> {
@@ -46,7 +50,7 @@ export async function loadCloudSavedBuilds(): Promise<CloudSavedBuildRecord[]> {
 
   const { data, error } = await supabase
     .from(USER_SAVED_BUILDS_TABLE)
-    .select("build_id, name, selection, created_at, updated_at")
+    .select("build_id, name, selection, created_at, updated_at, description, photo_url")
     .eq("user_id", user.id)
     .order("updated_at", { ascending: false });
 
@@ -60,6 +64,8 @@ export async function loadCloudSavedBuilds(): Promise<CloudSavedBuildRecord[]> {
     selection: row.selection,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    description: row.description,
+    photoUrl: row.photo_url,
   }));
 }
 

@@ -636,6 +636,21 @@
         "save": "Save name",
         "cancel": "Cancel"
       },
+      "detailsButton": "Edit details",
+      "detailsForm": {
+        "descriptionLabel": "Description",
+        "descriptionCounter": "{count} / 1000",
+        "saveDescription": "Save description",
+        "descriptionSaved": "Description saved.",
+        "photoLabel": "Photo",
+        "currentPhotoAlt": "Current build photo",
+        "previewAlt": "Preview of the new photo",
+        "addPhoto": "Add a photo",
+        "changePhoto": "Change photo",
+        "uploadPhoto": "Save photo",
+        "photoSaved": "Photo saved.",
+        "close": "Close"
+      },
       "errors": {
         "restoring": "Restoring in progress.",
         "invalidName": "Invalid name.",

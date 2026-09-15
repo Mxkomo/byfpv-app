@@ -36,9 +36,21 @@ type SavedBuilderConfigurationActionResult =
   | { ok: true }
   | { ok: false; error: string };
 
+export type CloudBuildDetails = {
+  description: string | null;
+  photoUrl: string | null;
+};
+
 type SavedBuilderConfigurationsContextValue = {
   builds: SavedBuilderConfiguration[];
   isHydrated: boolean;
+  // Description/photo are cloud-only (require a user_saved_builds row, so
+  // a build that was never shared publicly simply has no entry here) —
+  // kept separate from SavedBuilderConfiguration, whose exact-keys parsing
+  // (see saved-builder-configurations.ts) also backs plain localStorage
+  // builds that know nothing about either field.
+  cloudDetailsByBuildId: Record<string, CloudBuildDetails>;
+  setCloudBuildDetails: (buildId: string, details: CloudBuildDetails) => void;
   saveBuild: (
     name: string,
     selection: BuilderSelectionIds,
@@ -89,6 +101,19 @@ export function SavedBuilderConfigurationsProvider({
   const [builds, setBuilds] = useState<SavedBuilderConfiguration[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
   const buildsRef = useRef<SavedBuilderConfiguration[]>([]);
+  const [cloudDetailsByBuildId, setCloudDetailsByBuildId] = useState<
+    Record<string, CloudBuildDetails>
+  >({});
+
+  const setCloudBuildDetails = useCallback(
+    (buildId: string, details: CloudBuildDetails) => {
+      setCloudDetailsByBuildId((current) => ({
+        ...current,
+        [buildId]: details,
+      }));
+    },
+    [],
+  );
 
   const commitBuilds = useCallback((nextBuilds: SavedBuilderConfiguration[]) => {
     buildsRef.current = nextBuilds;
@@ -116,7 +141,20 @@ export function SavedBuilderConfigurationsProvider({
       try {
         const cloudRecords = await loadCloudSavedBuilds();
 
-        if (!isActive || cloudRecords.length <= localBuilds.length) {
+        if (!isActive) {
+          return;
+        }
+
+        setCloudDetailsByBuildId(
+          Object.fromEntries(
+            cloudRecords.map((record) => [
+              record.id,
+              { description: record.description, photoUrl: record.photoUrl },
+            ]),
+          ),
+        );
+
+        if (cloudRecords.length <= localBuilds.length) {
           return;
         }
 
@@ -267,6 +305,8 @@ export function SavedBuilderConfigurationsProvider({
       value={{
         builds,
         isHydrated,
+        cloudDetailsByBuildId,
+        setCloudBuildDetails,
         saveBuild,
         renameBuild,
         deleteBuild,
