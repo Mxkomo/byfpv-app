@@ -654,7 +654,8 @@
         "photoTooLarge": "The image exceeds the 5 MB size limit.",
         "photoUnsupportedFormat": "Unsupported image format (jpg, png, or webp only).",
         "photoUploadFailed": "Couldn't upload the photo.",
-        "descriptionTooLong": "The description must be at most 1000 characters long."
+        "descriptionTooLong": "The description must be at most 1000 characters long.",
+        "descriptionUpdateFailed": "Couldn't save the description."
       }
     },
     "noCompatibleOptions": {

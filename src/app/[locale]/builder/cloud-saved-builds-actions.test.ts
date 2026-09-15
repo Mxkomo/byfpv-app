@@ -42,6 +42,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   loadCloudSavedBuilds,
   shareSavedBuilderConfiguration,
+  updateBuildDescription,
   uploadBuildPhoto,
 } from "./cloud-saved-builds-actions";
 
@@ -500,6 +501,139 @@ describe("uploadBuildPhoto", () => {
     const formData = new FormData();
     formData.set("photo", makePhotoFile());
     const result = await uploadBuildPhoto("build-1", formData);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Trop de sauvegardes en peu de temps : réessaie dans une minute.",
+    });
+  });
+});
+
+describe("updateBuildDescription", () => {
+  function mockSupabaseForUpdateDescription({
+    userId = "user-1",
+    updatedRows,
+    error = null,
+  }: {
+    userId?: string;
+    updatedRows: { build_id: string }[] | null;
+    error?: unknown;
+  }) {
+    const select = vi.fn().mockResolvedValue({ data: updatedRows, error });
+    const eq2 = vi.fn().mockReturnValue({ select });
+    const eq1 = vi.fn().mockReturnValue({ eq: eq2 });
+    const update = vi.fn().mockReturnValue({ eq: eq1 });
+
+    vi.mocked(createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } } }),
+      },
+      from: vi.fn().mockReturnValue({ update }),
+    } as never);
+
+    return { update, eq1, eq2, select };
+  }
+
+  it("refuses to update when no user is authenticated", async () => {
+    vi.mocked(createClient).mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
+    } as never);
+
+    const result = await updateBuildDescription("build-1", "Hello");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Connecte-toi pour partager cette configuration.",
+    });
+  });
+
+  it("trims the description before saving", async () => {
+    const { update } = mockSupabaseForUpdateDescription({
+      updatedRows: [{ build_id: "build-1" }],
+    });
+
+    const result = await updateBuildDescription(
+      "build-1",
+      "  Un super build freestyle  ",
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(update).toHaveBeenCalledWith({
+      description: "Un super build freestyle",
+    });
+  });
+
+  it("stores null when the trimmed description is empty", async () => {
+    const { update } = mockSupabaseForUpdateDescription({
+      updatedRows: [{ build_id: "build-1" }],
+    });
+
+    const result = await updateBuildDescription("build-1", "   ");
+
+    expect(result).toEqual({ ok: true });
+    expect(update).toHaveBeenCalledWith({ description: null });
+  });
+
+  it("rejects a description over 1000 characters without querying the database", async () => {
+    const { update } = mockSupabaseForUpdateDescription({
+      updatedRows: [{ build_id: "build-1" }],
+    });
+
+    const result = await updateBuildDescription("build-1", "a".repeat(1001));
+
+    expect(result).toEqual({
+      ok: false,
+      error: "La description doit contenir au maximum 1000 caractères.",
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("accepts a description of exactly 1000 characters", async () => {
+    const { update } = mockSupabaseForUpdateDescription({
+      updatedRows: [{ build_id: "build-1" }],
+    });
+
+    const result = await updateBuildDescription("build-1", "a".repeat(1000));
+
+    expect(result).toEqual({ ok: true });
+    expect(update).toHaveBeenCalledWith({ description: "a".repeat(1000) });
+  });
+
+  it("returns buildNotFound when no row matches the user/build", async () => {
+    mockSupabaseForUpdateDescription({ updatedRows: [] });
+
+    const result = await updateBuildDescription("build-1", "Hello");
+
+    expect(result).toEqual({ ok: false, error: "Configuration introuvable." });
+  });
+
+  it("returns descriptionUpdateFailed when the update errors", async () => {
+    mockSupabaseForUpdateDescription({
+      updatedRows: null,
+      error: new Error("boom"),
+    });
+
+    const result = await updateBuildDescription("build-1", "Hello");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Échec de l'enregistrement de la description.",
+    });
+  });
+
+  it("rate-limits repeated calls from the same authenticated user beyond 60 per minute", async () => {
+    const userId = "user-description-rate-limit-target";
+    mockSupabaseForUpdateDescription({
+      userId,
+      updatedRows: [{ build_id: "build-1" }],
+    });
+
+    for (let i = 0; i < 60; i += 1) {
+      const result = await updateBuildDescription("build-1", "Hello");
+      expect(result.ok).toBe(true);
+    }
+
+    const result = await updateBuildDescription("build-1", "Hello");
 
     expect(result).toEqual({
       ok: false,

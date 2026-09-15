@@ -251,3 +251,58 @@ export async function uploadBuildPhoto(
 
   return { ok: true, photoUrl: publicUrl };
 }
+
+const MAX_BUILD_DESCRIPTION_LENGTH = 1000;
+
+// Même fenêtre que le partage : une simple écriture de texte, pas de coût
+// stockage/bande passante additionnel contrairement à uploadBuildPhoto.
+const UPDATE_BUILD_DESCRIPTION_RATE_LIMIT = createInMemoryRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 60,
+});
+
+export type UpdateBuildDescriptionResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+export async function updateBuildDescription(
+  buildId: string,
+  description: string,
+): Promise<UpdateBuildDescriptionResult> {
+  const t = await getTranslations("Builder.saved.errors");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: t("signInRequired") };
+  }
+
+  const rateLimitResult = UPDATE_BUILD_DESCRIPTION_RATE_LIMIT.consume(user.id);
+  if (!rateLimitResult.allowed) {
+    return { ok: false, error: t("tooManyShares") };
+  }
+
+  const trimmed = description.trim();
+  if (trimmed.length > MAX_BUILD_DESCRIPTION_LENGTH) {
+    return { ok: false, error: t("descriptionTooLong") };
+  }
+
+  const { data, error } = await supabase
+    .from(USER_SAVED_BUILDS_TABLE)
+    .update({ description: trimmed.length === 0 ? null : trimmed })
+    .eq("user_id", user.id)
+    .eq("build_id", buildId)
+    .select("build_id");
+
+  if (error) {
+    return { ok: false, error: t("descriptionUpdateFailed") };
+  }
+
+  if (!data || data.length === 0) {
+    return { ok: false, error: t("buildNotFound") };
+  }
+
+  return { ok: true };
+}
