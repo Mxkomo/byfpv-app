@@ -12,6 +12,7 @@ import {
 import { formatComponentPrice } from "@/features/builder/format-component-price";
 
 const USER_SAVED_BUILDS_TABLE = "user_saved_builds";
+const PROFILES_TABLE = "profiles";
 
 type PublicSavedBuildRow = {
   build_id: string;
@@ -19,6 +20,13 @@ type PublicSavedBuildRow = {
   selection: unknown;
   created_at: string;
   updated_at: string;
+  description: string | null;
+  photo_url: string | null;
+  user_id: string;
+};
+
+type PublicProfileRow = {
+  username: string | null;
 };
 
 function formatNullablePrice(priceCents: number | null) {
@@ -35,7 +43,7 @@ export default async function SharedBuildRoute({
 
   const { data, error } = await supabase
     .from(USER_SAVED_BUILDS_TABLE)
-    .select("build_id, name, selection, created_at, updated_at")
+    .select("build_id, name, selection, created_at, updated_at, description, photo_url, user_id")
     .eq("build_id", buildId)
     .eq("is_public", true)
     .maybeSingle<PublicSavedBuildRow>();
@@ -43,6 +51,16 @@ export default async function SharedBuildRoute({
   if (error || !data) {
     notFound();
   }
+
+  // La policy RLS profiles_select_public autorise déjà la lecture publique de
+  // toute la ligne (pré-existante, migration 20260819120000) : on restreint
+  // ici au seul champ username au niveau applicatif plutôt qu'au niveau RLS.
+  const { data: profile } = await supabase
+    .from(PROFILES_TABLE)
+    .select("username")
+    .eq("id", data.user_id)
+    .maybeSingle<PublicProfileRow>();
+  const authorUsername = profile?.username ?? null;
 
   const catalogs = await loadBuilderCatalogs();
   const [build] = parseCloudSavedBuildRecords(
@@ -87,10 +105,28 @@ export default async function SharedBuildRoute({
           <h1 className="mt-2 break-words text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
             {build.name}
           </h1>
+          {authorUsername ? (
+            <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
+              Par {authorUsername}
+            </p>
+          ) : null}
           <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
             Vue en lecture seule. Ouvre le Builder pour créer et sauvegarder
             ta propre configuration.
           </p>
+          {data.description ? (
+            <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--byfpv-text)]">
+              {data.description}
+            </p>
+          ) : null}
+          {data.photo_url ? (
+            // eslint-disable-next-line @next/next/no-img-element -- URL Supabase Storage dynamique, hors domaines connus de next/image
+            <img
+              src={data.photo_url}
+              alt={build.name}
+              className="mt-4 max-h-96 w-full max-w-2xl rounded-lg border border-[var(--byfpv-border)] object-cover"
+            />
+          ) : null}
         </header>
 
         {resolution.withdrawnStack ? (
