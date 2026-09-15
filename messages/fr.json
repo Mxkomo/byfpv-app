@@ -762,6 +762,20 @@
     }
   },
   "Community": {
+    "post": {
+      "byLine": "Par {username}",
+      "configurationHeading": "Configuration liée",
+      "editButton": "Modifier",
+      "deleteButton": "Supprimer",
+      "deleteConfirm": "Supprimer définitivement ce post ?",
+      "cancelButton": "Annuler",
+      "saveButton": "Enregistrer",
+      "titleLabel": "Titre",
+      "titleCounter": "{count} / 100",
+      "storyLabel": "Récit",
+      "storyCounter": "{count} / 5000",
+      "updated": "Post mis à jour."
+    },
     "new": {
       "metaTitle": "Publier un build — ByFPV",
       "title": "Publier un build",

@@ -762,6 +762,20 @@
     }
   },
   "Community": {
+    "post": {
+      "byLine": "By {username}",
+      "configurationHeading": "Linked configuration",
+      "editButton": "Edit",
+      "deleteButton": "Delete",
+      "deleteConfirm": "Permanently delete this post?",
+      "cancelButton": "Cancel",
+      "saveButton": "Save",
+      "titleLabel": "Title",
+      "titleCounter": "{count} / 100",
+      "storyLabel": "Story",
+      "storyCounter": "{count} / 5000",
+      "updated": "Post updated."
+    },
     "new": {
       "metaTitle": "Post a build — ByFPV",
       "title": "Post a build",
