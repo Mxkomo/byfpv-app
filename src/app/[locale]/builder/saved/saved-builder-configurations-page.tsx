@@ -247,7 +247,7 @@ function SavedBuildCard({
         </p>
       ) : null}
       <div className="mt-5 flex flex-col gap-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start">
           <button
             type="button"
             disabled={!canUse}
