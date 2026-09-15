@@ -648,7 +648,13 @@
         "signInRequired": "Connecte-toi pour partager cette configuration.",
         "tooManyShares": "Trop de sauvegardes en peu de temps : réessaie dans une minute.",
         "shareFailed": "Échec du partage de la configuration.",
-        "cloudLimitReached": "La limite de {limit} configurations sauvegardées dans le cloud est atteinte."
+        "cloudLimitReached": "La limite de {limit} configurations sauvegardées dans le cloud est atteinte.",
+        "buildNotFound": "Configuration introuvable.",
+        "photoRequired": "Choisis une image.",
+        "photoTooLarge": "L'image dépasse la taille maximale de 5 Mo.",
+        "photoUnsupportedFormat": "Format d'image non supporté (jpg, png ou webp uniquement).",
+        "photoUploadFailed": "Échec de l'envoi de la photo.",
+        "descriptionTooLong": "La description doit contenir au maximum 1000 caractères."
       }
     },
     "noCompatibleOptions": {

@@ -42,7 +42,16 @@ import { createClient } from "@/lib/supabase/server";
 import {
   loadCloudSavedBuilds,
   shareSavedBuilderConfiguration,
+  uploadBuildPhoto,
 } from "./cloud-saved-builds-actions";
+
+function makePhotoFile({
+  type = "image/png",
+  size = 1024,
+  name = "photo.png",
+}: { type?: string; size?: number; name?: string } = {}) {
+  return new File([new Uint8Array(size)], name, { type });
+}
 
 describe("loadCloudSavedBuilds", () => {
   it("returns an empty list when no user is authenticated", async () => {
@@ -283,5 +292,218 @@ describe("shareSavedBuilderConfiguration", () => {
     const result = await shareSavedBuilderConfiguration(build);
 
     expect(result).toEqual({ ok: true });
+  });
+});
+
+describe("uploadBuildPhoto", () => {
+  function mockSupabaseForUpload({
+    userId = "user-1",
+    existingBuild,
+    existingBuildError = null,
+    uploadError = null,
+    updateError = null,
+    publicUrl = "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.png",
+  }: {
+    userId?: string;
+    existingBuild: { photo_url: string | null } | null;
+    existingBuildError?: unknown;
+    uploadError?: unknown;
+    updateError?: unknown;
+    publicUrl?: string;
+  }) {
+    const maybeSingle = vi
+      .fn()
+      .mockResolvedValue({ data: existingBuild, error: existingBuildError });
+    const selectEq2 = vi.fn().mockReturnValue({ maybeSingle });
+    const selectEq1 = vi.fn().mockReturnValue({ eq: selectEq2 });
+    const select = vi.fn().mockReturnValue({ eq: selectEq1 });
+
+    const updateEq2 = vi.fn().mockResolvedValue({ error: updateError });
+    const updateEq1 = vi.fn().mockReturnValue({ eq: updateEq2 });
+    const update = vi.fn().mockReturnValue({ eq: updateEq1 });
+
+    const upload = vi.fn().mockResolvedValue({ error: uploadError });
+    const getPublicUrl = vi.fn().mockReturnValue({ data: { publicUrl } });
+    const remove = vi.fn().mockResolvedValue({ error: null });
+
+    vi.mocked(createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } } }),
+      },
+      from: vi.fn().mockReturnValue({ select, update }),
+      storage: {
+        from: vi.fn().mockReturnValue({ upload, getPublicUrl, remove }),
+      },
+    } as never);
+
+    return { select, selectEq1, selectEq2, update, updateEq1, updateEq2, upload, getPublicUrl, remove };
+  }
+
+  it("refuses to upload when no user is authenticated", async () => {
+    vi.mocked(createClient).mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
+    } as never);
+
+    const formData = new FormData();
+    formData.set("photo", makePhotoFile());
+
+    const result = await uploadBuildPhoto("build-1", formData);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Connecte-toi pour partager cette configuration.",
+    });
+  });
+
+  it("rejects when no file is provided", async () => {
+    mockSupabaseForUpload({ existingBuild: { photo_url: null } });
+
+    const result = await uploadBuildPhoto("build-1", new FormData());
+
+    expect(result).toEqual({ ok: false, error: "Choisis une image." });
+  });
+
+  it("rejects unsupported file formats", async () => {
+    mockSupabaseForUpload({ existingBuild: { photo_url: null } });
+    const formData = new FormData();
+    formData.set("photo", makePhotoFile({ type: "image/gif", name: "photo.gif" }));
+
+    const result = await uploadBuildPhoto("build-1", formData);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Format d'image non supporté (jpg, png ou webp uniquement).",
+    });
+  });
+
+  it("rejects files over the 5 MB limit", async () => {
+    mockSupabaseForUpload({ existingBuild: { photo_url: null } });
+    const formData = new FormData();
+    formData.set("photo", makePhotoFile({ size: 5 * 1024 * 1024 + 1 }));
+
+    const result = await uploadBuildPhoto("build-1", formData);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "L'image dépasse la taille maximale de 5 Mo.",
+    });
+  });
+
+  it("returns buildNotFound when the build doesn't belong to the user", async () => {
+    mockSupabaseForUpload({ existingBuild: null });
+    const formData = new FormData();
+    formData.set("photo", makePhotoFile());
+
+    const result = await uploadBuildPhoto("build-1", formData);
+
+    expect(result).toEqual({ ok: false, error: "Configuration introuvable." });
+  });
+
+  it("uploads to {user_id}/{build_id}.{ext} and updates photo_url on success", async () => {
+    const { upload, update, updateEq1, updateEq2 } = mockSupabaseForUpload({
+      existingBuild: { photo_url: null },
+      publicUrl:
+        "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.png",
+    });
+    const formData = new FormData();
+    formData.set("photo", makePhotoFile());
+
+    const result = await uploadBuildPhoto("build-1", formData);
+
+    expect(result).toEqual({
+      ok: true,
+      photoUrl:
+        "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.png",
+    });
+    expect(upload).toHaveBeenCalledWith(
+      "user-1/build-1.png",
+      expect.anything(),
+      { contentType: "image/png", upsert: true },
+    );
+    expect(update).toHaveBeenCalledWith({
+      photo_url:
+        "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.png",
+    });
+    expect(updateEq1).toHaveBeenCalledWith("user_id", "user-1");
+    expect(updateEq2).toHaveBeenCalledWith("build_id", "build-1");
+  });
+
+  it("removes the previous photo when the format changes", async () => {
+    const { remove } = mockSupabaseForUpload({
+      existingBuild: {
+        photo_url:
+          "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.jpg",
+      },
+    });
+    const formData = new FormData();
+    formData.set("photo", makePhotoFile({ type: "image/png", name: "photo.png" }));
+
+    const result = await uploadBuildPhoto("build-1", formData);
+
+    expect(result.ok).toBe(true);
+    expect(remove).toHaveBeenCalledWith(["user-1/build-1.jpg"]);
+  });
+
+  it("does not attempt to remove anything when re-uploading the same format", async () => {
+    const { remove } = mockSupabaseForUpload({
+      existingBuild: {
+        photo_url:
+          "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.png",
+      },
+    });
+    const formData = new FormData();
+    formData.set("photo", makePhotoFile({ type: "image/png", name: "photo.png" }));
+
+    const result = await uploadBuildPhoto("build-1", formData);
+
+    expect(result.ok).toBe(true);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("returns photoUploadFailed when the storage upload errors", async () => {
+    mockSupabaseForUpload({
+      existingBuild: { photo_url: null },
+      uploadError: new Error("boom"),
+    });
+    const formData = new FormData();
+    formData.set("photo", makePhotoFile());
+
+    const result = await uploadBuildPhoto("build-1", formData);
+
+    expect(result).toEqual({ ok: false, error: "Échec de l'envoi de la photo." });
+  });
+
+  it("returns photoUploadFailed when the photo_url update errors", async () => {
+    mockSupabaseForUpload({
+      existingBuild: { photo_url: null },
+      updateError: new Error("boom"),
+    });
+    const formData = new FormData();
+    formData.set("photo", makePhotoFile());
+
+    const result = await uploadBuildPhoto("build-1", formData);
+
+    expect(result).toEqual({ ok: false, error: "Échec de l'envoi de la photo." });
+  });
+
+  it("rate-limits repeated uploads from the same authenticated user beyond 10 per minute", async () => {
+    const userId = "user-photo-rate-limit-target";
+    mockSupabaseForUpload({ userId, existingBuild: { photo_url: null } });
+
+    for (let i = 0; i < 10; i += 1) {
+      const formData = new FormData();
+      formData.set("photo", makePhotoFile());
+      const result = await uploadBuildPhoto("build-1", formData);
+      expect(result.ok).toBe(true);
+    }
+
+    const formData = new FormData();
+    formData.set("photo", makePhotoFile());
+    const result = await uploadBuildPhoto("build-1", formData);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Trop de sauvegardes en peu de temps : réessaie dans une minute.",
+    });
   });
 });

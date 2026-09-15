@@ -139,3 +139,115 @@ export async function shareSavedBuilderConfiguration(build: {
 
   return { ok: true };
 }
+
+const BUILD_PHOTOS_BUCKET = "build-photos";
+const MAX_BUILD_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MiB, matches the
+// bucket's file_size_limit (see migration
+// 20260915130000_add_build_photos_storage_bucket.sql) — checked here too so
+// oversized uploads fail fast with a clear message instead of a raw storage
+// error.
+const BUILD_PHOTO_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+// Anti-abus : l'upload d'image est plus coûteux (bande passante, stockage)
+// qu'une simple écriture de ligne, fenêtre plus stricte que le partage.
+const UPLOAD_BUILD_PHOTO_RATE_LIMIT = createInMemoryRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 10,
+});
+
+function buildPhotoStoragePathFromPublicUrl(publicUrl: string): string | null {
+  const marker = `/object/public/${BUILD_PHOTOS_BUCKET}/`;
+  const index = publicUrl.indexOf(marker);
+  return index === -1 ? null : publicUrl.slice(index + marker.length);
+}
+
+export type UploadBuildPhotoResult =
+  | { ok: true; photoUrl: string }
+  | { ok: false; error: string };
+
+export async function uploadBuildPhoto(
+  buildId: string,
+  formData: FormData,
+): Promise<UploadBuildPhotoResult> {
+  const t = await getTranslations("Builder.saved.errors");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: t("signInRequired") };
+  }
+
+  const rateLimitResult = UPLOAD_BUILD_PHOTO_RATE_LIMIT.consume(user.id);
+  if (!rateLimitResult.allowed) {
+    return { ok: false, error: t("tooManyShares") };
+  }
+
+  const file = formData.get("photo");
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, error: t("photoRequired") };
+  }
+
+  const extension = BUILD_PHOTO_EXTENSION_BY_MIME_TYPE[file.type];
+  if (!extension) {
+    return { ok: false, error: t("photoUnsupportedFormat") };
+  }
+
+  if (file.size > MAX_BUILD_PHOTO_SIZE_BYTES) {
+    return { ok: false, error: t("photoTooLarge") };
+  }
+
+  const { data: existingBuild, error: existingBuildError } = await supabase
+    .from(USER_SAVED_BUILDS_TABLE)
+    .select("photo_url")
+    .eq("user_id", user.id)
+    .eq("build_id", buildId)
+    .maybeSingle<{ photo_url: string | null }>();
+
+  if (existingBuildError || !existingBuild) {
+    return { ok: false, error: t("buildNotFound") };
+  }
+
+  const path = `${user.id}/${buildId}.${extension}`;
+  const previousPath = existingBuild.photo_url
+    ? buildPhotoStoragePathFromPublicUrl(existingBuild.photo_url)
+    : null;
+
+  const { error: uploadError } = await supabase.storage
+    .from(BUILD_PHOTOS_BUCKET)
+    .upload(path, file, { contentType: file.type, upsert: true });
+
+  if (uploadError) {
+    return { ok: false, error: t("photoUploadFailed") };
+  }
+
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from(BUILD_PHOTOS_BUCKET).getPublicUrl(path);
+
+  const { error: updateError } = await supabase
+    .from(USER_SAVED_BUILDS_TABLE)
+    .update({ photo_url: publicUrl })
+    .eq("user_id", user.id)
+    .eq("build_id", buildId);
+
+  if (updateError) {
+    return { ok: false, error: t("photoUploadFailed") };
+  }
+
+  // Le remplacement par un fichier de même extension écrase déjà l'objet en
+  // place (upsert). Ce n'est qu'un changement de format (ex. png -> webp)
+  // qui laisse un fichier orphelin sous l'ancien chemin — supprimé une fois
+  // le nouveau photo_url confirmé en base, jamais avant (en cas d'échec de
+  // l'upload ou de l'update, l'ancienne photo doit rester intacte).
+  if (previousPath && previousPath !== path) {
+    await supabase.storage.from(BUILD_PHOTOS_BUCKET).remove([previousPath]);
+  }
+
+  return { ok: true, photoUrl: publicUrl };
+}

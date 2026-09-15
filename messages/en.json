@@ -648,7 +648,13 @@
         "signInRequired": "Log in to share this build.",
         "tooManyShares": "Too many saves in a short time — try again in a minute.",
         "shareFailed": "Couldn't share the build.",
-        "cloudLimitReached": "The limit of {limit} builds saved in the cloud has been reached."
+        "cloudLimitReached": "The limit of {limit} builds saved in the cloud has been reached.",
+        "buildNotFound": "Build not found.",
+        "photoRequired": "Choose an image.",
+        "photoTooLarge": "The image exceeds the 5 MB size limit.",
+        "photoUnsupportedFormat": "Unsupported image format (jpg, png, or webp only).",
+        "photoUploadFailed": "Couldn't upload the photo.",
+        "descriptionTooLong": "The description must be at most 1000 characters long."
       }
     },
     "noCompatibleOptions": {
