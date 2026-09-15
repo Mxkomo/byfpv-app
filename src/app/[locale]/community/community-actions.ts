@@ -1,0 +1,401 @@
+"use server";
+
+import { getTranslations } from "next-intl/server";
+import { createClient } from "@/lib/supabase/server";
+import { createInMemoryRateLimiter } from "../../../server/rate-limit/in-memory-rate-limiter";
+
+const USER_SAVED_BUILDS_TABLE = "user_saved_builds";
+const COMMUNITY_POSTS_TABLE = "community_posts";
+const COMMUNITY_POST_PHOTOS_TABLE = "community_post_photos";
+const COMMUNITY_PHOTOS_BUCKET = "community-photos";
+
+const MAX_COMMUNITY_POST_TITLE_LENGTH = 100;
+const MIN_COMMUNITY_POST_TITLE_LENGTH = 3;
+const MAX_COMMUNITY_POST_STORY_LENGTH = 5000;
+const MAX_COMMUNITY_POST_PHOTOS = 10;
+
+const MAX_COMMUNITY_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MiB, matches the
+// bucket's file_size_limit (see migration
+// 20260915150000_add_community_photos_storage_bucket.sql).
+const COMMUNITY_PHOTO_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+// Même politique que build-photos/updateBuildDescription : les mutations de
+// texte tolèrent 60 requêtes/min, l'upload de photo (coût stockage/bande
+// passante) est plus restreint à 10/min.
+const CREATE_COMMUNITY_POST_RATE_LIMIT = createInMemoryRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 20,
+});
+const UPDATE_COMMUNITY_POST_RATE_LIMIT = createInMemoryRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 60,
+});
+const DELETE_COMMUNITY_POST_RATE_LIMIT = createInMemoryRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 20,
+});
+const UPLOAD_COMMUNITY_POST_PHOTO_RATE_LIMIT = createInMemoryRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 10,
+});
+const DELETE_COMMUNITY_POST_PHOTO_RATE_LIMIT = createInMemoryRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 20,
+});
+
+function validateCommunityPostFields(title: string, story: string | null) {
+  const trimmedTitle = title.trim();
+  const trimmedStory = story?.trim() ?? "";
+
+  if (
+    trimmedTitle.length < MIN_COMMUNITY_POST_TITLE_LENGTH ||
+    trimmedTitle.length > MAX_COMMUNITY_POST_TITLE_LENGTH
+  ) {
+    return { ok: false as const, errorKey: "titleInvalid" as const };
+  }
+
+  if (trimmedStory.length > MAX_COMMUNITY_POST_STORY_LENGTH) {
+    return { ok: false as const, errorKey: "storyTooLong" as const };
+  }
+
+  return {
+    ok: true as const,
+    title: trimmedTitle,
+    story: trimmedStory.length === 0 ? null : trimmedStory,
+  };
+}
+
+export type CreateCommunityPostResult =
+  | { ok: true; postId: string }
+  | { ok: false; error: string };
+
+export async function createCommunityPost(
+  savedBuildId: string,
+  title: string,
+  story: string | null,
+): Promise<CreateCommunityPostResult> {
+  const t = await getTranslations("Community.errors");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: t("signInRequired") };
+  }
+
+  const rateLimitResult = CREATE_COMMUNITY_POST_RATE_LIMIT.consume(user.id);
+  if (!rateLimitResult.allowed) {
+    return { ok: false, error: t("tooManyRequests") };
+  }
+
+  const validation = validateCommunityPostFields(title, story);
+  if (!validation.ok) {
+    return { ok: false, error: t(validation.errorKey) };
+  }
+
+  const { data: ownedBuild, error: ownedBuildError } = await supabase
+    .from(USER_SAVED_BUILDS_TABLE)
+    .select("id")
+    .eq("id", savedBuildId)
+    .eq("user_id", user.id)
+    .maybeSingle<{ id: string }>();
+
+  if (ownedBuildError || !ownedBuild) {
+    return { ok: false, error: t("buildNotFound") };
+  }
+
+  const { data, error } = await supabase
+    .from(COMMUNITY_POSTS_TABLE)
+    .insert({
+      user_id: user.id,
+      saved_build_id: savedBuildId,
+      title: validation.title,
+      story: validation.story,
+    })
+    .select("id")
+    .single<{ id: string }>();
+
+  if (error || !data) {
+    return { ok: false, error: t("createFailed") };
+  }
+
+  return { ok: true, postId: data.id };
+}
+
+export type UpdateCommunityPostResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+export async function updateCommunityPost(
+  postId: string,
+  title: string,
+  story: string | null,
+): Promise<UpdateCommunityPostResult> {
+  const t = await getTranslations("Community.errors");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: t("signInRequired") };
+  }
+
+  const rateLimitResult = UPDATE_COMMUNITY_POST_RATE_LIMIT.consume(user.id);
+  if (!rateLimitResult.allowed) {
+    return { ok: false, error: t("tooManyRequests") };
+  }
+
+  const validation = validateCommunityPostFields(title, story);
+  if (!validation.ok) {
+    return { ok: false, error: t(validation.errorKey) };
+  }
+
+  const { data, error } = await supabase
+    .from(COMMUNITY_POSTS_TABLE)
+    .update({ title: validation.title, story: validation.story })
+    .eq("id", postId)
+    .eq("user_id", user.id)
+    .select("id");
+
+  if (error) {
+    return { ok: false, error: t("updateFailed") };
+  }
+
+  if (!data || data.length === 0) {
+    return { ok: false, error: t("postNotFound") };
+  }
+
+  return { ok: true };
+}
+
+export type DeleteCommunityPostResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+export async function deleteCommunityPost(
+  postId: string,
+): Promise<DeleteCommunityPostResult> {
+  const t = await getTranslations("Community.errors");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: t("signInRequired") };
+  }
+
+  const rateLimitResult = DELETE_COMMUNITY_POST_RATE_LIMIT.consume(user.id);
+  if (!rateLimitResult.allowed) {
+    return { ok: false, error: t("tooManyRequests") };
+  }
+
+  const { data, error } = await supabase
+    .from(COMMUNITY_POSTS_TABLE)
+    .delete()
+    .eq("id", postId)
+    .eq("user_id", user.id)
+    .select("id");
+
+  if (error) {
+    return { ok: false, error: t("deleteFailed") };
+  }
+
+  if (!data || data.length === 0) {
+    return { ok: false, error: t("postNotFound") };
+  }
+
+  // Le ON DELETE CASCADE supprime les lignes community_post_photos, mais pas
+  // les fichiers Storage sous-jacents : on les retire du dossier
+  // {user_id}/{postId}/ séparément, en best-effort après le succès de la
+  // suppression en base (un échec de nettoyage Storage ne doit pas faire
+  // échouer la suppression du post, déjà actée côté données).
+  const { data: objects } = await supabase.storage
+    .from(COMMUNITY_PHOTOS_BUCKET)
+    .list(`${user.id}/${postId}`);
+
+  if (objects && objects.length > 0) {
+    await supabase.storage
+      .from(COMMUNITY_PHOTOS_BUCKET)
+      .remove(objects.map((object) => `${user.id}/${postId}/${object.name}`));
+  }
+
+  return { ok: true };
+}
+
+export type UploadCommunityPostPhotoResult =
+  | { ok: true; photoId: string; photoUrl: string }
+  | { ok: false; error: string };
+
+export async function uploadCommunityPostPhoto(
+  postId: string,
+  formData: FormData,
+  index: number,
+): Promise<UploadCommunityPostPhotoResult> {
+  const t = await getTranslations("Community.errors");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: t("signInRequired") };
+  }
+
+  const rateLimitResult = UPLOAD_COMMUNITY_POST_PHOTO_RATE_LIMIT.consume(
+    user.id,
+  );
+  if (!rateLimitResult.allowed) {
+    return { ok: false, error: t("tooManyRequests") };
+  }
+
+  const file = formData.get("photo");
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, error: t("photoRequired") };
+  }
+
+  const extension = COMMUNITY_PHOTO_EXTENSION_BY_MIME_TYPE[file.type];
+  if (!extension) {
+    return { ok: false, error: t("photoUnsupportedFormat") };
+  }
+
+  if (file.size > MAX_COMMUNITY_PHOTO_SIZE_BYTES) {
+    return { ok: false, error: t("photoTooLarge") };
+  }
+
+  const { data: ownedPost, error: ownedPostError } = await supabase
+    .from(COMMUNITY_POSTS_TABLE)
+    .select("id")
+    .eq("id", postId)
+    .eq("user_id", user.id)
+    .maybeSingle<{ id: string }>();
+
+  if (ownedPostError || !ownedPost) {
+    return { ok: false, error: t("postNotFound") };
+  }
+
+  const { count: existingPhotoCount, error: countError } = await supabase
+    .from(COMMUNITY_POST_PHOTOS_TABLE)
+    .select("id", { count: "exact", head: true })
+    .eq("post_id", postId);
+
+  if (countError) {
+    return { ok: false, error: t("photoUploadFailed") };
+  }
+
+  if ((existingPhotoCount ?? 0) >= MAX_COMMUNITY_POST_PHOTOS) {
+    return { ok: false, error: t("photoLimitReached") };
+  }
+
+  const path = `${user.id}/${postId}/${index}.${extension}`;
+  const { error: uploadError } = await supabase.storage
+    .from(COMMUNITY_PHOTOS_BUCKET)
+    .upload(path, file, { contentType: file.type, upsert: true });
+
+  if (uploadError) {
+    return { ok: false, error: t("photoUploadFailed") };
+  }
+
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from(COMMUNITY_PHOTOS_BUCKET).getPublicUrl(path);
+
+  const { data: photoRow, error: insertError } = await supabase
+    .from(COMMUNITY_POST_PHOTOS_TABLE)
+    .insert({ post_id: postId, photo_url: publicUrl, display_order: index })
+    .select("id")
+    .single<{ id: string }>();
+
+  if (insertError || !photoRow) {
+    // La photo est déjà en Storage mais sa ligne n'existe pas : on la
+    // retire pour ne pas laisser un fichier orphelin sans référence.
+    await supabase.storage.from(COMMUNITY_PHOTOS_BUCKET).remove([path]);
+
+    return {
+      ok: false,
+      error:
+        insertError?.code === "check_violation" ||
+        insertError?.message?.includes("10 photos")
+          ? t("photoLimitReached")
+          : t("photoUploadFailed"),
+    };
+  }
+
+  return { ok: true, photoId: photoRow.id, photoUrl: publicUrl };
+}
+
+export type DeleteCommunityPostPhotoResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+function communityPhotoStoragePathFromPublicUrl(
+  publicUrl: string,
+): string | null {
+  const marker = `/object/public/${COMMUNITY_PHOTOS_BUCKET}/`;
+  const index = publicUrl.indexOf(marker);
+  return index === -1 ? null : publicUrl.slice(index + marker.length);
+}
+
+export async function deleteCommunityPostPhoto(
+  photoId: string,
+): Promise<DeleteCommunityPostPhotoResult> {
+  const t = await getTranslations("Community.errors");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: t("signInRequired") };
+  }
+
+  const rateLimitResult = DELETE_COMMUNITY_POST_PHOTO_RATE_LIMIT.consume(
+    user.id,
+  );
+  if (!rateLimitResult.allowed) {
+    return { ok: false, error: t("tooManyRequests") };
+  }
+
+  const { data: photo, error: photoError } = await supabase
+    .from(COMMUNITY_POST_PHOTOS_TABLE)
+    .select("id, photo_url, post_id")
+    .eq("id", photoId)
+    .maybeSingle<{ id: string; photo_url: string; post_id: string }>();
+
+  if (photoError || !photo) {
+    return { ok: false, error: t("photoNotFound") };
+  }
+
+  const { data: ownedPost, error: ownedPostError } = await supabase
+    .from(COMMUNITY_POSTS_TABLE)
+    .select("id")
+    .eq("id", photo.post_id)
+    .eq("user_id", user.id)
+    .maybeSingle<{ id: string }>();
+
+  if (ownedPostError || !ownedPost) {
+    return { ok: false, error: t("photoNotFound") };
+  }
+
+  const { error: deleteError } = await supabase
+    .from(COMMUNITY_POST_PHOTOS_TABLE)
+    .delete()
+    .eq("id", photoId);
+
+  if (deleteError) {
+    return { ok: false, error: t("photoDeleteFailed") };
+  }
+
+  const path = communityPhotoStoragePathFromPublicUrl(photo.photo_url);
+  if (path) {
+    await supabase.storage.from(COMMUNITY_PHOTOS_BUCKET).remove([path]);
+  }
+
+  return { ok: true };
+}

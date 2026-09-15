@@ -761,6 +761,26 @@
       "manualLinksLabel": "Offer links to copy manually"
     }
   },
+  "Community": {
+    "errors": {
+      "signInRequired": "Sign in to post to the community.",
+      "tooManyRequests": "Too many actions in a short time: try again in a minute.",
+      "titleInvalid": "The title must be between 3 and 100 characters.",
+      "storyTooLong": "The story must be at most 5000 characters.",
+      "buildNotFound": "Build not found or you don't own it.",
+      "postNotFound": "Post not found.",
+      "createFailed": "Failed to create the post.",
+      "updateFailed": "Failed to update the post.",
+      "deleteFailed": "Failed to delete the post.",
+      "photoRequired": "Choose an image.",
+      "photoTooLarge": "The image exceeds the maximum size of 5 MB.",
+      "photoUnsupportedFormat": "Unsupported image format (jpg, png or webp only).",
+      "photoLimitReached": "A post cannot have more than 10 photos.",
+      "photoUploadFailed": "Failed to upload the photo.",
+      "photoNotFound": "Photo not found.",
+      "photoDeleteFailed": "Failed to delete the photo."
+    }
+  },
   "SiteHeader": {
     "logoAlt": "ByFPV — back to home",
     "beta": "BETA",

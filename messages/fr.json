@@ -761,6 +761,26 @@
       "manualLinksLabel": "Liens des offres à copier manuellement"
     }
   },
+  "Community": {
+    "errors": {
+      "signInRequired": "Connecte-toi pour publier sur la communauté.",
+      "tooManyRequests": "Trop d'actions en peu de temps : réessaie dans une minute.",
+      "titleInvalid": "Le titre doit contenir entre 3 et 100 caractères.",
+      "storyTooLong": "Le récit doit contenir au maximum 5000 caractères.",
+      "buildNotFound": "Configuration introuvable ou vous n'en êtes pas propriétaire.",
+      "postNotFound": "Post introuvable.",
+      "createFailed": "Échec de la création du post.",
+      "updateFailed": "Échec de la mise à jour du post.",
+      "deleteFailed": "Échec de la suppression du post.",
+      "photoRequired": "Choisis une image.",
+      "photoTooLarge": "L'image dépasse la taille maximale de 5 Mo.",
+      "photoUnsupportedFormat": "Format d'image non supporté (jpg, png ou webp uniquement).",
+      "photoLimitReached": "Un post ne peut pas avoir plus de 10 photos.",
+      "photoUploadFailed": "Échec de l'envoi de la photo.",
+      "photoNotFound": "Photo introuvable.",
+      "photoDeleteFailed": "Échec de la suppression de la photo."
+    }
+  },
   "SiteHeader": {
     "logoAlt": "ByFPV — retour à l’accueil",
     "beta": "BETA",
