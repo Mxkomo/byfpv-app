@@ -3,6 +3,8 @@
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { createInMemoryRateLimiter } from "../../../server/rate-limit/in-memory-rate-limiter";
+import type { BuilderSelectionIds } from "../builder/builder-battery-selection";
+import { isBuilderSelectionEmpty } from "../builder/builder-selection-state";
 
 const USER_SAVED_BUILDS_TABLE = "user_saved_builds";
 const COMMUNITY_POSTS_TABLE = "community_posts";
@@ -69,13 +71,16 @@ function validateCommunityPostFields(title: string, story: string | null) {
   };
 }
 
-export type CommunityEligibleBuild = { id: string; name: string };
+export type CommunityEligibleBuild = {
+  id: string;
+  name: string;
+  selection: unknown;
+};
 
-// Un post communautaire doit rester lisible par n'importe quel visiteur
-// anonyme (RLS community_posts : select public), y compris la configuration
-// du build lié qu'il affiche (Étape 5). Seuls les builds déjà partagés
-// publiquement (is_public = true) sont donc proposés ici : un build privé
-// resterait invisible pour les autres visiteurs via user_saved_builds_select_public.
+// Un post communautaire porte désormais sa propre copie de la sélection
+// (voir migration 20260915160000) : le build source n'a plus besoin d'être
+// public pour servir de point de départ, puisque le post ne dépend plus de
+// user_saved_builds pour son affichage.
 export async function listOwnCommunityEligibleBuilds(): Promise<
   CommunityEligibleBuild[]
 > {
@@ -90,9 +95,8 @@ export async function listOwnCommunityEligibleBuilds(): Promise<
 
   const { data, error } = await supabase
     .from(USER_SAVED_BUILDS_TABLE)
-    .select("id, name")
+    .select("id, name, selection")
     .eq("user_id", user.id)
-    .eq("is_public", true)
     .order("updated_at", { ascending: false });
 
   if (error || !data) {
@@ -107,9 +111,10 @@ export type CreateCommunityPostResult =
   | { ok: false; error: string };
 
 export async function createCommunityPost(
-  savedBuildId: string,
+  selection: BuilderSelectionIds,
   title: string,
   story: string | null,
+  savedBuildId?: string | null,
 ): Promise<CreateCommunityPostResult> {
   const t = await getTranslations("Community.errors");
   const supabase = await createClient();
@@ -131,24 +136,35 @@ export async function createCommunityPost(
     return { ok: false, error: t(validation.errorKey) };
   }
 
-  const { data: ownedBuild, error: ownedBuildError } = await supabase
-    .from(USER_SAVED_BUILDS_TABLE)
-    .select("id")
-    .eq("id", savedBuildId)
-    .eq("user_id", user.id)
-    .maybeSingle<{ id: string }>();
+  if (isBuilderSelectionEmpty(selection)) {
+    return { ok: false, error: t("emptySelection") };
+  }
 
-  if (ownedBuildError || !ownedBuild) {
-    return { ok: false, error: t("buildNotFound") };
+  // savedBuildId n'est plus qu'une référence informative ("copié depuis ce
+  // build") — voir migration 20260915160000 — mais on vérifie tout de même
+  // sa propriété quand il est fourni, pour ne jamais enregistrer une
+  // référence vers le build de quelqu'un d'autre.
+  if (savedBuildId) {
+    const { data: ownedBuild, error: ownedBuildError } = await supabase
+      .from(USER_SAVED_BUILDS_TABLE)
+      .select("id")
+      .eq("id", savedBuildId)
+      .eq("user_id", user.id)
+      .maybeSingle<{ id: string }>();
+
+    if (ownedBuildError || !ownedBuild) {
+      return { ok: false, error: t("buildNotFound") };
+    }
   }
 
   const { data, error } = await supabase
     .from(COMMUNITY_POSTS_TABLE)
     .insert({
       user_id: user.id,
-      saved_build_id: savedBuildId,
+      saved_build_id: savedBuildId ?? null,
       title: validation.title,
       story: validation.story,
+      selection,
     })
     .select("id")
     .single<{ id: string }>();

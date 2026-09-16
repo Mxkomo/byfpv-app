@@ -44,6 +44,12 @@
       "title": "Compare avant de choisir",
       "description": "Compare jusqu’à quatre composants d’une même catégorie côte à côte — prix, poids, caractéristiques techniques — avant de les ajouter à ta configuration.",
       "cta": "Ouvrir le comparateur"
+    },
+    "communityBuilds": {
+      "title": "Découvre les configurations de la communauté",
+      "description": "Des pilotes ByFPV partagent leurs builds, leurs photos et leur histoire. Trouve l'inspiration pour ta prochaine configuration.",
+      "cta": "Voir la communauté",
+      "recentPhotoAlt": "Photo d'un build partagé par la communauté"
     }
   },
   "CatalogComponentCard": {
@@ -762,6 +768,14 @@
     }
   },
   "Community": {
+    "index": {
+      "metaTitle": "Communauté — ByFPV",
+      "title": "Communauté",
+      "subtitle": "Découvre les configurations construites et partagées par les pilotes ByFPV.",
+      "publishCta": "Publier un build",
+      "empty": "Aucun post pour l'instant — sois le premier à partager ta configuration !",
+      "byLine": "Par {username}"
+    },
     "post": {
       "byLine": "Par {username}",
       "configurationHeading": "Configuration liée",
@@ -780,10 +794,19 @@
       "metaTitle": "Publier un build — ByFPV",
       "title": "Publier un build",
       "subtitle": "Partage la construction, ses photos et son histoire avec la communauté.",
+      "sourceHeading": "Configuration",
+      "sourceSavedOption": "Utiliser une de mes configurations sauvegardées",
+      "sourceNewOption": "Créer une nouvelle configuration",
       "buildLabel": "Configuration source",
       "buildPlaceholder": "Choisis une configuration",
-      "noBuildsMessage": "Tu n'as encore aucune configuration partagée publiquement.",
-      "noBuildsCta": "Va dans Mes configurations pour en partager une d'abord.",
+      "noBuildsMessage": "Tu n'as encore aucune configuration sauvegardée.",
+      "configureInBuilderButton": "Configurer dans le Builder",
+      "selectionProgress": "{count} / {total} composants sélectionnés",
+      "selectionIncomplete": "Configuration incomplète — tu peux quand même publier, ou continuer à la compléter dans le Builder.",
+      "selectionReady": "Configuration complète.",
+      "selectionEmpty": "Aucun composant sélectionné pour l'instant.",
+      "builderFlowBanner": "Tu configures une nouvelle configuration pour ton post communautaire.",
+      "builderFlowBannerCta": "Continuer vers mon post",
       "titleLabel": "Titre",
       "titleCounter": "{count} / 100",
       "storyLabel": "Récit",
@@ -803,6 +826,7 @@
       "tooManyRequests": "Trop d'actions en peu de temps : réessaie dans une minute.",
       "titleInvalid": "Le titre doit contenir entre 3 et 100 caractères.",
       "storyTooLong": "Le récit doit contenir au maximum 5000 caractères.",
+      "emptySelection": "Choisis au moins un composant pour ta configuration.",
       "buildNotFound": "Configuration introuvable ou vous n'en êtes pas propriétaire.",
       "postNotFound": "Post introuvable.",
       "createFailed": "Échec de la création du post.",
@@ -826,7 +850,8 @@
     "nav": {
       "builder": "Builder",
       "components": "Composants",
-      "savedConfigurations": "Configurations"
+      "savedConfigurations": "Configurations",
+      "community": "Communauté"
     },
     "comparisonBadgeAriaLabel": "{count, plural, one {Comparateur, un composant} other {Comparateur, # composants}}"
   },

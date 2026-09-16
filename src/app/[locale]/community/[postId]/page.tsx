@@ -10,14 +10,14 @@ import { CommunityPostOwnerActions } from "./community-post-owner-actions";
 const COMMUNITY_POSTS_TABLE = "community_posts";
 const COMMUNITY_POST_PHOTOS_TABLE = "community_post_photos";
 const PROFILES_TABLE = "profiles";
-const USER_SAVED_BUILDS_TABLE = "user_saved_builds";
 
 type CommunityPostRow = {
   id: string;
   user_id: string;
-  saved_build_id: string;
+  saved_build_id: string | null;
   title: string;
   story: string | null;
+  selection: unknown;
   created_at: string;
   updated_at: string;
 };
@@ -29,14 +29,6 @@ type CommunityPostPhotoRow = {
 };
 
 type PublicProfileRow = { username: string | null };
-
-type SavedBuildRow = {
-  build_id: string;
-  name: string;
-  selection: unknown;
-  created_at: string;
-  updated_at: string;
-};
 
 export async function generateMetadata({
   params,
@@ -70,7 +62,9 @@ export default async function CommunityPostPage({
 
   const { data: post, error: postError } = await supabase
     .from(COMMUNITY_POSTS_TABLE)
-    .select("id, user_id, saved_build_id, title, story, created_at, updated_at")
+    .select(
+      "id, user_id, saved_build_id, title, story, selection, created_at, updated_at",
+    )
     .eq("id", postId)
     .maybeSingle<CommunityPostRow>();
 
@@ -78,41 +72,35 @@ export default async function CommunityPostPage({
     notFound();
   }
 
-  const [{ data: photos }, { data: profile }, { data: savedBuild }] =
-    await Promise.all([
-      supabase
-        .from(COMMUNITY_POST_PHOTOS_TABLE)
-        .select("id, photo_url, display_order")
-        .eq("post_id", post.id)
-        .order("display_order", { ascending: true }),
-      // La policy RLS profiles_select_public autorise déjà la lecture publique
-      // de toute la ligne (pré-existante, migration 20260819120000) : on
-      // restreint ici au seul champ username au niveau applicatif.
-      supabase
-        .from(PROFILES_TABLE)
-        .select("username")
-        .eq("id", post.user_id)
-        .maybeSingle<PublicProfileRow>(),
-      supabase
-        .from(USER_SAVED_BUILDS_TABLE)
-        .select("build_id, name, selection, created_at, updated_at")
-        .eq("id", post.saved_build_id)
-        .maybeSingle<SavedBuildRow>(),
-    ]);
-
-  if (!savedBuild) {
-    notFound();
-  }
+  const [{ data: photos }, { data: profile }] = await Promise.all([
+    supabase
+      .from(COMMUNITY_POST_PHOTOS_TABLE)
+      .select("id, photo_url, display_order")
+      .eq("post_id", post.id)
+      .order("display_order", { ascending: true }),
+    // La policy RLS profiles_select_public autorise déjà la lecture publique
+    // de toute la ligne (pré-existante, migration 20260819120000) : on
+    // restreint ici au seul champ username au niveau applicatif.
+    supabase
+      .from(PROFILES_TABLE)
+      .select("username")
+      .eq("id", post.user_id)
+      .maybeSingle<PublicProfileRow>(),
+  ]);
 
   const catalogs = await loadBuilderCatalogs();
+  // Le post porte sa propre copie de la sélection (migration 20260915160000)
+  // : plus de dépendance à user_saved_builds pour la résoudre et l'afficher,
+  // le build source (saved_build_id) n'étant plus qu'une référence
+  // informative, potentiellement absente ou supprimée entre-temps.
   const [build] = parseCloudSavedBuildRecords(
     [
       {
-        id: savedBuild.build_id,
-        name: savedBuild.name,
-        selection: savedBuild.selection,
-        createdAt: savedBuild.created_at,
-        updatedAt: savedBuild.updated_at,
+        id: post.id,
+        name: post.title,
+        selection: post.selection,
+        createdAt: post.created_at,
+        updatedAt: post.updated_at,
       },
     ],
     catalogs,

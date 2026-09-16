@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "../../../../i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { loadBuilderCatalogs } from "../../builder/load-builder-catalogs";
 import { listOwnCommunityEligibleBuilds } from "../community-actions";
 import { NewCommunityPostForm } from "./new-community-post-form";
 
@@ -27,7 +28,10 @@ export default async function NewCommunityPostPage() {
   }
 
   const t = await getTranslations("Community.new");
-  const builds = await listOwnCommunityEligibleBuilds();
+  const [builds, catalogs] = await Promise.all([
+    listOwnCommunityEligibleBuilds(),
+    loadBuilderCatalogs(),
+  ]);
 
   return (
     <main className="byfpv-builder-page px-5 py-8 sm:px-8">
@@ -41,18 +45,7 @@ export default async function NewCommunityPostPage() {
           </p>
         </header>
 
-        {builds.length === 0 ? (
-          <div className="rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-5 shadow-lg">
-            <p className="text-sm font-semibold text-[var(--byfpv-text)]">
-              {t("noBuildsMessage")}
-            </p>
-            <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
-              {t("noBuildsCta")}
-            </p>
-          </div>
-        ) : (
-          <NewCommunityPostForm builds={builds} />
-        )}
+        <NewCommunityPostForm builds={builds} catalogs={catalogs} />
       </section>
     </main>
   );

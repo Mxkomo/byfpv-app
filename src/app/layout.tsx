@@ -115,6 +115,12 @@ export default async function RootLayout({
                     >
                       {t("nav.savedConfigurations")}
                     </Link>
+                    <Link
+                      href={getLocalizedPathname(locale, "/community")}
+                      className={NAV_LINK_CLASSNAME}
+                    >
+                      {t("nav.community")}
+                    </Link>
                   </>
                 }
                 desktopAuthStatus={

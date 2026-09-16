@@ -44,6 +44,12 @@
       "title": "Compare before you choose",
       "description": "Compare up to four components from the same category side by side — price, weight, technical specs — before adding them to your build.",
       "cta": "Open the comparison tool"
+    },
+    "communityBuilds": {
+      "title": "Discover community builds",
+      "description": "ByFPV pilots share their builds, photos, and stories. Find inspiration for your next configuration.",
+      "cta": "See the community",
+      "recentPhotoAlt": "Photo of a build shared by the community"
     }
   },
   "CatalogComponentCard": {
@@ -762,6 +768,14 @@
     }
   },
   "Community": {
+    "index": {
+      "metaTitle": "Community — ByFPV",
+      "title": "Community",
+      "subtitle": "Discover builds put together and shared by ByFPV pilots.",
+      "publishCta": "Post a build",
+      "empty": "No posts yet — be the first to share your build!",
+      "byLine": "By {username}"
+    },
     "post": {
       "byLine": "By {username}",
       "configurationHeading": "Linked configuration",
@@ -780,10 +794,19 @@
       "metaTitle": "Post a build — ByFPV",
       "title": "Post a build",
       "subtitle": "Share the build, its photos and its story with the community.",
+      "sourceHeading": "Configuration",
+      "sourceSavedOption": "Use one of my saved configurations",
+      "sourceNewOption": "Create a new configuration",
       "buildLabel": "Source configuration",
       "buildPlaceholder": "Choose a configuration",
-      "noBuildsMessage": "You don't have any publicly shared configuration yet.",
-      "noBuildsCta": "Go to My configurations to share one first.",
+      "noBuildsMessage": "You don't have any saved configuration yet.",
+      "configureInBuilderButton": "Configure in the Builder",
+      "selectionProgress": "{count} / {total} components selected",
+      "selectionIncomplete": "Incomplete configuration — you can still publish, or keep completing it in the Builder.",
+      "selectionReady": "Complete configuration.",
+      "selectionEmpty": "No component selected yet.",
+      "builderFlowBanner": "You're configuring a new build for your community post.",
+      "builderFlowBannerCta": "Continue to my post",
       "titleLabel": "Title",
       "titleCounter": "{count} / 100",
       "storyLabel": "Story",
@@ -803,6 +826,7 @@
       "tooManyRequests": "Too many actions in a short time: try again in a minute.",
       "titleInvalid": "The title must be between 3 and 100 characters.",
       "storyTooLong": "The story must be at most 5000 characters.",
+      "emptySelection": "Choose at least one component for your configuration.",
       "buildNotFound": "Build not found or you don't own it.",
       "postNotFound": "Post not found.",
       "createFailed": "Failed to create the post.",
@@ -826,7 +850,8 @@
     "nav": {
       "builder": "Builder",
       "components": "Components",
-      "savedConfigurations": "My builds"
+      "savedConfigurations": "My builds",
+      "community": "Community"
     },
     "comparisonBadgeAriaLabel": "{count, plural, one {Comparison, one component} other {Comparison, # components}}"
   },

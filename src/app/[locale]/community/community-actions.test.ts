@@ -39,6 +39,7 @@ vi.mock("next-intl/server", async () => {
 });
 
 import { createClient } from "@/lib/supabase/server";
+import type { BuilderSelectionIds } from "../builder/builder-battery-selection";
 import {
   createCommunityPost,
   deleteCommunityPost,
@@ -56,6 +57,40 @@ function makePhotoFile({
   return new File([new Uint8Array(size)], name, { type });
 }
 
+const sampleSelection: BuilderSelectionIds = {
+  frameId: "frame-1",
+  propellerId: "",
+  motorId: "",
+  batteryId: "",
+  fcEscStackId: "",
+  escId: "",
+  flightControllerId: "",
+  radioReceiverId: "",
+  videoTransmitterId: "",
+  gpsModuleId: "",
+  buzzerId: "",
+  fpvCameraId: "",
+  videoAntennaId: "",
+  digitalVtxSystemId: "",
+};
+
+const emptySelection: BuilderSelectionIds = {
+  frameId: "",
+  propellerId: "",
+  motorId: "",
+  batteryId: "",
+  fcEscStackId: "",
+  escId: "",
+  flightControllerId: "",
+  radioReceiverId: "",
+  videoTransmitterId: "",
+  gpsModuleId: "",
+  buzzerId: "",
+  fpvCameraId: "",
+  videoAntennaId: "",
+  digitalVtxSystemId: "",
+};
+
 function mockUnauthenticated() {
   vi.mocked(createClient).mockResolvedValue({
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
@@ -69,13 +104,12 @@ describe("listOwnCommunityEligibleBuilds", () => {
     expect(await listOwnCommunityEligibleBuilds()).toEqual([]);
   });
 
-  it("returns the user's public builds ordered by the query", async () => {
+  it("returns all of the user's builds (public or not) ordered by the query", async () => {
     const order = vi.fn().mockResolvedValue({
-      data: [{ id: "build-uuid-1", name: "Mon build" }],
+      data: [{ id: "build-uuid-1", name: "Mon build", selection: sampleSelection }],
       error: null,
     });
-    const eq2 = vi.fn().mockReturnValue({ order });
-    const eq1 = vi.fn().mockReturnValue({ eq: eq2 });
+    const eq1 = vi.fn().mockReturnValue({ order });
     const select = vi.fn().mockReturnValue({ eq: eq1 });
 
     vi.mocked(createClient).mockResolvedValue({
@@ -89,17 +123,18 @@ describe("listOwnCommunityEligibleBuilds", () => {
 
     const result = await listOwnCommunityEligibleBuilds();
 
-    expect(result).toEqual([{ id: "build-uuid-1", name: "Mon build" }]);
+    expect(result).toEqual([
+      { id: "build-uuid-1", name: "Mon build", selection: sampleSelection },
+    ]);
+    expect(select).toHaveBeenCalledWith("id, name, selection");
     expect(eq1).toHaveBeenCalledWith("user_id", "user-1");
-    expect(eq2).toHaveBeenCalledWith("is_public", true);
   });
 
   it("returns an empty list when the query fails", async () => {
     const order = vi
       .fn()
       .mockResolvedValue({ data: null, error: new Error("boom") });
-    const eq2 = vi.fn().mockReturnValue({ order });
-    const eq1 = vi.fn().mockReturnValue({ eq: eq2 });
+    const eq1 = vi.fn().mockReturnValue({ order });
     const select = vi.fn().mockReturnValue({ eq: eq1 });
 
     vi.mocked(createClient).mockResolvedValue({
@@ -159,7 +194,7 @@ describe("createCommunityPost", () => {
   it("refuses when no user is authenticated", async () => {
     mockUnauthenticated();
 
-    const result = await createCommunityPost("build-1", "Mon titre", null);
+    const result = await createCommunityPost(sampleSelection, "Mon titre", null);
 
     expect(result).toEqual({
       ok: false,
@@ -170,7 +205,7 @@ describe("createCommunityPost", () => {
   it("rejects a title shorter than 3 characters without querying the database", async () => {
     const { buildSelect } = mockSupabaseForCreate({ ownedBuild: { id: "build-1" } });
 
-    const result = await createCommunityPost("build-1", "ab", null);
+    const result = await createCommunityPost(sampleSelection, "ab", null);
 
     expect(result).toEqual({
       ok: false,
@@ -182,7 +217,11 @@ describe("createCommunityPost", () => {
   it("rejects a title longer than 100 characters", async () => {
     mockSupabaseForCreate({ ownedBuild: { id: "build-1" } });
 
-    const result = await createCommunityPost("build-1", "a".repeat(101), null);
+    const result = await createCommunityPost(
+      sampleSelection,
+      "a".repeat(101),
+      null,
+    );
 
     expect(result).toEqual({
       ok: false,
@@ -194,7 +233,7 @@ describe("createCommunityPost", () => {
     mockSupabaseForCreate({ ownedBuild: { id: "build-1" } });
 
     const result = await createCommunityPost(
-      "build-1",
+      sampleSelection,
       "Mon titre",
       "a".repeat(5001),
     );
@@ -205,10 +244,27 @@ describe("createCommunityPost", () => {
     });
   });
 
-  it("returns buildNotFound when the build doesn't belong to the user", async () => {
+  it("rejects an empty selection", async () => {
+    const { buildSelect } = mockSupabaseForCreate({ ownedBuild: { id: "build-1" } });
+
+    const result = await createCommunityPost(emptySelection, "Mon titre", null);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Choisis au moins un composant pour ta configuration.",
+    });
+    expect(buildSelect).not.toHaveBeenCalled();
+  });
+
+  it("returns buildNotFound when the referenced savedBuildId doesn't belong to the user", async () => {
     mockSupabaseForCreate({ ownedBuild: null });
 
-    const result = await createCommunityPost("build-1", "Mon titre", null);
+    const result = await createCommunityPost(
+      sampleSelection,
+      "Mon titre",
+      null,
+      "build-1",
+    );
 
     expect(result).toEqual({
       ok: false,
@@ -216,24 +272,50 @@ describe("createCommunityPost", () => {
     });
   });
 
-  it("creates the post and returns its id", async () => {
-    const { insert } = mockSupabaseForCreate({
+  it("creates the post with a copied selection and an informational savedBuildId", async () => {
+    const { insert, buildSelect } = mockSupabaseForCreate({
       ownedBuild: { id: "build-1" },
       insertedPost: { id: "post-1" },
     });
 
     const result = await createCommunityPost(
-      "build-1",
+      sampleSelection,
       "  Mon super build  ",
       "  Un récit  ",
+      "build-1",
     );
 
     expect(result).toEqual({ ok: true, postId: "post-1" });
+    expect(buildSelect).toHaveBeenCalled();
     expect(insert).toHaveBeenCalledWith({
       user_id: "user-1",
       saved_build_id: "build-1",
       title: "Mon super build",
       story: "Un récit",
+      selection: sampleSelection,
+    });
+  });
+
+  it("creates a standalone post without any savedBuildId", async () => {
+    const { insert, buildSelect } = mockSupabaseForCreate({
+      ownedBuild: null,
+      insertedPost: { id: "post-1" },
+    });
+
+    const result = await createCommunityPost(
+      sampleSelection,
+      "Mon super build",
+      null,
+    );
+
+    expect(result).toEqual({ ok: true, postId: "post-1" });
+    expect(buildSelect).not.toHaveBeenCalled();
+    expect(insert).toHaveBeenCalledWith({
+      user_id: "user-1",
+      saved_build_id: null,
+      title: "Mon super build",
+      story: null,
+      selection: sampleSelection,
     });
   });
 
@@ -243,7 +325,7 @@ describe("createCommunityPost", () => {
       insertedPost: { id: "post-1" },
     });
 
-    await createCommunityPost("build-1", "Mon super build", "   ");
+    await createCommunityPost(sampleSelection, "Mon super build", "   ");
 
     expect(insert).toHaveBeenCalledWith(
       expect.objectContaining({ story: null }),
@@ -256,7 +338,7 @@ describe("createCommunityPost", () => {
       insertError: new Error("boom"),
     });
 
-    const result = await createCommunityPost("build-1", "Mon titre", null);
+    const result = await createCommunityPost(sampleSelection, "Mon titre", null);
 
     expect(result).toEqual({ ok: false, error: "Échec de la création du post." });
   });
@@ -270,11 +352,11 @@ describe("createCommunityPost", () => {
     });
 
     for (let i = 0; i < 20; i += 1) {
-      const result = await createCommunityPost("build-1", "Mon titre", null);
+      const result = await createCommunityPost(sampleSelection, "Mon titre", null);
       expect(result.ok).toBe(true);
     }
 
-    const result = await createCommunityPost("build-1", "Mon titre", null);
+    const result = await createCommunityPost(sampleSelection, "Mon titre", null);
 
     expect(result).toEqual({
       ok: false,

@@ -9,6 +9,10 @@ import {
   type RecentCatalogComponent,
 } from "@/features/catalog/get-recent-components";
 import { getCatalogStats } from "@/features/catalog/get-catalog-stats";
+import {
+  getRecentCommunityPosts,
+  type RecentCommunityPost,
+} from "@/features/community/get-recent-community-posts";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import {
   createBuilderPublicMarketOfferTargetKey,
@@ -141,6 +145,52 @@ async function ComparisonHighlightSection() {
   );
 }
 
+async function CommunityBuildsSection({
+  posts,
+}: {
+  posts: RecentCommunityPost[];
+}) {
+  const t = await getTranslations("Home.communityBuilds");
+  const photos = posts.filter((post) => post.photoUrl).slice(0, 3);
+
+  return (
+    <section className="byfpv-builder-container px-6 sm:px-10">
+      <div className="flex flex-col items-center gap-4 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-8 text-center">
+        <h2 className="text-2xl font-bold text-[var(--byfpv-text)] sm:text-3xl">
+          {t("title")}
+        </h2>
+        <p className="max-w-2xl text-sm leading-6 text-[var(--byfpv-muted)] sm:text-base">
+          {t("description")}
+        </p>
+        {photos.length > 0 ? (
+          <div className="grid w-full max-w-2xl grid-cols-3 gap-3">
+            {photos.map((post) => (
+              <Link
+                key={post.id}
+                href={`/community/${post.id}`}
+                className="overflow-hidden rounded-lg border border-[var(--byfpv-border)]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- URL Supabase Storage dynamique, hors domaines connus de next/image */}
+                <img
+                  src={post.photoUrl ?? undefined}
+                  alt={t("recentPhotoAlt")}
+                  className="aspect-square w-full object-cover"
+                />
+              </Link>
+            ))}
+          </div>
+        ) : null}
+        <Link
+          href="/community"
+          className="byfpv-accent-button inline-flex min-h-11 items-center justify-center px-5 text-sm"
+        >
+          {t("cta")}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 function resolveRecentComponentPrice({
   marketOffers,
   component,
@@ -264,8 +314,9 @@ async function StatsSection({
 export default async function Home() {
   const t = await getTranslations("Home");
   const activeMarket = await getActiveMarketCountryCode();
-  const [recentComponents, stats, marketOffers] = await Promise.all([
+  const [recentComponents, recentCommunityPosts, stats, marketOffers] = await Promise.all([
     getRecentComponents(6),
+    getRecentCommunityPosts(3),
     getCatalogStats(),
     Promise.resolve()
       .then(() => getBuilderPublicMarketOffersRuntime())
@@ -324,6 +375,9 @@ export default async function Home() {
       </ScrollReveal>
       <ScrollReveal delayMs={150}>
         <ComparisonHighlightSection />
+      </ScrollReveal>
+      <ScrollReveal delayMs={175}>
+        <CommunityBuildsSection posts={recentCommunityPosts} />
       </ScrollReveal>
       <ScrollReveal delayMs={200}>
         <RecentComponentsSection

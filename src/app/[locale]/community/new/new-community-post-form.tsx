@@ -3,11 +3,27 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useRouter } from "../../../../i18n/navigation";
+import type { BuilderSelectionIds } from "../../builder/builder-battery-selection";
+import { getBuilderSelectionProgress } from "../../builder/builder-dashboard-state";
+import { isBuilderSelectionEmpty } from "../../builder/builder-selection-state";
+import { BuilderSelectionProvider } from "../../builder/builder-selection-provider";
+import { useSanitizedBuilderSelection } from "../../builder/use-sanitized-builder-selection";
+import type { BuilderCatalogs } from "../../builder/load-builder-catalogs";
 import {
   createCommunityPost,
   uploadCommunityPostPhoto,
   type CommunityEligibleBuild,
 } from "../community-actions";
+import {
+  clearCommunityPostFlowActive,
+  markCommunityPostFlowActive,
+} from "../community-post-flow-storage";
+import {
+  clearCommunityPostDraft,
+  readCommunityPostDraft,
+  writeCommunityPostDraft,
+  type CommunityPostDraft,
+} from "../community-post-draft-storage";
 
 const MAX_TITLE_LENGTH = 100;
 const MAX_STORY_LENGTH = 5000;
@@ -22,13 +38,32 @@ const GHOST_BUTTON_CLASSNAME =
   "inline-flex min-h-9 items-center justify-center rounded-md px-3 text-xs font-semibold text-[var(--byfpv-muted)] transition-colors hover:text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-[var(--byfpv-muted)]";
 const INPUT_CLASSNAME =
   "w-full rounded-md !border-[var(--byfpv-border)] !bg-[var(--byfpv-surface-raised)] !text-[var(--byfpv-text)] px-3 py-2 outline-none focus:border-[var(--byfpv-accent)]";
+const RADIO_CARD_CLASSNAME =
+  "flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] has-[:checked]:border-[var(--byfpv-accent)] has-[:checked]:text-[var(--byfpv-accent)]";
 
 type PendingPhoto = { file: File; previewUrl: string };
+type Mode = CommunityPostDraft["mode"];
 
 export function NewCommunityPostForm({
   builds,
+  catalogs,
 }: {
   builds: CommunityEligibleBuild[];
+  catalogs: BuilderCatalogs;
+}) {
+  return (
+    <BuilderSelectionProvider catalogs={catalogs}>
+      <NewCommunityPostFormInner builds={builds} catalogs={catalogs} />
+    </BuilderSelectionProvider>
+  );
+}
+
+function NewCommunityPostFormInner({
+  builds,
+  catalogs,
+}: {
+  builds: CommunityEligibleBuild[];
+  catalogs: BuilderCatalogs;
 }) {
   const t = useTranslations("Community.new");
   const router = useRouter();
@@ -36,15 +71,29 @@ export function NewCommunityPostForm({
   const titleInputId = useId();
   const storyInputId = useId();
 
-  const [savedBuildId, setSavedBuildId] = useState(builds[0]?.id ?? "");
-  const [title, setTitle] = useState("");
-  const [story, setStory] = useState("");
+  const [draft] = useState<CommunityPostDraft | null>(() => readCommunityPostDraft());
+  const [mode, setMode] = useState<Mode>(
+    draft?.mode ?? (builds.length > 0 ? "saved" : "new"),
+  );
+  const [savedBuildId, setSavedBuildId] = useState(
+    draft?.savedBuildId ?? builds[0]?.id ?? "",
+  );
+  const [title, setTitle] = useState(draft?.title ?? "");
+  const [story, setStory] = useState(draft?.story ?? "");
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
   const [status, setStatus] = useState<
     "idle" | "creating-post" | "uploading-photos" | "error"
   >("idle");
   const [uploadProgress, setUploadProgress] = useState({ current: 0, total: 0 });
   const [errorMessage, setErrorMessage] = useState("");
+
+  const { selection: liveSelection, isReady: isLiveSelectionReady } =
+    useSanitizedBuilderSelection(catalogs);
+
+  useEffect(() => {
+    clearCommunityPostFlowActive();
+    clearCommunityPostDraft();
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -55,9 +104,24 @@ export function NewCommunityPostForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cleanup-only: revokes on unmount, not on every `photos` change.
   }, []);
 
+  const selectedBuild = builds.find((build) => build.id === savedBuildId);
+  const effectiveSelection: BuilderSelectionIds | null =
+    mode === "saved"
+      ? ((selectedBuild?.selection as BuilderSelectionIds | undefined) ?? null)
+      : liveSelection;
+  const isSelectionEmpty =
+    !effectiveSelection || isBuilderSelectionEmpty(effectiveSelection);
+  const progress = getBuilderSelectionProgress(liveSelection);
+
   const isSubmitting = status === "creating-post" || status === "uploading-photos";
   const isSubmitDisabled =
-    isSubmitting || !savedBuildId || title.trim().length < 3;
+    isSubmitting || isSelectionEmpty || title.trim().length < 3;
+
+  const handleConfigureInBuilder = () => {
+    writeCommunityPostDraft({ mode: "new", savedBuildId: null, title, story });
+    markCommunityPostFlowActive();
+    router.push("/builder");
+  };
 
   const handleAddPhotos = (files: FileList | null) => {
     if (!files) return;
@@ -95,13 +159,18 @@ export function NewCommunityPostForm({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
+    if (!effectiveSelection || isSelectionEmpty) {
+      return;
+    }
+
     setErrorMessage("");
     setStatus("creating-post");
 
     const createResult = await createCommunityPost(
-      savedBuildId,
+      effectiveSelection,
       title,
       story.trim().length === 0 ? null : story,
+      mode === "saved" ? (selectedBuild?.id ?? null) : null,
     );
 
     if (!createResult.ok) {
@@ -139,24 +208,78 @@ export function NewCommunityPostForm({
   return (
     <form onSubmit={handleSubmit} className={`flex flex-col gap-5 ${PANEL_CLASSNAME}`}>
       <div className="flex flex-col gap-2">
-        <label
-          htmlFor={buildSelectId}
-          className="text-sm font-semibold text-[var(--byfpv-text)]"
-        >
-          {t("buildLabel")}
-        </label>
-        <select
-          id={buildSelectId}
-          value={savedBuildId}
-          onChange={(event) => setSavedBuildId(event.target.value)}
-          className={INPUT_CLASSNAME}
-        >
-          {builds.map((build) => (
-            <option key={build.id} value={build.id}>
-              {build.name}
-            </option>
-          ))}
-        </select>
+        <p className="text-sm font-semibold text-[var(--byfpv-text)]">
+          {t("sourceHeading")}
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <label className={RADIO_CARD_CLASSNAME}>
+            <input
+              type="radio"
+              name="community-post-source"
+              checked={mode === "saved"}
+              disabled={builds.length === 0}
+              onChange={() => setMode("saved")}
+              className="sr-only"
+            />
+            {t("sourceSavedOption")}
+          </label>
+          <label className={RADIO_CARD_CLASSNAME}>
+            <input
+              type="radio"
+              name="community-post-source"
+              checked={mode === "new"}
+              onChange={() => setMode("new")}
+              className="sr-only"
+            />
+            {t("sourceNewOption")}
+          </label>
+        </div>
+
+        {mode === "saved" ? (
+          builds.length === 0 ? (
+            <p className="text-xs text-[var(--byfpv-muted)]">
+              {t("noBuildsMessage")}
+            </p>
+          ) : (
+            <select
+              id={buildSelectId}
+              value={savedBuildId}
+              onChange={(event) => setSavedBuildId(event.target.value)}
+              className={INPUT_CLASSNAME}
+            >
+              {builds.map((build) => (
+                <option key={build.id} value={build.id}>
+                  {build.name}
+                </option>
+              ))}
+            </select>
+          )
+        ) : (
+          <div className="flex flex-col items-start gap-3 rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-3">
+            <p className="text-sm font-semibold text-[var(--byfpv-text)]">
+              {isLiveSelectionReady
+                ? t("selectionProgress", {
+                    count: progress.selectedCount,
+                    total: progress.totalCount,
+                  })
+                : ""}
+            </p>
+            <p className="text-xs text-[var(--byfpv-muted)]">
+              {isBuilderSelectionEmpty(liveSelection)
+                ? t("selectionEmpty")
+                : progress.selectedCount === progress.totalCount
+                  ? t("selectionReady")
+                  : t("selectionIncomplete")}
+            </p>
+            <button
+              type="button"
+              onClick={handleConfigureInBuilder}
+              className={SECONDARY_BUTTON_CLASSNAME}
+            >
+              {t("configureInBuilderButton")}
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-2">
