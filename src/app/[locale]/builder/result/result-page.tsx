@@ -13,7 +13,6 @@ import {
 import {
   formatBuilderWeight,
   formatBuilderWeightSummary,
-  getBuilderResult,
   applyBuilderPublicMarketOfferPrices,
   type BuilderResultComponentLine,
 } from "../../../../features/builder/builder-result";
@@ -25,10 +24,10 @@ import {
   canShareBuilderSelection,
   createBuilderSharePath,
   getBuilderResultPathWithoutShareParam,
-  resolveBuilderResultSelection,
 } from "../builder-selection-share";
 import type { BuilderCatalogs } from "../load-builder-catalogs";
 import { useSanitizedBuilderSelection } from "../use-sanitized-builder-selection";
+import { resolveBuilderResultPageStateSafely } from "./result-page-state";
 import { useBuilderShareCopy } from "../use-builder-share-copy";
 import { useSavedBuilderConfigurations } from "../saved-builder-configurations-provider";
 import { getSavedBuilderConfigurationNameValidationError } from "../saved-builder-configurations";
@@ -193,7 +192,7 @@ export function BuilderResultPage({
   const tRoot = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setSelection } = useBuilderSelection();
+  const { setSelection, resetSelection } = useBuilderSelection();
   const { saveBuild, isHydrated: areSavedBuildsHydrated } =
     useSavedBuilderConfigurations();
   const { selection: localSelection, isReady } =
@@ -226,13 +225,45 @@ export function BuilderResultPage({
     );
   }
 
-  const sharedResolution = resolveBuilderResultSelection({
-    localSelection,
-    searchParams: new URLSearchParams(searchParams.toString()),
-    catalogs,
-  });
+  const { sharedResolution, baseResult, hadError } =
+    resolveBuilderResultPageStateSafely({
+      localSelection,
+      searchParams: new URLSearchParams(searchParams.toString()),
+      catalogs,
+      t: tRoot,
+    });
+
+  if (hadError || !sharedResolution || !baseResult) {
+    return (
+      <main className="byfpv-builder-page px-5 py-8 sm:px-8">
+        <section className="byfpv-builder-container flex flex-col gap-8">
+          <header className="max-w-3xl">
+            <Link
+              href="/builder"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline"
+            >
+              <span aria-hidden="true">←</span> {t("backToConfiguration")}
+            </Link>
+            <p
+              role="alert"
+              className={`mt-6 text-sm font-semibold leading-6 text-[var(--byfpv-text)] ${PANEL_CLASSNAME}`}
+            >
+              {t("loadError")}
+            </p>
+            <button
+              type="button"
+              onClick={resetSelection}
+              className={`mt-4 ${SECONDARY_BUTTON_CLASSNAME}`}
+            >
+              {t("loadErrorReset")}
+            </button>
+          </header>
+        </section>
+      </main>
+    );
+  }
+
   const selection = sharedResolution.displayedSelection;
-  const baseResult = getBuilderResult(selection, catalogs, tRoot);
   const resultLineOffers = baseResult.lines.map((line) =>
     resolveBuilderResultLineOffer({ line, catalogs, marketOffers }),
   );

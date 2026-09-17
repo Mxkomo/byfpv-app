@@ -13,6 +13,31 @@ import {
 import type { BuilderCatalogs } from "../../../load-builder-catalogs";
 import { useSanitizedBuilderSelection } from "../../../use-sanitized-builder-selection";
 
+/** Combines the sanitized selection with the current catalog's
+ * compatibility rules for this one component and would otherwise run
+ * directly in the panel's render body — same failure mode as
+ * `sanitizeBuilderSelectionIds` (use-sanitized-builder-selection.ts), via
+ * getSelectionPageState's own `if (!route) throw` for an unresolvable
+ * category. Left unguarded, any exception here crashed the whole
+ * component detail page — specs, offers, comparison table and all —
+ * over a failure isolated to this one panel. */
+export function getBuilderComponentDetailSelectionStateSafely(
+  params: Parameters<typeof getBuilderComponentDetailSelectionState>[0],
+) {
+  try {
+    return {
+      state: getBuilderComponentDetailSelectionState(params),
+      hadError: false as const,
+    };
+  } catch (error) {
+    console.error(
+      "Échec du calcul de la compatibilité du composant :",
+      error,
+    );
+    return { state: null, hadError: true as const };
+  }
+}
+
 export function ComponentCompatibilityPanel({
   detail,
   catalogs,
@@ -42,12 +67,28 @@ export function ComponentCompatibilityPanel({
     );
   }
 
-  const state = getBuilderComponentDetailSelectionState({
+  const { state, hadError } = getBuilderComponentDetailSelectionStateSafely({
     detail,
     selection,
     catalogs,
     t: tRoot,
   });
+
+  if (hadError || !state) {
+    return (
+      <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
+        <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
+          {t("title")}
+        </h2>
+        <p
+          role="alert"
+          className="mt-4 rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 text-sm font-semibold leading-6 text-[var(--byfpv-text)]"
+        >
+          {t("loadError")}
+        </p>
+      </section>
+    );
+  }
   const canSelect =
     state.option !== null &&
     state.isCompatible &&

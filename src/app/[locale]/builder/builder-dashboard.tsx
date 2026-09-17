@@ -1,17 +1,60 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 import { Link } from "../../../i18n/navigation";
 import type { BuilderPublicMarketOffer } from "../../../features/builder/builder-public-market-offer";
 import {
   getBuilderDashboardResultCardState,
   getBuilderDashboardSlotStates,
   getBuilderSelectionProgress,
+  type BuilderDashboardResultCardState,
   type BuilderDashboardSlotMessage,
+  type BuilderDashboardSlotState,
 } from "./builder-dashboard-state";
 import { useBuilderSelection } from "./builder-selection-provider";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
 import { useSanitizedBuilderSelection } from "./use-sanitized-builder-selection";
+import type { CompatTranslator } from "../../../features/compatibility/resolve-compatibility-message";
+
+/** Building the slot list and the result card combines the sanitized
+ * selection with the current catalog's compatibility rules and runs
+ * directly in the render body — same failure mode as
+ * `sanitizeBuilderSelectionIds` (use-sanitized-builder-selection.ts),
+ * one step further down the pipeline. Left unguarded, any exception here
+ * crashed the whole route to Next's generic error boundary even though
+ * the selection itself had already been sanitized successfully. */
+export function getBuilderDashboardStateSafely({
+  selection,
+  catalogs,
+  marketOffers,
+  t,
+}: {
+  selection: Parameters<typeof getBuilderDashboardSlotStates>[0]["selection"];
+  catalogs: BuilderCatalogs;
+  marketOffers: Record<string, BuilderPublicMarketOffer>;
+  t: CompatTranslator;
+}):
+  | {
+      slotStates: BuilderDashboardSlotState[];
+      resultCard: BuilderDashboardResultCardState;
+      hadError: false;
+    }
+  | { slotStates: null; resultCard: null; hadError: true } {
+  try {
+    return {
+      slotStates: getBuilderDashboardSlotStates({ selection, catalogs, marketOffers }),
+      resultCard: getBuilderDashboardResultCardState({ selection, catalogs, marketOffers, t }),
+      hadError: false,
+    };
+  } catch (error) {
+    console.error(
+      "Échec du calcul de l'état du tableau de bord du builder :",
+      error,
+    );
+    return { slotStates: null, resultCard: null, hadError: true };
+  }
+}
 
 function resolveSlotMessageText(
   message: BuilderDashboardSlotMessage | null,
@@ -53,6 +96,26 @@ export function BuilderDashboard({
   const tRoot = useTranslations();
   const { resetSelection } = useBuilderSelection();
   const { selection, isReady, wasReset } = useSanitizedBuilderSelection(catalogs);
+  const [dashboardStateWasReset, setDashboardStateWasReset] = useState(false);
+  const { slotStates, resultCard, hadError } = getBuilderDashboardStateSafely({
+    selection,
+    catalogs,
+    marketOffers,
+    t: tRoot,
+  });
+
+  // Same render-time escape hatch as use-sanitized-builder-selection.ts:
+  // `dashboardStateWasReset` must persist once set even after
+  // `resetSelection()` clears `hadError` on the next render.
+  if (hadError && !dashboardStateWasReset) {
+    setDashboardStateWasReset(true);
+  }
+
+  useEffect(() => {
+    if (hadError) {
+      resetSelection();
+    }
+  }, [hadError, resetSelection]);
 
   if (!isReady) {
     return (
@@ -77,18 +140,27 @@ export function BuilderDashboard({
     );
   }
 
+  if (hadError || !slotStates || !resultCard) {
+    return (
+      <main className="byfpv-builder-page px-5 py-8 sm:px-8">
+        <section className="byfpv-builder-container flex flex-col gap-8">
+          <header className="max-w-3xl">
+            <h1 className="text-[30px] font-bold leading-tight tracking-normal text-[var(--byfpv-text)] sm:text-[34px]">
+              {t("dashboard.title")}
+            </h1>
+            <p
+              role="alert"
+              className="byfpv-builder-panel mt-6 p-5 text-sm font-semibold leading-6 text-[var(--byfpv-danger)]"
+            >
+              {t("dashboard.selectionResetNotice")}
+            </p>
+          </header>
+        </section>
+      </main>
+    );
+  }
+
   const progress = getBuilderSelectionProgress(selection);
-  const slotStates = getBuilderDashboardSlotStates({
-    selection,
-    catalogs,
-    marketOffers,
-  });
-  const resultCard = getBuilderDashboardResultCardState({
-    selection,
-    catalogs,
-    marketOffers,
-    t: tRoot,
-  });
 
   const handleReset = () => {
     if (window.confirm(t("dashboard.resetConfirm"))) {
@@ -112,7 +184,7 @@ export function BuilderDashboard({
             </p>
           </header>
 
-          {wasReset ? (
+          {wasReset || dashboardStateWasReset ? (
             <p
               role="alert"
               className="byfpv-builder-panel mt-6 max-w-3xl p-4 text-sm font-semibold leading-6 text-[var(--byfpv-danger)]"

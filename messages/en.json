@@ -281,6 +281,8 @@
       "backToConfiguration": "Back to configuration",
       "restoring": "Restoring your build…",
       "loadingTitle": "Component selection",
+      "loadError": "This component list couldn't be loaded (invalid or stale configuration). Reset your configuration to continue.",
+      "loadErrorReset": "Reset configuration",
       "title": {
         "frame": "Pick a frame",
         "propeller": "Pick a propeller",
@@ -320,7 +322,8 @@
         "description": "A stack replaces the standalone ESC and flight controller with one matched set.",
         "standaloneBlocked": "A standalone ESC or flight controller is already selected. Remove them to use a stack.",
         "remove": "Remove stack",
-        "noResultsForFilters": "No stack matches these filters."
+        "noResultsForFilters": "No stack matches these filters.",
+        "loadError": "This stack's compatibility couldn't be computed (invalid or stale configuration)."
       },
       "changePrerequisite": {
         "motor": "Change motor",
@@ -490,6 +493,7 @@
       "compatibility": {
         "title": "Compatibility with your build",
         "restoring": "Restoring your build…",
+        "loadError": "This component's compatibility couldn't be computed (invalid or stale configuration).",
         "alreadySelected": "This component is already selected.",
         "canAdd": "This component can be added to the current build.",
         "incompatible": "This component isn't compatible with the current build.",
@@ -542,6 +546,8 @@
       "restoring": "Restoring your build…",
       "subtitle": "Estimate for a quadcopter: four motors and four propellers.",
       "invalidShareLink": "This build link is invalid or no longer supported.",
+      "loadError": "This result couldn't be computed (invalid or stale local configuration or shared link). Reset your configuration to continue.",
+      "loadErrorReset": "Reset configuration",
       "shared": {
         "title": "Shared build",
         "subtitle": "This build is previewed without changing the one saved on this device.",
@@ -634,6 +640,7 @@
       "duplicate": "Duplicate",
       "delete": "Delete",
       "deleteConfirm": "Permanently delete this saved build?",
+      "cardLoadError": "This saved build couldn't be loaded (invalid or stale data). You can delete it.",
       "copied": "Link copied.",
       "manual": "Copy this link manually.",
       "manualInputLabel": "Link to copy manually",
@@ -700,6 +707,8 @@
       "title": "Compare components",
       "subtitle": "Compare two to four components from the same category, then explicitly select a compatible option if it fits the current build.",
       "invalidSelectionNotice": "Some comparison items from the URL weren't valid and were ignored.",
+      "loadError": "This comparison couldn't be computed (invalid or stale configuration). Reset your configuration to continue.",
+      "loadErrorReset": "Reset configuration",
       "category": "Category",
       "selectCategoryPlaceholder": "Select a category",
       "componentsLegend": "Components",

@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   getBuilderDashboardSlotStates,
   getBuilderSelectionProgress,
 } from "./builder-dashboard-state";
+import { getBuilderDashboardStateSafely } from "./builder-dashboard";
 import { createBuilderCatalogsFixture, createBuilderSelectionFixture } from "./builder-test-fixtures";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
 import { BUILDER_SELECTION_SLOT_SLUGS } from "../../../features/builder/builder-component-routes";
@@ -161,5 +162,49 @@ describe("prix des slots du dashboard builder", () => {
     expect(slots.find((slot) => slot.category.slug === "frame")?.priceLabel).toBe(
       formatComponentPrice(6339),
     );
+  });
+});
+
+describe("getBuilderDashboardStateSafely", () => {
+  it("renvoie l'état du tableau de bord sans erreur pour un catalogue sain", () => {
+    const result = getBuilderDashboardStateSafely({
+      selection: createBuilderSelectionFixture(),
+      catalogs: createBuilderCatalogsFixture(),
+      marketOffers: {},
+      t: (key: string) => key,
+    });
+
+    expect(result.hadError).toBe(false);
+  });
+
+  it("récupère un état vide et signale l'erreur si le calcul échoue", () => {
+    const catalogs = createBuilderCatalogsFixture();
+    // Simule un catalogue périmé/corrompu dont l'accès à une propriété lève
+    // une exception — même technique que sanitizeBuilderSelectionIdsSafely
+    // (use-sanitized-builder-selection.test.ts), reproduisant fidèlement ce
+    // qui se produirait avec une sélection déjà assainie mais rencontrant
+    // des données de catalogue que le calcul des slots ne peut plus résoudre.
+    Object.defineProperty(catalogs, "fcEscStacks", {
+      get() {
+        throw new Error("Catalogue inaccessible");
+      },
+    });
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    const result = getBuilderDashboardStateSafely({
+      selection: createBuilderSelectionFixture(),
+      catalogs,
+      marketOffers: {},
+      t: (key: string) => key,
+    });
+
+    expect(result.hadError).toBe(true);
+    expect(result.slotStates).toBeNull();
+    expect(result.resultCard).toBeNull();
+    expect(consoleErrorSpy).toHaveBeenCalledOnce();
+
+    consoleErrorSpy.mockRestore();
   });
 });

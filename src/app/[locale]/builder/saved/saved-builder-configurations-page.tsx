@@ -4,25 +4,17 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useRouter } from "../../../../i18n/navigation";
 import { useEffect, useId, useState } from "react";
-import {
-  applyBuilderPublicMarketOfferPrices,
-  formatBuilderWeightSummary,
-  getBuilderResult,
-} from "@/features/builder/builder-result";
+import { formatBuilderWeightSummary } from "@/features/builder/builder-result";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
 import type { BuilderPublicMarketOffer } from "@/features/builder/builder-public-market-offer";
 import { useBuilderSelection } from "../builder-selection-provider";
-import { resolveBuilderResultLineOffer } from "../builder-selection-adapters";
-import { createBuilderSharePath } from "../builder-selection-share";
-import { getBuilderSelectionProgress } from "../builder-dashboard-state";
-import { createBuilderPublicMarketOfferPath } from "@/features/builder/builder-public-market-offer";
 import { OpenAllOffersButton } from "../open-all-offers-button";
 import type { BuilderCatalogs } from "../load-builder-catalogs";
 import {
   getSavedBuilderConfigurationNameValidationError,
-  resolveSavedBuilderConfiguration,
   type SavedBuilderConfiguration,
 } from "../saved-builder-configurations";
+import { resolveSavedBuildCardStateSafely } from "./saved-builder-card-state";
 import {
   useSavedBuilderConfigurations,
   type CloudBuildDetails,
@@ -321,22 +313,42 @@ function SavedBuildCard({
     "idle" | "pending" | "shared" | "error"
   >("idle");
   const [shareError, setShareError] = useState("");
-  const resolution = resolveSavedBuilderConfiguration(build, catalogs);
-  const baseResult = getBuilderResult(resolution.sanitizedSelection, catalogs, tRoot);
-  const resultLineOffers = baseResult.lines.map((line) =>
-    resolveBuilderResultLineOffer({ line, catalogs, marketOffers }),
-  );
-  const result = applyBuilderPublicMarketOfferPrices({
-    result: baseResult,
-    offers: resultLineOffers,
+  const { state, hadError } = resolveSavedBuildCardStateSafely({
+    build,
+    catalogs,
+    marketOffers,
+    t: tRoot,
   });
-  const progress = getBuilderSelectionProgress(resolution.sanitizedSelection);
-  const offerPaths = resultLineOffers
-    .map((offer) => createBuilderPublicMarketOfferPath(offer))
-    .filter((path): path is string => path !== null);
-  const sharePath = createBuilderSharePath(resolution.sanitizedSelection);
-  const canUse =
-    !resolution.isUnavailable && resolution.withdrawnStack === null;
+
+  const handleDelete = () => {
+    if (window.confirm(t("deleteConfirm"))) {
+      deleteBuild(build.id);
+    }
+  };
+
+  if (hadError || !state) {
+    return (
+      <article className={`min-w-0 ${PANEL_CLASSNAME}`}>
+        <header>
+          <h2 className="break-words text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
+            {build.name}
+          </h2>
+        </header>
+        <p role="alert" className="mt-4 text-sm font-semibold leading-6 text-[var(--byfpv-danger)]">
+          {t("cardLoadError")}
+        </p>
+        <button
+          type="button"
+          onClick={handleDelete}
+          className={`mt-4 ${DESTRUCTIVE_GHOST_BUTTON_CLASSNAME}`}
+        >
+          {t("delete")}
+        </button>
+      </article>
+    );
+  }
+
+  const { resolution, result, progress, offerPaths, sharePath, canUse } = state;
   const priceLabel =
     result.price.totalCents === null
       ? t("partialPrice", {
@@ -349,12 +361,6 @@ function SavedBuildCard({
     if (window.confirm(t("loadConfirm"))) {
       setSelection(resolution.sanitizedSelection);
       router.push("/builder");
-    }
-  };
-
-  const handleDelete = () => {
-    if (window.confirm(t("deleteConfirm"))) {
-      deleteBuild(build.id);
     }
   };
 

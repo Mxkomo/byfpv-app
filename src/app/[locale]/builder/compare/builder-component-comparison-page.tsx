@@ -651,6 +651,31 @@ function getStateByComponentId({
   );
 }
 
+/** Combines the compared components/stacks with the current selection and
+ * catalog's compatibility rules (evaluateFcEscStackCompatibility for a
+ * stack comparison, getSelectionPageState otherwise) and would otherwise
+ * run directly in a useMemo callback — same failure mode as
+ * `sanitizeBuilderSelectionIds` (use-sanitized-builder-selection.ts). Left
+ * unguarded, any exception here crashed the whole comparison page; this is
+ * one bulk computation for the whole comparison (not a per-card `.map()`
+ * like the saved builds / FC+ESC stack list pages), so it falls back
+ * page-wide, like the catalog page's own fix. */
+export function getStateByComponentIdSafely(
+  params: Parameters<typeof getStateByComponentId>[0],
+):
+  | { stateByComponentId: ReturnType<typeof getStateByComponentId>; hadError: false }
+  | { stateByComponentId: null; hadError: true } {
+  try {
+    return { stateByComponentId: getStateByComponentId(params), hadError: false };
+  } catch (error) {
+    console.error(
+      "Échec du calcul des états de comparaison du builder :",
+      error,
+    );
+    return { stateByComponentId: null, hadError: true };
+  }
+}
+
 export function BuilderComponentComparisonPage({
   catalogs,
   marketOffers = {},
@@ -661,7 +686,7 @@ export function BuilderComponentComparisonPage({
   const t = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setSelection } = useBuilderSelection();
+  const { setSelection, resetSelection } = useBuilderSelection();
   const {
     isReady: isComparisonSelectionReady,
     replaceSelection: replacePersistedComparisonSelection,
@@ -680,17 +705,17 @@ export function BuilderComponentComparisonPage({
     () => resolveBuilderComponentComparison(parsedQuery.query, catalogs, t),
     [catalogs, parsedQuery.query, t],
   );
-  const stateByComponentId = useMemo(
+  const { stateByComponentId, hadError: hadComparisonStateError } = useMemo(
     () =>
       isReady
-        ? getStateByComponentId({
+        ? getStateByComponentIdSafely({
             details: resolution.details,
             category: resolution.category,
             selection,
             catalogs,
             t,
           })
-        : new Map<string, BuilderCatalogEntryState>(),
+        : { stateByComponentId: new Map<string, BuilderCatalogEntryState>(), hadError: false as const },
     [catalogs, isReady, resolution.category, resolution.details, selection, t],
   );
 
@@ -727,7 +752,7 @@ export function BuilderComponentComparisonPage({
     const currentSelection = selectionRef.current;
 
     if (detail.categorySlug === "fc-esc-stack") {
-      const currentState = stateByComponentId.get(detail.componentId);
+      const currentState = stateByComponentId?.get(detail.componentId);
 
       if (!currentState?.canSelect) {
         return;
@@ -750,12 +775,23 @@ export function BuilderComponentComparisonPage({
       return;
     }
 
-    const pageState = getSelectionPageState({
-      slug: detail.categorySlug,
-      selection: currentSelection,
-      catalogs,
-      t,
-    });
+    let pageState;
+
+    try {
+      pageState = getSelectionPageState({
+        slug: detail.categorySlug,
+        selection: currentSelection,
+        catalogs,
+        t,
+      });
+    } catch (error) {
+      console.error(
+        "Échec du calcul de la sélection de comparaison du builder :",
+        error,
+      );
+      return;
+    }
+
     const currentState = resolveBuilderComponentComparisonEntryState(
       detail,
       pageState,
@@ -808,6 +844,40 @@ export function BuilderComponentComparisonPage({
             >
               {t("Builder.compare.restoring")}
             </p>
+          </header>
+        </section>
+      </main>
+    );
+  }
+
+  if (hadComparisonStateError || !stateByComponentId) {
+    return (
+      <main className="byfpv-builder-page min-h-screen px-5 py-8 sm:px-8">
+        <section className="mx-auto flex max-w-6xl flex-col gap-8">
+          <header className="max-w-3xl">
+            <Link
+              href="/builder"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+            >
+              <span aria-hidden="true">←</span>{" "}
+              {t("Builder.compare.backToConfiguration")}
+            </Link>
+            <h1 className="mt-6 text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
+              {t("Builder.compare.title")}
+            </h1>
+            <p
+              role="alert"
+              className="mt-6 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-5 text-sm font-semibold leading-6 text-[var(--byfpv-text)]"
+            >
+              {t("Builder.compare.loadError")}
+            </p>
+            <button
+              type="button"
+              onClick={resetSelection}
+              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--byfpv-border)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] outline-none transition-colors hover:border-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+            >
+              {t("Builder.compare.loadErrorReset")}
+            </button>
           </header>
         </section>
       </main>

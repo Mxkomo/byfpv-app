@@ -38,6 +38,43 @@ import {
 } from "../builder-catalog-browser";
 import type { BuilderCatalogs } from "../load-builder-catalogs";
 import { useSanitizedBuilderSelection } from "../use-sanitized-builder-selection";
+import type { CompatTranslator } from "../../../../features/compatibility/resolve-compatibility-message";
+import type { BuilderSelectionIds } from "../builder-battery-selection";
+
+/** Computes every catalog entry's compatibility state against the current
+ * selection up front (one bulk pass, not per-card) and would otherwise run
+ * directly in a useMemo callback — same failure mode as
+ * `sanitizeBuilderSelectionIds` (use-sanitized-builder-selection.ts). Left
+ * unguarded, any exception here (via getSelectionPageState's own
+ * `if (!route) throw`) crashed the whole component catalog page; since
+ * this is one computation for the entire entry list rather than a
+ * per-card `.map()`, a single card can't be isolated the way the saved
+ * builds / FC+ESC stack list pages are — the whole page falls back
+ * together, like the dashboard's own fix. */
+export function getBuilderCatalogEntryStatesSafely({
+  entries,
+  selection,
+  catalogs,
+  t,
+}: {
+  entries: Parameters<typeof getBuilderCatalogEntryStates>[0]["entries"];
+  selection: BuilderSelectionIds;
+  catalogs: BuilderCatalogs;
+  t: CompatTranslator;
+}): { states: BuilderCatalogEntryState[]; hadError: false } | { states: null; hadError: true } {
+  try {
+    return {
+      states: getBuilderCatalogEntryStates({ entries, selection, catalogs, t }),
+      hadError: false,
+    };
+  } catch (error) {
+    console.error(
+      "Échec du calcul des états du catalogue du builder :",
+      error,
+    );
+    return { states: null, hadError: true };
+  }
+}
 
 const SORT_OPTIONS = [
   { value: "name-asc", label: "Nom, A à Z" },
@@ -226,7 +263,7 @@ export function BuilderCatalogPage({
   const tRoot = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setSelection } = useBuilderSelection();
+  const { setSelection, resetSelection } = useBuilderSelection();
   const { selection, isReady } = useSanitizedBuilderSelection(catalogs);
   const selectionRef = useRef(selection);
   const summaryRef = useRef<HTMLParagraphElement>(null);
@@ -244,21 +281,21 @@ export function BuilderCatalogPage({
     () => createBuilderCatalogEntries(catalogs, marketOffers),
     [catalogs, marketOffers],
   );
-  const states = useMemo(
+  const { states, hadError } = useMemo(
     () =>
       isReady
-        ? getBuilderCatalogEntryStates({
+        ? getBuilderCatalogEntryStatesSafely({
             entries,
             selection,
             catalogs,
             t: tRoot,
           })
-        : [],
+        : { states: [], hadError: false as const },
     [catalogs, entries, isReady, selection, tRoot],
   );
   const visibleStates = useMemo(() => {
     const filteredStates = filterBuilderCatalogEntryStates(
-      states,
+      states ?? [],
       parsedQuery.query,
     );
     return sortBuilderCatalogEntryStates(filteredStates, parsedQuery.query.sort);
@@ -335,6 +372,41 @@ export function BuilderCatalogPage({
             >
               Restauration de la configuration…
             </p>
+          </header>
+        </section>
+      </main>
+    );
+  }
+
+  if (hadError || !states) {
+    return (
+      <main className="min-h-screen px-6 py-10 sm:px-10">
+        <section className="mx-auto flex max-w-6xl flex-col gap-8">
+          <header className="max-w-3xl">
+            <Link
+              href="/builder"
+              className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+            >
+              Retour à la configuration
+            </Link>
+            <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
+              Catalogue des composants
+            </h1>
+            <p
+              role="alert"
+              className="mt-6 rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700"
+            >
+              Ce catalogue n’a pas pu être chargé (configuration invalide
+              ou périmée). Réinitialisez votre configuration pour
+              continuer.
+            </p>
+            <button
+              type="button"
+              onClick={resetSelection}
+              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none transition-colors hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
+            >
+              Réinitialiser la configuration
+            </button>
           </header>
         </section>
       </main>

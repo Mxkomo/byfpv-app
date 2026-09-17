@@ -67,8 +67,13 @@ vi.mock("next-intl", async () => {
       },
   };
 });
+const resetSelectionMock = vi.fn();
+
 vi.mock("../builder-selection-provider", () => ({
-  useBuilderSelection: () => ({ setSelection: vi.fn() }),
+  useBuilderSelection: () => ({
+    setSelection: vi.fn(),
+    resetSelection: resetSelectionMock,
+  }),
 }));
 vi.mock("../use-sanitized-builder-selection", () => ({
   useSanitizedBuilderSelection: () => ({
@@ -304,5 +309,61 @@ describe("filtres de la page de sélection — pas d'effet de bord dans un updat
     expect(source).toMatch(
       /useEffect\(\(\) => \{\s*writeFilterValuesToUrl\(filterValues\);\s*\}, \[filterValues\]\);/,
     );
+  });
+});
+
+describe("page de sélection — récupération après une exception de getSelectionPageState", () => {
+  afterEach(() => {
+    resetSelectionMock.mockClear();
+  });
+
+  it("affiche un message clair et un bouton de réinitialisation au lieu de planter", async () => {
+    const catalogs = createBuilderCatalogsFixture();
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    try {
+      await act(async () => {
+        // "route-inconnue" ne correspond à aucun slug de catégorie du
+        // builder : getBuilderComponentRoute renvoie null et
+        // getSelectionPageState lève une vraie exception (pas simulée) —
+        // exactement le genre de situation qu'une URL/route périmée peut
+        // provoquer aujourd'hui, sans passer par un mock du module.
+        root.render(
+          <ComponentSelectionPage
+            componentType={
+              "route-inconnue" as unknown as Parameters<
+                typeof ComponentSelectionPage
+              >[0]["componentType"]
+            }
+            catalogs={catalogs}
+          />,
+        );
+      });
+
+      expect(container.textContent).toContain(
+        "Cette liste de composants n'a pas pu être chargée",
+      );
+      expect(container.textContent).not.toContain(
+        "Couldn't load the configurator",
+      );
+
+      const resetButton = [...container.querySelectorAll("button")].find(
+        (button) => button.textContent === "Réinitialiser la configuration",
+      );
+      expect(resetButton).not.toBeUndefined();
+
+      await act(async () => {
+        resetButton!.click();
+      });
+
+      expect(resetSelectionMock).toHaveBeenCalledOnce();
+    } finally {
+      act(() => {
+        root.unmount();
+      });
+      container.remove();
+    }
   });
 });

@@ -12,7 +12,10 @@ import {
 import type { BuilderCatalogs } from "../../load-builder-catalogs";
 import { useBuilderSelection } from "../../builder-selection-provider";
 import { useSanitizedBuilderSelection } from "../../use-sanitized-builder-selection";
-import { evaluateFcEscStackCompatibility } from "../../fc-esc-stack-compatibility";
+import {
+  evaluateFcEscStackCompatibility,
+  type FcEscStackCompatibility,
+} from "../../fc-esc-stack-compatibility";
 import { formatComponentPrice } from "../../../../../features/builder/format-component-price";
 import {
   createBuilderPublicMarketOfferTargetKey,
@@ -36,6 +39,28 @@ import {
   itemMatchesFilters,
 } from "../component-facet-filters";
 import { STACK_FILTER_DEFINITIONS } from "./stack-selection-filters";
+
+/** Combines the current selection with the catalog's compatibility rules
+ * for one stack and would otherwise run directly in a `.map()` over every
+ * visible stack — same failure mode as `sanitizeBuilderSelectionIds`
+ * (use-sanitized-builder-selection.ts), one card among many. React does
+ * not isolate a `.map()`'d child's render exception from its siblings on
+ * its own, so the try/catch has to wrap each stack's own computation for
+ * one stack's bad data to fail without taking the whole page (and every
+ * other stack card) down with it. */
+export function evaluateFcEscStackCompatibilitySafely(
+  params: Parameters<typeof evaluateFcEscStackCompatibility>[0],
+): { compatibility: FcEscStackCompatibility; hadError: false } | { compatibility: null; hadError: true } {
+  try {
+    return { compatibility: evaluateFcEscStackCompatibility(params), hadError: false };
+  } catch (error) {
+    console.error(
+      `Échec du calcul de compatibilité pour la stack ${params.stack.id} :`,
+      error,
+    );
+    return { compatibility: null, hadError: true };
+  }
+}
 
 function FcEscStackSelectionLoading() {
   const t = useTranslations("Builder.selectionPage.stack");
@@ -165,12 +190,33 @@ function FcEscStackSelectionContent({
             ) : (
               <div className="mt-8 grid gap-4 md:grid-cols-2">
                 {visibleStacks.map((stack) => {
-                  const compatibility = evaluateFcEscStackCompatibility({
-                    stack,
-                    selection,
-                    catalogs,
-                    t: tRoot,
-                  });
+                  const { compatibility, hadError } =
+                    evaluateFcEscStackCompatibilitySafely({
+                      stack,
+                      selection,
+                      catalogs,
+                      t: tRoot,
+                    });
+
+                  if (hadError || !compatibility) {
+                    return (
+                      <article
+                        key={stack.id}
+                        className="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4"
+                      >
+                        <p className="truncate text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
+                          {stack.brand}
+                        </p>
+                        <h2 className="truncate text-base font-bold text-[var(--byfpv-text)]">
+                          {stack.model}
+                        </h2>
+                        <p role="alert" className="text-sm font-semibold text-[var(--byfpv-danger)]">
+                          {t("stack.loadError")}
+                        </p>
+                      </article>
+                    );
+                  }
+
                   const isIncompatible =
                     compatibility.status === "incompatible";
                   const isSelected = selection.fcEscStackId === stack.id;

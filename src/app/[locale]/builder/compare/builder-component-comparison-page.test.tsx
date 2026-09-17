@@ -3,8 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import type { CatalogFcEscStack } from "../../../../features/catalog/get-fc-esc-stacks";
 import { testFrenchCompatTranslator } from "../../../../features/compatibility/test-compat-translator";
 import { resolveBuilderComponentComparison } from "../builder-component-comparison";
-import { createBuilderCatalogsFixture } from "../builder-test-fixtures";
-import { ComparisonTable } from "./builder-component-comparison-page";
+import {
+  createBuilderCatalogsFixture,
+  createBuilderSelectionFixture,
+} from "../builder-test-fixtures";
+import { ComparisonTable, getStateByComponentIdSafely } from "./builder-component-comparison-page";
 
 vi.mock("next-intl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next-intl")>();
@@ -145,5 +148,71 @@ describe("tableau natif du comparateur FC + ESC Stack", () => {
     expect(html).toContain("Non renseigné");
     expect(html).toContain("overflow-x-auto");
     expect(html).toContain("var(--byfpv-surface)");
+  });
+});
+
+describe("getStateByComponentIdSafely", () => {
+  it("renvoie les états de comparaison sans erreur pour une comparaison de stacks saine", () => {
+    const core = stackFixture();
+    const mini = stackFixture({
+      id: "55555555-5555-4555-8555-555555555555",
+      model: "Mini F4 35A Stack",
+      slug: "byfpv-test-lab-mini-f4-35a-stack",
+    });
+    const catalogs = createBuilderCatalogsFixture({ fcEscStacks: [core, mini] });
+    const resolution = resolveBuilderComponentComparison(
+      { category: "fc-esc-stack", componentSlugs: [core.slug, mini.slug] },
+      catalogs,
+      testFrenchCompatTranslator,
+    );
+
+    const result = getStateByComponentIdSafely({
+      details: resolution.details,
+      category: resolution.category,
+      selection: createBuilderSelectionFixture(),
+      catalogs,
+      t: testFrenchCompatTranslator,
+    });
+
+    expect(result.hadError).toBe(false);
+  });
+
+  it("récupère sans planter si le calcul des états de comparaison échoue", () => {
+    const core = stackFixture();
+    const mini = stackFixture({
+      id: "55555555-5555-4555-8555-555555555555",
+      model: "Mini F4 35A Stack",
+      slug: "byfpv-test-lab-mini-f4-35a-stack",
+    });
+    const catalogs = createBuilderCatalogsFixture({ fcEscStacks: [core, mini] });
+    const resolution = resolveBuilderComponentComparison(
+      { category: "fc-esc-stack", componentSlugs: [core.slug, mini.slug] },
+      catalogs,
+      testFrenchCompatTranslator,
+    );
+    // Simule un catalogue périmé/corrompu dont l'accès à une propriété lève
+    // une exception — même technique que dans les fixes précédents.
+    Object.defineProperty(catalogs, "frames", {
+      get() {
+        throw new Error("Catalogue inaccessible");
+      },
+    });
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    const result = getStateByComponentIdSafely({
+      details: resolution.details,
+      category: resolution.category,
+      selection: createBuilderSelectionFixture(),
+      catalogs,
+      t: testFrenchCompatTranslator,
+    });
+
+    expect(result.hadError).toBe(true);
+    expect(result.stateByComponentId).toBeNull();
+    expect(consoleErrorSpy).toHaveBeenCalledOnce();
+
+    consoleErrorSpy.mockRestore();
   });
 });

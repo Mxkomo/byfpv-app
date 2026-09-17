@@ -245,6 +245,63 @@ export function ComponentCard({
   );
 }
 
+function ComponentSelectionPageError({
+  onReset,
+}: {
+  onReset: () => void;
+}) {
+  const t = useTranslations("Builder.selectionPage");
+
+  return (
+    <main className="byfpv-builder-page px-5 py-8 sm:px-8">
+      <section className="byfpv-builder-container flex flex-col gap-8">
+        <header className="max-w-3xl">
+          <Link
+            href="/builder"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+          >
+            <span aria-hidden="true">←</span> {t("backToConfiguration")}
+          </Link>
+          <p
+            role="alert"
+            className="mt-6 rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700"
+          >
+            {t("loadError")}
+          </p>
+          <button
+            type="button"
+            onClick={onReset}
+            className="mt-4 inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)]"
+          >
+            {t("loadErrorReset")}
+          </button>
+        </header>
+      </section>
+    </main>
+  );
+}
+
+/** Building the options list combines the persisted selection with the
+ * current catalog's compatibility rules and runs directly in the render
+ * body — same failure mode as `sanitizeBuilderSelectionIds`
+ * (use-sanitized-builder-selection.ts), just for this page's own list
+ * instead of the shared selection. Left unguarded, any exception here
+ * crashed the whole route to Next's generic error boundary with no way
+ * back short of a full reset from another page. */
+function getSelectionPageStateSafely(
+  params: Parameters<typeof getSelectionPageState>[0],
+) {
+  try {
+    return { pageState: getSelectionPageState(params), hadError: false as const };
+  } catch (error) {
+    console.error(
+      "Échec du calcul des options de sélection du builder :",
+      error,
+    );
+    return { pageState: null, hadError: true as const };
+  }
+}
+
 function ComponentSelectionPageLoading() {
   const t = useTranslations("Builder.selectionPage");
 
@@ -287,7 +344,7 @@ function ComponentSelectionPageContent({
   const tRoot = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setSelection } = useBuilderSelection();
+  const { setSelection, resetSelection } = useBuilderSelection();
   const { selection, isReady } = useSanitizedBuilderSelection(catalogs);
   const [searchQuery, setSearchQuery] = useState("");
   const filterDefinitions = getSelectionFilterDefinitions(componentType);
@@ -322,12 +379,17 @@ function ComponentSelectionPageContent({
     return <ComponentSelectionPageLoading />;
   }
 
-  const pageState = getSelectionPageState({
+  const { pageState, hadError } = getSelectionPageStateSafely({
     slug: componentType,
     selection,
     catalogs,
     t: tRoot,
   });
+
+  if (hadError || !pageState) {
+    return <ComponentSelectionPageError onReset={resetSelection} />;
+  }
+
   const filterBarFilters = buildSelectionFilterBarFilters(
     filterDefinitions,
     pageState.options,

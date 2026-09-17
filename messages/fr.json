@@ -281,6 +281,8 @@
       "backToConfiguration": "Retour à la configuration",
       "restoring": "Restauration de la configuration…",
       "loadingTitle": "Sélection du composant",
+      "loadError": "Cette liste de composants n'a pas pu être chargée (configuration invalide ou périmée). Réinitialisez votre configuration pour continuer.",
+      "loadErrorReset": "Réinitialiser la configuration",
       "title": {
         "frame": "Choisir une frame",
         "propeller": "Choisir une hélice",
@@ -320,7 +322,8 @@
         "description": "Une stack remplace l’ESC et le contrôleur de vol autonomes par un ensemble cohérent.",
         "standaloneBlocked": "Un ESC ou un contrôleur de vol séparé est déjà sélectionné. Retirez-les pour utiliser une stack.",
         "remove": "Retirer la stack",
-        "noResultsForFilters": "Aucune stack ne correspond à ces filtres."
+        "noResultsForFilters": "Aucune stack ne correspond à ces filtres.",
+        "loadError": "La compatibilité de cette stack n'a pas pu être calculée (configuration invalide ou périmée)."
       },
       "changePrerequisite": {
         "motor": "Changer de moteur",
@@ -490,6 +493,7 @@
       "compatibility": {
         "title": "Compatibilité avec votre configuration",
         "restoring": "Restauration de la configuration…",
+        "loadError": "La compatibilité de ce composant n'a pas pu être calculée (configuration invalide ou périmée).",
         "alreadySelected": "Ce composant est déjà sélectionné.",
         "canAdd": "Ce composant peut être ajouté à la configuration actuelle.",
         "incompatible": "Ce composant n’est pas compatible avec la configuration actuelle.",
@@ -542,6 +546,8 @@
       "restoring": "Restauration de la configuration…",
       "subtitle": "Estimation pour un quadricoptère : quatre moteurs et quatre hélices.",
       "invalidShareLink": "Ce lien de configuration est invalide ou n’est plus pris en charge.",
+      "loadError": "Ce résultat n'a pas pu être calculé (configuration locale ou lien partagé invalide/périmé). Réinitialisez votre configuration pour continuer.",
+      "loadErrorReset": "Réinitialiser la configuration",
       "shared": {
         "title": "Configuration partagée",
         "subtitle": "Cette configuration est prévisualisée sans modifier celle enregistrée sur cet appareil.",
@@ -634,6 +640,7 @@
       "duplicate": "Dupliquer",
       "delete": "Supprimer",
       "deleteConfirm": "Supprimer définitivement cette configuration enregistrée ?",
+      "cardLoadError": "Cette configuration enregistrée n'a pas pu être chargée (données invalides ou périmées). Vous pouvez la supprimer.",
       "copied": "Lien copié.",
       "manual": "Copiez manuellement ce lien.",
       "manualInputLabel": "Lien à copier manuellement",
@@ -700,6 +707,8 @@
       "title": "Comparer des composants",
       "subtitle": "Compare deux à quatre composants d’une même catégorie, puis sélectionne explicitement une option compatible si elle convient à la configuration courante.",
       "invalidSelectionNotice": "Certains éléments de comparaison de l’URL n’étaient pas valides et ont été ignorés.",
+      "loadError": "Cette comparaison n'a pas pu être calculée (configuration invalide ou périmée). Réinitialisez votre configuration pour continuer.",
+      "loadErrorReset": "Réinitialiser la configuration",
       "category": "Catégorie",
       "selectCategoryPlaceholder": "Sélectionner une catégorie",
       "componentsLegend": "Composants",
