@@ -52,7 +52,7 @@ export function BuilderDashboard({
   const tCommon = useTranslations("Common");
   const tRoot = useTranslations();
   const { resetSelection } = useBuilderSelection();
-  const { selection, isReady } = useSanitizedBuilderSelection(catalogs);
+  const { selection, isReady, wasReset } = useSanitizedBuilderSelection(catalogs);
 
   if (!isReady) {
     return (
@@ -111,6 +111,15 @@ export function BuilderDashboard({
               {t("dashboard.subtitle")}
             </p>
           </header>
+
+          {wasReset ? (
+            <p
+              role="alert"
+              className="byfpv-builder-panel mt-6 max-w-3xl p-4 text-sm font-semibold leading-6 text-[var(--byfpv-danger)]"
+            >
+              {t("dashboard.selectionResetNotice")}
+            </p>
+          ) : null}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <button

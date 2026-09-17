@@ -216,6 +216,7 @@
       "subtitle": "Choisis des composants compatibles. ByFPV vérifie les contraintes techniques au fil de la configuration.",
       "reset": "Réinitialiser",
       "resetConfirm": "Réinitialiser les composants sélectionnés ?",
+      "selectionResetNotice": "Votre configuration enregistrée n'a pas pu être restaurée (données invalides ou périmées) et a été réinitialisée. Vos sélections précédentes ont été perdues, merci de recommencer.",
       "catalog": "Catalogue",
       "compare": "Comparer",
       "chooseComponent": "Choisir un composant",

@@ -216,6 +216,7 @@
       "subtitle": "Pick compatible components. ByFPV checks the technical constraints as you go.",
       "reset": "Reset",
       "resetConfirm": "Reset the selected components?",
+      "selectionResetNotice": "Your saved configuration couldn't be restored (invalid or stale data) and has been reset. Your previous selections were lost — please start again.",
       "catalog": "Catalog",
       "compare": "Compare",
       "chooseComponent": "Choose a component",
