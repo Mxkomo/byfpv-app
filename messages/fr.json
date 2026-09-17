@@ -790,6 +790,24 @@
       "storyCounter": "{count} / 5000",
       "updated": "Post mis à jour."
     },
+    "comments": {
+      "heading": "Commentaires",
+      "empty": "Aucun commentaire pour l'instant.",
+      "anonymousAuthor": "Pilote anonyme",
+      "formPlaceholder": "Ajoute un commentaire…",
+      "counter": "{count} / 1000",
+      "submitButton": "Publier",
+      "posting": "Publication…",
+      "signInPrompt": "Connecte-toi pour commenter.",
+      "signInCta": "Se connecter",
+      "deleteButton": "Supprimer",
+      "deleteConfirm": "Supprimer définitivement ce commentaire ?"
+    },
+    "likes": {
+      "likeAriaLabel": "Liker ce post",
+      "unlikeAriaLabel": "Retirer mon like",
+      "count": "{count, plural, =0 {Aucun like} one {# like} other {# likes}}"
+    },
     "new": {
       "metaTitle": "Publier un build — ByFPV",
       "title": "Publier un build",
@@ -838,7 +856,13 @@
       "photoLimitReached": "Un post ne peut pas avoir plus de 10 photos.",
       "photoUploadFailed": "Échec de l'envoi de la photo.",
       "photoNotFound": "Photo introuvable.",
-      "photoDeleteFailed": "Échec de la suppression de la photo."
+      "photoDeleteFailed": "Échec de la suppression de la photo.",
+      "commentInvalid": "Le commentaire doit contenir entre 1 et 1000 caractères.",
+      "commentCreateFailed": "Échec de la publication du commentaire.",
+      "commentDeleteFailed": "Échec de la suppression du commentaire.",
+      "commentNotFound": "Commentaire introuvable.",
+      "likeFailed": "Échec du like.",
+      "unlikeFailed": "Échec du retrait du like."
     }
   },
   "SiteHeader": {

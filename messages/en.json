@@ -790,6 +790,24 @@
       "storyCounter": "{count} / 5000",
       "updated": "Post updated."
     },
+    "comments": {
+      "heading": "Comments",
+      "empty": "No comments yet.",
+      "anonymousAuthor": "Anonymous pilot",
+      "formPlaceholder": "Add a comment…",
+      "counter": "{count} / 1000",
+      "submitButton": "Post",
+      "posting": "Posting…",
+      "signInPrompt": "Sign in to comment.",
+      "signInCta": "Sign in",
+      "deleteButton": "Delete",
+      "deleteConfirm": "Permanently delete this comment?"
+    },
+    "likes": {
+      "likeAriaLabel": "Like this post",
+      "unlikeAriaLabel": "Remove my like",
+      "count": "{count, plural, =0 {No likes} one {# like} other {# likes}}"
+    },
     "new": {
       "metaTitle": "Post a build — ByFPV",
       "title": "Post a build",
@@ -838,7 +856,13 @@
       "photoLimitReached": "A post cannot have more than 10 photos.",
       "photoUploadFailed": "Failed to upload the photo.",
       "photoNotFound": "Photo not found.",
-      "photoDeleteFailed": "Failed to delete the photo."
+      "photoDeleteFailed": "Failed to delete the photo.",
+      "commentInvalid": "The comment must be between 1 and 1000 characters.",
+      "commentCreateFailed": "Failed to post the comment.",
+      "commentDeleteFailed": "Failed to delete the comment.",
+      "commentNotFound": "Comment not found.",
+      "likeFailed": "Failed to like the post.",
+      "unlikeFailed": "Failed to unlike the post."
     }
   },
   "SiteHeader": {

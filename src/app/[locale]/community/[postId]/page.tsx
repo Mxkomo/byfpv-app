@@ -6,9 +6,13 @@ import { loadBuilderCatalogs } from "../../builder/load-builder-catalogs";
 import { parseCloudSavedBuildRecords } from "../../builder/saved-builder-configurations-cloud-merge";
 import { BuildConfigDisplay } from "../../../build/build-config-display";
 import { CommunityPostOwnerActions } from "./community-post-owner-actions";
+import { CommunityPostComments } from "./community-post-comments";
+import { LikeButton } from "../like-button";
 
 const COMMUNITY_POSTS_TABLE = "community_posts";
 const COMMUNITY_POST_PHOTOS_TABLE = "community_post_photos";
+const COMMUNITY_POST_COMMENTS_TABLE = "community_post_comments";
+const COMMUNITY_POST_LIKES_TABLE = "community_post_likes";
 const PROFILES_TABLE = "profiles";
 
 type CommunityPostRow = {
@@ -29,6 +33,13 @@ type CommunityPostPhotoRow = {
 };
 
 type PublicProfileRow = { username: string | null };
+
+type CommunityPostCommentRow = {
+  id: string;
+  user_id: string;
+  content: string;
+  created_at: string;
+};
 
 export async function generateMetadata({
   params,
@@ -72,21 +83,58 @@ export default async function CommunityPostPage({
     notFound();
   }
 
-  const [{ data: photos }, { data: profile }] = await Promise.all([
-    supabase
-      .from(COMMUNITY_POST_PHOTOS_TABLE)
-      .select("id, photo_url, display_order")
-      .eq("post_id", post.id)
-      .order("display_order", { ascending: true }),
-    // La policy RLS profiles_select_public autorise déjà la lecture publique
-    // de toute la ligne (pré-existante, migration 20260819120000) : on
-    // restreint ici au seul champ username au niveau applicatif.
-    supabase
-      .from(PROFILES_TABLE)
-      .select("username")
-      .eq("id", post.user_id)
-      .maybeSingle<PublicProfileRow>(),
-  ]);
+  const [{ data: photos }, { data: profile }, { data: comments }, { data: likes }] =
+    await Promise.all([
+      supabase
+        .from(COMMUNITY_POST_PHOTOS_TABLE)
+        .select("id, photo_url, display_order")
+        .eq("post_id", post.id)
+        .order("display_order", { ascending: true }),
+      // La policy RLS profiles_select_public autorise déjà la lecture publique
+      // de toute la ligne (pré-existante, migration 20260819120000) : on
+      // restreint ici au seul champ username au niveau applicatif.
+      supabase
+        .from(PROFILES_TABLE)
+        .select("username")
+        .eq("id", post.user_id)
+        .maybeSingle<PublicProfileRow>(),
+      supabase
+        .from(COMMUNITY_POST_COMMENTS_TABLE)
+        .select("id, user_id, content, created_at")
+        .eq("post_id", post.id)
+        .order("created_at", { ascending: true }),
+      supabase
+        .from(COMMUNITY_POST_LIKES_TABLE)
+        .select("user_id")
+        .eq("post_id", post.id),
+    ]);
+
+  const likeRows = (likes ?? []) as { user_id: string }[];
+  const likeCount = likeRows.length;
+  const isLikedByViewer = user
+    ? likeRows.some((row) => row.user_id === user.id)
+    : false;
+
+  const commentRows = (comments ?? []) as CommunityPostCommentRow[];
+  const commentAuthorIds = new Set(commentRows.map((row) => row.user_id));
+  // Inclut aussi le viewer connecté s'il n'a pas encore commenté : nécessaire
+  // pour afficher son propre pseudo (pas "Pilote anonyme") sur l'ajout
+  // optimiste d'un premier commentaire côté client.
+  if (user) {
+    commentAuthorIds.add(user.id);
+  }
+  const { data: commentAuthorProfiles } = commentAuthorIds.size
+    ? await supabase
+        .from(PROFILES_TABLE)
+        .select("id, username")
+        .in("id", [...commentAuthorIds])
+    : { data: [] as { id: string; username: string | null }[] };
+  const commentAuthorUsernameById = new Map(
+    (commentAuthorProfiles ?? []).map((row) => [row.id, row.username]),
+  );
+  const currentUsername = user
+    ? (commentAuthorUsernameById.get(user.id) ?? null)
+    : null;
 
   const catalogs = await loadBuilderCatalogs();
   // Le post porte sa propre copie de la sélection (migration 20260915160000)
@@ -126,6 +174,16 @@ export default async function CommunityPostPage({
               {t("byLine", { username: authorUsername })}
             </p>
           ) : null}
+
+          <div className="mt-4">
+            <LikeButton
+              postId={post.id}
+              isSignedIn={user !== null}
+              initialIsLiked={isLikedByViewer}
+              initialLikeCount={likeCount}
+            />
+          </div>
+
           {post.story ? (
             <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--byfpv-text)]">
               {post.story}
@@ -159,6 +217,19 @@ export default async function CommunityPostPage({
           {t("configurationHeading")}
         </h2>
         <BuildConfigDisplay build={build} catalogs={catalogs} />
+
+        <CommunityPostComments
+          postId={post.id}
+          currentUserId={user?.id ?? null}
+          currentUsername={currentUsername}
+          initialComments={commentRows.map((row) => ({
+            id: row.id,
+            userId: row.user_id,
+            content: row.content,
+            createdAt: row.created_at,
+            authorUsername: commentAuthorUsernameById.get(row.user_id) ?? null,
+          }))}
+        />
       </section>
     </main>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "../../../i18n/navigation";
 import { getRecentCommunityPosts } from "@/features/community/get-recent-community-posts";
+import { LikeButton } from "./like-button";
 
 const LISTING_LIMIT = 60;
 
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CommunityIndexPage() {
   const t = await getTranslations("Community.index");
-  const posts = await getRecentCommunityPosts(LISTING_LIMIT);
+  const { posts, isSignedIn } = await getRecentCommunityPosts(LISTING_LIMIT);
 
   return (
     <main className="byfpv-builder-page px-5 py-8 sm:px-8">
@@ -43,30 +44,44 @@ export default async function CommunityIndexPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {posts.map((post) => (
-              <Link
+              <article
                 key={post.id}
-                href={`/community/${post.id}`}
                 className="byfpv-builder-card flex flex-col overflow-hidden rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] transition-colors hover:border-[var(--byfpv-accent)]"
               >
-                {post.photoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- URL Supabase Storage dynamique, hors domaines connus de next/image
-                  <img
-                    src={post.photoUrl}
-                    alt=""
-                    className="aspect-video w-full object-cover"
-                  />
-                ) : null}
-                <div className="flex flex-1 flex-col gap-1 p-4">
-                  <h2 className="break-words text-lg font-bold text-[var(--byfpv-text)]">
-                    {post.title}
-                  </h2>
-                  {post.authorUsername ? (
-                    <p className="text-sm text-[var(--byfpv-muted)]">
-                      {t("byLine", { username: post.authorUsername })}
-                    </p>
+                {/* display:contents : le lien n'ajoute pas sa propre boîte,
+                    ses enfants (photo + texte) restent des enfants flex
+                    directs de la carte — le bouton like peut alors rester
+                    un frère du lien plutôt qu'un bouton imbriqué dans un
+                    <a>, invalide en HTML et gênant pour stopPropagation. */}
+                <Link href={`/community/${post.id}`} className="contents">
+                  {post.photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- URL Supabase Storage dynamique, hors domaines connus de next/image
+                    <img
+                      src={post.photoUrl}
+                      alt=""
+                      className="aspect-video w-full object-cover"
+                    />
                   ) : null}
+                  <div className="flex flex-1 flex-col gap-1 p-4 pb-0">
+                    <h2 className="break-words text-lg font-bold text-[var(--byfpv-text)]">
+                      {post.title}
+                    </h2>
+                    {post.authorUsername ? (
+                      <p className="text-sm text-[var(--byfpv-muted)]">
+                        {t("byLine", { username: post.authorUsername })}
+                      </p>
+                    ) : null}
+                  </div>
+                </Link>
+                <div className="p-4 pt-3">
+                  <LikeButton
+                    postId={post.id}
+                    isSignedIn={isSignedIn}
+                    initialIsLiked={post.isLikedByViewer}
+                    initialLikeCount={post.likeCount}
+                  />
                 </div>
-              </Link>
+              </article>
             ))}
           </div>
         )}

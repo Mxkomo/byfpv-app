@@ -41,10 +41,14 @@ vi.mock("next-intl/server", async () => {
 import { createClient } from "@/lib/supabase/server";
 import type { BuilderSelectionIds } from "../builder/builder-battery-selection";
 import {
+  createComment,
   createCommunityPost,
+  deleteComment,
   deleteCommunityPost,
   deleteCommunityPostPhoto,
+  likePost,
   listOwnCommunityEligibleBuilds,
+  unlikePost,
   updateCommunityPost,
   uploadCommunityPostPhoto,
 } from "./community-actions";
@@ -838,6 +842,344 @@ describe("deleteCommunityPostPhoto", () => {
     expect(result).toEqual({
       ok: false,
       error: "Échec de la suppression de la photo.",
+    });
+  });
+});
+
+describe("createComment", () => {
+  function mockSupabaseForCreateComment({
+    userId = "user-1",
+    insertedComment,
+    insertError = null,
+  }: {
+    userId?: string;
+    insertedComment?: { id: string } | null;
+    insertError?: unknown;
+  }) {
+    const single = vi
+      .fn()
+      .mockResolvedValue({ data: insertedComment ?? null, error: insertError });
+    const insertSelect = vi.fn().mockReturnValue({ single });
+    const insert = vi.fn().mockReturnValue({ select: insertSelect });
+
+    vi.mocked(createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } } }),
+      },
+      from: vi.fn().mockReturnValue({ insert }),
+    } as never);
+
+    return { insert, insertSelect, single };
+  }
+
+  it("refuses when no user is authenticated", async () => {
+    mockUnauthenticated();
+
+    const result = await createComment("post-1", "Superbe build !");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Connecte-toi pour publier sur la communauté.",
+    });
+  });
+
+  it("rejects an empty comment without querying the database", async () => {
+    const { insert } = mockSupabaseForCreateComment({});
+
+    const result = await createComment("post-1", "   ");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Le commentaire doit contenir entre 1 et 1000 caractères.",
+    });
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("rejects a comment longer than 1000 characters", async () => {
+    mockSupabaseForCreateComment({});
+
+    const result = await createComment("post-1", "a".repeat(1001));
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Le commentaire doit contenir entre 1 et 1000 caractères.",
+    });
+  });
+
+  it("creates the comment with trimmed content", async () => {
+    const { insert } = mockSupabaseForCreateComment({
+      insertedComment: { id: "comment-1" },
+    });
+
+    const result = await createComment("post-1", "  Superbe build !  ");
+
+    expect(result).toEqual({ ok: true, commentId: "comment-1" });
+    expect(insert).toHaveBeenCalledWith({
+      post_id: "post-1",
+      user_id: "user-1",
+      content: "Superbe build !",
+    });
+  });
+
+  it("returns commentCreateFailed when the insert errors", async () => {
+    mockSupabaseForCreateComment({ insertError: new Error("boom") });
+
+    const result = await createComment("post-1", "Superbe build !");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Échec de la publication du commentaire.",
+    });
+  });
+
+  it("rate-limits repeated calls from the same authenticated user beyond 20 per minute", async () => {
+    const userId = "user-comment-rate-limit-target";
+    mockSupabaseForCreateComment({ userId, insertedComment: { id: "comment-1" } });
+
+    for (let i = 0; i < 20; i += 1) {
+      const result = await createComment("post-1", "Superbe build !");
+      expect(result.ok).toBe(true);
+    }
+
+    const result = await createComment("post-1", "Superbe build !");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Trop d'actions en peu de temps : réessaie dans une minute.",
+    });
+  });
+});
+
+describe("deleteComment", () => {
+  function mockSupabaseForDeleteComment({
+    userId = "user-1",
+    deletedRows,
+    deleteError = null,
+  }: {
+    userId?: string;
+    deletedRows: { id: string }[] | null;
+    deleteError?: unknown;
+  }) {
+    const select = vi
+      .fn()
+      .mockResolvedValue({ data: deletedRows, error: deleteError });
+    const eq2 = vi.fn().mockReturnValue({ select });
+    const eq1 = vi.fn().mockReturnValue({ eq: eq2 });
+    const del = vi.fn().mockReturnValue({ eq: eq1 });
+
+    vi.mocked(createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } } }),
+      },
+      from: vi.fn().mockReturnValue({ delete: del }),
+    } as never);
+
+    return { del, eq1, eq2 };
+  }
+
+  it("refuses when no user is authenticated", async () => {
+    mockUnauthenticated();
+
+    const result = await deleteComment("comment-1");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Connecte-toi pour publier sur la communauté.",
+    });
+  });
+
+  it("deletes the comment for its author", async () => {
+    const { del, eq1, eq2 } = mockSupabaseForDeleteComment({
+      deletedRows: [{ id: "comment-1" }],
+    });
+
+    const result = await deleteComment("comment-1");
+
+    expect(result).toEqual({ ok: true });
+    expect(del).toHaveBeenCalled();
+    expect(eq1).toHaveBeenCalledWith("id", "comment-1");
+    expect(eq2).toHaveBeenCalledWith("user_id", "user-1");
+  });
+
+  it("returns commentNotFound when no row matches the user/comment", async () => {
+    mockSupabaseForDeleteComment({ deletedRows: [] });
+
+    const result = await deleteComment("comment-1");
+
+    expect(result).toEqual({ ok: false, error: "Commentaire introuvable." });
+  });
+
+  it("returns commentDeleteFailed when the delete errors", async () => {
+    mockSupabaseForDeleteComment({ deletedRows: null, deleteError: new Error("boom") });
+
+    const result = await deleteComment("comment-1");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Échec de la suppression du commentaire.",
+    });
+  });
+
+  it("rate-limits repeated calls from the same authenticated user beyond 20 per minute", async () => {
+    const userId = "user-comment-delete-rate-limit-target";
+    mockSupabaseForDeleteComment({ userId, deletedRows: [{ id: "comment-1" }] });
+
+    for (let i = 0; i < 20; i += 1) {
+      const result = await deleteComment("comment-1");
+      expect(result.ok).toBe(true);
+    }
+
+    const result = await deleteComment("comment-1");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Trop d'actions en peu de temps : réessaie dans une minute.",
+    });
+  });
+});
+
+describe("likePost", () => {
+  function mockSupabaseForLikePost({
+    userId = "user-1",
+    insertError = null,
+  }: {
+    userId?: string;
+    insertError?: unknown;
+  }) {
+    const insert = vi.fn().mockResolvedValue({ error: insertError });
+
+    vi.mocked(createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } } }),
+      },
+      from: vi.fn().mockReturnValue({ insert }),
+    } as never);
+
+    return { insert };
+  }
+
+  it("refuses when no user is authenticated", async () => {
+    mockUnauthenticated();
+
+    const result = await likePost("post-1");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Connecte-toi pour publier sur la communauté.",
+    });
+  });
+
+  it("inserts a like row for the authenticated user", async () => {
+    const { insert } = mockSupabaseForLikePost({});
+
+    const result = await likePost("post-1");
+
+    expect(result).toEqual({ ok: true });
+    expect(insert).toHaveBeenCalledWith({ post_id: "post-1", user_id: "user-1" });
+  });
+
+  it("treats an already-liked post (primary key violation) as success", async () => {
+    mockSupabaseForLikePost({
+      insertError: { code: "23505", message: "duplicate key" },
+    });
+
+    const result = await likePost("post-1");
+
+    expect(result).toEqual({ ok: true });
+  });
+
+  it("returns likeFailed for any other insert error", async () => {
+    mockSupabaseForLikePost({ insertError: new Error("boom") });
+
+    const result = await likePost("post-1");
+
+    expect(result).toEqual({ ok: false, error: "Échec du like." });
+  });
+
+  it("rate-limits repeated calls from the same authenticated user beyond 60 per minute", async () => {
+    const userId = "user-like-rate-limit-target";
+    mockSupabaseForLikePost({ userId });
+
+    for (let i = 0; i < 60; i += 1) {
+      const result = await likePost("post-1");
+      expect(result.ok).toBe(true);
+    }
+
+    const result = await likePost("post-1");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Trop d'actions en peu de temps : réessaie dans une minute.",
+    });
+  });
+});
+
+describe("unlikePost", () => {
+  function mockSupabaseForUnlikePost({
+    userId = "user-1",
+    deleteError = null,
+  }: {
+    userId?: string;
+    deleteError?: unknown;
+  }) {
+    const eq2 = vi.fn().mockResolvedValue({ error: deleteError });
+    const eq1 = vi.fn().mockReturnValue({ eq: eq2 });
+    const del = vi.fn().mockReturnValue({ eq: eq1 });
+
+    vi.mocked(createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } } }),
+      },
+      from: vi.fn().mockReturnValue({ delete: del }),
+    } as never);
+
+    return { del, eq1, eq2 };
+  }
+
+  it("refuses when no user is authenticated", async () => {
+    mockUnauthenticated();
+
+    const result = await unlikePost("post-1");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Connecte-toi pour publier sur la communauté.",
+    });
+  });
+
+  it("deletes the like row for the authenticated user", async () => {
+    const { del, eq1, eq2 } = mockSupabaseForUnlikePost({});
+
+    const result = await unlikePost("post-1");
+
+    expect(result).toEqual({ ok: true });
+    expect(del).toHaveBeenCalled();
+    expect(eq1).toHaveBeenCalledWith("post_id", "post-1");
+    expect(eq2).toHaveBeenCalledWith("user_id", "user-1");
+  });
+
+  it("returns unlikeFailed when the delete errors", async () => {
+    mockSupabaseForUnlikePost({ deleteError: new Error("boom") });
+
+    const result = await unlikePost("post-1");
+
+    expect(result).toEqual({ ok: false, error: "Échec du retrait du like." });
+  });
+
+  it("rate-limits repeated calls from the same authenticated user beyond 60 per minute", async () => {
+    const userId = "user-unlike-rate-limit-target";
+    mockSupabaseForUnlikePost({ userId });
+
+    for (let i = 0; i < 60; i += 1) {
+      const result = await unlikePost("post-1");
+      expect(result.ok).toBe(true);
+    }
+
+    const result = await unlikePost("post-1");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Trop d'actions en peu de temps : réessaie dans une minute.",
     });
   });
 });

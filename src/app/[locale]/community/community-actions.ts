@@ -9,12 +9,16 @@ import { isBuilderSelectionEmpty } from "../builder/builder-selection-state";
 const USER_SAVED_BUILDS_TABLE = "user_saved_builds";
 const COMMUNITY_POSTS_TABLE = "community_posts";
 const COMMUNITY_POST_PHOTOS_TABLE = "community_post_photos";
+const COMMUNITY_POST_COMMENTS_TABLE = "community_post_comments";
+const COMMUNITY_POST_LIKES_TABLE = "community_post_likes";
 const COMMUNITY_PHOTOS_BUCKET = "community-photos";
 
 const MAX_COMMUNITY_POST_TITLE_LENGTH = 100;
 const MIN_COMMUNITY_POST_TITLE_LENGTH = 3;
 const MAX_COMMUNITY_POST_STORY_LENGTH = 5000;
 const MAX_COMMUNITY_POST_PHOTOS = 10;
+const MIN_COMMENT_LENGTH = 1;
+const MAX_COMMENT_LENGTH = 1000;
 
 const MAX_COMMUNITY_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MiB, matches the
 // bucket's file_size_limit (see migration
@@ -47,6 +51,26 @@ const UPLOAD_COMMUNITY_POST_PHOTO_RATE_LIMIT = createInMemoryRateLimiter({
 const DELETE_COMMUNITY_POST_PHOTO_RATE_LIMIT = createInMemoryRateLimiter({
   windowMs: 60_000,
   maxRequests: 20,
+});
+const CREATE_COMMENT_RATE_LIMIT = createInMemoryRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 20,
+});
+const DELETE_COMMENT_RATE_LIMIT = createInMemoryRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 20,
+});
+// Un like est l'action la plus légère du site (une seule ligne, aucun
+// contenu à valider) : même palier que les mutations de texte simples
+// (updateBuildDescription, updateCommunityPost), plus permissif que
+// créer/supprimer un post ou un commentaire.
+const LIKE_POST_RATE_LIMIT = createInMemoryRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 60,
+});
+const UNLIKE_POST_RATE_LIMIT = createInMemoryRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 60,
 });
 
 function validateCommunityPostFields(title: string, story: string | null) {
@@ -444,6 +468,151 @@ export async function deleteCommunityPostPhoto(
   const path = communityPhotoStoragePathFromPublicUrl(photo.photo_url);
   if (path) {
     await supabase.storage.from(COMMUNITY_PHOTOS_BUCKET).remove([path]);
+  }
+
+  return { ok: true };
+}
+
+export type CreateCommentResult =
+  | { ok: true; commentId: string }
+  | { ok: false; error: string };
+
+export async function createComment(
+  postId: string,
+  content: string,
+): Promise<CreateCommentResult> {
+  const t = await getTranslations("Community.errors");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: t("signInRequired") };
+  }
+
+  const rateLimitResult = CREATE_COMMENT_RATE_LIMIT.consume(user.id);
+  if (!rateLimitResult.allowed) {
+    return { ok: false, error: t("tooManyRequests") };
+  }
+
+  const trimmed = content.trim();
+  if (trimmed.length < MIN_COMMENT_LENGTH || trimmed.length > MAX_COMMENT_LENGTH) {
+    return { ok: false, error: t("commentInvalid") };
+  }
+
+  const { data, error } = await supabase
+    .from(COMMUNITY_POST_COMMENTS_TABLE)
+    .insert({ post_id: postId, user_id: user.id, content: trimmed })
+    .select("id")
+    .single<{ id: string }>();
+
+  if (error || !data) {
+    return { ok: false, error: t("commentCreateFailed") };
+  }
+
+  return { ok: true, commentId: data.id };
+}
+
+export type DeleteCommentResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+export async function deleteComment(
+  commentId: string,
+): Promise<DeleteCommentResult> {
+  const t = await getTranslations("Community.errors");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: t("signInRequired") };
+  }
+
+  const rateLimitResult = DELETE_COMMENT_RATE_LIMIT.consume(user.id);
+  if (!rateLimitResult.allowed) {
+    return { ok: false, error: t("tooManyRequests") };
+  }
+
+  const { data, error } = await supabase
+    .from(COMMUNITY_POST_COMMENTS_TABLE)
+    .delete()
+    .eq("id", commentId)
+    .eq("user_id", user.id)
+    .select("id");
+
+  if (error) {
+    return { ok: false, error: t("commentDeleteFailed") };
+  }
+
+  if (!data || data.length === 0) {
+    return { ok: false, error: t("commentNotFound") };
+  }
+
+  return { ok: true };
+}
+
+export type LikePostResult = { ok: true } | { ok: false; error: string };
+
+export async function likePost(postId: string): Promise<LikePostResult> {
+  const t = await getTranslations("Community.errors");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: t("signInRequired") };
+  }
+
+  const rateLimitResult = LIKE_POST_RATE_LIMIT.consume(user.id);
+  if (!rateLimitResult.allowed) {
+    return { ok: false, error: t("tooManyRequests") };
+  }
+
+  const { error } = await supabase
+    .from(COMMUNITY_POST_LIKES_TABLE)
+    .insert({ post_id: postId, user_id: user.id });
+
+  // Un like déjà posé (violation de la clé primaire composite post_id+
+  // user_id, code Postgres 23505) n'est pas une erreur du point de vue de
+  // l'UI : le résultat voulu (post liké par cet utilisateur) est déjà
+  // atteint, on répond donc ok plutôt que d'exposer un conflit interne.
+  if (error && error.code !== "23505") {
+    return { ok: false, error: t("likeFailed") };
+  }
+
+  return { ok: true };
+}
+
+export type UnlikePostResult = { ok: true } | { ok: false; error: string };
+
+export async function unlikePost(postId: string): Promise<UnlikePostResult> {
+  const t = await getTranslations("Community.errors");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: t("signInRequired") };
+  }
+
+  const rateLimitResult = UNLIKE_POST_RATE_LIMIT.consume(user.id);
+  if (!rateLimitResult.allowed) {
+    return { ok: false, error: t("tooManyRequests") };
+  }
+
+  const { error } = await supabase
+    .from(COMMUNITY_POST_LIKES_TABLE)
+    .delete()
+    .eq("post_id", postId)
+    .eq("user_id", user.id);
+
+  if (error) {
+    return { ok: false, error: t("unlikeFailed") };
   }
 
   return { ok: true };

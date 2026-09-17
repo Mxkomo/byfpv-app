@@ -24,6 +24,7 @@ import { getBuilderPublicMarketOffersRuntime } from "@/server/builder-public-mar
 import { createBuilderComponentDetailPath } from "./builder/builder-component-detail";
 import { CatalogComponentCard } from "./components/catalog-component-card";
 import { ScrollReveal } from "../scroll-reveal";
+import { LikeButton } from "./community/like-button";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Home");
@@ -147,8 +148,10 @@ async function ComparisonHighlightSection() {
 
 async function CommunityBuildsSection({
   posts,
+  isSignedIn,
 }: {
   posts: RecentCommunityPost[];
+  isSignedIn: boolean;
 }) {
   const t = await getTranslations("Home.communityBuilds");
   const photos = posts.filter((post) => post.photoUrl).slice(0, 3);
@@ -165,18 +168,25 @@ async function CommunityBuildsSection({
         {photos.length > 0 ? (
           <div className="grid w-full max-w-2xl grid-cols-3 gap-3">
             {photos.map((post) => (
-              <Link
-                key={post.id}
-                href={`/community/${post.id}`}
-                className="overflow-hidden rounded-lg border border-[var(--byfpv-border)]"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- URL Supabase Storage dynamique, hors domaines connus de next/image */}
-                <img
-                  src={post.photoUrl ?? undefined}
-                  alt={t("recentPhotoAlt")}
-                  className="aspect-square w-full object-cover"
+              <div key={post.id} className="flex flex-col gap-2">
+                <Link
+                  href={`/community/${post.id}`}
+                  className="overflow-hidden rounded-lg border border-[var(--byfpv-border)]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- URL Supabase Storage dynamique, hors domaines connus de next/image */}
+                  <img
+                    src={post.photoUrl ?? undefined}
+                    alt={t("recentPhotoAlt")}
+                    className="aspect-square w-full object-cover"
+                  />
+                </Link>
+                <LikeButton
+                  postId={post.id}
+                  isSignedIn={isSignedIn}
+                  initialIsLiked={post.isLikedByViewer}
+                  initialLikeCount={post.likeCount}
                 />
-              </Link>
+              </div>
             ))}
           </div>
         ) : null}
@@ -314,7 +324,7 @@ async function StatsSection({
 export default async function Home() {
   const t = await getTranslations("Home");
   const activeMarket = await getActiveMarketCountryCode();
-  const [recentComponents, recentCommunityPosts, stats, marketOffers] = await Promise.all([
+  const [recentComponents, recentCommunityPostsResult, stats, marketOffers] = await Promise.all([
     getRecentComponents(6),
     getRecentCommunityPosts(3),
     getCatalogStats(),
@@ -377,7 +387,10 @@ export default async function Home() {
         <ComparisonHighlightSection />
       </ScrollReveal>
       <ScrollReveal delayMs={175}>
-        <CommunityBuildsSection posts={recentCommunityPosts} />
+        <CommunityBuildsSection
+          posts={recentCommunityPostsResult.posts}
+          isSignedIn={recentCommunityPostsResult.isSignedIn}
+        />
       </ScrollReveal>
       <ScrollReveal delayMs={200}>
         <RecentComponentsSection
