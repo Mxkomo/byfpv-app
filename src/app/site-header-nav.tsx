@@ -40,7 +40,7 @@ export function SiteHeaderNav({
 
   return (
     <nav aria-label={mainNavLabel} className="flex min-w-0 flex-1 items-center justify-end">
-      <div className="hidden min-w-0 items-center gap-6 md:flex">
+      <div className="hidden min-w-0 items-center gap-6 lg:flex">
         {navLinks}
         {languageSelector}
         {comparisonBadge}
@@ -52,7 +52,7 @@ export function SiteHeaderNav({
         aria-expanded={isOpen}
         aria-controls="byfpv-mobile-nav"
         onClick={() => setIsOpen((open) => !open)}
-        className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] md:hidden"
+        className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] lg:hidden"
       >
         <span className="sr-only">{isOpen ? closeMenuLabel : openMenuLabel}</span>
         {isOpen ? (
@@ -82,11 +82,11 @@ export function SiteHeaderNav({
             type="button"
             aria-label={closeMenuLabel}
             onClick={() => setIsOpen(false)}
-            className="fixed inset-0 z-10 cursor-default bg-black/50 md:hidden"
+            className="fixed inset-0 z-10 cursor-default bg-black/50 lg:hidden"
           />
           <div
             id="byfpv-mobile-nav"
-            className="absolute inset-x-4 top-full z-20 mt-2 flex flex-col gap-4 rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 md:hidden"
+            className="absolute inset-x-4 top-full z-20 mt-2 flex flex-col gap-4 rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 lg:hidden"
           >
             <div className="flex flex-col items-start gap-4">{navLinks}</div>
             <div className="border-t border-[var(--byfpv-border)] pt-4">{languageSelector}</div>
