@@ -86,11 +86,14 @@ export function evaluateFcEscStackCompatibility({
     if (!fcResult.compatible) messages.push(resolveCompatibilityMessage(t, fcResult));
   }
 
-  const motor = catalogs.motors.find((item) => item.id === selection.motorId);
-  if (!motor) {
+  // Le nombre de sorties moteur de la stack est déjà vérifié ci-dessus
+  // (FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS_GENERAL) contre le seuil fixe
+  // de 4 (le Builder ne modélise que des quads : le moteur sélectionné ne
+  // porte aucune notion de "quantité", seulement des specs par unité), donc
+  // il n'y a rien de plus à vérifier une fois un moteur choisi — seule sa
+  // présence conditionne encore le statut "indeterminate" en son absence.
+  if (!catalogs.motors.some((item) => item.id === selection.motorId)) {
     hasMissingPrerequisite = true;
-  } else if (esc.motor_output_count < 4 || fc.motor_output_count < 4) {
-    messages.push(t("Compat.FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS"));
   }
 
   return result(messages, hasMissingPrerequisite, t);

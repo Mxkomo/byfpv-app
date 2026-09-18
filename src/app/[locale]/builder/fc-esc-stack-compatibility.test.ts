@@ -548,4 +548,41 @@ describe("golden path Builder avec stack FC + ESC", () => {
       `La frame ne prend pas en charge le montage ${stack.mountPatternMm} de la stack.`,
     );
   });
+
+  it("ne signale qu'une seule fois l'insuffisance de sorties moteur (pas de message dupliqué)", () => {
+    // Reproduit le bug confirmé dans l'audit du moteur de compatibilité :
+    // la même condition (esc/fc.motor_output_count < 4) était vérifiée deux
+    // fois — une fois inconditionnellement, une fois une deuxième fois dès
+    // qu'un moteur était sélectionné — poussant deux messages différents
+    // mais sémantiquement identiques.
+    const insufficientOutputsStack: CatalogFcEscStack = {
+      ...stack,
+      id: "10000000-0000-4000-8000-000000000006",
+      flightControllerSpecifications: {
+        ...stack.flightControllerSpecifications,
+        motor_output_count: 2,
+      },
+      escSpecifications: {
+        ...stack.escSpecifications,
+        motor_output_count: 2,
+      },
+    };
+
+    const result = evaluateFcEscStackCompatibility({
+      stack: insufficientOutputsStack,
+      selection: createBuilderSelectionFixture({
+        frameId: frame.id,
+        motorId: motor.id,
+        batteryId: battery.id,
+      }),
+      catalogs,
+      t: testFrenchCompatTranslator,
+    });
+
+    expect(result.status).toBe("incompatible");
+    const insufficientOutputsMessages = result.messages.filter((message) =>
+      message.includes("sorties moteur"),
+    );
+    expect(insufficientOutputsMessages).toHaveLength(1);
+  });
 });
