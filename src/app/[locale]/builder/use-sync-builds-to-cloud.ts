@@ -6,8 +6,19 @@ import {
   mergeSavedBuilds,
   parseCloudSavedBuildRecords,
 } from "./saved-builder-configurations-cloud-merge";
-import type { SavedBuilderConfiguration } from "./saved-builder-configurations";
+import {
+  resolveSavedBuilderConfigurationsForUser,
+  type SavedBuilderConfiguration,
+} from "./saved-builder-configurations";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+
+function getBrowserStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 const USER_SAVED_BUILDS_TABLE = "user_saved_builds";
 
@@ -76,7 +87,21 @@ export function useSyncBuildsToCloud({
           (data ?? []) as UserSavedBuildRow[],
           catalogs,
         );
-        const localBuilds = getBuilds();
+
+        // Re-checked here (not just on mount, see
+        // saved-builder-configurations-provider.tsx) in case this SIGNED_IN
+        // event fires before that effect has settled: if the locally
+        // cached builds were last synced for a *different* account, they
+        // must never reach the upload step below under this account's
+        // user_id.
+        const storage = getBrowserStorage();
+        const localBuilds = storage
+          ? resolveSavedBuilderConfigurationsForUser({
+              storage,
+              currentUserId: userId,
+              catalogs,
+            }).builds
+          : getBuilds();
         const mergedBuilds = mergeSavedBuilds(localBuilds, cloudBuilds);
 
         commitBuilds(mergedBuilds);

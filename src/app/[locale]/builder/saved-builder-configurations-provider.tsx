@@ -19,12 +19,14 @@ import {
   readSavedBuilderConfigurations,
   renameSavedBuilderConfiguration,
   replaceSavedBuilderConfigurationSelection,
+  resolveSavedBuilderConfigurationsForUser,
   validateSavedBuilderConfigurationName,
   writeSavedBuilderConfigurations,
   type SavedBuilderConfiguration,
 } from "./saved-builder-configurations";
 import { isBuilderSelectionEmpty } from "./builder-selection-state";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import { createClient } from "@/lib/supabase/client";
 import { loadCloudSavedBuilds } from "./cloud-saved-builds-actions";
 import {
   mergeSavedBuilds,
@@ -131,9 +133,42 @@ export function SavedBuilderConfigurationsProvider({
       }
 
       const storage = getBrowserStorage();
-      const localBuilds = storage
-        ? readSavedBuilderConfigurations(storage, catalogs)
-        : [];
+      let localBuilds: SavedBuilderConfiguration[] = [];
+
+      if (storage) {
+        // Local builds carry no owner of their own — on a shared/borrowed
+        // browser they may belong to whoever was signed in here before.
+        // Resolve against the *currently* signed-in user before trusting
+        // them as "mine": a mismatch discards the stale cache instead of
+        // merging (and later re-uploading, via useSyncBuildsToCloud) a
+        // previous account's builds into this one. Anonymous visitors
+        // (no user) skip this check entirely — there is no account to
+        // leak into yet.
+        try {
+          const supabase = createClient();
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+
+          if (!isActive) {
+            return;
+          }
+
+          localBuilds = user
+            ? resolveSavedBuilderConfigurationsForUser({
+                storage,
+                currentUserId: user.id,
+                catalogs,
+              }).builds
+            : readSavedBuilderConfigurations(storage, catalogs);
+        } catch {
+          localBuilds = readSavedBuilderConfigurations(storage, catalogs);
+        }
+      }
+
+      if (!isActive) {
+        return;
+      }
 
       commitBuilds(localBuilds);
       setIsHydrated(true);

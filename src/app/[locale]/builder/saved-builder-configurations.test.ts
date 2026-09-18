@@ -14,13 +14,16 @@ import {
   duplicateSavedBuilderConfiguration,
   findSavedBuilderConfigurationById,
   parseSavedBuilderConfigurations as parseSavedBuilderConfigurationsWithCatalogs,
+  readSavedBuilderConfigurationsOwner,
   readSavedBuilderConfigurations as readSavedBuilderConfigurationsWithCatalogs,
   renameSavedBuilderConfiguration,
   replaceSavedBuilderConfigurationSelection,
   resolveSavedBuilderConfiguration,
+  resolveSavedBuilderConfigurationsForUser,
   serializeSavedBuilderConfigurations,
   sortSavedBuilderConfigurations,
   writeSavedBuilderConfigurations,
+  writeSavedBuilderConfigurationsOwner,
   type SavedBuilderConfiguration,
 } from "./saved-builder-configurations";
 import { getBuilderResult } from "../../../features/builder/builder-result";
@@ -963,5 +966,67 @@ describe("saved builder configurations catalog resolution", () => {
     expect(resolved.withdrawnStack).toBeNull();
     expect(resolved.sanitizedSelection.escId).toBe("");
     expect(resolved.sanitizedSelection.flightControllerId).toBe("");
+  });
+});
+
+describe("resolveSavedBuilderConfigurationsForUser", () => {
+  // Reproduces the incident: account A saves a build (only ever written to
+  // the browser-wide localStorage key, no owner attached), signs out on a
+  // shared/borrowed browser, then account B signs in without the cache
+  // being cleared — account A's build must never be treated as B's own,
+  // otherwise useSyncBuildsToCloud re-uploads it to user_saved_builds
+  // under B's user_id (confirmed live with two real accounts before this
+  // fix: the same build_id ended up with two different user_id rows).
+  it("garde les builds locaux quand aucun propriétaire n'a encore été enregistré (première synchronisation légitime)", () => {
+    const storage = new MemoryStorage();
+    writeSavedBuilderConfigurations(storage, [makeBuild({ id: "build-anon" })]);
+
+    const result = resolveSavedBuilderConfigurationsForUser({
+      storage,
+      currentUserId: "user-a",
+      catalogs,
+    });
+
+    expect(result.wasReset).toBe(false);
+    expect(result.builds.map((build) => build.id)).toEqual(["build-anon"]);
+    expect(readSavedBuilderConfigurationsOwner(storage)).toBe("user-a");
+  });
+
+  it("garde les builds locaux quand le même compte se reconnecte", () => {
+    const storage = new MemoryStorage();
+    writeSavedBuilderConfigurations(storage, [makeBuild({ id: "build-a" })]);
+    writeSavedBuilderConfigurationsOwner(storage, "user-a");
+
+    const result = resolveSavedBuilderConfigurationsForUser({
+      storage,
+      currentUserId: "user-a",
+      catalogs,
+    });
+
+    expect(result.wasReset).toBe(false);
+    expect(result.builds.map((build) => build.id)).toEqual(["build-a"]);
+  });
+
+  it("rejette les builds locaux d'un autre compte au lieu de les traiter comme les siens", () => {
+    const storage = new MemoryStorage();
+    writeSavedBuilderConfigurations(storage, [
+      makeBuild({ id: "build-from-account-a", name: "Account A private build" }),
+    ]);
+    writeSavedBuilderConfigurationsOwner(storage, "user-a");
+
+    const result = resolveSavedBuilderConfigurationsForUser({
+      storage,
+      currentUserId: "user-b",
+      catalogs,
+    });
+
+    expect(result.wasReset).toBe(true);
+    expect(result.builds).toEqual([]);
+    // La liste locale périmée est bien effacée du storage, pas seulement
+    // ignorée dans la valeur renvoyée — sinon un appel ultérieur (l'autre
+    // effet qui appelle cette même fonction, voir
+    // use-sync-builds-to-cloud.ts) la relirait telle quelle.
+    expect(readSavedBuilderConfigurations(storage)).toEqual([]);
+    expect(readSavedBuilderConfigurationsOwner(storage)).toBe("user-b");
   });
 });

@@ -311,6 +311,71 @@ export function removeSavedBuilderConfigurations(storage: BuilderSelectionStorag
   }
 }
 
+// Saved builds live in a single, browser-wide localStorage key with no
+// concept of "owner" — nothing here is scoped per signed-in user, unlike
+// user_saved_builds in the cloud. This marker exists purely to detect when
+// the *next* signed-in account differs from whoever's builds are currently
+// cached locally, so that stale builds from a previously-used account on
+// a shared/borrowed browser never get treated as the new account's own
+// (see incident: they were being silently re-uploaded to user_saved_builds
+// under the new account's user_id by useSyncBuildsToCloud).
+export const BYFPV_SAVED_BUILDS_OWNER_STORAGE_KEY =
+  "byfpv.builder.saved-builds-owner.v1";
+
+export function readSavedBuilderConfigurationsOwner(
+  storage: BuilderSelectionStorage,
+): string | null {
+  try {
+    return storage.getItem(BYFPV_SAVED_BUILDS_OWNER_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function writeSavedBuilderConfigurationsOwner(
+  storage: BuilderSelectionStorage,
+  userId: string,
+): void {
+  try {
+    storage.setItem(BYFPV_SAVED_BUILDS_OWNER_STORAGE_KEY, userId);
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+/** Call once a signed-in user's id is known (on mount and again on every
+ * SIGNED_IN event — see saved-builder-configurations-provider.tsx and
+ * use-sync-builds-to-cloud.ts, which both call this so the reset holds
+ * regardless of which of those two effects runs first). If the locally
+ * cached builds were last synced for a *different* account, they're
+ * discarded (both from storage and from the returned list) instead of
+ * being merged into / uploaded under the newly signed-in account. A build
+ * cache with no owner yet (never synced) is left alone — that's the
+ * legitimate anonymous-browsing-then-sign-up migration path. */
+export function resolveSavedBuilderConfigurationsForUser({
+  storage,
+  currentUserId,
+  catalogs,
+}: {
+  storage: BuilderSelectionStorage;
+  currentUserId: string;
+  catalogs: Pick<BuilderCatalogs, "fcEscStacks" | "historicalFcEscStacks">;
+}): { builds: SavedBuilderConfiguration[]; wasReset: boolean } {
+  const previousOwner = readSavedBuilderConfigurationsOwner(storage);
+  const wasReset = previousOwner !== null && previousOwner !== currentUserId;
+
+  if (wasReset) {
+    removeSavedBuilderConfigurations(storage);
+  }
+
+  writeSavedBuilderConfigurationsOwner(storage, currentUserId);
+
+  return {
+    builds: wasReset ? [] : readSavedBuilderConfigurations(storage, catalogs),
+    wasReset,
+  };
+}
+
 export function sortSavedBuilderConfigurations(
   builds: SavedBuilderConfiguration[],
 ) {
