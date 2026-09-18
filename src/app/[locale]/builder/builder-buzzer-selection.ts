@@ -1,18 +1,7 @@
 import type { CatalogBattery } from "../../../features/catalog/battery-catalog";
 import type { CatalogBuzzer } from "../../../features/catalog/buzzer-catalog";
-import {
-  checkBatteryBuzzerCompatibility,
-  type BatteryBuzzerCompatibilityResult,
-} from "../../../features/compatibility/battery-buzzer-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
-import {
-  classifyCompatibilityResult,
-  type CompatibilityStatus,
-} from "./builder-compatibility-status";
-import {
-  resolveCompatibilityDisplayMessages,
-  type CompatTranslator,
-} from "../../../features/compatibility/resolve-compatibility-message";
+import type { CompatibilityStatus } from "./builder-compatibility-status";
 
 export const SELECT_BATTERY_BEFORE_BUZZER_MESSAGE =
   "Sélectionne d’abord une batterie pour afficher les buzzers compatibles.";
@@ -20,9 +9,16 @@ export const SELECT_BATTERY_BEFORE_BUZZER_MESSAGE =
 export const NO_COMPATIBLE_BUZZER_MESSAGE =
   "Aucun buzzer compatible avec le nombre de cellules de cette batterie";
 
+// Aucune vérification de compatibilité batterie↔buzzer : tous les buzzers
+// réels du catalogue sont alimentés par le rail 5V régulé du contrôleur de
+// vol (ou une batterie interne dédiée), jamais directement par le nombre
+// de cellules de la batterie principale — voir l'audit du 2026-09-18
+// (battery-buzzer-compatibility.ts, supprimé). La plage de cellules
+// éventuellement publiée par le fabricant reste affichée comme donnée
+// purement informative (voir "cellRange"/"batteryRange" ci-dessous), sans
+// jamais influencer le badge de compatibilité.
 export type BuzzerBuilderOption = {
   buzzer: CatalogBuzzer;
-  compatibility: BatteryBuzzerCompatibilityResult;
   compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
@@ -37,11 +33,6 @@ type BuzzerStepState = {
   selectedBuzzer: CatalogBuzzer | undefined;
 };
 
-export type BuilderBatteryBuzzerCompatibilityResult = {
-  name: "Batterie - Buzzer";
-  result: BatteryBuzzerCompatibilityResult;
-};
-
 function formatCellRange(
   minCellCount: number | null,
   maxCellCount: number | null,
@@ -54,41 +45,25 @@ function formatCellRange(
 export function getBuzzerBuilderOptions(
   selectedBattery: CatalogBattery | undefined,
   buzzers: CatalogBuzzer[],
-  t: CompatTranslator,
 ): BuzzerBuilderOption[] {
   if (!selectedBattery) {
     return [];
   }
 
-  return buzzers.map((buzzer) => {
-    const compatibility = checkBatteryBuzzerCompatibility(
-      selectedBattery.specifications,
-      buzzer.specifications,
-    );
-    const compatibilityStatus = classifyCompatibilityResult(compatibility);
-    const isCompatible = compatibilityStatus !== "incompatible";
-
-    return {
-      buzzer,
-      compatibility,
-      compatibilityStatus,
-      isCompatible,
-      isDisabled: !isCompatible,
-      incompatibilityMessages: resolveCompatibilityDisplayMessages(
-        t,
-        compatibility,
-        compatibilityStatus,
-      ),
-    };
-  });
+  return buzzers.map((buzzer) => ({
+    buzzer,
+    compatibilityStatus: "compatible",
+    isCompatible: true,
+    isDisabled: false,
+    incompatibilityMessages: [],
+  }));
 }
 
 export function getCompatibleBuzzersForBattery(
   selectedBattery: CatalogBattery | undefined,
   buzzers: CatalogBuzzer[],
-  t: CompatTranslator,
 ): CatalogBuzzer[] {
-  return getBuzzerBuilderOptions(selectedBattery, buzzers, t)
+  return getBuzzerBuilderOptions(selectedBattery, buzzers)
     .filter((option) => option.isCompatible)
     .map((option) => option.buzzer);
 }
@@ -97,12 +72,10 @@ export function getBuzzerStepState({
   selectedBattery,
   buzzers,
   selectedBuzzerId,
-  t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   buzzers: CatalogBuzzer[];
   selectedBuzzerId: string;
-  t: CompatTranslator;
 }): BuzzerStepState {
   if (!selectedBattery) {
     return {
@@ -114,7 +87,7 @@ export function getBuzzerStepState({
     };
   }
 
-  const buzzerOptions = getBuzzerBuilderOptions(selectedBattery, buzzers, t);
+  const buzzerOptions = getBuzzerBuilderOptions(selectedBattery, buzzers);
   const compatibleBuzzers = buzzerOptions
     .filter((option) => option.isCompatible)
     .map((option) => option.buzzer);
@@ -183,25 +156,5 @@ export function getBuzzerSummaryValues(buzzer: CatalogBuzzer) {
       buzzer.specifications.buzzer_weight_grams === null
         ? "Non communiqué"
         : `${buzzer.specifications.buzzer_weight_grams} g`,
-  };
-}
-
-export function getBatteryBuzzerCompatibilityResult({
-  selectedBattery,
-  selectedBuzzer,
-}: {
-  selectedBattery: CatalogBattery | undefined;
-  selectedBuzzer: CatalogBuzzer | undefined;
-}): BuilderBatteryBuzzerCompatibilityResult | null {
-  if (!selectedBattery || !selectedBuzzer) {
-    return null;
-  }
-
-  return {
-    name: "Batterie - Buzzer",
-    result: checkBatteryBuzzerCompatibility(
-      selectedBattery.specifications,
-      selectedBuzzer.specifications,
-    ),
   };
 }

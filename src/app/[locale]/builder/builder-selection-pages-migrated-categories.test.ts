@@ -479,7 +479,6 @@ const migratedCategories = [
     incompatibleGpsModule.id,
     "flightController",
   ],
-  ["buzzer", buzzer.id, incompatibleBuzzer.id, "battery"],
   [
     "fpv-camera",
     fpvCamera.id,
@@ -557,3 +556,61 @@ describe.each(migratedCategories)(
     });
   },
 );
+
+describe("catégorie migrée buzzer (aucune vérification de compatibilité)", () => {
+  // Le buzzer est retiré de la table migratedCategories ci-dessus : voir
+  // l'audit du 2026-09-18 — plus de vérification batterie↔buzzer (tous les
+  // buzzers réels du catalogue sont alimentés par le rail 5V du FC, jamais
+  // par le nombre de cellules de la batterie principale). `buzzer` et
+  // `incompatibleBuzzer` ne diffèrent que par leur plage de cellules
+  // déclarée ; les deux doivent maintenant s'afficher compatibles.
+  it("reconnaît la route comme migrée", () => {
+    expect(getBuilderComponentRoute("buzzer")?.path).toBe(
+      "/builder/select/buzzer",
+    );
+  });
+
+  it("résout une sélection valide et produit l'action Modifier sur le dashboard", () => {
+    const slot = getBuilderDashboardSlotStates({
+      selection: completeSelection,
+      catalogs,
+    }).find((candidate) => candidate.category.slug === "buzzer");
+
+    expect(slot?.value).not.toBeNull();
+    expect(slot?.actionLabel).toBe("modify");
+    expect(slot?.href).toBe("/builder/select/buzzer");
+  });
+
+  it("désactive l'action du dashboard avec une raison si un prérequis manque", () => {
+    const slot = getBuilderDashboardSlotStates({
+      selection: createEmptyBuilderSelectionIds(),
+      catalogs,
+    }).find((candidate) => candidate.category.slug === "buzzer");
+
+    expect(slot?.isDisabled).toBe(true);
+    expect(slot?.href).toBeNull();
+    expect(slot?.message).toEqual({
+      kind: "missingPrerequisite",
+      target: "battery",
+    });
+  });
+
+  it("affiche compatible pour un buzzer dans la plage déclarée", () => {
+    const option = stateFor("buzzer").options.find(
+      (candidate) => candidate.component.id === buzzer.id,
+    );
+
+    expect(option?.isCompatible).toBe(true);
+    expect(option?.isDisabled).toBe(false);
+  });
+
+  it("affiche aussi compatible pour un buzzer dont la plage déclarée ne correspond pas à la batterie (plus de faux 'incompatible')", () => {
+    const option = stateFor("buzzer").options.find(
+      (candidate) => candidate.component.id === incompatibleBuzzer.id,
+    );
+
+    expect(option?.isCompatible).toBe(true);
+    expect(option?.isDisabled).toBe(false);
+    expect(option?.incompatibilityMessages).toEqual([]);
+  });
+});

@@ -66,7 +66,6 @@ const CHECK_ID_CATEGORY_SLUGS: Record<string, string[]> = {
     "video-transmitter",
     "gps-module",
   ],
-  "battery-buzzer": ["battery", "buzzer"],
   "video-transmitter-fpv-camera": ["video-transmitter", "fpv-camera"],
   "video-transmitter-video-antenna": ["video-transmitter", "video-antenna"],
 };

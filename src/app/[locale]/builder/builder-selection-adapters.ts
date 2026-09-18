@@ -1022,13 +1022,14 @@ function getBuzzerOptions(
     selectedBattery,
     buzzers,
     selectedBuzzerId,
-    t,
   }).buzzerOptions.map((option) =>
     optionForComponent({
       component: option.buzzer,
       compatibilityStatus: option.compatibilityStatus,
       isSelected: option.isCompatible && option.buzzer.id === selectedBuzzerId,
-      compatibilityMessages: [resolveCompatibilityMessage(t, option.compatibility)],
+      compatibilityMessages: [
+        t("Builder.selectionPage.compatibilityStatus.compatible"),
+      ],
       incompatibilityMessages: option.incompatibilityMessages,
       t,
       primaryDetails: [
@@ -1263,7 +1264,6 @@ export function getSelectedBuilderComponents(
     selectedBattery: battery,
     buzzers: catalogs.buzzers,
     selectedBuzzerId: selection.buzzerId,
-    t,
   }).selectedBuzzer;
   const fpvCamera = getFpvCameraStepState({
     selectedVideoTransmitter: videoTransmitter,

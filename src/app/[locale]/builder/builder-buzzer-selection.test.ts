@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogBattery } from "@/features/catalog/battery-catalog";
 import type { CatalogBuzzer } from "@/features/catalog/buzzer-catalog";
-import { BATTERY_BUZZER_COMPATIBILITY_CODES } from "../../../features/compatibility/battery-buzzer-compatibility";
 import {
   BUILDER_SELECTION_STEPS,
   getBuilderConfigurationCompleteness,
@@ -10,7 +9,6 @@ import {
   updateSelectionAfterPropellerChange,
 } from "./builder-battery-selection";
 import {
-  getBatteryBuzzerCompatibilityResult,
   getBuzzerStepState,
   getBuzzerSummaryValues,
   NO_COMPATIBLE_BUZZER_MESSAGE,
@@ -27,7 +25,6 @@ import {
   updateSelectionAfterVideoTransmitterChange,
 } from "./builder-video-transmitter-selection";
 import { updateSelectionAfterVideoAntennaChange } from "./builder-video-antenna-selection";
-import { testFrenchCompatTranslator } from "../../../features/compatibility/test-compat-translator";
 
 const createBattery = (cellCount: number): CatalogBattery => ({
   id: `battery-${cellCount}s`,
@@ -55,8 +52,8 @@ const createBuzzer = ({
   lowVoltageAlarmSupported = true,
 }: {
   id: string;
-  minBatteryCells: number;
-  maxBatteryCells: number;
+  minBatteryCells: number | null;
+  maxBatteryCells: number | null;
   lowVoltageAlarmSupported?: boolean;
 }): CatalogBuzzer => ({
   id,
@@ -85,39 +82,27 @@ const createBuzzer = ({
 
 const battery = createBattery(4);
 const lowCellBattery = createBattery(2);
-const compatibleBuzzer = createBuzzer({
-  id: "compatible",
+// Reflète la réalité du catalogue (voir l'audit du 2026-09-18) : les
+// buzzers réels n'ont jamais de plage de cellules renseignée (alimentés
+// par le rail 5V du FC), les valeurs numériques ci-dessous ne servent
+// qu'à vérifier qu'elles restent purement informatives et n'influencent
+// plus jamais le badge de compatibilité.
+const compatibleRangeBuzzer = createBuzzer({
+  id: "compatible-range",
   minBatteryCells: 3,
   maxBatteryCells: 6,
 });
-const minExactBuzzer = createBuzzer({
-  id: "min-exact",
-  minBatteryCells: 4,
-  maxBatteryCells: 6,
-});
-const maxExactBuzzer = createBuzzer({
-  id: "max-exact",
-  minBatteryCells: 2,
-  maxBatteryCells: 4,
-});
-const belowMinimumBuzzer = createBuzzer({
-  id: "below-minimum",
+const outOfRangeBuzzer = createBuzzer({
+  id: "out-of-range",
   minBatteryCells: 5,
   maxBatteryCells: 8,
 });
-const aboveMaximumBuzzer = createBuzzer({
-  id: "above-maximum",
-  minBatteryCells: 1,
-  maxBatteryCells: 3,
-  lowVoltageAlarmSupported: false,
+const noDataBuzzer = createBuzzer({
+  id: "no-data",
+  minBatteryCells: null,
+  maxBatteryCells: null,
 });
-const buzzers = [
-  belowMinimumBuzzer,
-  compatibleBuzzer,
-  minExactBuzzer,
-  maxExactBuzzer,
-  aboveMaximumBuzzer,
-];
+const buzzers = [outOfRangeBuzzer, compatibleRangeBuzzer, noDataBuzzer];
 
 const completeSelection = {
   frameId: "frame-1",
@@ -141,7 +126,6 @@ function getState(selectedBuzzerId = "") {
     selectedBattery: battery,
     buzzers,
     selectedBuzzerId,
-    t: testFrenchCompatTranslator,
   });
 }
 
@@ -163,8 +147,7 @@ describe("builder buzzer integration", () => {
     const state = getBuzzerStepState({
       selectedBattery: undefined,
       buzzers,
-      selectedBuzzerId: compatibleBuzzer.id,
-    t: testFrenchCompatTranslator,
+      selectedBuzzerId: compatibleRangeBuzzer.id,
     });
 
     expect(state.isDisabled).toBe(true);
@@ -178,7 +161,6 @@ describe("builder buzzer integration", () => {
       selectedBattery: undefined,
       buzzers,
       selectedBuzzerId: "",
-    t: testFrenchCompatTranslator,
     });
 
     expect(state.message).toBe(SELECT_BATTERY_BEFORE_BUZZER_MESSAGE);
@@ -192,103 +174,63 @@ describe("builder buzzer integration", () => {
 
   it("conserve l'ordre du catalogue buzzer", () => {
     expect(getState().buzzerOptions.map((option) => option.buzzer.id)).toEqual([
-      belowMinimumBuzzer.id,
-      compatibleBuzzer.id,
-      minExactBuzzer.id,
-      maxExactBuzzer.id,
-      aboveMaximumBuzzer.id,
+      outOfRangeBuzzer.id,
+      compatibleRangeBuzzer.id,
+      noDataBuzzer.id,
     ]);
   });
 
-  it("expose une option compatible au milieu de la plage", () => {
-    expect(getOption(compatibleBuzzer.id)?.compatibility.compatible).toBe(true);
+  // Plus aucune vérification de compatibilité batterie↔buzzer (voir
+  // l'audit du 2026-09-18) : tous les buzzers sont "compatible" par
+  // défaut, quelle que soit leur plage de cellules déclarée (dans la
+  // plage, hors plage, ou absente) — la plage reste uniquement affichée
+  // comme donnée informative (voir getBuzzerSummaryValues plus bas).
+  it("expose tous les buzzers comme compatibles, y compris ceux hors plage ou sans donnée", () => {
+    for (const buzzer of buzzers) {
+      const option = getOption(buzzer.id);
+
+      expect(option?.compatibilityStatus).toBe("compatible");
+      expect(option?.isCompatible).toBe(true);
+      expect(option?.isDisabled).toBe(false);
+      expect(option?.incompatibilityMessages).toEqual([]);
+    }
   });
 
-  it("expose une option compatible à la limite minimale exacte", () => {
-    expect(getOption(minExactBuzzer.id)?.compatibility.compatible).toBe(true);
-  });
-
-  it("expose une option compatible à la limite maximale exacte", () => {
-    expect(getOption(maxExactBuzzer.id)?.compatibility.compatible).toBe(true);
-  });
-
-  it("expose une option incompatible sous le minimum", () => {
+  it("expose tous les buzzers comme compatibles même avec une batterie dont le nombre de cellules est hors de toutes les plages déclarées", () => {
     const state = getBuzzerStepState({
       selectedBattery: lowCellBattery,
-      buzzers: [compatibleBuzzer],
+      buzzers: [outOfRangeBuzzer],
       selectedBuzzerId: "",
-    t: testFrenchCompatTranslator,
     });
 
-    const compatibility = state.buzzerOptions[0]?.compatibility;
-    if (
-      !compatibility ||
-      compatibility.code === BATTERY_BUZZER_COMPATIBILITY_CODES.missingData
-    ) {
-      throw new Error("Unexpected missing-data verdict.");
-    }
-    expect(compatibility.compatible).toBe(false);
-    expect(compatibility.meetsMinimumCellCount).toBe(false);
+    expect(state.buzzerOptions[0]?.compatibilityStatus).toBe("compatible");
+    expect(state.buzzerOptions[0]?.isCompatible).toBe(true);
   });
 
-  it("expose une option incompatible au-dessus du maximum", () => {
-    const option = getOption(aboveMaximumBuzzer.id);
-    const compatibility = option?.compatibility;
-    if (
-      !compatibility ||
-      compatibility.code === BATTERY_BUZZER_COMPATIBILITY_CODES.missingData
-    ) {
-      throw new Error("Unexpected missing-data verdict.");
-    }
-
-    expect(compatibility.compatible).toBe(false);
-    expect(compatibility.doesNotExceedMaximumCellCount).toBe(false);
-  });
-
-  it("active une option compatible", () => {
-    expect(getOption(compatibleBuzzer.id)?.isDisabled).toBe(false);
-  });
-
-  it("désactive une option incompatible et expose les raisons de la règle", () => {
-    const option = getOption(belowMinimumBuzzer.id);
-
-    expect(option?.isDisabled).toBe(true);
-    expect(option?.compatibility.incompatibilityMessages).toHaveLength(1);
-    expect(option?.incompatibilityMessages).toHaveLength(1);
-  });
-
-  it("affiche l'état sans buzzer compatible sans masquer les options", () => {
+  it("n'affiche jamais le message 'aucun buzzer compatible' tant que le catalogue en contient", () => {
     const state = getBuzzerStepState({
       selectedBattery: battery,
-      buzzers: [belowMinimumBuzzer, aboveMaximumBuzzer],
+      buzzers: [outOfRangeBuzzer],
       selectedBuzzerId: "",
-    t: testFrenchCompatTranslator,
     });
 
-    expect(state.message).toBe(NO_COMPATIBLE_BUZZER_MESSAGE);
-    expect(state.buzzerOptions.map((option) => option.buzzer)).toEqual([
-      belowMinimumBuzzer,
-      aboveMaximumBuzzer,
-    ]);
+    expect(state.message).not.toBe(NO_COMPATIBLE_BUZZER_MESSAGE);
+    expect(state.compatibleBuzzers).toEqual([outOfRangeBuzzer]);
   });
 
-  it("permet de sélectionner un buzzer compatible", () => {
-    expect(getState(compatibleBuzzer.id).selectedBuzzer).toBe(
-      compatibleBuzzer,
+  it("permet de sélectionner n'importe quel buzzer, y compris un dont la plage de cellules déclarée ne correspond pas à la batterie", () => {
+    expect(getState(outOfRangeBuzzer.id).selectedBuzzer).toBe(
+      outOfRangeBuzzer,
     );
-  });
-
-  it("ignore un ID buzzer incompatible", () => {
-    expect(getState(belowMinimumBuzzer.id).selectedBuzzer).toBeUndefined();
   });
 
   it("ignore un ID buzzer absent", () => {
     expect(getState("missing-buzzer").selectedBuzzer).toBeUndefined();
   });
 
-  it("expose tous les formats buzzer attendus pour le récapitulatif", () => {
-    expect(getBuzzerSummaryValues(compatibleBuzzer)).toEqual({
-      model: "ByFPV Demo Buzzer compatible",
+  it("expose tous les formats buzzer attendus pour le récapitulatif, y compris la plage de cellules restée purement informative", () => {
+    expect(getBuzzerSummaryValues(compatibleRangeBuzzer)).toEqual({
+      model: "ByFPV Demo Buzzer compatible-range",
       type: "Autonomous lost model buzzer",
       powerSource: "Main battery with backup cell",
       batteryRange: "3–6S",
@@ -412,7 +354,7 @@ describe("builder buzzer integration", () => {
     });
     const completeConfiguration = getBuilderConfigurationCompleteness({
       ...selectedComponentsBeforeBuzzer,
-      selectedBuzzer: compatibleBuzzer,
+      selectedBuzzer: compatibleRangeBuzzer,
     });
 
     expect(nextSelection.buzzerId).toBe("buzzer-2");
@@ -427,31 +369,12 @@ describe("builder buzzer integration", () => {
     );
   });
 
-  it("expose la relation Batterie - Buzzer structurée sans muter les catalogues", () => {
+  it("ne modifie pas les catalogues", () => {
     const initialBattery = structuredClone(battery);
     const initialBuzzers = structuredClone(buzzers);
-    const relation = getBatteryBuzzerCompatibilityResult({
-      selectedBattery: battery,
-      selectedBuzzer: compatibleBuzzer,
-    });
-    const state = getState(compatibleBuzzer.id);
 
-    expect(relation?.name).toBe("Batterie - Buzzer");
-    expect(relation?.result.batteryCellCount).toBe(4);
-    expect(relation?.result.buzzerMinBatteryCells).toBe(3);
-    expect(relation?.result.buzzerMaxBatteryCells).toBe(6);
-    if (
-      !relation ||
-      relation.result.code === BATTERY_BUZZER_COMPATIBILITY_CODES.missingData
-    ) {
-      throw new Error("Unexpected missing-data verdict.");
-    }
-    expect(relation.result.meetsMinimumCellCount).toBe(true);
-    expect(relation.result.doesNotExceedMaximumCellCount).toBe(true);
-    expect(relation.result.isWithinSupportedCellRange).toBe(true);
-    expect(state.buzzerOptions.map((option) => option.buzzer)).toEqual(
-      buzzers,
-    );
+    getState(compatibleRangeBuzzer.id);
+
     expect(battery).toEqual(initialBattery);
     expect(buzzers).toEqual(initialBuzzers);
   });

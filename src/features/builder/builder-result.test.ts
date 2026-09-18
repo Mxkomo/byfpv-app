@@ -980,7 +980,6 @@ const canonicalChecks = [
     "flight-controller-radio-receiver-video-transmitter-gps-module",
     "Contrôleur de vol - Récepteur radio - Émetteur vidéo - Module GPS",
   ],
-  ["battery-buzzer", "Batterie - Buzzer"],
   ["video-transmitter-fpv-camera", "Émetteur vidéo - Caméra FPV"],
   ["video-transmitter-video-antenna", "Émetteur vidéo - Antenne vidéo"],
 ] as const;
@@ -1023,6 +1022,18 @@ describe("builder result compatibility checks", () => {
         ]),
       );
   });
+
+  it("n'ajoute jamais le contrôle batterie-buzzer, même avec un buzzer sélectionné", () => {
+    // Voir l'audit du 2026-09-18 : plus de vérification batterie↔buzzer
+    // (tous les buzzers réels sont alimentés par le rail 5V du FC, jamais
+    // par le nombre de cellules de la batterie principale) — ce test
+    // complète celui ci-dessus ("sans GPS ni buzzer") en confirmant que le
+    // contrôle n'apparaît pas non plus quand un buzzer EST sélectionné
+    // (completeSelection, utilisé par getCompleteResult, en inclut un).
+    expect(
+      getCompleteResult().compatibilityChecks.map((check) => check.id),
+    ).not.toContain("battery-buzzer");
+  });
 });
 
 describe("builder result compatibility checks — build avec stack FC+ESC native", () => {
@@ -1037,7 +1048,6 @@ describe("builder result compatibility checks — build avec stack FC+ESC native
     "battery-video-transmitter",
     "flight-controller-radio-receiver-video-transmitter",
     "flight-controller-radio-receiver-video-transmitter-gps-module",
-    "battery-buzzer",
     "video-transmitter-fpv-camera",
     "video-transmitter-video-antenna",
   ];

@@ -16,7 +16,6 @@ import type { CatalogRadioReceiver } from "../catalog/radio-receiver-catalog";
 import type { CatalogVideoAntenna } from "../catalog/video-antenna-catalog";
 import type { CatalogVideoTransmitter } from "../catalog/video-transmitter-catalog";
 import type { CatalogFcEscStack } from "../catalog/get-fc-esc-stacks";
-import { checkBatteryBuzzerCompatibility } from "../compatibility/battery-buzzer-compatibility";
 import { checkBatteryEscCompatibility } from "../compatibility/battery-esc-compatibility";
 import { checkBatteryFcEscStackCompatibility } from "../compatibility/battery-fc-esc-stack-compatibility";
 import { checkBatteryFlightControllerCompatibility } from "../compatibility/battery-flight-controller-compatibility";
@@ -915,22 +914,13 @@ function getCompatibilityChecks(
             t,
           ),
         ]),
-    // Buzzer est optionnel : si absent du build, on ne construit
-    // simplement pas ce check plutôt que de bloquer ou d'inventer un
-    // résultat "non applicable".
-    ...(components.buzzer
-      ? [
-          buildCheck(
-            "battery-buzzer",
-            "Batterie - Buzzer",
-            checkBatteryBuzzerCompatibility(
-              components.battery.specifications,
-              components.buzzer.specifications,
-            ),
-            t,
-          ),
-        ]
-      : []),
+    // Pas de vérification batterie↔buzzer : tous les buzzers réels du
+    // catalogue sont alimentés par le rail 5V régulé du contrôleur de vol
+    // (ou une batterie interne dédiée), jamais directement par le nombre
+    // de cellules de la batterie principale — voir l'audit du 2026-09-18
+    // (battery-buzzer-compatibility.ts, supprimé). Le buzzer n'apparaît
+    // donc plus dans cette liste de vérifications, comme tout autre
+    // composant sans règle de compatibilité applicable.
   ];
 }
 

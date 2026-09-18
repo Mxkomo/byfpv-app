@@ -34,9 +34,11 @@ export const BuzzerSpecificationsSchema = z
     power_source: nonEmptyText("power_source"),
     // Nullable : la plupart des buzzers FPV sont alimentés en 5V régulé
     // depuis le BEC du contrôleur de vol et n'affichent donc pas de plage
-    // de cellules batterie sur leur fiche produit — non fabriqué. Le
-    // moteur de compatibilité (battery-buzzer-compatibility.ts) bascule
-    // sur un verdict "missing-data" plutôt que de forcer une valeur.
+    // de cellules batterie sur leur fiche produit — non fabriqué. Purement
+    // informatif : le moteur de compatibilité ne vérifie plus cette plage
+    // (voir l'audit du 2026-09-18 — les buzzers réels du catalogue sont
+    // tous alimentés par le rail 5V du FC, jamais par le nombre de
+    // cellules de la batterie principale, donc rien à vérifier ici).
     min_battery_cells: positiveInteger("min_battery_cells").nullable(),
     max_battery_cells: positiveInteger("max_battery_cells").nullable(),
     // Nullable : spécification datasheet, quasi jamais publiée sur une
