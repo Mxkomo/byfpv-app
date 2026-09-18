@@ -6,9 +6,6 @@ import {
   checkFlightControllerRadioReceiverCompatibility,
 } from "./flight-controller-radio-receiver-compatibility";
 import {
-  checkFlightControllerVideoTransmitterCompatibility,
-} from "./flight-controller-video-transmitter-compatibility";
-import {
   FLIGHT_CONTROLLER_RADIO_RECEIVER_VIDEO_TRANSMITTER_COMPATIBILITY_CODES,
   checkFlightControllerRadioReceiverVideoTransmitterCompatibility,
 } from "./flight-controller-radio-receiver-video-transmitter-compatibility";
@@ -219,12 +216,15 @@ describe("checkFlightControllerRadioReceiverVideoTransmitterCompatibility", () =
         radioReceiver,
       ).compatible,
     ).toBe(true);
-    expect(
-      checkFlightControllerVideoTransmitterCompatibility(
-        flightController,
-        videoTransmitter,
-      ).compatible,
-    ).toBe(true);
+    // Le budget UART FC↔VTX pris isolément (sans le récepteur) suffirait
+    // aussi — pas de fonction dédiée à appeler ici : cette paire 2 voies
+    // (checkFlightControllerVideoTransmitterCompatibility) a été retirée,
+    // entièrement remplacée par la vérification cumulée 3 voies ci-dessous,
+    // seule utilisée en production (voir get-gps-module-selection.ts /
+    // get-video-transmitter-selection.ts).
+    expect(flightController.uart_count ?? 0).toBeGreaterThanOrEqual(
+      videoTransmitter.uart_count_required ?? 0,
+    );
     expect(
       checkFlightControllerRadioReceiverVideoTransmitterCompatibility(
         flightController,
