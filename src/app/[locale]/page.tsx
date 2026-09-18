@@ -130,7 +130,7 @@ async function ComparisonHighlightSection() {
   const t = await getTranslations("Home.comparisonHighlight");
 
   return (
-    <section className="byfpv-builder-container px-6 sm:px-10">
+    <section className="byfpv-builder-container px-6 py-16 sm:px-10">
       <div className="flex flex-col items-center gap-4 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-8 text-center">
         <h2 className="text-2xl font-bold text-[var(--byfpv-text)] sm:text-3xl">
           {t("title")}
@@ -157,7 +157,7 @@ async function CommunityBuildsSection({
   const photos = posts.filter((post) => post.photoUrl).slice(0, 3);
 
   return (
-    <section className="byfpv-builder-container px-6 sm:px-10">
+    <section className="byfpv-builder-container px-6 py-16 sm:px-10">
       <div className="flex flex-col items-center gap-4 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-8 text-center">
         <h2 className="text-2xl font-bold text-[var(--byfpv-text)] sm:text-3xl">
           {t("title")}
