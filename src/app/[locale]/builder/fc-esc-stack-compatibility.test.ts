@@ -586,3 +586,193 @@ describe("golden path Builder avec stack FC + ESC", () => {
     expect(insufficientOutputsMessages).toHaveLength(1);
   });
 });
+
+describe("evaluateFcEscStackCompatibility délègue aux règles canoniques", () => {
+  const baseSelection = createBuilderSelectionFixture({
+    frameId: frame.id,
+    motorId: motor.id,
+    batteryId: battery.id,
+  });
+
+  it("FC=3 et ESC=3 sorties : compatibles relativement (canonique), mais toujours refusés par le seuil quad fixe — un seul message", () => {
+    // Ni la comparaison relative FC/ESC (checkEscFlightControllerCompatibility,
+    // 3 >= 3) ni la règle canonique ne signalent de problème : seule la
+    // règle "quad minimum" propre à ce Builder doit se déclencher, et une
+    // seule fois.
+    const threeOutputsStack: CatalogFcEscStack = {
+      ...stack,
+      id: "10000000-0000-4000-8000-000000000007",
+      flightControllerSpecifications: {
+        ...stack.flightControllerSpecifications,
+        motor_output_count: 3,
+      },
+      escSpecifications: {
+        ...stack.escSpecifications,
+        motor_output_count: 3,
+      },
+    };
+
+    const result = evaluateFcEscStackCompatibility({
+      stack: threeOutputsStack,
+      selection: baseSelection,
+      catalogs,
+      t: testFrenchCompatTranslator,
+    });
+
+    expect(result.status).toBe("incompatible");
+    const outputsMessages = result.messages.filter((message) =>
+      message.includes("sortie"),
+    );
+    expect(outputsMessages).toHaveLength(1);
+    expect(outputsMessages[0]).toContain(
+      "Une stack quad doit disposer d’au moins quatre sorties moteur côté FC et ESC.",
+    );
+  });
+
+  it("FC=3 pour ESC=4 : la règle canonique détecte l'insuffisance relative — un seul message (canonique), pas de doublon avec le seuil quad", () => {
+    const insufficientForEscStack: CatalogFcEscStack = {
+      ...stack,
+      id: "10000000-0000-4000-8000-000000000008",
+      flightControllerSpecifications: {
+        ...stack.flightControllerSpecifications,
+        motor_output_count: 3,
+      },
+      escSpecifications: {
+        ...stack.escSpecifications,
+        motor_output_count: 4,
+      },
+    };
+
+    const result = evaluateFcEscStackCompatibility({
+      stack: insufficientForEscStack,
+      selection: baseSelection,
+      catalogs,
+      t: testFrenchCompatTranslator,
+    });
+
+    expect(result.status).toBe("incompatible");
+    const outputsMessages = result.messages.filter((message) =>
+      message.includes("sortie"),
+    );
+    expect(outputsMessages).toHaveLength(1);
+    // Message canonique précis (cite les valeurs), pas le message générique
+    // "quad" — voir esc-flight-controller-compatibility.ts.
+    expect(outputsMessages[0]).toContain("3 sortie");
+    expect(outputsMessages[0]).toContain("4 sortie");
+  });
+
+  it("FC=4 et ESC=6 : détecte désormais une vraie insuffisance relative auparavant invisible (les deux étaient ≥4, donc jamais signalée par l'ancien seuil fixe)", () => {
+    // Divergence de comportement assumée par ce refactor : l'ancien code
+    // ad-hoc ne comparait jamais le FC et l'ESC entre eux, seulement chacun
+    // contre le seuil fixe 4 — un FC à 4 sorties pour un ESC qui en demande
+    // 6 passait donc à tort pour "compatible". La règle canonique
+    // (checkEscFlightControllerCompatibility) compare bien le FC à la
+    // demande réelle de l'ESC et corrige ce faux compatible.
+    const fcTooSmallForEscStack: CatalogFcEscStack = {
+      ...stack,
+      id: "10000000-0000-4000-8000-000000000009",
+      flightControllerSpecifications: {
+        ...stack.flightControllerSpecifications,
+        motor_output_count: 4,
+      },
+      escSpecifications: {
+        ...stack.escSpecifications,
+        motor_output_count: 6,
+      },
+    };
+
+    const result = evaluateFcEscStackCompatibility({
+      stack: fcTooSmallForEscStack,
+      selection: baseSelection,
+      catalogs,
+      t: testFrenchCompatTranslator,
+    });
+
+    expect(result.status).toBe("incompatible");
+  });
+
+  it("motif de montage FC/ESC réellement différent : message canonique précis au lieu du message générique bundle", () => {
+    const mismatchedStack: CatalogFcEscStack = {
+      ...stack,
+      id: "10000000-0000-4000-8000-000000000010",
+      escSpecifications: {
+        ...stack.escSpecifications,
+        mount_pattern_mm: "20x20",
+      },
+    };
+
+    const result = evaluateFcEscStackCompatibility({
+      stack: mismatchedStack,
+      selection: baseSelection,
+      catalogs,
+      t: testFrenchCompatTranslator,
+    });
+
+    expect(result.status).toBe("incompatible");
+    expect(
+      result.messages.some(
+        (message) =>
+          message.includes("20x20") && message.includes("30.5x30.5"),
+      ),
+    ).toBe(true);
+  });
+
+  it("batterie hors plage pour le FC ET l'ESC : un seul message combiné, identique à celui de la page Résultat (au lieu de deux messages séparés auparavant)", () => {
+    const bothRangesInvalidStack: CatalogFcEscStack = {
+      ...stack,
+      id: "10000000-0000-4000-8000-000000000011",
+      flightControllerSpecifications: {
+        ...stack.flightControllerSpecifications,
+        min_battery_cells: 7,
+        max_battery_cells: 8,
+      },
+      escSpecifications: {
+        ...stack.escSpecifications,
+        min_battery_cells: 7,
+        max_battery_cells: 8,
+      },
+    };
+
+    const result = evaluateFcEscStackCompatibility({
+      stack: bothRangesInvalidStack,
+      selection: baseSelection,
+      catalogs,
+      t: testFrenchCompatTranslator,
+    });
+
+    expect(result.status).toBe("incompatible");
+    const batteryRangeMessages = result.messages.filter((message) =>
+      message.includes("hors plage"),
+    );
+    expect(batteryRangeMessages).toHaveLength(1);
+    expect(batteryRangeMessages[0]).toContain("le FC");
+    expect(batteryRangeMessages[0]).toContain("l’ESC");
+  });
+
+  it("plage de cellules manquante sur la stack (missing-data) : traité comme prérequis non vérifiable, jamais comme une incompatibilité ferme", () => {
+    // Type-only cast : min/max_battery_cells sont requis aujourd'hui dans
+    // FlightControllerSpecifications, mais checkBatteryFcEscStackCompatibility
+    // tolère quand même null (voir la Priorité 5 dans compatibility-verdict.ts) —
+    // ce test vérifie que evaluateFcEscStackCompatibility respecte bien ce
+    // verdict "missing-data" plutôt que de le traiter via le simple booléen
+    // `.compatible` (qui vaut aussi false sur missing-data et aurait
+    // auparavant fait basculer le statut à "incompatible" à tort).
+    const missingBatteryRangeStack: CatalogFcEscStack = {
+      ...stack,
+      id: "10000000-0000-4000-8000-000000000012",
+      flightControllerSpecifications: {
+        ...stack.flightControllerSpecifications,
+        min_battery_cells: null as unknown as number,
+      },
+    };
+
+    const result = evaluateFcEscStackCompatibility({
+      stack: missingBatteryRangeStack,
+      selection: baseSelection,
+      catalogs,
+      t: testFrenchCompatTranslator,
+    });
+
+    expect(result.status).toBe("indeterminate");
+  });
+});

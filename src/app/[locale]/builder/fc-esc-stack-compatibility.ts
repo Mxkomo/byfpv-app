@@ -1,6 +1,6 @@
 import type { CatalogFcEscStack } from "../../../features/catalog/get-fc-esc-stacks";
-import { checkBatteryEscCompatibility } from "../../../features/compatibility/battery-esc-compatibility";
-import { checkBatteryFlightControllerCompatibility } from "../../../features/compatibility/battery-flight-controller-compatibility";
+import { checkBatteryFcEscStackCompatibility } from "../../../features/compatibility/battery-fc-esc-stack-compatibility";
+import { checkEscFlightControllerCompatibility } from "../../../features/compatibility/esc-flight-controller-compatibility";
 import { normalizeMountPatternMm } from "../../../features/compatibility/normalize-mount-pattern";
 import {
   resolveCompatibilityMessage,
@@ -13,6 +13,13 @@ export type FcEscStackCompatibility = Readonly<{
   status: "compatible" | "incompatible" | "indeterminate";
   messages: string[];
 }>;
+
+/** Le Builder ne modélise que des quadricoptères : un FC et un ESC à 3
+ * sorties chacun sont "relativement" compatibles entre eux (voir
+ * checkEscFlightControllerCompatibility ci-dessous), mais ne conviennent
+ * pas à ce catalogue. Indépendant de toute donnée par composant — pas de
+ * fonction canonique équivalente à réutiliser ici. */
+const STACK_MINIMUM_MOTOR_OUTPUTS = 4;
 
 function result(messages: string[], hasMissingPrerequisite: boolean, t: CompatTranslator): FcEscStackCompatibility {
   if (messages.length > 0) return { status: "incompatible", messages };
@@ -43,19 +50,52 @@ export function evaluateFcEscStackCompatibility({
   const messages: string[] = [];
   let hasMissingPrerequisite = false;
 
+  // Motif de montage ET nombre de sorties moteur entre l'ESC et le FC de
+  // la stack : délègue à la règle canonique partagée avec la sélection
+  // ESC/FC autonome (même tolérance de notation décimale sur le motif,
+  // même comparaison "le FC fournit-il assez de sorties pour l'ESC").
+  const escFlightControllerResult = checkEscFlightControllerCompatibility(
+    esc,
+    fc,
+  );
+  if (!escFlightControllerResult.compatible) {
+    messages.push(resolveCompatibilityMessage(t, escFlightControllerResult));
+  }
+
+  // Motif propre déclaré par le bundle (stack.mountPatternMm) : une
+  // troisième donnée, distincte du motif FC et du motif ESC pris
+  // individuellement, qu'aucune règle canonique ne connaît (elle ne
+  // s'applique qu'aux stacks). Vérifiée séparément.
   if (
-    normalizeMountPatternMm(fc.mount_pattern_mm) !==
-      normalizeMountPatternMm(esc.mount_pattern_mm) ||
-    (stack.mountPatternMm !== undefined &&
-      normalizeMountPatternMm(stack.mountPatternMm) !==
-        normalizeMountPatternMm(fc.mount_pattern_mm))
+    stack.mountPatternMm !== undefined &&
+    normalizeMountPatternMm(stack.mountPatternMm) !==
+      normalizeMountPatternMm(fc.mount_pattern_mm)
   ) {
     messages.push(t("Compat.FC_ESC_STACK_MOUNT_MISMATCH"));
   }
+
+  // Cohérence interne de la stack : les plages de cellules du FC et de
+  // l'ESC doivent se recouper, indépendamment de toute batterie
+  // sélectionnée (une stack aux plages FC/ESC contradictoires serait
+  // invendable quelle que soit la batterie choisie). Aucune règle
+  // canonique ne couvre cette question "les deux plages se recoupent-elles
+  // entre elles" — checkBatteryFcEscStackCompatibility ci-dessous vérifie
+  // une batterie précise contre chaque plage, pas les deux plages entre
+  // elles.
   if (Math.max(fc.min_battery_cells, esc.min_battery_cells) > Math.min(fc.max_battery_cells, esc.max_battery_cells)) {
     messages.push(t("Compat.FC_ESC_STACK_CELL_RANGE_NO_OVERLAP"));
   }
-  if (esc.motor_output_count < 4 || fc.motor_output_count < 4) {
+
+  // Seuil fixe de sorties moteur (voir STACK_MINIMUM_MOTOR_OUTPUTS) :
+  // seulement pertinent quand la comparaison relative FC/ESC ci-dessus n'a
+  // rien signalé, pour ne jamais produire un second message pour la même
+  // cause racine (ex. FC à 3 sorties pour un ESC qui en demande 4 : déjà
+  // couvert par escFlightControllerResult, motorOutputCountFits false).
+  if (
+    escFlightControllerResult.motorOutputCountFits &&
+    (esc.motor_output_count < STACK_MINIMUM_MOTOR_OUTPUTS ||
+      fc.motor_output_count < STACK_MINIMUM_MOTOR_OUTPUTS)
+  ) {
     messages.push(t("Compat.FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS_GENERAL"));
   }
 
@@ -80,18 +120,27 @@ export function evaluateFcEscStackCompatibility({
   if (!battery) {
     hasMissingPrerequisite = true;
   } else {
-    const escResult = checkBatteryEscCompatibility(battery.specifications, esc);
-    const fcResult = checkBatteryFlightControllerCompatibility(battery.specifications, fc);
-    if (!escResult.compatible) messages.push(resolveCompatibilityMessage(t, escResult));
-    if (!fcResult.compatible) messages.push(resolveCompatibilityMessage(t, fcResult));
+    // Délègue à la règle canonique dédiée à ce trio (déjà utilisée par la
+    // page Résultat — voir builder-result.ts) au lieu de deux appels
+    // séparés batterie↔ESC / batterie↔FC : un seul message combiné quand
+    // les deux plages sont hors limite, comme sur le Résultat, plutôt que
+    // deux messages distincts comme précédemment sur cette page (les deux
+    // pages affichaient jusqu'ici un texte différent pour la même
+    // situation). Un champ manquant (verdict "missing-data") est traité
+    // comme un prérequis non encore vérifiable plutôt que comme une
+    // incompatibilité ferme.
+    const batteryResult = checkBatteryFcEscStackCompatibility(
+      battery.specifications,
+      fc,
+      esc,
+    );
+    if (batteryResult.verdict === "missing-data") {
+      hasMissingPrerequisite = true;
+    } else if (!batteryResult.compatible) {
+      messages.push(resolveCompatibilityMessage(t, batteryResult));
+    }
   }
 
-  // Le nombre de sorties moteur de la stack est déjà vérifié ci-dessus
-  // (FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS_GENERAL) contre le seuil fixe
-  // de 4 (le Builder ne modélise que des quads : le moteur sélectionné ne
-  // porte aucune notion de "quantité", seulement des specs par unité), donc
-  // il n'y a rien de plus à vérifier une fois un moteur choisi — seule sa
-  // présence conditionne encore le statut "indeterminate" en son absence.
   if (!catalogs.motors.some((item) => item.id === selection.motorId)) {
     hasMissingPrerequisite = true;
   }
