@@ -1,11 +1,20 @@
+import type { CatalogFrame } from "../../../features/catalog/frame-catalog";
 import type { CatalogFpvCamera } from "../../../features/catalog/fpv-camera-catalog";
 import type { CatalogVideoTransmitter } from "../../../features/catalog/video-transmitter-catalog";
+import {
+  checkFrameFpvCameraCompatibility,
+  type FrameFpvCameraCompatibilityResult,
+} from "../../../features/compatibility/frame-fpv-camera-compatibility";
 import {
   checkVideoTransmitterFpvCameraCompatibility,
   type VideoTransmitterFpvCameraCompatibilityResult,
 } from "../../../features/compatibility/video-transmitter-fpv-camera-compatibility";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
-import { classifyCompatibilityResult, type CompatibilityStatus } from "./builder-compatibility-status";
+import {
+  aggregateCompatibilityStatuses,
+  classifyCompatibilityResult,
+  type CompatibilityStatus,
+} from "./builder-compatibility-status";
 import {
   resolveCompatibilityMessage,
   type CompatTranslator,
@@ -28,6 +37,7 @@ type FpvCameraStepState = {
 export type FpvCameraBuilderOption = {
   fpvCamera: CatalogFpvCamera;
   compatibility: VideoTransmitterFpvCameraCompatibilityResult;
+  frameCompatibility: FrameFpvCameraCompatibilityResult | null;
   compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
@@ -42,16 +52,25 @@ export function getCompatibleFpvCamerasForVideoTransmitter(
   videoTransmitter: CatalogVideoTransmitter | undefined,
   fpvCameras: CatalogFpvCamera[],
   t: CompatTranslator,
+  selectedFrame?: CatalogFrame,
 ): CatalogFpvCamera[] {
-  return getFpvCameraBuilderOptions(videoTransmitter, fpvCameras, t)
+  return getFpvCameraBuilderOptions(videoTransmitter, fpvCameras, t, selectedFrame)
     .filter((option) => option.isCompatible)
     .map((option) => option.fpvCamera);
 }
 
+// La compatibilité VTX↔caméra (système vidéo) et frame↔caméra (largeur de
+// plaque) sont deux dimensions indépendantes — voir frame-fpv-camera-
+// compatibility.ts — agrégées comme motor-selection le fait pour
+// frame↔moteur et moteur↔hélice. `selectedFrame` reste optionnel : cette
+// page n'a historiquement aucun prérequis frame (elle est toujours
+// atteinte après l'étape 1 en usage normal), donc l'absence de frame ne
+// bloque pas la sélection, elle désactive simplement cette vérification.
 export function getFpvCameraBuilderOptions(
   videoTransmitter: CatalogVideoTransmitter | undefined,
   fpvCameras: CatalogFpvCamera[],
   t: CompatTranslator,
+  selectedFrame?: CatalogFrame,
 ): FpvCameraBuilderOption[] {
   if (!videoTransmitter) {
     return [];
@@ -62,19 +81,32 @@ export function getFpvCameraBuilderOptions(
       videoTransmitter.specifications,
       fpvCamera.specifications,
     );
-    const compatibilityStatus = classifyCompatibilityResult(compatibility);
+    const frameCompatibility = selectedFrame
+      ? checkFrameFpvCameraCompatibility(
+          selectedFrame.specifications,
+          fpvCamera.specifications,
+        )
+      : null;
+    const compatibilityStatus = aggregateCompatibilityStatuses([
+      classifyCompatibilityResult(compatibility),
+      frameCompatibility ? classifyCompatibilityResult(frameCompatibility) : "compatible",
+    ]);
     const isCompatible = compatibilityStatus !== "incompatible";
+    const incompatibilityMessages = [
+      compatibility.compatible ? null : resolveCompatibilityMessage(t, compatibility),
+      frameCompatibility && !frameCompatibility.compatible
+        ? resolveCompatibilityMessage(t, frameCompatibility)
+        : null,
+    ].filter((message): message is string => Boolean(message));
 
     return {
       fpvCamera,
       compatibility,
+      frameCompatibility,
       compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
-      incompatibilityMessages:
-        compatibilityStatus === "compatible"
-          ? []
-          : [resolveCompatibilityMessage(t, compatibility)],
+      incompatibilityMessages,
     };
   });
 }
@@ -84,11 +116,13 @@ export function getFpvCameraStepState({
   fpvCameras,
   selectedFpvCameraId,
   t,
+  selectedFrame,
 }: {
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined;
   fpvCameras: CatalogFpvCamera[];
   selectedFpvCameraId: string;
   t: CompatTranslator;
+  selectedFrame?: CatalogFrame;
 }): FpvCameraStepState {
   if (!selectedVideoTransmitter) {
     return {
@@ -104,6 +138,7 @@ export function getFpvCameraStepState({
     selectedVideoTransmitter,
     fpvCameras,
     t,
+    selectedFrame,
   );
   const compatibleFpvCameras = fpvCameraOptions
     .filter((option) => option.isCompatible)

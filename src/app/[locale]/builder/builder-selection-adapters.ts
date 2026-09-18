@@ -28,6 +28,7 @@ export type SelectableComponentRouteSlug = BuilderComponentRouteSlug;
 
 export const SELECTABLE_COMPONENT_ROUTE_SLUGS: SelectableComponentRouteSlug[] =
   [...PUBLIC_COMPONENT_ROUTE_SLUGS];
+import { checkFrameDigitalVtxSystemCompatibility } from "../../../features/compatibility/frame-digital-vtx-system-compatibility";
 import { checkFrameMotorCompatibility } from "../../../features/compatibility/frame-motor-compatibility";
 import { checkFramePropellerCompatibility } from "../../../features/compatibility/frame-propeller-compatibility";
 import { checkMotorPropellerCompatibility } from "../../../features/compatibility/motor-propeller-compatibility";
@@ -1071,6 +1072,7 @@ function getBuzzerOptions(
 }
 
 function getFpvCameraOptions(
+  selectedFrame: CatalogFrame | undefined,
   selectedVideoTransmitter: CatalogVideoTransmitter | undefined,
   fpvCameras: CatalogFpvCamera[],
   selectedFpvCameraId: string,
@@ -1081,13 +1083,19 @@ function getFpvCameraOptions(
     fpvCameras,
     selectedFpvCameraId,
     t,
+    selectedFrame,
   }).fpvCameraOptions.map((option) =>
     optionForComponent({
       component: option.fpvCamera,
       compatibilityStatus: option.compatibilityStatus,
       isSelected:
         option.isCompatible && option.fpvCamera.id === selectedFpvCameraId,
-      compatibilityMessages: [resolveCompatibilityMessage(t, option.compatibility)],
+      compatibilityMessages: [
+        resolveCompatibilityMessage(t, option.compatibility),
+        ...(option.frameCompatibility
+          ? [resolveCompatibilityMessage(t, option.frameCompatibility)]
+          : []),
+      ],
       incompatibilityMessages: option.incompatibilityMessages,
       t,
       primaryDetails: [
@@ -1262,6 +1270,7 @@ export function getSelectedBuilderComponents(
     fpvCameras: catalogs.fpvCameras,
     selectedFpvCameraId: selection.fpvCameraId,
     t,
+    selectedFrame: frame,
   }).selectedFpvCamera;
   const videoAntenna = getVideoAntennaStepState({
     selectedVideoTransmitter: videoTransmitter,
@@ -1664,6 +1673,7 @@ export function getSelectionPageState({
         return getBuzzerOptions(selected.battery, catalogs.buzzers, selection.buzzerId, t);
       case "fpv-camera":
         return getFpvCameraOptions(
+          selected.frame,
           selected.videoTransmitter,
           catalogs.fpvCameras,
           selection.fpvCameraId,
@@ -1677,15 +1687,29 @@ export function getSelectionPageState({
           t,
         );
       case "digital-vtx-system":
-        return catalogs.digitalVtxSystems.map((digitalVtxSystem) =>
-          optionForComponent({
+        return catalogs.digitalVtxSystems.map((digitalVtxSystem) => {
+          const compatibility = selected.frame
+            ? checkFrameDigitalVtxSystemCompatibility(
+                selected.frame.specifications,
+                digitalVtxSystem.specifications,
+              )
+            : null;
+          const compatibilityStatus = compatibility
+            ? classifyCompatibilityResult(compatibility)
+            : "compatible";
+          const isCompatible = compatibilityStatus !== "incompatible";
+          const resolvedMessage = compatibility
+            ? resolveCompatibilityMessage(t, compatibility)
+            : t("Builder.selectionPage.compatibilityStatus.compatible");
+
+          return optionForComponent({
             component: digitalVtxSystem,
-            compatibilityStatus: "compatible",
-            isSelected: digitalVtxSystem.id === selection.digitalVtxSystemId,
-            compatibilityMessages: [
-              t("Builder.selectionPage.compatibilityStatus.compatible"),
-            ],
-            incompatibilityMessages: [],
+            compatibilityStatus,
+            isSelected:
+              isCompatible && digitalVtxSystem.id === selection.digitalVtxSystemId,
+            compatibilityMessages: [resolvedMessage],
+            incompatibilityMessages:
+              compatibilityStatus === "compatible" ? [] : [resolvedMessage],
             t,
             primaryDetails: getFallbackPrimaryDetails(
               "digital-vtx-system",
@@ -1713,8 +1737,8 @@ export function getSelectionPageState({
                     : `${digitalVtxSystem.specifications.weight_grams} g`,
               },
             ],
-          }),
-        );
+          });
+        });
     }
   })();
 

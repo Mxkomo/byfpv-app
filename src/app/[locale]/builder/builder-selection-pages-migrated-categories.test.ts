@@ -37,7 +37,7 @@ const frame: CatalogFrame = {
     max_prop_size_inches: 5,
     motor_mount_patterns_mm: ["16x16"],
     stack_mount_patterns_mm: ["20x20"],
-    camera_widths_mm: [19],
+    camera_widths_mm: [14, 19],
     frame_weight_grams: 118,
     frame_format: "freestyle-x",
     digital_vtx_mount_patterns_mm: null,

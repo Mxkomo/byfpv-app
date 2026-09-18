@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogFpvCamera } from "@/features/catalog/fpv-camera-catalog";
+import type { CatalogFrame } from "@/features/catalog/frame-catalog";
 import type { CatalogVideoTransmitter } from "@/features/catalog/video-transmitter-catalog";
 import {
   BUILDER_SELECTION_STEPS,
@@ -9,6 +10,7 @@ import {
 import {
   NO_COMPATIBLE_FPV_CAMERA_MESSAGE,
   SELECT_VIDEO_TRANSMITTER_BEFORE_FPV_CAMERA_MESSAGE,
+  getFpvCameraBuilderOptions,
   getFpvCameraStepState,
   getFpvCameraSummaryValues,
 } from "./builder-fpv-camera-selection";
@@ -45,9 +47,11 @@ const createVideoTransmitter = (
 const createFpvCamera = ({
   id,
   videoSystem,
+  cameraWidthMm = 19,
 }: {
   id: string;
   videoSystem: string;
+  cameraWidthMm?: number | null;
 }): CatalogFpvCamera => ({
   id,
   brand: "ByFPV Demo",
@@ -67,9 +71,35 @@ const createFpvCamera = ({
     min_input_voltage_volts: 5,
     max_input_voltage_volts: 25,
     camera_format: "Micro",
-    camera_width_mm: 19,
+    camera_width_mm: cameraWidthMm,
     low_light_supported: true,
     camera_weight_grams: 12,
+  },
+});
+
+const createFrame = ({
+  id,
+  cameraWidthsMm,
+}: {
+  id: string;
+  cameraWidthsMm: number[] | null;
+}): CatalogFrame => ({
+  id,
+  brand: "ByFPV Demo",
+  model: `ByFPV Demo Frame ${id}`,
+  slug: `byfpv-demo-frame-${id}`,
+  description: "Donnée fictive de démonstration.",
+  imageUrl: null,
+  priceCents: null,
+  specifications: {
+    wheelbase_mm: 225,
+    max_prop_size_inches: 5,
+    motor_mount_patterns_mm: ["16x16"],
+    stack_mount_patterns_mm: ["20x20", "30.5x30.5"],
+    camera_widths_mm: cameraWidthsMm,
+    frame_weight_grams: 118,
+    frame_format: "freestyle-x",
+    digital_vtx_mount_patterns_mm: null,
   },
 });
 
@@ -351,5 +381,106 @@ describe("builder FPV camera integration", () => {
     );
     expect(analogVideoTransmitter).toEqual(initialVideoTransmitter);
     expect(fpvCameras).toEqual(initialFpvCameras);
+  });
+});
+
+describe("compatibilité frame ↔ caméra FPV (largeur de plaque)", () => {
+  // Reproduit la lacune confirmée dans l'audit du moteur de compatibilité :
+  // getFpvCameraBuilderOptions ne vérifiait jusqu'ici que le système vidéo
+  // (VTX ↔ caméra), jamais la largeur de plaque caméra supportée par la
+  // frame — une caméra pouvait s'afficher "Compatible" à la sélection puis
+  // basculer "Incompatible" sur la page Résultat sans aucun avertissement
+  // préalable. Cas réel du catalogue : frame GEPRC Mark5 O4 Pro Wide X
+  // (camera_widths_mm: [20]) + caméra Foxeer Razer Mini V2 1200TVL (22 mm,
+  // analogique) — le VTX matche mais la largeur non.
+  const frame20mm = createFrame({ id: "frame-20mm", cameraWidthsMm: [20] });
+  const camera22mm = createFpvCamera({
+    id: "camera-22mm",
+    videoSystem: "Analog",
+    cameraWidthMm: 22,
+  });
+  const camera20mm = createFpvCamera({
+    id: "camera-20mm",
+    videoSystem: "Analog",
+    cameraWidthMm: 20,
+  });
+
+  it("sans frame sélectionnée, ignore la dimension frame (comportement historique préservé)", () => {
+    const options = getFpvCameraBuilderOptions(
+      analogVideoTransmitter,
+      [camera22mm],
+      testFrenchCompatTranslator,
+    );
+    const option = options.find((candidate) => candidate.fpvCamera.id === camera22mm.id);
+
+    expect(option?.frameCompatibility).toBeNull();
+    expect(option?.compatibilityStatus).toBe("compatible");
+    expect(option?.isCompatible).toBe(true);
+  });
+
+  it("avec une frame compatible en largeur, reste compatible", () => {
+    const options = getFpvCameraBuilderOptions(
+      analogVideoTransmitter,
+      [camera20mm],
+      testFrenchCompatTranslator,
+      frame20mm,
+    );
+    const option = options.find((candidate) => candidate.fpvCamera.id === camera20mm.id);
+
+    expect(option?.frameCompatibility?.compatible).toBe(true);
+    expect(option?.compatibilityStatus).toBe("compatible");
+    expect(option?.isCompatible).toBe(true);
+  });
+
+  it("avec une frame incompatible en largeur, bascule incompatible même si le VTX matche", () => {
+    const options = getFpvCameraBuilderOptions(
+      analogVideoTransmitter,
+      [camera22mm],
+      testFrenchCompatTranslator,
+      frame20mm,
+    );
+    const option = options.find((candidate) => candidate.fpvCamera.id === camera22mm.id);
+
+    expect(option?.compatibility.compatible).toBe(true);
+    expect(option?.frameCompatibility?.compatible).toBe(false);
+    expect(option?.compatibilityStatus).toBe("incompatible");
+    expect(option?.isCompatible).toBe(false);
+    expect(option?.incompatibilityMessages).toHaveLength(1);
+  });
+
+  it("avec une frame dont la largeur de plaque n'est pas renseignée, retombe sur missing-data plutôt que sur un faux compatible", () => {
+    const frameWithoutCameraWidths = createFrame({
+      id: "frame-no-camera-widths",
+      cameraWidthsMm: null,
+    });
+    const options = getFpvCameraBuilderOptions(
+      analogVideoTransmitter,
+      [camera22mm],
+      testFrenchCompatTranslator,
+      frameWithoutCameraWidths,
+    );
+    const option = options.find((candidate) => candidate.fpvCamera.id === camera22mm.id);
+
+    expect(option?.frameCompatibility?.verdict).toBe("missing-data");
+    expect(option?.compatibilityStatus).toBe("missing-data");
+    // missing-data reste sélectionnable (pas un blocage dur) — voir
+    // aggregateCompatibilityStatuses dans builder-compatibility-status.ts.
+    expect(option?.isCompatible).toBe(true);
+  });
+
+  it("getFpvCameraStepState relaie selectedFrame jusqu'aux options", () => {
+    const state = getFpvCameraStepState({
+      selectedVideoTransmitter: analogVideoTransmitter,
+      fpvCameras: [camera22mm],
+      selectedFpvCameraId: "",
+      t: testFrenchCompatTranslator,
+      selectedFrame: frame20mm,
+    });
+    const option = state.fpvCameraOptions.find(
+      (candidate) => candidate.fpvCamera.id === camera22mm.id,
+    );
+
+    expect(option?.frameCompatibility?.compatible).toBe(false);
+    expect(option?.isCompatible).toBe(false);
   });
 });
