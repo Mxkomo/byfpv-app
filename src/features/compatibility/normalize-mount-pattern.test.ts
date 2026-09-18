@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { normalizeMountPatternMm } from "./normalize-mount-pattern";
+import {
+  normalizeMountDimensionMm,
+  normalizeMountPatternMm,
+} from "./normalize-mount-pattern";
 
 describe("normalizeMountPatternMm", () => {
   it("unifie 30x30 et 30.5x30.5", () => {
@@ -52,5 +55,16 @@ describe("normalizeMountPatternMm", () => {
 
   it("retombe sur la normalisation générique si le format n'est pas reconnu", () => {
     expect(normalizeMountPatternMm("Non communiqué")).toBe("noncommuniqué");
+  });
+});
+
+describe("normalizeMountDimensionMm", () => {
+  it("unifie 19 et 19.5 (même largeur, notation différente)", () => {
+    expect(normalizeMountDimensionMm(19)).toBe(normalizeMountDimensionMm(19.5));
+  });
+
+  it("ne confond pas deux dimensions réellement différentes", () => {
+    expect(normalizeMountDimensionMm(20)).not.toBe(normalizeMountDimensionMm(22));
+    expect(normalizeMountDimensionMm(19)).not.toBe(normalizeMountDimensionMm(20));
   });
 });

@@ -31,5 +31,16 @@ export function normalizeMountPatternMm(value: string): string {
   }
 
   const [, width, height] = match;
-  return `${Math.floor(Number(width))}x${Math.floor(Number(height))}`;
+  return `${normalizeMountDimensionMm(Number(width))}x${normalizeMountDimensionMm(Number(height))}`;
+}
+
+/**
+ * Même tolérance par arrondi inférieur que normalizeMountPatternMm
+ * ci-dessus, mais pour une dimension mm isolée plutôt qu'un motif "AxB" —
+ * ex. la largeur de plaque caméra FPV (camera_widths_mm), notée "19" par un
+ * fabricant et "19.5" par un autre pour la même largeur physique, sans
+ * motif "AxB" à analyser. Voir checkFrameFpvCameraCompatibility.
+ */
+export function normalizeMountDimensionMm(value: number): number {
+  return Math.floor(value);
 }

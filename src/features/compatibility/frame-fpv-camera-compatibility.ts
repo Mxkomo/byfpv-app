@@ -2,6 +2,7 @@ import type { FrameSpecifications } from "@/features/catalog/frame-specification
 import type { FpvCameraSpecifications } from "@/features/catalog/fpv-camera-specifications";
 import { findMissingCompatibilityFields } from "./compatibility-missing-data";
 import type { CompatibilityCheckOutcome } from "./compatibility-verdict";
+import { normalizeMountDimensionMm } from "./normalize-mount-pattern";
 
 export const FRAME_FPV_CAMERA_COMPATIBILITY_CODES = {
   fitsFrame: "CAMERA_WIDTH_FITS_FRAME",
@@ -46,11 +47,15 @@ function formatCameraWidth(widthMm: number) {
 }
 
 // Vérifie uniquement si la largeur de la caméra FPV correspond à l'une des
-// largeurs de plaque caméra supportées par la frame (égalité exacte, comme
-// frame-motor-compatibility.ts pour le motif de montage moteur). Le format
-// de caméra, le poids, le capteur, le système vidéo et tout le reste sont
-// ignorés. Les entrées doivent déjà avoir été validées avec les schémas Zod
-// du catalogue.
+// largeurs de plaque caméra supportées par la frame, avec la même
+// tolérance par arrondi inférieur que le motif de montage moteur (voir
+// normalizeMountDimensionMm) : "19" et "19.5" désignent la même largeur
+// physique selon la convention d'arrondi du fabricant, comme pour le motif
+// de montage moteur (frame-motor-compatibility.ts) — voir l'incident Mamba
+// MK4 documenté dans normalize-mount-pattern.ts. Le format de caméra, le
+// poids, le capteur, le système vidéo et tout le reste sont ignorés. Les
+// entrées doivent déjà avoir été validées avec les schémas Zod du
+// catalogue.
 export function checkFrameFpvCameraCompatibility(
   frame: FrameWithNullableCameraWidths,
   fpvCamera: FpvCameraWithNullableCameraWidth,
@@ -89,7 +94,16 @@ export function checkFrameFpvCameraCompatibility(
   const confirmedFrameCameraWidthsMm = frameCameraWidthsMm as number[];
   const confirmedFpvCameraWidthMm = fpvCameraWidthMm as number;
 
-  if (confirmedFrameCameraWidthsMm.includes(confirmedFpvCameraWidthMm)) {
+  const normalizedFpvCameraWidthMm = normalizeMountDimensionMm(
+    confirmedFpvCameraWidthMm,
+  );
+
+  if (
+    confirmedFrameCameraWidthsMm.some(
+      (widthMm) =>
+        normalizeMountDimensionMm(widthMm) === normalizedFpvCameraWidthMm,
+    )
+  ) {
     return {
       verdict: "compatible",
       compatible: true,

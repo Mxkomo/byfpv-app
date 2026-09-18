@@ -179,4 +179,57 @@ describe("checkFrameFpvCameraCompatibility", () => {
       expect(result.verdict).not.toBe("missing-data");
     });
   });
+
+  describe("tolérance de notation décimale (même standard, arrondi différent)", () => {
+    // Même tolérance que le motif de montage moteur/stack (voir
+    // normalize-mount-pattern.ts, incident Mamba MK4) : deux fabricants
+    // peuvent noter la même largeur physique de plaque caméra "19" ou
+    // "19.5" selon leur convention d'arrondi.
+    it("accepte une caméra notée 19.5mm sur une frame acceptant 19mm (même largeur, notation différente)", () => {
+      const result = checkFrameFpvCameraCompatibility(
+        createFrameSpecifications({ camera_widths_mm: [19] }),
+        createFpvCameraSpecifications({ camera_width_mm: 19.5 }),
+      );
+
+      expect(result.compatible).toBe(true);
+      expect(result.verdict).toBe("compatible");
+      expect(result.code).toBe(FRAME_FPV_CAMERA_COMPATIBILITY_CODES.fitsFrame);
+    });
+
+    it("accepte une frame notée 19.5mm pour une caméra notée 19mm (sens inverse)", () => {
+      const result = checkFrameFpvCameraCompatibility(
+        createFrameSpecifications({ camera_widths_mm: [19.5] }),
+        createFpvCameraSpecifications({ camera_width_mm: 19 }),
+      );
+
+      expect(result.compatible).toBe(true);
+      expect(result.verdict).toBe("compatible");
+    });
+
+    it("refuse toujours un vrai écart de largeur (20mm vs 22mm) — la tolérance ne doit pas masquer un mismatch réel", () => {
+      // Cas réel du catalogue confirmé lors de la correction #1/#2 :
+      // GEPRC Mark5 O4 Pro Wide X (camera_widths_mm: [20]) et Foxeer Razer
+      // Mini V2 1200TVL (22 mm) doivent rester incompatibles.
+      const result = checkFrameFpvCameraCompatibility(
+        createFrameSpecifications({ camera_widths_mm: [20] }),
+        createFpvCameraSpecifications({ camera_width_mm: 22 }),
+      );
+
+      expect(result.compatible).toBe(false);
+      expect(result.verdict).toBe("incompatible");
+      expect(result.code).toBe(
+        FRAME_FPV_CAMERA_COMPATIBILITY_CODES.notSupportedByFrame,
+      );
+    });
+
+    it("refuse un écart d'exactement 1mm qui n'est pas une simple différence d'arrondi (19mm vs 20mm)", () => {
+      const result = checkFrameFpvCameraCompatibility(
+        createFrameSpecifications({ camera_widths_mm: [19] }),
+        createFpvCameraSpecifications({ camera_width_mm: 20 }),
+      );
+
+      expect(result.compatible).toBe(false);
+      expect(result.verdict).toBe("incompatible");
+    });
+  });
 });
