@@ -32,6 +32,7 @@ import { useBuilderShareCopy } from "../use-builder-share-copy";
 import { useSavedBuilderConfigurations } from "../saved-builder-configurations-provider";
 import { getSavedBuilderConfigurationNameValidationError } from "../saved-builder-configurations";
 import { OpenAllOffersButton } from "../open-all-offers-button";
+import { VideoAntennaPolarizationNotice } from "../components/video-antenna-polarization-notice";
 
 const SECONDARY_BUTTON_CLASSNAME =
   "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
@@ -591,6 +592,15 @@ export function BuilderResultPage({
                 ))}
               </div>
             </section>
+
+            {result.resolvedComponents.videoAntenna ? (
+              <VideoAntennaPolarizationNotice
+                polarization={
+                  result.resolvedComponents.videoAntenna.specifications
+                    .polarization
+                }
+              />
+            ) : null}
 
             <section>
               <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">

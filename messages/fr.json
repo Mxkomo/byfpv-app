@@ -590,6 +590,7 @@
         "missing-data": "Compatibilité partielle — données manquantes",
         "incompatible": "Incompatible"
       },
+      "polarizationNotice": "Cette antenne vidéo est en polarisation {polarization}. Vérifie qu’elle correspond à la polarisation de tes lunettes ou de ton récepteur vidéo — ce n’est pas vérifiable automatiquement, le matériel pilote n’est pas modélisé dans le catalogue.",
       "componentDetailsTitle": "Détail des composants",
       "offerCoverage": {
         "all": "Toutes les offres sont disponibles.",
