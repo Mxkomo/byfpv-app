@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   getAllComponentMarketOffers,
   loadBuilderPublicMarketOffers,
@@ -169,6 +169,61 @@ describe("read model des offres publiques", () => {
     });
     expect(calls).toEqual(["FR"]);
     expect(offers).toHaveLength(1);
+  });
+
+  it("rejette une offre dont la devise ne correspond pas au marché", () => {
+    expect(() =>
+      mapBuilderPublicMarketOfferRow(
+        row({ country_code: "FR", price_currency: "USD" }),
+      ),
+    ).toThrow("Devise publique incohérente avec le marché.");
+  });
+
+  it("ignore une offre invalide isolément plutôt que de faire échouer tout le lot (régression du 2026-09-19 : une seule offre USD/FR a fait disparaître tous les prix du site)", async () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const validBefore = row({
+      offer_id: "11111111-1111-4111-8111-111111111111",
+      target_id: "22222222-2222-4222-8222-222222222222",
+      external_product_id: "valid-before",
+    });
+    const invalid = row({
+      offer_id: "44444444-4444-4444-8444-444444444444",
+      target_id: "55555555-5555-4555-8555-555555555555",
+      provider_variant_id: "66666666-6666-4666-8666-666666666666",
+      external_product_id: "invalid-currency",
+      price_currency: "USD",
+    });
+    const validAfter = row({
+      offer_id: "77777777-7777-4777-8777-777777777777",
+      target_id: "88888888-8888-4888-8888-888888888888",
+      external_product_id: "valid-after",
+    });
+
+    const offers = await loadBuilderPublicMarketOffers({
+      market: "FR",
+      repository: {
+        async loadForMarket() {
+          return [validBefore, invalid, validAfter];
+        },
+        async loadRedirectSource() {
+          return [];
+        },
+        async loadForTarget() {
+          return [];
+        },
+      },
+    });
+
+    expect(offers.map((offer) => offer.id)).toEqual([
+      validBefore.offer_id,
+      validAfter.offer_id,
+    ]);
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      expect.stringContaining(invalid.offer_id),
+      expect.any(Error),
+    );
+
+    consoleErrorSpy.mockRestore();
   });
 });
 

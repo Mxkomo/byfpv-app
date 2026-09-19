@@ -213,6 +213,18 @@ export function mapBuilderPublicMarketOfferRow(
   };
 }
 
+/** One invalid row (bad currency/scope/etc — see parseRow) must never take
+ * down every other offer on the market with it: this used to be a plain
+ * `rows.map(mapBuilderPublicMarketOfferRow)`, so a single bad row's thrown
+ * BuilderPublicMarketOffersError propagated out of the whole batch. Every
+ * caller wraps loadBestBuilderPublicMarketOffers in a try/catch that
+ * silently falls back to "no offers at all" (see e.g.
+ * src/app/[locale]/builder/catalog/page.tsx), so one bad row meant no
+ * prices anywhere on the site — confirmed live in production on
+ * 2026-09-19 by two manually-inserted offers with a USD price under the
+ * FR (EUR) market. Skips and logs the offending row instead (visibly,
+ * unlike the silent per-page catch) so the rest of the market's offers
+ * still load. */
 export async function loadBuilderPublicMarketOffers({
   repository,
   market,
@@ -221,7 +233,17 @@ export async function loadBuilderPublicMarketOffers({
   market: MarketCountryCode;
 }) {
   const rows = await repository.loadForMarket(market);
-  return rows.map(mapBuilderPublicMarketOfferRow);
+  return rows.flatMap((row) => {
+    try {
+      return [mapBuilderPublicMarketOfferRow(row)];
+    } catch (error) {
+      console.error(
+        `Offre publique ignorée (offer_id=${row.offer_id}, cible=${row.target_type}:${row.target_id}) : donnée invalide.`,
+        error,
+      );
+      return [];
+    }
+  });
 }
 
 export async function loadBestBuilderPublicMarketOffers({
