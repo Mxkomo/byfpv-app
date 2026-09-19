@@ -311,6 +311,7 @@ function videoTransmitterDraft(): GenericProviderProductPublicationDraft<
       channel_count: missingField(),
       min_battery_cells: missingField(),
       max_battery_cells: missingField(),
+      power_source: missingField(),
       max_output_power_mw: missingField(),
       fc_connection: missingField(),
       uart_count_required: missingField(),

@@ -56,6 +56,7 @@ const createVideoTransmitterSpecifications = (
   channel_count: 8,
   min_battery_cells: 3,
   max_battery_cells: 6,
+  power_source: "direct-battery",
   max_output_power_mw: 600,
   fc_connection: "UART",
   uart_count_required: 2,

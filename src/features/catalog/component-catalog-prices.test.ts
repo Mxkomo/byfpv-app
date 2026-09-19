@@ -205,6 +205,7 @@ const videoTransmitterRow: ComponentVideoTransmitterRow = {
     channel_count: 8,
     min_battery_cells: 2,
     max_battery_cells: 4,
+    power_source: "direct-battery",
     max_output_power_mw: 200,
     fc_connection: "UART",
     uart_count_required: 1,

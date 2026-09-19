@@ -46,9 +46,24 @@ export const VideoTransmitterSpecificationsSchema = z
     // (checkBatteryVideoTransmitterCompatibility) : la donnée manquante
     // produit un verdict "missing-data" explicite plutôt qu'un faux
     // compatible/incompatible (voir Priorité 5,
-    // src/features/compatibility/compatibility-verdict.ts).
+    // src/features/compatibility/compatibility-verdict.ts). Non pertinent
+    // quand power_source = "regulated-fixed" (voir ce champ ci-dessous).
     min_battery_cells: positiveInteger("min_battery_cells").nullable(),
     max_battery_cells: positiveInteger("max_battery_cells").nullable(),
+    // Nullable : distingue les VTX alimentés directement par la batterie
+    // principale ("direct-battery", pour lesquels min/max_battery_cells a
+    // un sens) de ceux alimentés par une tension régulée fixe/BEC
+    // ("regulated-fixed", ex. RUSHFPV TINY TANK Nano à 5V fixe ou
+    // SpeedyBee TX800 à 3.7-5.5V — plage non applicable, jamais un vrai
+    // manque de donnée). Consommé par
+    // checkBatteryVideoTransmitterCompatibility : "regulated-fixed" est
+    // compatible par défaut avec n'importe quelle batterie, même raison
+    // que le fix buzzer du 2026-09-18. Reste null quand la documentation
+    // ne permet pas de trancher entre les deux catégories (ex. Eachine
+    // TX805, Walksnail Avatar HD Mini VTX V3 : plage de tension publiée
+    // sans préciser batterie directe ou BEC — voir l'audit VTX du
+    // 2026-09-19) — non deviné à partir de la seule plage de tension.
+    power_source: z.enum(["direct-battery", "regulated-fixed"]).nullable(),
     max_output_power_mw: positiveNumber("max_output_power_mw"),
     // Nullable : absent du titre des annonces vérifiées (ex. FT1573) et non
     // consommé par une vérification de compatibilité (seul

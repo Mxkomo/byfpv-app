@@ -41,6 +41,7 @@ const SPECIFICATION_FIELDS = Object.freeze({
     "channel_count",
     "min_battery_cells",
     "max_battery_cells",
+    "power_source",
     "max_output_power_mw",
     "fc_connection",
     "uart_count_required",

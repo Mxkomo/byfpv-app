@@ -15,6 +15,7 @@ const demoVideoTransmitterSpecifications = [
     channel_count: 8,
     min_battery_cells: 2,
     max_battery_cells: 4,
+    power_source: "direct-battery",
     max_output_power_mw: 200,
     fc_connection: "UART",
     uart_count_required: 1,
@@ -30,6 +31,7 @@ const demoVideoTransmitterSpecifications = [
     channel_count: 8,
     min_battery_cells: 2,
     max_battery_cells: 6,
+    power_source: "direct-battery",
     max_output_power_mw: 600,
     fc_connection: "UART",
     uart_count_required: 1,
@@ -45,6 +47,7 @@ const demoVideoTransmitterSpecifications = [
     channel_count: 10,
     min_battery_cells: 3,
     max_battery_cells: 6,
+    power_source: "direct-battery",
     max_output_power_mw: 1000,
     fc_connection: "UART",
     uart_count_required: 1,
@@ -60,6 +63,7 @@ const demoVideoTransmitterSpecifications = [
     channel_count: 10,
     min_battery_cells: 4,
     max_battery_cells: 8,
+    power_source: "direct-battery",
     max_output_power_mw: 1600,
     fc_connection: "UART",
     uart_count_required: 1,
@@ -75,6 +79,7 @@ const demoVideoTransmitterSpecifications = [
     channel_count: 8,
     min_battery_cells: 3,
     max_battery_cells: 6,
+    power_source: "direct-battery",
     max_output_power_mw: 700,
     fc_connection: "UART",
     uart_count_required: 1,
@@ -90,6 +95,7 @@ const demoVideoTransmitterSpecifications = [
     channel_count: 10,
     min_battery_cells: 4,
     max_battery_cells: 8,
+    power_source: "direct-battery",
     max_output_power_mw: 1200,
     fc_connection: "UART",
     uart_count_required: 2,
@@ -122,6 +128,7 @@ describe("VideoTransmitterSpecificationsSchema", () => {
         validVideoTransmitterSpecifications.min_battery_cells,
       max_battery_cells:
         validVideoTransmitterSpecifications.max_battery_cells,
+      power_source: validVideoTransmitterSpecifications.power_source,
       max_output_power_mw:
         validVideoTransmitterSpecifications.max_output_power_mw,
       fc_connection: validVideoTransmitterSpecifications.fc_connection,
@@ -218,6 +225,33 @@ describe("VideoTransmitterSpecificationsSchema", () => {
     if (!result.success) {
       expect(result.error.issues[0]?.path).toEqual(["max_battery_cells"]);
     }
+  });
+
+  it("accepte power_source à null", () => {
+    const result = safeParseVideoTransmitterSpecifications({
+      ...validVideoTransmitterSpecifications,
+      power_source: null,
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("accepte power_source regulated-fixed", () => {
+    const result = safeParseVideoTransmitterSpecifications({
+      ...validVideoTransmitterSpecifications,
+      power_source: "regulated-fixed",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("refuse une valeur power_source hors énumération", () => {
+    const result = safeParseVideoTransmitterSpecifications({
+      ...validVideoTransmitterSpecifications,
+      power_source: "solar",
+    });
+
+    expect(result.success).toBe(false);
   });
 
   it("accepte max_battery_cells égal au minimum", () => {

@@ -9,6 +9,7 @@ export const BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_CODES = {
   outsideVideoTransmitterRange:
     "BATTERY_CELL_COUNT_OUTSIDE_VIDEO_TRANSMITTER_RANGE",
   missingData: "BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_MISSING_DATA",
+  regulatedFixedPowerSource: "BATTERY_VIDEO_TRANSMITTER_REGULATED_FIXED_POWER_SOURCE",
 } as const;
 
 type BatteryVideoTransmitterCompatibilityCode =
@@ -56,6 +57,26 @@ export function checkBatteryVideoTransmitterCompatibility(
   const batteryCellCount = battery.cell_count;
   const videoTransmitterMinBatteryCells = videoTransmitter.min_battery_cells;
   const videoTransmitterMaxBatteryCells = videoTransmitter.max_battery_cells;
+
+  // Un VTX alimenté par une tension régulée fixe/BEC (ex. RUSHFPV TINY TANK
+  // Nano à 5V, SpeedyBee TX800 à 3.7-5.5V) n'a pas de plage de cellules
+  // applicable : le nombre de cellules de la batterie principale n'a aucune
+  // incidence sur lui. Compatible par défaut, même logique que le fix
+  // buzzer du 2026-09-18 (voir battery-video-transmitter-compatibility.test.ts).
+  if (videoTransmitter.power_source === "regulated-fixed") {
+    return {
+      verdict: "compatible",
+      compatible: true,
+      code: BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.regulatedFixedPowerSource,
+      message:
+        "Ce VTX est alimenté par une tension régulée fixe (BEC), pas " +
+        "directement par la batterie principale : le nombre de cellules " +
+        "n'a pas d'incidence sur la compatibilité.",
+      batteryCellCount,
+      videoTransmitterMinBatteryCells,
+      videoTransmitterMaxBatteryCells,
+    };
+  }
 
   const missingFields = findMissingCompatibilityFields([
     {

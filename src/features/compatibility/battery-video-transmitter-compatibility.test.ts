@@ -28,6 +28,7 @@ const createVideoTransmitterSpecifications = (
   channel_count: 8,
   min_battery_cells: 3,
   max_battery_cells: 6,
+  power_source: "direct-battery",
   max_output_power_mw: 600,
   fc_connection: "UART",
   uart_count_required: 1,
@@ -321,6 +322,97 @@ describe("checkBatteryVideoTransmitterCompatibility", () => {
           { component: "videoTransmitter", field: "max_battery_cells" },
         ]);
       }
+    });
+  });
+
+  describe("power_source régulé fixe (BEC)", () => {
+    it("est compatible par défaut même sans plage de cellules renseignée", () => {
+      const result = checkBatteryVideoTransmitterCompatibility(
+        createBatterySpecifications({ cell_count: 6 }),
+        createVideoTransmitterSpecifications({
+          power_source: "regulated-fixed",
+          min_battery_cells: null,
+          max_battery_cells: null,
+        }),
+      );
+
+      expect(result.verdict).toBe("compatible");
+      expect(result.compatible).toBe(true);
+      expect(result.code).toBe(
+        BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.regulatedFixedPowerSource,
+      );
+    });
+
+    it("reste compatible quel que soit le nombre de cellules de la batterie", () => {
+      const lowCells = checkBatteryVideoTransmitterCompatibility(
+        createBatterySpecifications({ cell_count: 1 }),
+        createVideoTransmitterSpecifications({
+          power_source: "regulated-fixed",
+          min_battery_cells: null,
+          max_battery_cells: null,
+        }),
+      );
+      const highCells = checkBatteryVideoTransmitterCompatibility(
+        createBatterySpecifications({ cell_count: 8 }),
+        createVideoTransmitterSpecifications({
+          power_source: "regulated-fixed",
+          min_battery_cells: null,
+          max_battery_cells: null,
+        }),
+      );
+
+      expect(lowCells.compatible).toBe(true);
+      expect(highCells.compatible).toBe(true);
+    });
+
+    it("prime sur une plage de cellules renseignée : ignore la plage", () => {
+      const result = checkBatteryVideoTransmitterCompatibility(
+        createBatterySpecifications({ cell_count: 8 }),
+        createVideoTransmitterSpecifications({
+          power_source: "regulated-fixed",
+          min_battery_cells: 2,
+          max_battery_cells: 4,
+        }),
+      );
+
+      expect(result.verdict).toBe("compatible");
+      expect(result.code).toBe(
+        BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.regulatedFixedPowerSource,
+      );
+    });
+  });
+
+  describe("power_source null (non déterminé)", () => {
+    it("retourne toujours missing-data si la plage de cellules est absente", () => {
+      const result = checkBatteryVideoTransmitterCompatibility(
+        createBatterySpecifications({ cell_count: 4 }),
+        createVideoTransmitterSpecifications({
+          power_source: null,
+          min_battery_cells: null,
+          max_battery_cells: null,
+        }),
+      );
+
+      expect(result.verdict).toBe("missing-data");
+      expect(result.code).toBe(
+        BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.missingData,
+      );
+    });
+
+    it("vérifie quand même la plage si elle est renseignée malgré power_source null", () => {
+      const result = checkBatteryVideoTransmitterCompatibility(
+        createBatterySpecifications({ cell_count: 4 }),
+        createVideoTransmitterSpecifications({
+          power_source: null,
+          min_battery_cells: 3,
+          max_battery_cells: 6,
+        }),
+      );
+
+      expect(result.verdict).toBe("compatible");
+      expect(result.code).toBe(
+        BATTERY_VIDEO_TRANSMITTER_COMPATIBILITY_CODES.fitsVideoTransmitterRange,
+      );
     });
   });
 });
