@@ -56,9 +56,13 @@ export const VideoTransmitterSpecificationsSchema = z
     // uniquement.
     fc_connection: nonEmptyText("fc_connection").nullable(),
     // Nullable, même raison que min/max_battery_cells ci-dessus. Consommé
-    // par checkFlightControllerVideoTransmitterCompatibility,
-    // checkFlightControllerRadioReceiverVideoTransmitterCompatibility et
+    // par checkFlightControllerRadioReceiverVideoTransmitterCompatibility et
     // checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility.
+    // TODO(audit VTX 2026-09-19) : Walksnail Avatar HD Mini VTX V3 reste
+    // null ici — 4 sources vérifiées (caddxfpv.com, team-blacksheep.com,
+    // pyrodrone.com, oscarliang.com) ne précisent aucun nombre de pins/
+    // protocole UART requis. Non fabriqué. Revoir si une doc officielle
+    // Walksnail plus détaillée apparaît.
     uart_count_required: positiveInteger("uart_count_required").nullable(),
     // Nullable, même raison. Consommé par
     // checkVideoTransmitterVideoAntennaCompatibility.
