@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 export function SiteHeaderNav({
@@ -21,7 +22,20 @@ export function SiteHeaderNav({
   openMenuLabel: string;
   closeMenuLabel: string;
 }) {
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const [lastPathname, setLastPathname] = useState(pathname);
+
+  // Close on a completed navigation (nav link click, or a language switch
+  // from the nested LanguageSelector, which also changes the pathname),
+  // using React's "adjust state during render" pattern — same mechanism as
+  // LanguageSelector's own close-on-navigate logic. Deliberately NOT closed
+  // from each nav link's onClick: see the comment in language-selector.tsx
+  // for why a discrete click handler can race the actual navigation.
+  if (lastPathname !== pathname) {
+    setLastPathname(pathname);
+    setIsOpen(false);
+  }
 
   useEffect(() => {
     if (!isOpen) {
