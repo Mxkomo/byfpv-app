@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useRouter } from "../../../../i18n/navigation";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { formatBuilderWeightSummary } from "@/features/builder/builder-result";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
 import type { BuilderPublicMarketOffer } from "@/features/builder/builder-public-market-offer";
@@ -15,20 +15,10 @@ import {
   type SavedBuilderConfiguration,
 } from "../saved-builder-configurations";
 import { resolveSavedBuildCardStateSafely } from "./saved-builder-card-state";
-import {
-  useSavedBuilderConfigurations,
-  type CloudBuildDetails,
-} from "../saved-builder-configurations-provider";
+import { useSavedBuilderConfigurations } from "../saved-builder-configurations-provider";
 import { useBuilderShareCopy } from "../use-builder-share-copy";
-import {
-  shareSavedBuilderConfiguration,
-  updateBuildDescription,
-  uploadBuildPhoto,
-} from "../cloud-saved-builds-actions";
+import { shareSavedBuilderConfiguration } from "../cloud-saved-builds-actions";
 import { formatSavedBuildDate } from "./format-saved-build-date";
-
-const MAX_BUILD_DESCRIPTION_LENGTH = 1000;
-const ACCEPTED_BUILD_PHOTO_TYPES = "image/jpeg,image/png,image/webp";
 
 const PANEL_CLASSNAME =
   "rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 shadow-lg sm:p-5";
@@ -105,183 +95,6 @@ function RenameForm({
   );
 }
 
-function BuildDetailsForm({
-  buildId,
-  details,
-  onClose,
-  onDetailsChange,
-}: {
-  buildId: string;
-  details: CloudBuildDetails | undefined;
-  onClose: () => void;
-  onDetailsChange: (details: CloudBuildDetails) => void;
-}) {
-  const t = useTranslations("Builder.saved");
-  const descriptionInputId = useId();
-  const [description, setDescription] = useState(details?.description ?? "");
-  const [descriptionStatus, setDescriptionStatus] = useState("");
-  const [isSavingDescription, setIsSavingDescription] = useState(false);
-  const [selectedPhoto, setSelectedPhoto] = useState<
-    { file: File; previewUrl: string } | null
-  >(null);
-  const [photoStatus, setPhotoStatus] = useState("");
-  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
-
-  // Cleanup-only effect (no setState in the body): revokes the previous
-  // preview's object URL whenever a new file is selected, and on unmount.
-  useEffect(() => {
-    return () => {
-      if (selectedPhoto) {
-        URL.revokeObjectURL(selectedPhoto.previewUrl);
-      }
-    };
-  }, [selectedPhoto]);
-
-  const handleSaveDescription = async () => {
-    setIsSavingDescription(true);
-    setDescriptionStatus("");
-
-    const result = await updateBuildDescription(buildId, description);
-
-    setIsSavingDescription(false);
-
-    if (!result.ok) {
-      setDescriptionStatus(result.error);
-      return;
-    }
-
-    onDetailsChange({
-      description: description.trim().length === 0 ? null : description.trim(),
-      photoUrl: details?.photoUrl ?? null,
-    });
-    setDescriptionStatus(t("detailsForm.descriptionSaved"));
-  };
-
-  const handleUploadPhoto = async () => {
-    if (!selectedPhoto) return;
-
-    setIsUploadingPhoto(true);
-    setPhotoStatus("");
-
-    const formData = new FormData();
-    formData.set("photo", selectedPhoto.file);
-    const result = await uploadBuildPhoto(buildId, formData);
-
-    setIsUploadingPhoto(false);
-
-    if (!result.ok) {
-      setPhotoStatus(result.error);
-      return;
-    }
-
-    onDetailsChange({
-      description: details?.description ?? null,
-      photoUrl: result.photoUrl,
-    });
-    setSelectedPhoto(null);
-    setPhotoStatus(t("detailsForm.photoSaved"));
-  };
-
-  return (
-    <div className={`mt-4 flex flex-col gap-5 ${PANEL_CLASSNAME}`}>
-      <div>
-        <label
-          htmlFor={descriptionInputId}
-          className="text-sm font-semibold text-[var(--byfpv-muted)]"
-        >
-          {t("detailsForm.descriptionLabel")}
-        </label>
-        <textarea
-          id={descriptionInputId}
-          value={description}
-          maxLength={MAX_BUILD_DESCRIPTION_LENGTH}
-          rows={4}
-          onChange={(event) => setDescription(event.target.value)}
-          className={`mt-2 ${INPUT_CLASSNAME}`}
-        />
-        <p className="mt-1 text-xs text-[var(--byfpv-muted)]">
-          {t("detailsForm.descriptionCounter", {
-            count: description.length,
-          })}
-        </p>
-        {descriptionStatus ? (
-          <p aria-live="polite" className="mt-2 text-sm font-semibold text-[var(--byfpv-text)]">
-            {descriptionStatus}
-          </p>
-        ) : null}
-        <button
-          type="button"
-          disabled={isSavingDescription}
-          onClick={handleSaveDescription}
-          className={`mt-3 ${SECONDARY_BUTTON_CLASSNAME}`}
-        >
-          {t("detailsForm.saveDescription")}
-        </button>
-      </div>
-
-      <div>
-        <p className="text-sm font-semibold text-[var(--byfpv-muted)]">
-          {t("detailsForm.photoLabel")}
-        </p>
-        {selectedPhoto ? (
-          // eslint-disable-next-line @next/next/no-img-element -- user-chosen local file preview via object URL, not a static/optimizable asset.
-          <img
-            src={selectedPhoto.previewUrl}
-            alt={t("detailsForm.previewAlt")}
-            className="mt-2 max-h-48 w-full rounded-md border border-[var(--byfpv-border)] object-cover"
-          />
-        ) : details?.photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- remote Supabase Storage URL, no local optimization pipeline configured for it.
-          <img
-            src={details.photoUrl}
-            alt={t("detailsForm.currentPhotoAlt")}
-            className="mt-2 max-h-48 w-full rounded-md border border-[var(--byfpv-border)] object-cover"
-          />
-        ) : null}
-        <label className={`mt-3 inline-flex cursor-pointer ${SECONDARY_BUTTON_CLASSNAME}`}>
-          {details?.photoUrl || selectedPhoto
-            ? t("detailsForm.changePhoto")
-            : t("detailsForm.addPhoto")}
-          <input
-            type="file"
-            accept={ACCEPTED_BUILD_PHOTO_TYPES}
-            onChange={(event) => {
-              const file = event.target.files?.[0] ?? null;
-              setSelectedPhoto(
-                file ? { file, previewUrl: URL.createObjectURL(file) } : null,
-              );
-            }}
-            className="sr-only"
-          />
-        </label>
-        {selectedPhoto ? (
-          <button
-            type="button"
-            disabled={isUploadingPhoto}
-            onClick={handleUploadPhoto}
-            className="byfpv-accent-button ml-2 inline-flex min-h-10 items-center justify-center px-4 text-sm"
-          >
-            {t("detailsForm.uploadPhoto")}
-          </button>
-        ) : null}
-        {photoStatus ? (
-          <p aria-live="polite" className="mt-2 text-sm font-semibold text-[var(--byfpv-text)]">
-            {photoStatus}
-          </p>
-        ) : null}
-      </div>
-
-      <button
-        type="button"
-        onClick={onClose}
-        className={`self-start ${GHOST_BUTTON_CLASSNAME}`}
-      >
-        {t("detailsForm.close")}
-      </button>
-    </div>
-  );
-}
-
 function SavedBuildCard({
   build,
   catalogs,
@@ -298,16 +111,9 @@ function SavedBuildCard({
   const locale = useLocale();
   const router = useRouter();
   const { setSelection } = useBuilderSelection();
-  const {
-    renameBuild,
-    deleteBuild,
-    duplicateBuild,
-    cloudDetailsByBuildId,
-    setCloudBuildDetails,
-  } = useSavedBuilderConfigurations();
+  const { renameBuild, deleteBuild, duplicateBuild } = useSavedBuilderConfigurations();
   const { copyStatus, manualShareUrl, copyShareUrl } = useBuilderShareCopy();
   const [isRenaming, setIsRenaming] = useState(false);
-  const [isEditingDetails, setIsEditingDetails] = useState(false);
   const [duplicateStatus, setDuplicateStatus] = useState("");
   const [shareStatus, setShareStatus] = useState<
     "idle" | "pending" | "shared" | "error"
@@ -490,13 +296,6 @@ function SavedBuildCard({
           <button type="button" onClick={handleDuplicate} className={GHOST_BUTTON_CLASSNAME}>
             {t("duplicate")}
           </button>
-          <button
-            type="button"
-            onClick={() => setIsEditingDetails(true)}
-            className={GHOST_BUTTON_CLASSNAME}
-          >
-            {t("detailsButton")}
-          </button>
           <button type="button" onClick={handleDelete} className={DESTRUCTIVE_GHOST_BUTTON_CLASSNAME}>
             {t("delete")}
           </button>
@@ -543,14 +342,6 @@ function SavedBuildCard({
             setIsRenaming(false);
             return null;
           }}
-        />
-      ) : null}
-      {isEditingDetails ? (
-        <BuildDetailsForm
-          buildId={build.id}
-          details={cloudDetailsByBuildId[build.id]}
-          onClose={() => setIsEditingDetails(false)}
-          onDetailsChange={(details) => setCloudBuildDetails(build.id, details)}
         />
       ) : null}
     </article>

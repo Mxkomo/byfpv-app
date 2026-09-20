@@ -651,21 +651,6 @@
         "save": "Enregistrer le nom",
         "cancel": "Annuler"
       },
-      "detailsButton": "Modifier les détails",
-      "detailsForm": {
-        "descriptionLabel": "Description",
-        "descriptionCounter": "{count} / 1000",
-        "saveDescription": "Enregistrer la description",
-        "descriptionSaved": "Description enregistrée.",
-        "photoLabel": "Photo",
-        "currentPhotoAlt": "Photo actuelle de la configuration",
-        "previewAlt": "Aperçu de la nouvelle photo",
-        "addPhoto": "Ajouter une photo",
-        "changePhoto": "Changer la photo",
-        "uploadPhoto": "Enregistrer la photo",
-        "photoSaved": "Photo enregistrée.",
-        "close": "Fermer"
-      },
       "errors": {
         "restoring": "Restauration en cours.",
         "invalidName": "Nom invalide.",
