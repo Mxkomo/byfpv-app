@@ -848,6 +848,25 @@ async function DigitalVtxSystemCard({
   );
 }
 
+/** market resolves near-instantly (see getActiveMarketCountryCode) but
+ * loadBestBuilderPublicMarketOffers is a real query — it must run
+ * alongside the category catalog queries below, not after them, to avoid
+ * two sequential network round-trip phases on every page load. */
+async function loadMarketOffersSafely(
+  market: Awaited<ReturnType<typeof getActiveMarketCountryCode>>,
+): Promise<Record<string, BuilderPublicMarketOffer>> {
+  try {
+    const runtime = getBuilderPublicMarketOffersRuntime();
+    return await loadBestBuilderPublicMarketOffers({
+      repository: runtime.repository,
+      market,
+    });
+  } catch {
+    // DATABASE_URL absent ou offres indisponibles — on continue sans offres
+    return {};
+  }
+}
+
 export default async function ComponentsPage() {
   const t = await getTranslations("Components");
   const activeMarket = await getActiveMarketCountryCode();
@@ -867,6 +886,7 @@ export default async function ComponentsPage() {
     fcEscStacks,
     digitalVtxSystems,
     catalogStats,
+    marketOffers,
   ] = await Promise.all([
     getFrames(),
     getMotors(),
@@ -883,17 +903,8 @@ export default async function ComponentsPage() {
     getFcEscStacks({ market: activeMarket }),
     getDigitalVtxSystems(),
     getCatalogStats(),
+    loadMarketOffersSafely(activeMarket),
   ]);
-  let marketOffers: Record<string, BuilderPublicMarketOffer> = {};
-  try {
-    const runtime = getBuilderPublicMarketOffersRuntime();
-    marketOffers = await loadBestBuilderPublicMarketOffers({
-      repository: runtime.repository,
-      market: activeMarket,
-    });
-  } catch {
-    // DATABASE_URL absent ou offres indisponibles — on continue sans offres
-  }
   const activeFcEscStacks = getActiveFcEscStacks(fcEscStacks);
   const catalogEntryCount = catalogStats.componentCount;
 
