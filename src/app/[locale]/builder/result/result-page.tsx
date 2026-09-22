@@ -192,9 +192,14 @@ export function BuilderResultPage({
   const tRoot = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setSelection, resetSelection } = useBuilderSelection();
-  const { saveBuild, isHydrated: areSavedBuildsHydrated } =
-    useSavedBuilderConfigurations();
+  const { setSelection, resetSelection, editingBuildId, setEditingBuildId } =
+    useBuilderSelection();
+  const {
+    builds: savedBuilds,
+    saveBuild,
+    replaceBuild,
+    isHydrated: areSavedBuildsHydrated,
+  } = useSavedBuilderConfigurations();
   const { selection: localSelection, isReady } =
     useSanitizedBuilderSelection(catalogs);
   const { copyStatus, manualShareUrl, copyShareUrl } = useBuilderShareCopy();
@@ -302,6 +307,9 @@ export function BuilderResultPage({
     router.push("/builder");
   };
 
+  const editingBuild =
+    savedBuilds.find((build) => build.id === editingBuildId) ?? null;
+
   const handleSaveBuild = () => {
     if (!areSavedBuildsHydrated) {
       setIsSaveNameError(false);
@@ -326,10 +334,28 @@ export function BuilderResultPage({
       setSaveName("");
       setIsSaveNameError(false);
       setSaveStatus(t("save.saved"));
+      // The current selection now lives under a brand-new build id — it's
+      // no longer "the same build" as whatever was loaded for editing.
+      setEditingBuildId(null);
       return;
     }
 
     setIsSaveNameError(false);
+    setSaveStatus(result.error);
+  };
+
+  const handleUpdateBuild = () => {
+    if (!areSavedBuildsHydrated || !editingBuild) {
+      return;
+    }
+
+    const result = replaceBuild(editingBuild.id, selection);
+
+    if (result.ok) {
+      setSaveStatus(t("save.updated"));
+      return;
+    }
+
     setSaveStatus(result.error);
   };
 
@@ -438,6 +464,21 @@ export function BuilderResultPage({
               {t("save.restoring")}
             </p>
           ) : null}
+          {editingBuild ? (
+            <p className="mt-3 text-sm font-semibold leading-6 text-[var(--byfpv-muted)]">
+              {t("save.editingNotice", { name: editingBuild.name })}
+            </p>
+          ) : null}
+          {editingBuild ? (
+            <button
+              type="button"
+              disabled={!areSavedBuildsHydrated}
+              onClick={handleUpdateBuild}
+              className="byfpv-accent-button mt-4 inline-flex min-h-10 items-center justify-center px-4 text-sm"
+            >
+              {t("save.updateButton")}
+            </button>
+          ) : null}
           <div className="mt-4 max-w-xl">
             <label
               htmlFor="saved-build-name"
@@ -467,9 +508,13 @@ export function BuilderResultPage({
             type="button"
             disabled={!areSavedBuildsHydrated || !canShareBuilderSelection(selection)}
             onClick={handleSaveBuild}
-            className="byfpv-accent-button mt-4 inline-flex min-h-10 items-center justify-center px-4 text-sm"
+            className={
+              editingBuild
+                ? "mt-4 inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50"
+                : "byfpv-accent-button mt-4 inline-flex min-h-10 items-center justify-center px-4 text-sm"
+            }
           >
-            {t("save.saveButton")}
+            {editingBuild ? t("save.saveAsNewButton") : t("save.saveButton")}
           </button>
           <p
             id="saved-build-name-status"

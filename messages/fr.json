@@ -569,7 +569,11 @@
         "restoring": "Restauration des configurations enregistrées…",
         "nameLabel": "Nom de la configuration",
         "saveButton": "Enregistrer",
+        "saveAsNewButton": "Enregistrer comme nouveau",
+        "updateButton": "Mettre à jour ce build",
+        "editingNotice": "Vous modifiez « {name} ».",
         "saved": "Configuration enregistrée.",
+        "updated": "Build mis à jour.",
         "viewSaved": "Voir les configurations enregistrées"
       },
       "incomplete": {

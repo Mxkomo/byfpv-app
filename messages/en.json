@@ -569,7 +569,11 @@
         "restoring": "Restoring your saved builds…",
         "nameLabel": "Build name",
         "saveButton": "Save",
+        "saveAsNewButton": "Save as new",
+        "updateButton": "Update this build",
+        "editingNotice": "You're editing \"{name}\".",
         "saved": "Build saved.",
+        "updated": "Build updated.",
         "viewSaved": "View saved builds"
       },
       "incomplete": {

@@ -110,7 +110,7 @@ function SavedBuildCard({
   const tRoot = useTranslations();
   const locale = useLocale();
   const router = useRouter();
-  const { setSelection } = useBuilderSelection();
+  const { setSelection, setEditingBuildId } = useBuilderSelection();
   const { renameBuild, deleteBuild, duplicateBuild } = useSavedBuilderConfigurations();
   const { copyStatus, manualShareUrl, copyShareUrl } = useBuilderShareCopy();
   const [isRenaming, setIsRenaming] = useState(false);
@@ -166,6 +166,7 @@ function SavedBuildCard({
     if (!canUse) return;
     if (window.confirm(t("loadConfirm"))) {
       setSelection(resolution.sanitizedSelection);
+      setEditingBuildId(build.id);
       router.push("/builder");
     }
   };

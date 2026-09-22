@@ -25,6 +25,16 @@ type BuilderSelectionContextValue = {
   setSelection: Dispatch<SetStateAction<BuilderSelectionIds>>;
   resetSelection: () => void;
   isHydrated: boolean;
+  /** id of the saved build currently loaded for in-place editing (via
+   * "Charger" on /builder/saved), or null when building from scratch.
+   * Deliberately in-memory only (not persisted to storage): it must not
+   * outlive the current tab/session, so a refresh, a closed tab, or
+   * navigating outside /builder/* (which unmounts this provider) always
+   * clears it — no stale "editing build X" state can resurface later and
+   * silently overwrite an unrelated build. See resetSelection, which also
+   * clears it for the same reason. */
+  editingBuildId: string | null;
+  setEditingBuildId: (id: string | null) => void;
 };
 
 const BuilderSelectionContext =
@@ -76,6 +86,7 @@ export function BuilderSelectionProvider({
     createEmptyBuilderSelectionIds,
   );
   const [isHydrated, setIsHydrated] = useState(false);
+  const [editingBuildId, setEditingBuildId] = useState<string | null>(null);
 
   useEffect(() => {
     let isActive = true;
@@ -115,6 +126,7 @@ export function BuilderSelectionProvider({
     const storage = getBrowserSelectionStorage();
 
     setSelection(emptySelection);
+    setEditingBuildId(null);
 
     if (storage) {
       removePersistedBuilderSelection(storage);
@@ -123,7 +135,14 @@ export function BuilderSelectionProvider({
 
   return (
     <BuilderSelectionContext.Provider
-      value={{ selection, setSelection, resetSelection, isHydrated }}
+      value={{
+        selection,
+        setSelection,
+        resetSelection,
+        isHydrated,
+        editingBuildId,
+        setEditingBuildId,
+      }}
     >
       {children}
     </BuilderSelectionContext.Provider>
