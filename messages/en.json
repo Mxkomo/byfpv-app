@@ -788,7 +788,14 @@
       "titleCounter": "{count} / 100",
       "storyLabel": "Story",
       "storyCounter": "{count} / 5000",
-      "updated": "Post updated."
+      "updated": "Post updated.",
+      "photosLabel": "Photos",
+      "photosHint": "Up to 10 photos (jpg, png or webp, 5 MB max each).",
+      "addPhotoButton": "Add a photo",
+      "removePhoto": "Remove this photo",
+      "photoUploading": "Uploading photo…",
+      "photoAdded": "Photo added.",
+      "photoRemoved": "Photo removed."
     },
     "comments": {
       "heading": "Comments",

@@ -195,6 +195,9 @@ export default async function CommunityPostPage({
               postId={post.id}
               initialTitle={post.title}
               initialStory={post.story}
+              photos={(photos as CommunityPostPhotoRow[] | null ?? []).map(
+                (photo) => ({ id: photo.id, photoUrl: photo.photo_url }),
+              )}
             />
           ) : null}
         </header>

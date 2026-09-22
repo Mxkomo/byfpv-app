@@ -1,12 +1,19 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "../../../../i18n/navigation";
-import { deleteCommunityPost, updateCommunityPost } from "../community-actions";
+import {
+  deleteCommunityPost,
+  deleteCommunityPostPhoto,
+  updateCommunityPost,
+  uploadCommunityPostPhoto,
+} from "../community-actions";
 
 const MAX_TITLE_LENGTH = 100;
 const MAX_STORY_LENGTH = 5000;
+const MAX_PHOTOS = 10;
+const ACCEPTED_PHOTO_TYPES = "image/jpeg,image/png,image/webp";
 
 const SECONDARY_BUTTON_CLASSNAME =
   "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
@@ -15,14 +22,147 @@ const DESTRUCTIVE_BUTTON_CLASSNAME =
 const INPUT_CLASSNAME =
   "w-full rounded-md !border-[var(--byfpv-border)] !bg-[var(--byfpv-surface-raised)] !text-[var(--byfpv-text)] px-3 py-2 outline-none focus:border-[var(--byfpv-accent)]";
 
+export type CommunityPostOwnerPhoto = { id: string; photoUrl: string };
+
+function PhotoManager({
+  postId,
+  photos,
+}: {
+  postId: string;
+  photos: CommunityPostOwnerPhoto[];
+}) {
+  const t = useTranslations("Community.post");
+  const router = useRouter();
+  const fileInputId = useId();
+  const [isUploading, setIsUploading] = useState(false);
+  const [deletingPhotoId, setDeletingPhotoId] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const handleAddPhoto = async (file: File | null) => {
+    if (!file) {
+      return;
+    }
+
+    setIsUploading(true);
+    setStatusMessage("");
+    setErrorMessage("");
+
+    const formData = new FormData();
+    formData.set("photo", file);
+    const result = await uploadCommunityPostPhoto(
+      postId,
+      formData,
+      photos.length,
+    );
+
+    setIsUploading(false);
+
+    if (!result.ok) {
+      setErrorMessage(result.error);
+      return;
+    }
+
+    setStatusMessage(t("photoAdded"));
+    router.refresh();
+  };
+
+  const handleRemovePhoto = async (photoId: string) => {
+    setDeletingPhotoId(photoId);
+    setStatusMessage("");
+    setErrorMessage("");
+
+    const result = await deleteCommunityPostPhoto(photoId);
+
+    setDeletingPhotoId(null);
+
+    if (!result.ok) {
+      setErrorMessage(result.error);
+      return;
+    }
+
+    setStatusMessage(t("photoRemoved"));
+    router.refresh();
+  };
+
+  return (
+    <div className="mt-4 flex flex-col gap-3 rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 shadow-lg">
+      <h2 className="text-sm font-semibold text-[var(--byfpv-text)]">
+        {t("photosLabel")}
+      </h2>
+      {photos.length > 0 ? (
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+          {photos.map((photo) => (
+            <div key={photo.id} className="relative">
+              {/* eslint-disable-next-line @next/next/no-img-element -- URL Supabase Storage dynamique, hors domaines connus de next/image */}
+              <img
+                src={photo.photoUrl}
+                alt=""
+                className="aspect-square w-full rounded-md border border-[var(--byfpv-border)] object-cover"
+              />
+              <button
+                type="button"
+                disabled={deletingPhotoId === photo.id}
+                onClick={() => handleRemovePhoto(photo.id)}
+                aria-label={t("removePhoto")}
+                className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-xs font-bold text-white transition-opacity hover:bg-black/90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <p className="text-xs text-[var(--byfpv-muted)]">{t("photosHint")}</p>
+      {photos.length < MAX_PHOTOS ? (
+        <div>
+          <label
+            htmlFor={fileInputId}
+            className={`inline-flex cursor-pointer ${SECONDARY_BUTTON_CLASSNAME} ${isUploading ? "pointer-events-none opacity-50" : ""}`}
+          >
+            {isUploading ? t("photoUploading") : t("addPhotoButton")}
+          </label>
+          <input
+            id={fileInputId}
+            type="file"
+            accept={ACCEPTED_PHOTO_TYPES}
+            disabled={isUploading}
+            onChange={(event) => {
+              const file = event.target.files?.[0] ?? null;
+              event.target.value = "";
+              handleAddPhoto(file);
+            }}
+            className="sr-only"
+          />
+        </div>
+      ) : null}
+      {statusMessage ? (
+        <p aria-live="polite" className="text-sm font-semibold text-[var(--byfpv-text)]">
+          {statusMessage}
+        </p>
+      ) : null}
+      {errorMessage ? (
+        <p
+          role="alert"
+          className="rounded-md border border-[var(--byfpv-danger)] bg-[var(--byfpv-surface-raised)] p-3 text-sm text-[var(--byfpv-danger)]"
+        >
+          {errorMessage}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function CommunityPostOwnerActions({
   postId,
   initialTitle,
   initialStory,
+  photos,
 }: {
   postId: string;
   initialTitle: string;
   initialStory: string | null;
+  photos: CommunityPostOwnerPhoto[];
 }) {
   const t = useTranslations("Community.post");
   const router = useRouter();
@@ -75,8 +215,7 @@ export function CommunityPostOwnerActions({
     router.push("/builder/saved");
   };
 
-  if (isEditing) {
-    return (
+  const controls = isEditing ? (
       <div className="mt-4 flex flex-col gap-3 rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 shadow-lg">
         <div>
           <label className="text-sm font-semibold text-[var(--byfpv-text)]">
@@ -142,10 +281,7 @@ export function CommunityPostOwnerActions({
           </button>
         </div>
       </div>
-    );
-  }
-
-  return (
+  ) : (
     <div className="mt-4 flex flex-col gap-2">
       <div className="flex gap-2">
         <button
@@ -178,5 +314,12 @@ export function CommunityPostOwnerActions({
         </p>
       ) : null}
     </div>
+  );
+
+  return (
+    <>
+      {controls}
+      <PhotoManager postId={postId} photos={photos} />
+    </>
   );
 }
