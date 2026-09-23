@@ -8,6 +8,11 @@ import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { checkUsernameAvailability, completeUserProfile } from "./actions";
 import { COUNTRY_OPTIONS, FLYING_STYLE_OPTIONS } from "./profile-field-options";
+import {
+  getUsernameFormatError,
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+} from "./username-format";
 
 type AuthMode = "sign-in" | "sign-up";
 type UsernameStatus = "idle" | "checking" | "available" | "taken" | "invalid";
@@ -87,9 +92,16 @@ function AuthPageContent() {
       return;
     }
 
-    if (trimmed.length < 3 || trimmed.length > 30) {
+    const formatError = getUsernameFormatError(trimmed);
+
+    if (formatError) {
       setUsernameStatus("invalid");
-      setUsernameError(t("usernameField.invalidLength", { min: 3, max: 30 }));
+      setUsernameError(
+        t(`usernameField.${formatError}`, {
+          min: USERNAME_MIN_LENGTH,
+          max: USERNAME_MAX_LENGTH,
+        }),
+      );
       return;
     }
 

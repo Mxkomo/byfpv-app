@@ -109,6 +109,20 @@ describe("completeUserProfile", () => {
     });
   });
 
+  it("refuses a username with disallowed characters without querying the database", async () => {
+    mockRequestIp("203.0.113.99");
+    const { update } = mockSupabaseForProfile();
+
+    const result = await completeUserProfile({ ...input, username: "pilote fpv" });
+
+    expect(result).toEqual({
+      ok: false,
+      error:
+        "Le pseudo ne peut contenir que des lettres, des chiffres et les caractères _ - . (sans espace).",
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("rate-limits repeated calls from the same IP beyond 10 per minute", async () => {
     const ip = "203.0.113.13";
     mockRequestIp(ip);

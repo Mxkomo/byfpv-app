@@ -4,6 +4,11 @@ import { useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent } from "react";
 import { checkUsernameAvailability, completeUserProfile } from "../auth/actions";
 import { COUNTRY_OPTIONS, FLYING_STYLE_OPTIONS } from "../auth/profile-field-options";
+import {
+  getUsernameFormatError,
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+} from "../auth/username-format";
 
 type UsernameStatus = "idle" | "checking" | "available" | "taken" | "invalid";
 
@@ -53,9 +58,16 @@ export function ProfileForm({
       return;
     }
 
-    if (trimmed.length < 3 || trimmed.length > 30) {
+    const formatError = getUsernameFormatError(trimmed);
+
+    if (formatError) {
       setUsernameStatus("invalid");
-      setUsernameError(t("usernameField.invalidLength", { min: 3, max: 30 }));
+      setUsernameError(
+        t(`usernameField.${formatError}`, {
+          min: USERNAME_MIN_LENGTH,
+          max: USERNAME_MAX_LENGTH,
+        }),
+      );
       return;
     }
 

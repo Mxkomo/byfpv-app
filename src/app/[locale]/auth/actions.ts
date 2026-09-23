@@ -5,6 +5,11 @@ import { redirect } from "../../../i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createInMemoryRateLimiter } from "../../../server/rate-limit/in-memory-rate-limiter";
 import { getRequestIp } from "../../../server/rate-limit/request-ip";
+import {
+  getUsernameFormatError,
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+} from "./username-format";
 
 // Anti-abus avant l'ouverture publique de ByFPV (voir audit sécurité) :
 // une seule IP ne peut pas créer/mettre à jour un profil en boucle.
@@ -22,9 +27,6 @@ export async function signOutAction() {
   redirect({ href: "/", locale });
 }
 
-const USERNAME_MIN_LENGTH = 3;
-const USERNAME_MAX_LENGTH = 30;
-
 export type CheckUsernameAvailabilityResult =
   | { status: "available" }
   | { status: "taken" }
@@ -36,14 +38,12 @@ export async function checkUsernameAvailability(
 ): Promise<CheckUsernameAvailabilityResult> {
   const t = await getTranslations("Auth.usernameField");
   const trimmed = username.trim();
+  const formatError = getUsernameFormatError(trimmed);
 
-  if (
-    trimmed.length < USERNAME_MIN_LENGTH ||
-    trimmed.length > USERNAME_MAX_LENGTH
-  ) {
+  if (formatError) {
     return {
       status: "invalid",
-      error: t("invalidLength", {
+      error: t(formatError, {
         min: USERNAME_MIN_LENGTH,
         max: USERNAME_MAX_LENGTH,
       }),
@@ -88,6 +88,23 @@ export async function completeUserProfile({
     };
   }
 
+  // Même règle que la contrainte profiles_username_format : refusée ici
+  // avec un message clair plutôt que par l'erreur générique de la base.
+  const trimmedUsername = username.trim();
+  const usernameFormatError = getUsernameFormatError(trimmedUsername);
+
+  if (usernameFormatError) {
+    const tUsername = await getTranslations("Auth.usernameField");
+
+    return {
+      ok: false,
+      error: tUsername(usernameFormatError, {
+        min: USERNAME_MIN_LENGTH,
+        max: USERNAME_MAX_LENGTH,
+      }),
+    };
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -103,7 +120,7 @@ export async function completeUserProfile({
   const { error } = await supabase
     .from("profiles")
     .update({
-      username: username.trim(),
+      username: trimmedUsername,
       flying_style: flyingStyle,
       country_code: countryCode,
     })

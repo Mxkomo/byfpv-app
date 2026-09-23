@@ -2,6 +2,7 @@
 
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { isDatabaseRateLimitError } from "../../../server/rate-limit/database-rate-limit";
 import { createInMemoryRateLimiter } from "../../../server/rate-limit/in-memory-rate-limiter";
 import type { BuilderSelectionIds } from "../builder/builder-battery-selection";
 import { isBuilderSelectionEmpty } from "../builder/builder-selection-state";
@@ -192,6 +193,10 @@ export async function createCommunityPost(
     })
     .select("id")
     .single<{ id: string }>();
+
+  if (isDatabaseRateLimitError(error)) {
+    return { ok: false, error: t("tooManyRequests") };
+  }
 
   if (error || !data) {
     return { ok: false, error: t("createFailed") };
@@ -390,6 +395,10 @@ export async function uploadCommunityPostPhoto(
     // retire pour ne pas laisser un fichier orphelin sans référence.
     await supabase.storage.from(COMMUNITY_PHOTOS_BUCKET).remove([path]);
 
+    if (isDatabaseRateLimitError(insertError)) {
+      return { ok: false, error: t("tooManyRequests") };
+    }
+
     return {
       ok: false,
       error:
@@ -507,6 +516,10 @@ export async function createComment(
     .select("id")
     .single<{ id: string }>();
 
+  if (isDatabaseRateLimitError(error)) {
+    return { ok: false, error: t("tooManyRequests") };
+  }
+
   if (error || !data) {
     return { ok: false, error: t("commentCreateFailed") };
   }
@@ -580,6 +593,10 @@ export async function likePost(postId: string): Promise<LikePostResult> {
   // user_id, code Postgres 23505) n'est pas une erreur du point de vue de
   // l'UI : le résultat voulu (post liké par cet utilisateur) est déjà
   // atteint, on répond donc ok plutôt que d'exposer un conflit interne.
+  if (isDatabaseRateLimitError(error)) {
+    return { ok: false, error: t("tooManyRequests") };
+  }
+
   if (error && error.code !== "23505") {
     return { ok: false, error: t("likeFailed") };
   }

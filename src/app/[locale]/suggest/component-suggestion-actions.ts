@@ -2,6 +2,7 @@
 
 import { isBuilderProductRouteSlug } from "../../../features/builder/builder-component-routes";
 import { createClient } from "@/lib/supabase/server";
+import { isDatabaseRateLimitError } from "../../../server/rate-limit/database-rate-limit";
 import { createInMemoryRateLimiter } from "../../../server/rate-limit/in-memory-rate-limiter";
 
 const COMPONENT_SUGGESTIONS_TABLE = "component_suggestions";
@@ -145,6 +146,16 @@ export async function submitComponentSuggestion({
     suggested_category: suggestedCategory,
     comment: trimmedComment === "" ? null : trimmedComment,
   });
+
+  // Filet de sécurité en base (10 suggestions / 24 h, voir
+  // private.enforce_user_insert_rate_limit) : le compteur en mémoire
+  // ci-dessus n'est pas partagé entre les instances serverless.
+  if (isDatabaseRateLimitError(error)) {
+    return {
+      ok: false,
+      error: "Tu as atteint la limite de 10 suggestions par jour : réessaie demain.",
+    };
+  }
 
   if (error) {
     return { ok: false, error: "Échec de l'envoi de la suggestion." };

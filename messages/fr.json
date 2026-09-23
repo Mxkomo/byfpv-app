@@ -938,6 +938,7 @@
       "available": "Pseudo disponible.",
       "taken": "Ce pseudo est déjà pris.",
       "invalidLength": "Le pseudo doit contenir entre {min} et {max} caractères.",
+      "invalidCharacters": "Le pseudo ne peut contenir que des lettres, des chiffres et les caractères _ - . (sans espace).",
       "checkFailed": "Vérification impossible pour le moment."
     },
     "flyingStyleLabel": "Style de vol",

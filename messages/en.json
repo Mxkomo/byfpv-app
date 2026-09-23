@@ -938,6 +938,7 @@
       "available": "Username available.",
       "taken": "That username is already taken.",
       "invalidLength": "Your username must be {min} to {max} characters long.",
+      "invalidCharacters": "Your username can only contain letters, numbers and the characters _ - . (no spaces).",
       "checkFailed": "Couldn't check that right now."
     },
     "flyingStyleLabel": "Flying style",

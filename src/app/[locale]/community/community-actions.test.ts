@@ -932,6 +932,19 @@ describe("createComment", () => {
     });
   });
 
+  it("returns tooManyRequests when the database rate limit rejects the insert", async () => {
+    mockSupabaseForCreateComment({
+      insertError: { code: "PT429", message: "rate_limit_exceeded" },
+    });
+
+    const result = await createComment("post-1", "Superbe build !");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Trop d'actions en peu de temps : réessaie dans une minute.",
+    });
+  });
+
   it("rate-limits repeated calls from the same authenticated user beyond 20 per minute", async () => {
     const userId = "user-comment-rate-limit-target";
     mockSupabaseForCreateComment({ userId, insertedComment: { id: "comment-1" } });
@@ -1094,6 +1107,19 @@ describe("likePost", () => {
     const result = await likePost("post-1");
 
     expect(result).toEqual({ ok: false, error: "Échec du like." });
+  });
+
+  it("returns tooManyRequests when the database rate limit rejects the insert", async () => {
+    mockSupabaseForLikePost({
+      insertError: { code: "PT429", message: "rate_limit_exceeded" },
+    });
+
+    const result = await likePost("post-1");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Trop d'actions en peu de temps : réessaie dans une minute.",
+    });
   });
 
   it("rate-limits repeated calls from the same authenticated user beyond 60 per minute", async () => {
