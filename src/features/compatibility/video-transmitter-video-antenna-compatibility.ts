@@ -2,6 +2,10 @@ import type { VideoAntennaSpecifications } from "@/features/catalog/video-antenn
 import type { VideoTransmitterSpecifications } from "@/features/catalog/video-transmitter-specifications";
 import { findMissingCompatibilityFields } from "./compatibility-missing-data";
 import { normalizeCompatibilityString } from "./normalize-compatibility-string";
+import {
+  frequencyBandRangesOverlap,
+  parseFrequencyBandGhz,
+} from "./parse-frequency-band";
 import type { CompatibilityCheckOutcome } from "./compatibility-verdict";
 
 export const VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES = {
@@ -15,6 +19,8 @@ export const VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES = {
   missingData: "VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_MISSING_DATA",
   missingConnectorDataBothSides:
     "VIDEO_TRANSMITTER_VIDEO_ANTENNA_MISSING_CONNECTOR_DATA_BOTH_SIDES",
+  unrecognizedFrequencyBand:
+    "VIDEO_TRANSMITTER_VIDEO_ANTENNA_UNRECOGNIZED_FREQUENCY_BAND",
 } as const;
 
 type VideoTransmitterVideoAntennaCompatibilityCode =
@@ -61,6 +67,20 @@ type VideoTransmitterVideoAntennaCompatibilityContext = {
 export type VideoTransmitterVideoAntennaCompatibilityResult =
   CompatibilityCheckOutcome<VideoTransmitterVideoAntennaCompatibilityContext>;
 
+function frequencyBandsOverlap(
+  videoTransmitterFrequencyBand: string,
+  videoAntennaFrequencyBand: string,
+) {
+  const videoTransmitterRange = parseFrequencyBandGhz(videoTransmitterFrequencyBand);
+  const videoAntennaRange = parseFrequencyBandGhz(videoAntennaFrequencyBand);
+
+  return (
+    videoTransmitterRange !== null &&
+    videoAntennaRange !== null &&
+    frequencyBandRangesOverlap(videoTransmitterRange, videoAntennaRange)
+  );
+}
+
 function buildFrequencyMismatchMessage(
   videoTransmitterFrequencyBand: string,
   videoAntennaFrequencyBand: string,
@@ -81,7 +101,9 @@ function buildConnectorMismatchMessage(
   );
 }
 
-// Vérifie uniquement l'égalité stricte de la bande de fréquence et du connecteur.
+// Vérifie uniquement que les plages de fréquence se chevauchent (une antenne
+// "5.5-6.0 GHz" couvre un VTX "5.8GHz", voir parse-frequency-band.ts) et
+// l'égalité du connecteur.
 // La polarisation, le gain, l'impédance, le VSWR, la puissance admissible,
 // les longueurs, le montage, la résistance aux intempéries, le poids,
 // la puissance du VTX et son système vidéo sont ignorés.
@@ -160,8 +182,10 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
         frequencyBandMatches:
           videoTransmitterFrequencyBand !== null &&
           videoAntennaFrequencyBand !== null &&
-          normalizeCompatibilityString(videoTransmitterFrequencyBand) ===
-            normalizeCompatibilityString(videoAntennaFrequencyBand),
+          frequencyBandsOverlap(
+            videoTransmitterFrequencyBand,
+            videoAntennaFrequencyBand,
+          ),
         connectorMatches: false,
         incompatibilityMessages: [],
       };
@@ -192,9 +216,46 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
   const confirmedVideoTransmitterAntennaConnector = videoTransmitterAntennaConnector as string;
   const confirmedVideoAntennaConnector = videoAntennaConnector as string;
 
-  const frequencyBandMatches =
-    normalizeCompatibilityString(confirmedVideoTransmitterFrequencyBand) ===
-    normalizeCompatibilityString(confirmedVideoAntennaFrequencyBand);
+  // Une bande présente mais au format non reconnu ne permet pas de conclure :
+  // missing-data plutôt qu'un faux "compatible" ou "incompatible".
+  const videoTransmitterFrequencyRange = parseFrequencyBandGhz(
+    confirmedVideoTransmitterFrequencyBand,
+  );
+  const videoAntennaFrequencyRange = parseFrequencyBandGhz(
+    confirmedVideoAntennaFrequencyBand,
+  );
+
+  if (videoTransmitterFrequencyRange === null || videoAntennaFrequencyRange === null) {
+    return {
+      verdict: "missing-data",
+      compatible: false,
+      code: VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES.unrecognizedFrequencyBand,
+      message:
+        `La bande de fréquence du VTX (${confirmedVideoTransmitterFrequencyBand}) ` +
+        `ou de l'antenne vidéo (${confirmedVideoAntennaFrequencyBand}) est dans ` +
+        "un format non reconnu : la compatibilité ne peut pas être vérifiée.",
+      missingFields: [
+        ...(videoTransmitterFrequencyRange === null
+          ? [{ component: "videoTransmitter", field: "frequency_band" }]
+          : []),
+        ...(videoAntennaFrequencyRange === null
+          ? [{ component: "videoAntenna", field: "frequency_band" }]
+          : []),
+      ],
+      videoTransmitterFrequencyBand: confirmedVideoTransmitterFrequencyBand,
+      videoAntennaFrequencyBand: confirmedVideoAntennaFrequencyBand,
+      videoTransmitterAntennaConnector: confirmedVideoTransmitterAntennaConnector,
+      videoAntennaConnector: confirmedVideoAntennaConnector,
+      frequencyBandMatches: false,
+      connectorMatches: false,
+      incompatibilityMessages: [],
+    };
+  }
+
+  const frequencyBandMatches = frequencyBandRangesOverlap(
+    videoTransmitterFrequencyRange,
+    videoAntennaFrequencyRange,
+  );
   const connectorMatches =
     normalizeCompatibilityString(confirmedVideoTransmitterAntennaConnector) ===
     normalizeCompatibilityString(confirmedVideoAntennaConnector);

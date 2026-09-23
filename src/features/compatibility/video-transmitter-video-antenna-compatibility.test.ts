@@ -468,6 +468,141 @@ describe("checkVideoTransmitterVideoAntennaCompatibility", () => {
     });
   });
 
+  describe("bandes de fréquence en plage", () => {
+    it.each(["5.8GHz", "5.8 GHz", "5.8G"])(
+      "accepte un VTX %s face à une antenne large bande 5.5-6.0 GHz",
+      (videoTransmitterFrequencyBand) => {
+        const result = checkVideoTransmitterVideoAntennaCompatibility(
+          createVideoTransmitterSpecifications({
+            frequency_band: videoTransmitterFrequencyBand,
+            antenna_connector: "MMCX",
+          }),
+          createVideoAntennaSpecifications({
+            frequency_band: "5.5-6.0 GHz",
+            connector_type: "MMCX",
+          }),
+        );
+
+        expect(result.verdict).toBe("compatible");
+        expect(result.frequencyBandMatches).toBe(true);
+      },
+    );
+
+    it("accepte une plage avec tiret demi-cadratin (5.3–6.2 GHz)", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ frequency_band: "5.8GHz" }),
+        createVideoAntennaSpecifications({ frequency_band: "5.3–6.2 GHz" }),
+      );
+
+      expect(result.verdict).toBe("compatible");
+    });
+
+    it("accepte deux plages qui se chevauchent partiellement", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ frequency_band: "5.3-5.9 GHz" }),
+        createVideoAntennaSpecifications({ frequency_band: "5.5-6.0 GHz" }),
+      );
+
+      expect(result.verdict).toBe("compatible");
+    });
+
+    it("refuse une antenne 1.3 GHz face à un VTX 5.8 GHz", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ frequency_band: "5.8GHz" }),
+        createVideoAntennaSpecifications({ frequency_band: "1.3 GHz" }),
+      );
+
+      expect(result.verdict).toBe("incompatible");
+      expect(result.code).toBe(
+        VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES.frequencyDiffers,
+      );
+    });
+
+    it("refuse une plage 5.5-6.0 GHz face à un VTX 1.3 GHz", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ frequency_band: "1.3 GHz" }),
+        createVideoAntennaSpecifications({ frequency_band: "5.5-6.0 GHz" }),
+      );
+
+      expect(result.verdict).toBe("incompatible");
+      expect(result.frequencyBandMatches).toBe(false);
+    });
+
+    it("refuse deux valeurs ponctuelles distinctes (5.75 GHz vs 5.8 GHz)", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ frequency_band: "5.8 GHz" }),
+        createVideoAntennaSpecifications({ frequency_band: "5.75 GHz" }),
+      );
+
+      expect(result.verdict).toBe("incompatible");
+    });
+
+    it("garde le refus de connecteur quand la bande est couverte", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({
+          frequency_band: "5.8GHz",
+          antenna_connector: "U.FL",
+        }),
+        createVideoAntennaSpecifications({
+          frequency_band: "5.5-6.0 GHz",
+          connector_type: "MMCX",
+        }),
+      );
+
+      expect(result.code).toBe(
+        VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES.connectorDiffers,
+      );
+    });
+
+    it.each([
+      ["videoTransmitter", "Bande X", "5.5-6.0 GHz"],
+      ["videoAntenna", "5.8GHz", "5.8"],
+      ["videoAntenna", "5.8GHz", "2.4 GHz / 915 MHz"],
+    ])(
+      "retourne missing-data (jamais compatible) pour un format inconnu côté %s",
+      (component, videoTransmitterFrequencyBand, videoAntennaFrequencyBand) => {
+        const result = checkVideoTransmitterVideoAntennaCompatibility(
+          createVideoTransmitterSpecifications({
+            frequency_band: videoTransmitterFrequencyBand,
+          }),
+          createVideoAntennaSpecifications({
+            frequency_band: videoAntennaFrequencyBand,
+          }),
+        );
+
+        expect(result.verdict).toBe("missing-data");
+        expect(result.compatible).toBe(false);
+        expect(result.code).toBe(
+          VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES
+            .unrecognizedFrequencyBand,
+        );
+        if (result.verdict !== "missing-data") throw new Error("unreachable");
+        expect(result.missingFields).toEqual([
+          { component, field: "frequency_band" },
+        ]);
+      },
+    );
+
+    it("calcule frequencyBandMatches par chevauchement quand seul le connecteur manque des deux côtés", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({
+          frequency_band: "5.8GHz",
+          antenna_connector: null,
+        }),
+        createVideoAntennaSpecifications({
+          frequency_band: "5.5-6.0 GHz",
+          connector_type: null,
+        }),
+      );
+
+      expect(result.code).toBe(
+        VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES
+          .missingConnectorDataBothSides,
+      );
+      expect(result.frequencyBandMatches).toBe(true);
+    });
+  });
+
   describe("donnée manquante", () => {
     it("retourne missing-data quand le connecteur d'antenne du VTX est null", () => {
       const result = checkVideoTransmitterVideoAntennaCompatibility(
