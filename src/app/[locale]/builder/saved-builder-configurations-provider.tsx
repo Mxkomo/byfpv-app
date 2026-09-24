@@ -79,12 +79,25 @@ function getBrowserStorage(): BuilderSelectionStorage | null {
   }
 }
 
+// build_id est unique pour TOUS les utilisateurs (il sert d'URL de partage
+// /build/<build_id>, voir migration 20260925120000) : le repli ne doit pas
+// pouvoir produire le même id sur deux navigateurs.
+function createRandomSuffix() {
+  try {
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return Math.random().toString(36).slice(2, 12);
+  }
+}
+
 function createId() {
   try {
+    // randomUUID n'existe qu'en contexte sécurisé (HTTPS ou localhost).
     return crypto.randomUUID();
   } catch {
     fallbackSavedBuildIdCounter += 1;
-    return `saved-${Date.now()}-${fallbackSavedBuildIdCounter}`;
+    return `saved-${Date.now()}-${fallbackSavedBuildIdCounter}-${createRandomSuffix()}`;
   }
 }
 
