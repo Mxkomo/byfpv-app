@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { loadSharedBuildShare } from "../../share-card/share-card-data";
+import {
+  buildShareMetadata,
+  truncateShareDescription,
+} from "../../share-card/share-metadata";
 import { createClient } from "@/lib/supabase/server";
 import { loadBuilderCatalogs } from "../../[locale]/builder/load-builder-catalogs";
 import { parseCloudSavedBuildRecords } from "../../[locale]/builder/saved-builder-configurations-cloud-merge";
@@ -21,6 +28,35 @@ type PublicSavedBuildRow = {
 type PublicProfileRow = {
   username: string | null;
 };
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ buildId: string }>;
+}): Promise<Metadata> {
+  const { buildId } = await params;
+  const [build, t, tSite] = await Promise.all([
+    loadSharedBuildShare(buildId),
+    getTranslations("ShareCard"),
+    getTranslations("SiteMeta"),
+  ]);
+
+  if (!build) {
+    return { title: "ByFPV" };
+  }
+
+  return {
+    title: `${build.name} — ${t("buildTitleSuffix")} | ByFPV`,
+    ...buildShareMetadata({
+      title: build.name,
+      description:
+        truncateShareDescription(build.description) ??
+        t("buildDescriptionFallback"),
+      path: `/build/${buildId}`,
+      ogLocale: tSite("ogLocale"),
+    }),
+  };
+}
 
 export default async function SharedBuildRoute({
   params,

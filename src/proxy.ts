@@ -113,6 +113,19 @@ function isUnlocalizedPath(pathname: string) {
   );
 }
 
+// Images Open Graph générées par fichier (opengraph-image.tsx) : Next écrit
+// dans og:image le chemin interne de la route, préfixe de locale compris
+// ("/fr/community/<id>/opengraph-image"). Avec localePrefix "as-needed",
+// next-intl redirigerait /fr/... vers l'URL sans préfixe — une redirection
+// que certains robots de prévisualisation (Discord, WhatsApp…) ne suivent
+// pas. Ces URL correspondent déjà à une vraie route [locale] : on les sert
+// telles quelles.
+const METADATA_IMAGE_PATH = /\/(opengraph|twitter)-image(?:\/[^/]*)?$/;
+
+export function isMetadataImagePath(pathname: string) {
+  return METADATA_IMAGE_PATH.test(pathname);
+}
+
 async function handleProxyRequest(request: NextRequest): Promise<NextResponse> {
   const { rest } = splitLocalePrefix(request.nextUrl.pathname);
 
@@ -131,7 +144,10 @@ async function handleProxyRequest(request: NextRequest): Promise<NextResponse> {
   // redirect otherwise leaving the session stale.
   const supabaseResponse = await updateSupabaseSession(request);
 
-  if (isUnlocalizedPath(request.nextUrl.pathname)) {
+  if (
+    isUnlocalizedPath(request.nextUrl.pathname) ||
+    isMetadataImagePath(request.nextUrl.pathname)
+  ) {
     return supabaseResponse;
   }
 

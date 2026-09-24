@@ -1006,6 +1006,17 @@
     "label": "Language",
     "changeAriaLabel": "Language: {label}. Change language."
   },
+  "ShareCard": {
+    "postSubtitle": "By {username} · ByFPV community",
+    "postSubtitleAnonymous": "ByFPV community",
+    "postDescriptionFallback": "An FPV drone build shared on the ByFPV community.",
+    "buildTitleSuffix": "Shared build",
+    "buildSubtitle": "Build shared by {username}",
+    "buildSubtitleAnonymous": "Shared FPV build",
+    "buildDescriptionFallback": "An FPV drone build shared on ByFPV, with every part and compatibility checked.",
+    "stackCategory": "FC + ESC stack",
+    "imageAlt": "Preview of {title} on ByFPV"
+  },
   "SiteMeta": {
     "description": "ByFPV helps you put together a compatible FPV drone build.",
     "ogLocale": "en_US",

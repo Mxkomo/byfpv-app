@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { proxy } from "./proxy";
+import { isMetadataImagePath, proxy } from "./proxy";
 
 describe("proxy des routes de sélection Builder", () => {
   it("laisse la route native FC + ESC Stack atteindre l’App Router", () => {
@@ -16,5 +16,25 @@ describe("proxy des routes de sélection Builder", () => {
     expect(source).not.toContain("PUBLIC_COMPONENT_ROUTE_SLUGS");
     expect(source).not.toContain("isBuilderComponentRouteSlug");
     expect(source).not.toContain("BUILDER_COMPONENT_ROUTE_SLUGS");
+  });
+});
+
+describe("images Open Graph générées par fichier", () => {
+  it.each([
+    "/fr/community/527e162b-715f-4433-b033-763133531ae1/opengraph-image",
+    "/en/builder/components/esc/iflight-blitz-e55s-esc/opengraph-image",
+    "/fr/opengraph-image",
+    "/build/5aea2e44/opengraph-image",
+    "/fr/community/x/twitter-image",
+  ])("sert %s sans redirection de locale", (pathname) => {
+    expect(isMetadataImagePath(pathname)).toBe(true);
+  });
+
+  it.each([
+    "/community/opengraph-image-guide",
+    "/builder/components/esc/opengraph-image-esc",
+    "/fr/community",
+  ])("laisse le routage de locale traiter %s", (pathname) => {
+    expect(isMetadataImagePath(pathname)).toBe(false);
   });
 });

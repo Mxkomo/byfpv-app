@@ -3,6 +3,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Link, permanentRedirect } from "../../../../../../i18n/navigation";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { getLocalizedPathname } from "../../../../../../i18n/pathnames";
+import { buildShareMetadata } from "../../../../../share-card/share-metadata";
 import { isBuilderComponentRouteSlug } from "@/features/builder/builder-component-routes";
 import {
   createBuilderPublicMarketOfferTargetKey,
@@ -83,14 +85,25 @@ export async function generateMetadata({
     return {};
   }
 
-  const tDetail = await getTranslations("Builder.detail");
+  const [tDetail, tSite, locale] = await Promise.all([
+    getTranslations("Builder.detail"),
+    getTranslations("SiteMeta"),
+    getLocale(),
+  ]);
+  const description = truncateDescription(
+    detail.description,
+    tDetail("metaDescriptionFallback"),
+  );
 
   return {
     title: `${detail.brand} ${detail.model} — ${detail.categoryLabel} | ByFPV`,
-    description: truncateDescription(
-      detail.description,
-      tDetail("metaDescriptionFallback"),
-    ),
+    ...buildShareMetadata({
+      title: `${detail.brand} ${detail.model} — ${detail.categoryLabel}`,
+      description,
+      path: getLocalizedPathname(locale, `/builder/components/${category}/${slug}`),
+      ogLocale: tSite("ogLocale"),
+      type: "website",
+    }),
   };
 }
 

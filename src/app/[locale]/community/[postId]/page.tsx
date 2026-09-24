@@ -8,6 +8,12 @@ import { BuildConfigDisplay } from "../../../build/build-config-display";
 import { CommunityPostOwnerActions } from "./community-post-owner-actions";
 import { CommunityPostComments } from "./community-post-comments";
 import { LikeButton } from "../like-button";
+import { getLocalizedPathname } from "../../../../i18n/pathnames";
+import { loadCommunityPostShare } from "../../../share-card/share-card-data";
+import {
+  buildShareMetadata,
+  truncateShareDescription,
+} from "../../../share-card/share-metadata";
 
 const COMMUNITY_POSTS_TABLE = "community_posts";
 const COMMUNITY_POST_PHOTOS_TABLE = "community_post_photos";
@@ -44,18 +50,28 @@ type CommunityPostCommentRow = {
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ postId: string }>;
+  params: Promise<{ locale: string; postId: string }>;
 }): Promise<Metadata> {
-  const { postId } = await params;
-  const supabase = await createClient();
-  const { data: post } = await supabase
-    .from(COMMUNITY_POSTS_TABLE)
-    .select("title")
-    .eq("id", postId)
-    .maybeSingle<{ title: string }>();
+  const { locale, postId } = await params;
+  const [post, t, tSite] = await Promise.all([
+    loadCommunityPostShare(postId),
+    getTranslations({ locale, namespace: "ShareCard" }),
+    getTranslations({ locale, namespace: "SiteMeta" }),
+  ]);
+
+  if (!post) {
+    return { title: "ByFPV" };
+  }
 
   return {
-    title: post ? `${post.title} — ByFPV` : "ByFPV",
+    title: `${post.title} — ByFPV`,
+    ...buildShareMetadata({
+      title: post.title,
+      description:
+        truncateShareDescription(post.story) ?? t("postDescriptionFallback"),
+      path: getLocalizedPathname(locale, `/community/${postId}`),
+      ogLocale: tSite("ogLocale"),
+    }),
   };
 }
 

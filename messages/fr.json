@@ -1006,6 +1006,17 @@
     "label": "Langue",
     "changeAriaLabel": "Langue : {label}. Changer de langue."
   },
+  "ShareCard": {
+    "postSubtitle": "Par {username} · Communauté ByFPV",
+    "postSubtitleAnonymous": "Communauté ByFPV",
+    "postDescriptionFallback": "Un build de drone FPV partagé sur la communauté ByFPV.",
+    "buildTitleSuffix": "Configuration partagée",
+    "buildSubtitle": "Configuration partagée par {username}",
+    "buildSubtitleAnonymous": "Configuration FPV partagée",
+    "buildDescriptionFallback": "Une configuration de drone FPV partagée sur ByFPV, composants et compatibilités vérifiés.",
+    "stackCategory": "Stack FC + ESC",
+    "imageAlt": "Aperçu de {title} sur ByFPV"
+  },
   "SiteMeta": {
     "description": "ByFPV aide à construire une configuration de drone FPV compatible.",
     "ogLocale": "fr_FR",

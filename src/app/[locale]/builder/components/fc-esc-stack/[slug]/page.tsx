@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Link } from "../../../../../../i18n/navigation";
+import { getLocalizedPathname } from "../../../../../../i18n/pathnames";
+import { loadStackShare } from "../../../../../share-card/share-card-data";
+import {
+  buildShareMetadata,
+  truncateShareDescription,
+} from "../../../../../share-card/share-metadata";
 import { loadBuilderCatalogs } from "../../../load-builder-catalogs";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
 import {
@@ -18,6 +25,39 @@ import { BuilderComparisonToggle } from "../../../builder-comparison-entrypoints
 import { ConfigureWithComponentButton } from "../../../configure-with-component-button";
 import { BuilderPublicMarketOfferCard } from "../../../builder-public-market-offer-card";
 import { BuilderPublicMarketOfferComparisonTable } from "../../../builder-public-market-offer-comparison-table";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const [stack, t, tDetail, tSite] = await Promise.all([
+    loadStackShare(slug),
+    getTranslations({ locale, namespace: "ShareCard" }),
+    getTranslations({ locale, namespace: "Builder.detail" }),
+    getTranslations({ locale, namespace: "SiteMeta" }),
+  ]);
+
+  if (!stack) {
+    return {};
+  }
+
+  const title = `${stack.brand} ${stack.model} — ${t("stackCategory")}`;
+
+  return {
+    title: `${title} | ByFPV`,
+    ...buildShareMetadata({
+      title,
+      description:
+        truncateShareDescription(stack.description) ??
+        tDetail("metaDescriptionFallback"),
+      path: getLocalizedPathname(locale, `/builder/components/fc-esc-stack/${slug}`),
+      ogLocale: tSite("ogLocale"),
+      type: "website",
+    }),
+  };
+}
 
 export default async function FcEscStackDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
