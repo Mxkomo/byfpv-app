@@ -1,7 +1,16 @@
 import postgres, { type Sql } from "postgres";
 import { createAliExpressClient } from "../src/server/aliexpress/aliexpress-client";
 import { loadAliExpressConfig } from "../src/server/aliexpress/aliexpress-config";
-import { AliExpressError } from "../src/server/aliexpress/aliexpress-errors";
+import {
+  AliExpressError,
+  isAliExpressMissingProductError,
+} from "../src/server/aliexpress/aliexpress-errors";
+import {
+  MISSING_PRODUCT_STREAK_THRESHOLD,
+  nextOfferRefreshState,
+  type OfferAvailabilityStatus,
+  type OfferRefreshOutcome,
+} from "../src/server/market-offer-refresh/missing-product-streak";
 import {
   isLocalProductIngestionDatabase,
   loadProductIngestionDatabaseConfig,
@@ -21,6 +30,7 @@ type OfferKind = "component" | "bundle";
 type OfferRow = {
   kind: OfferKind;
   id: string;
+  targetId: string;
   slug: string;
   provider: string;
   externalProductId: string;
@@ -29,6 +39,8 @@ type OfferRow = {
   priceCurrency: string | null;
   productUrl: string | null;
   affiliateUrl: string | null;
+  availabilityStatus: OfferAvailabilityStatus;
+  missingProductStreak: number;
 };
 
 type CliArgs = {
@@ -85,6 +97,7 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
   const componentRows = (await sql`
     select
       offer.id,
+      offer.public_component_id as target_id,
       component.slug,
       offer.provider,
       offer.external_product_id,
@@ -92,7 +105,9 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
       offer.price_amount,
       offer.price_currency,
       offer.product_url,
-      offer.affiliate_url
+      offer.affiliate_url,
+      offer.availability_status,
+      offer.missing_product_streak
     from public.component_market_offers offer
     join public.components component
       on component.id = offer.public_component_id
@@ -108,11 +123,15 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
     price_currency: string | null;
     product_url: string | null;
     affiliate_url: string | null;
+    target_id: string;
+    availability_status: OfferAvailabilityStatus;
+    missing_product_streak: number;
   }>;
 
   const bundleRows = (await sql`
     select
       offer.id,
+      offer.public_bundle_id as target_id,
       bundle.slug,
       offer.provider,
       offer.external_product_id,
@@ -120,7 +139,9 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
       offer.price_amount,
       offer.price_currency,
       offer.product_url,
-      offer.affiliate_url
+      offer.affiliate_url,
+      offer.availability_status,
+      offer.missing_product_streak
     from public.component_bundle_market_offers offer
     join public.component_bundles bundle
       on bundle.id = offer.public_bundle_id
@@ -136,11 +157,15 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
     price_currency: string | null;
     product_url: string | null;
     affiliate_url: string | null;
+    target_id: string;
+    availability_status: OfferAvailabilityStatus;
+    missing_product_streak: number;
   }>;
 
   const toOffer = (kind: OfferKind) => (row: (typeof componentRows)[number]): OfferRow => ({
     kind,
     id: row.id,
+    targetId: row.target_id,
     slug: row.slug,
     provider: row.provider,
     externalProductId: row.external_product_id,
@@ -149,9 +174,99 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
     priceCurrency: row.price_currency,
     productUrl: row.product_url,
     affiliateUrl: row.affiliate_url,
+    availabilityStatus: row.availability_status,
+    missingProductStreak: row.missing_product_streak,
   });
 
   return [...componentRows.map(toOffer("component")), ...bundleRows.map(toOffer("bundle"))];
+}
+
+type RefreshStateChange = "became-unavailable" | "revived" | null;
+
+/**
+ * Applique la règle "N réponses sans produit consécutives => indisponible"
+ * (src/server/market-offer-refresh/missing-product-streak.ts) et, quand une
+ * offre de composant devient indisponible sans qu'il reste d'autre offre
+ * proposable, retire aussi le prix catalogue du composant : sinon les pages
+ * retomberaient sur ce prix figé à l'import pour un produit introuvable.
+ */
+async function recordRefreshOutcome(
+  sql: Sql,
+  offer: OfferRow,
+  outcome: OfferRefreshOutcome,
+  execute: boolean,
+): Promise<RefreshStateChange> {
+  const current = {
+    missingProductStreak: offer.missingProductStreak,
+    availabilityStatus: offer.availabilityStatus,
+  };
+  const next = nextOfferRefreshState(current, outcome);
+
+  if (
+    next.missingProductStreak === current.missingProductStreak &&
+    next.availabilityStatus === current.availabilityStatus
+  ) {
+    return null;
+  }
+
+  const change: RefreshStateChange =
+    next.availabilityStatus === "unavailable" && current.availabilityStatus !== "unavailable"
+      ? "became-unavailable"
+      : current.availabilityStatus === "unavailable" && next.availabilityStatus !== "unavailable"
+        ? "revived"
+        : null;
+
+  if (outcome === "product-missing") {
+    console.info(
+      `[${offer.slug}] annonce introuvable (${next.missingProductStreak}/${MISSING_PRODUCT_STREAK_THRESHOLD} réponses consécutives)` +
+        (change === "became-unavailable" ? ` -> offre ${executeLabel(execute)}indisponible` : ""),
+    );
+  } else if (change === "revived") {
+    console.info(`[${offer.slug}] annonce de nouveau servie -> offre ${executeLabel(execute)}proposable`);
+  }
+
+  if (!execute) {
+    return change;
+  }
+
+  if (offer.kind === "component") {
+    await sql`
+      update public.component_market_offers
+      set
+        missing_product_streak = ${next.missingProductStreak},
+        availability_status = ${next.availabilityStatus}
+      where id = ${offer.id}
+    `;
+
+    if (change === "became-unavailable") {
+      await sql`
+        update public.components component
+        set price_cents = null
+        where component.id = ${offer.targetId}
+          and component.price_cents is not null
+          and not exists (
+            select 1
+            from public.component_market_offers other
+            where other.public_component_id = component.id
+              and other.availability_status <> 'unavailable'
+          )
+      `;
+    }
+  } else {
+    await sql`
+      update public.component_bundle_market_offers
+      set
+        missing_product_streak = ${next.missingProductStreak},
+        availability_status = ${next.availabilityStatus}
+      where id = ${offer.id}
+    `;
+  }
+
+  return change;
+}
+
+function executeLabel(execute: boolean) {
+  return execute ? "" : "serait ";
 }
 
 function formatPrice(amount: string | null, currency: string | null) {
@@ -193,6 +308,12 @@ async function main() {
   let checkedCount = 0;
   let updatedCount = 0;
   let errorCount = 0;
+  let becameUnavailableCount = 0;
+  let revivedCount = 0;
+  const countChange = (change: RefreshStateChange) => {
+    if (change === "became-unavailable") becameUnavailableCount += 1;
+    if (change === "revived") revivedCount += 1;
+  };
 
   try {
     const offers = await loadOffers(sql);
@@ -228,6 +349,8 @@ async function main() {
           );
           continue;
         }
+
+        countChange(await recordRefreshOutcome(sql, offer, "product-found", cli.execute));
 
         const freshPrice = normalizeProviderProductReviewPrice(
           record.normalized.price ?? { amount: null, currency: null },
@@ -311,6 +434,10 @@ async function main() {
           `;
         }
       } catch (error) {
+        if (isAliExpressMissingProductError(error)) {
+          countChange(await recordRefreshOutcome(sql, offer, "product-missing", cli.execute));
+        }
+
         errorCount += 1;
         console.error(
           `[${offer.slug}] ERREUR : ${
@@ -330,6 +457,12 @@ async function main() {
     `Offres ${cli.execute ? "mises à jour" : "qui seraient mises à jour"} : ${updatedCount}`,
   );
   console.info(`Erreurs : ${errorCount}`);
+  console.info(
+    `Offres ${cli.execute ? "passées" : "qui passeraient"} indisponibles : ${becameUnavailableCount}`,
+  );
+  console.info(
+    `Offres ${cli.execute ? "redevenues" : "qui redeviendraient"} proposables : ${revivedCount}`,
+  );
 }
 
 main().catch((error: unknown) => {

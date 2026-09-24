@@ -274,9 +274,11 @@ function comparePriceAmounts(
 }
 
 /**
- * All active offers for one component or bundle on one market, cheapest
- * first — for the "compare prices" table (unlike loadBestBuilderPublicMarketOffers,
- * which collapses to a single best offer for the "best offer" callout).
+ * All active, available offers for one component or bundle on one market,
+ * cheapest first — for the "compare prices" table (unlike
+ * loadBestBuilderPublicMarketOffers, which collapses to a single best offer
+ * for the "best offer" callout). Out-of-stock offers (listing removed by the
+ * seller) are left out entirely: no price, no link to a dead page.
  */
 export async function getAllComponentMarketOffers({
   repository,
@@ -292,7 +294,10 @@ export async function getAllComponentMarketOffers({
   const rows = await repository.loadForTarget({ targetType, targetId, market });
   return rows
     .map(parseRow)
-    .filter((parsed) => parsed.target_is_active)
+    .filter(
+      (parsed) =>
+        parsed.target_is_active && parsed.availability !== "out-of-stock",
+    )
     .map(
       (parsed): BuilderPublicComponentMarketOffer => ({
         id: parsed.offer_id,

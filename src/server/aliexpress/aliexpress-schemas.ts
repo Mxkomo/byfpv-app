@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { createAliExpressError } from "./aliexpress-errors";
+import {
+  ALIEXPRESS_MISSING_PRODUCT_MESSAGE,
+  createAliExpressError,
+} from "./aliexpress-errors";
 
 export type AliExpressMoney = {
   amount: string | null;
@@ -491,7 +494,7 @@ export function parseAliExpressProductDetailRecord(
     throw createAliExpressError({
       category: "invalid-response",
       operation,
-      message: "Réponse AliExpress détail sans produit.",
+      message: ALIEXPRESS_MISSING_PRODUCT_MESSAGE,
     });
   }
 

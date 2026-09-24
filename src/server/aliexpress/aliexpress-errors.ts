@@ -53,3 +53,18 @@ export function createAliExpressError(
 ): AliExpressError {
   return new AliExpressError(details);
 }
+
+// Réponse "détail produit" valide mais sans aucun produit : l'annonce a
+// été retirée (ou n'est plus éligible à l'affiliation). À distinguer des
+// erreurs transitoires (réseau, "Erreur API AliExpress distante"), qui ne
+// disent rien de l'annonce elle-même.
+export const ALIEXPRESS_MISSING_PRODUCT_MESSAGE =
+  "Réponse AliExpress détail sans produit.";
+
+export function isAliExpressMissingProductError(error: unknown): boolean {
+  return (
+    error instanceof AliExpressError &&
+    error.category === "invalid-response" &&
+    error.message === ALIEXPRESS_MISSING_PRODUCT_MESSAGE
+  );
+}

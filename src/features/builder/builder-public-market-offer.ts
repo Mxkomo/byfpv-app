@@ -124,6 +124,10 @@ export function selectBestBuilderPublicMarketOffer({
       .filter(
         (offer) =>
           offer.isActive &&
+          // Une offre en rupture (annonce retirée côté vendeur, voir
+          // scripts/refresh-market-offers.ts) n'est jamais proposée : ni
+          // prix affiché, ni lien vers une page morte.
+          offer.availability !== "out-of-stock" &&
           offer.market === market &&
           offer.currency === currency,
       )

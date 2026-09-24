@@ -72,6 +72,16 @@ describe("offres marchandes publiques du Builder", () => {
     ).toBe("best");
   });
 
+  it("ne retient jamais une offre en rupture, même si c'est la seule", () => {
+    expect(
+      selectBestBuilderPublicMarketOffer({
+        offers: [offer({ id: "dead", availability: "out-of-stock", priceCents: 500 })],
+        market: "FR",
+        currency: "EUR",
+      }),
+    ).toBeNull();
+  });
+
   it("préfère une offre exacte à une annonce moins chère", () => {
     expect(
       selectBestBuilderPublicMarketOffer({

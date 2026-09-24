@@ -275,6 +275,31 @@ describe("comparateur de prix multi-offres (getAllComponentMarketOffers)", () =>
     ]);
   });
 
+  it("écarte les offres en rupture (annonce retirée) : ni prix ni lien", async () => {
+    const dead = row({
+      offer_id: "11111111-1111-4111-8111-111111111111",
+      external_product_id: "dead-listing",
+      price_amount: "9.90",
+      availability_status: "unavailable",
+    });
+    const live = row({
+      offer_id: "44444444-4444-4444-8444-444444444444",
+      external_product_id: "live-listing",
+      price_amount: "39.90",
+    });
+
+    const offers = await getAllComponentMarketOffers({
+      repository: repositoryWithOffers([dead, live]),
+      targetType: "component",
+      targetId: "22222222-2222-4222-8222-222222222222",
+      market: "FR",
+    });
+
+    expect(offers.map((offer) => offer.externalProductId)).toEqual([
+      "live-listing",
+    ]);
+  });
+
   it("place les offres sans prix connu en dernier", async () => {
     const unknownPrice = row({
       offer_id: "11111111-1111-4111-8111-111111111111",
