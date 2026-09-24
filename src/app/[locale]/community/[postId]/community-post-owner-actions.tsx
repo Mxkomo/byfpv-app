@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { useRouter } from "../../../../i18n/navigation";
+import { preparePhotoForUpload } from "../prepare-photo-for-upload";
 import {
   deleteCommunityPost,
   deleteCommunityPostPhoto,
@@ -32,6 +33,7 @@ function PhotoManager({
   photos: CommunityPostOwnerPhoto[];
 }) {
   const t = useTranslations("Community.post");
+  const tErrors = useTranslations("Community.errors");
   const router = useRouter();
   const fileInputId = useId();
   const [isUploading, setIsUploading] = useState(false);
@@ -49,12 +51,14 @@ function PhotoManager({
     setErrorMessage("");
 
     const formData = new FormData();
-    formData.set("photo", file);
+    formData.set("photo", await preparePhotoForUpload(file));
+    // Échec de transport (corps trop volumineux, réseau) : la promesse est
+    // rejetée au lieu de renvoyer un résultat.
     const result = await uploadCommunityPostPhoto(
       postId,
       formData,
       photos.length,
-    );
+    ).catch(() => ({ ok: false as const, error: tErrors("photoUploadFailed") }));
 
     setIsUploading(false);
 

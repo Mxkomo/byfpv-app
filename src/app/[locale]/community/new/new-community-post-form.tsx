@@ -8,6 +8,7 @@ import { getBuilderSelectionProgress } from "../../builder/builder-dashboard-sta
 import { isBuilderSelectionEmpty } from "../../builder/builder-selection-state";
 import { BuilderSelectionProvider } from "../../builder/builder-selection-provider";
 import { useSanitizedBuilderSelection } from "../../builder/use-sanitized-builder-selection";
+import { preparePhotoForUpload } from "../prepare-photo-for-upload";
 import type { BuilderCatalogs } from "../../builder/load-builder-catalogs";
 import {
   createCommunityPost,
@@ -66,6 +67,7 @@ function NewCommunityPostFormInner({
   catalogs: BuilderCatalogs;
 }) {
   const t = useTranslations("Community.new");
+  const tErrors = useTranslations("Community.errors");
   const router = useRouter();
   const buildSelectId = useId();
   const titleInputId = useId();
@@ -186,12 +188,16 @@ function NewCommunityPostFormInner({
         setUploadProgress({ current: index + 1, total: photos.length });
 
         const formData = new FormData();
-        formData.set("photo", photos[index].file);
+        formData.set("photo", await preparePhotoForUpload(photos[index].file));
+        // Une Server Action qui échoue au niveau transport (corps trop
+        // volumineux, réseau) rejette la promesse au lieu de renvoyer un
+        // résultat : sans ce catch, le formulaire restait bloqué sur
+        // "Envoi des photos…" sans aucun message.
         const uploadResult = await uploadCommunityPostPhoto(
           createResult.postId,
           formData,
           index,
-        );
+        ).catch(() => ({ ok: false as const, error: tErrors("photoUploadFailed") }));
 
         if (!uploadResult.ok) {
           setStatus("error");
