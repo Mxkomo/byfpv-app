@@ -2,6 +2,7 @@
 
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { reencodeUserPhoto } from "../../../server/images/reencode-user-photo";
 import { isDatabaseRateLimitError } from "../../../server/rate-limit/database-rate-limit";
 import { createInMemoryRateLimiter } from "../../../server/rate-limit/in-memory-rate-limiter";
 import type { BuilderSelectionIds } from "../builder/builder-battery-selection";
@@ -24,11 +25,13 @@ const MAX_COMMENT_LENGTH = 1000;
 const MAX_COMMUNITY_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MiB, matches the
 // bucket's file_size_limit (see migration
 // 20260915150000_add_community_photos_storage_bucket.sql).
-const COMMUNITY_PHOTO_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
+// Premier filtre sur le type déclaré par le navigateur ; le contenu réel est
+// vérifié (et ré-encodé en WebP) par reencodeUserPhoto.
+const COMMUNITY_PHOTO_ACCEPTED_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
 
 // Même politique que build-photos/updateBuildDescription : les mutations de
 // texte tolèrent 60 requêtes/min, l'upload de photo (coût stockage/bande
@@ -338,8 +341,7 @@ export async function uploadCommunityPostPhoto(
     return { ok: false, error: t("photoRequired") };
   }
 
-  const extension = COMMUNITY_PHOTO_EXTENSION_BY_MIME_TYPE[file.type];
-  if (!extension) {
+  if (!COMMUNITY_PHOTO_ACCEPTED_MIME_TYPES.has(file.type)) {
     return { ok: false, error: t("photoUnsupportedFormat") };
   }
 
@@ -371,10 +373,21 @@ export async function uploadCommunityPostPhoto(
     return { ok: false, error: t("photoLimitReached") };
   }
 
-  const path = `${user.id}/${postId}/${index}.${extension}`;
+  // Le type déclaré par le navigateur n'est qu'un premier filtre : le
+  // contenu doit réellement se décoder en image, et il est ré-encodé (WebP,
+  // métadonnées EXIF/GPS supprimées) avant d'être stocké.
+  const reencoded = await reencodeUserPhoto(await file.arrayBuffer());
+  if (!reencoded.ok) {
+    return { ok: false, error: t("photoUnsupportedFormat") };
+  }
+
+  const path = `${user.id}/${postId}/${index}.${reencoded.photo.extension}`;
   const { error: uploadError } = await supabase.storage
     .from(COMMUNITY_PHOTOS_BUCKET)
-    .upload(path, file, { contentType: file.type, upsert: true });
+    .upload(path, reencoded.photo.data, {
+      contentType: reencoded.photo.contentType,
+      upsert: true,
+    });
 
   if (uploadError) {
     return { ok: false, error: t("photoUploadFailed") };

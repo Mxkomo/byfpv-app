@@ -1,6 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("../../../server/images/reencode-user-photo", () => ({
+  reencodeUserPhoto: vi.fn(),
+}));
 vi.mock("next-intl/server", async () => {
   const messages = (
     await import("../../../../messages/fr.json")
@@ -39,6 +42,7 @@ vi.mock("next-intl/server", async () => {
 });
 
 import { createClient } from "@/lib/supabase/server";
+import { reencodeUserPhoto } from "../../../server/images/reencode-user-photo";
 import type { BuilderSelectionIds } from "../builder/builder-battery-selection";
 import {
   createComment,
@@ -524,7 +528,20 @@ describe("deleteCommunityPost", () => {
   });
 });
 
+const REENCODED_PHOTO = {
+  data: Buffer.from("reencoded-webp"),
+  contentType: "image/webp" as const,
+  extension: "webp" as const,
+};
+
 describe("uploadCommunityPostPhoto", () => {
+  beforeEach(() => {
+    vi.mocked(reencodeUserPhoto).mockResolvedValue({
+      ok: true,
+      photo: REENCODED_PHOTO,
+    });
+  });
+
   function mockSupabaseForUpload({
     userId = "user-1",
     ownedPost,
@@ -650,7 +667,25 @@ describe("uploadCommunityPostPhoto", () => {
     });
   });
 
-  it("uploads to {user_id}/{post_id}/{index}.{ext} and inserts a photo row", async () => {
+  it("rejects a file whose content is not a real image, without uploading it", async () => {
+    const { upload } = mockSupabaseForUpload({ ownedPost: { id: "post-1" } });
+    vi.mocked(reencodeUserPhoto).mockResolvedValueOnce({
+      ok: false,
+      reason: "not-an-image",
+    });
+    const formData = new FormData();
+    formData.set("photo", makePhotoFile());
+
+    const result = await uploadCommunityPostPhoto("post-1", formData, 0);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Format d'image non supporté (jpg, png ou webp uniquement).",
+    });
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("uploads the re-encoded WebP to {user_id}/{post_id}/{index}.webp and inserts a photo row", async () => {
     const { upload, insert } = mockSupabaseForUpload({
       ownedPost: { id: "post-1" },
     });
@@ -665,10 +700,11 @@ describe("uploadCommunityPostPhoto", () => {
       photoUrl:
         "https://example.test/storage/v1/object/public/community-photos/user-1/post-1/0.png",
     });
+    expect(reencodeUserPhoto).toHaveBeenCalledWith(expect.any(ArrayBuffer));
     expect(upload).toHaveBeenCalledWith(
-      "user-1/post-1/2.png",
-      expect.anything(),
-      { contentType: "image/png", upsert: true },
+      "user-1/post-1/2.webp",
+      REENCODED_PHOTO.data,
+      { contentType: "image/webp", upsert: true },
     );
     expect(insert).toHaveBeenCalledWith({
       post_id: "post-1",
@@ -703,7 +739,7 @@ describe("uploadCommunityPostPhoto", () => {
     const result = await uploadCommunityPostPhoto("post-1", formData, 0);
 
     expect(result).toEqual({ ok: false, error: "Échec de l'envoi de la photo." });
-    expect(remove).toHaveBeenCalledWith(["user-1/post-1/0.png"]);
+    expect(remove).toHaveBeenCalledWith(["user-1/post-1/0.webp"]);
   });
 
   it("rate-limits repeated uploads from the same authenticated user beyond 10 per minute", async () => {

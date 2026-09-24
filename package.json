@@ -35,6 +35,7 @@
     "provider-product:resolve-variants": "node --conditions=react-server --import tsx scripts/resolve-provider-product-variants.ts",
     "provider-product:import-aliexpress-by-id": "node --conditions=react-server --import tsx scripts/aliexpress-import-by-id.ts",
     "public-component:repair-slug": "node --conditions=react-server --import tsx scripts/repair-public-component-slug.ts",
+    "photos:reencode-stored": "node --import tsx scripts/reencode-stored-photos.ts",
     "provider-product-review:smoke": "vitest run --config vitest.provider-product-review-smoke.config.ts",
     "provider-market-offers:smoke": "vitest run --config vitest.provider-market-offers-smoke.config.ts",
     "provider-product-publication:smoke": "vitest run --config vitest.provider-product-publication-smoke.config.ts",

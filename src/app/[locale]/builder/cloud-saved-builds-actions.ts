@@ -2,6 +2,7 @@
 
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { reencodeUserPhoto } from "../../../server/images/reencode-user-photo";
 import { createInMemoryRateLimiter } from "../../../server/rate-limit/in-memory-rate-limiter";
 
 const USER_SAVED_BUILDS_TABLE = "user_saved_builds";
@@ -152,11 +153,13 @@ const MAX_BUILD_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MiB, matches the
 // 20260915130000_add_build_photos_storage_bucket.sql) — checked here too so
 // oversized uploads fail fast with a clear message instead of a raw storage
 // error.
-const BUILD_PHOTO_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
+// Premier filtre sur le type déclaré par le navigateur ; le contenu réel est
+// vérifié (et ré-encodé en WebP) par reencodeUserPhoto.
+const BUILD_PHOTO_ACCEPTED_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
 
 // Anti-abus : l'upload d'image est plus coûteux (bande passante, stockage)
 // qu'une simple écriture de ligne, fenêtre plus stricte que le partage.
@@ -199,8 +202,7 @@ export async function uploadBuildPhoto(
     return { ok: false, error: t("photoRequired") };
   }
 
-  const extension = BUILD_PHOTO_EXTENSION_BY_MIME_TYPE[file.type];
-  if (!extension) {
+  if (!BUILD_PHOTO_ACCEPTED_MIME_TYPES.has(file.type)) {
     return { ok: false, error: t("photoUnsupportedFormat") };
   }
 
@@ -219,14 +221,25 @@ export async function uploadBuildPhoto(
     return { ok: false, error: t("buildNotFound") };
   }
 
-  const path = `${user.id}/${buildId}.${extension}`;
+  // Le type déclaré par le navigateur n'est qu'un premier filtre : le
+  // contenu doit réellement se décoder en image, et il est ré-encodé (WebP,
+  // métadonnées EXIF/GPS supprimées) avant d'être stocké.
+  const reencoded = await reencodeUserPhoto(await file.arrayBuffer());
+  if (!reencoded.ok) {
+    return { ok: false, error: t("photoUnsupportedFormat") };
+  }
+
+  const path = `${user.id}/${buildId}.${reencoded.photo.extension}`;
   const previousPath = existingBuild.photo_url
     ? buildPhotoStoragePathFromPublicUrl(existingBuild.photo_url)
     : null;
 
   const { error: uploadError } = await supabase.storage
     .from(BUILD_PHOTOS_BUCKET)
-    .upload(path, file, { contentType: file.type, upsert: true });
+    .upload(path, reencoded.photo.data, {
+      contentType: reencoded.photo.contentType,
+      upsert: true,
+    });
 
   if (uploadError) {
     return { ok: false, error: t("photoUploadFailed") };

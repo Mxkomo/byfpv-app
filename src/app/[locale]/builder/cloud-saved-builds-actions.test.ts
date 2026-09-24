@@ -1,6 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("../../../server/images/reencode-user-photo", () => ({
+  reencodeUserPhoto: vi.fn(),
+}));
 vi.mock("next-intl/server", async () => {
   const messages = (
     await import("../../../../messages/fr.json")
@@ -39,6 +42,7 @@ vi.mock("next-intl/server", async () => {
 });
 
 import { createClient } from "@/lib/supabase/server";
+import { reencodeUserPhoto } from "../../../server/images/reencode-user-photo";
 import {
   loadCloudSavedBuilds,
   shareSavedBuilderConfiguration,
@@ -300,7 +304,20 @@ describe("shareSavedBuilderConfiguration", () => {
   });
 });
 
+const REENCODED_PHOTO = {
+  data: Buffer.from("reencoded-webp"),
+  contentType: "image/webp" as const,
+  extension: "webp" as const,
+};
+
 describe("uploadBuildPhoto", () => {
+  beforeEach(() => {
+    vi.mocked(reencodeUserPhoto).mockResolvedValue({
+      ok: true,
+      photo: REENCODED_PHOTO,
+    });
+  });
+
   function mockSupabaseForUpload({
     userId = "user-1",
     existingBuild,
@@ -404,11 +421,29 @@ describe("uploadBuildPhoto", () => {
     expect(result).toEqual({ ok: false, error: "Configuration introuvable." });
   });
 
-  it("uploads to {user_id}/{build_id}.{ext} and updates photo_url on success", async () => {
+  it("rejects a file whose content is not a real image, without uploading it", async () => {
+    const { upload } = mockSupabaseForUpload({ existingBuild: { photo_url: null } });
+    vi.mocked(reencodeUserPhoto).mockResolvedValueOnce({
+      ok: false,
+      reason: "not-an-image",
+    });
+    const formData = new FormData();
+    formData.set("photo", makePhotoFile());
+
+    const result = await uploadBuildPhoto("build-1", formData);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Format d'image non supporté (jpg, png ou webp uniquement).",
+    });
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("uploads the re-encoded WebP to {user_id}/{build_id}.webp and updates photo_url on success", async () => {
     const { upload, update, updateEq1, updateEq2 } = mockSupabaseForUpload({
       existingBuild: { photo_url: null },
       publicUrl:
-        "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.png",
+        "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.webp",
     });
     const formData = new FormData();
     formData.set("photo", makePhotoFile());
@@ -418,16 +453,16 @@ describe("uploadBuildPhoto", () => {
     expect(result).toEqual({
       ok: true,
       photoUrl:
-        "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.png",
+        "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.webp",
     });
     expect(upload).toHaveBeenCalledWith(
-      "user-1/build-1.png",
-      expect.anything(),
-      { contentType: "image/png", upsert: true },
+      "user-1/build-1.webp",
+      REENCODED_PHOTO.data,
+      { contentType: "image/webp", upsert: true },
     );
     expect(update).toHaveBeenCalledWith({
       photo_url:
-        "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.png",
+        "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.webp",
     });
     expect(updateEq1).toHaveBeenCalledWith("user_id", "user-1");
     expect(updateEq2).toHaveBeenCalledWith("build_id", "build-1");
@@ -449,11 +484,11 @@ describe("uploadBuildPhoto", () => {
     expect(remove).toHaveBeenCalledWith(["user-1/build-1.jpg"]);
   });
 
-  it("does not attempt to remove anything when re-uploading the same format", async () => {
+  it("does not attempt to remove anything when the stored photo is already the re-encoded WebP", async () => {
     const { remove } = mockSupabaseForUpload({
       existingBuild: {
         photo_url:
-          "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.png",
+          "https://example.test/storage/v1/object/public/build-photos/user-1/build-1.webp",
       },
     });
     const formData = new FormData();
