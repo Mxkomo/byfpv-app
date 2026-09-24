@@ -135,7 +135,7 @@ export function LanguageSelector({
                   aria-current={isActive ? "true" : undefined}
                   className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-[10px] px-2 py-2 text-left text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)] ${
                     isActive
-                      ? "bg-[var(--byfpv-surface)] text-[var(--byfpv-accent)]"
+                      ? "bg-[var(--byfpv-surface)] text-[var(--byfpv-accent-text)]"
                       : "text-[var(--byfpv-text)] hover:bg-[var(--byfpv-surface)]"
                   }`}
                 >

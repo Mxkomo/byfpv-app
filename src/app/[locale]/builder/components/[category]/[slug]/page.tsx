@@ -207,7 +207,7 @@ export default async function BuilderComponentDetailPage({
           <div className="flex flex-wrap items-center gap-4">
             <Link
               href={detail.selectionRoute}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
             >
               <span aria-hidden="true">←</span> {tDetail("backToSelection")}
             </Link>
@@ -254,7 +254,7 @@ export default async function BuilderComponentDetailPage({
                 {tCategories(detail.displayCategorySlug)}
               </span>
               {headerPriceCents !== null ? (
-                <span className="text-2xl font-bold text-[var(--byfpv-accent)]">
+                <span className="text-2xl font-bold text-[var(--byfpv-accent-text)]">
                   {formatComponentPrice(headerPriceCents)}
                 </span>
               ) : (

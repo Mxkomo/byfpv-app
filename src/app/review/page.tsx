@@ -73,7 +73,7 @@ export default async function ProviderProductReviewPage({
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-7">
         <header className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
           <div className="max-w-4xl">
-            <p className="text-sm font-bold uppercase tracking-[0.1em] text-[var(--byfpv-accent)]">
+            <p className="text-sm font-bold uppercase tracking-[0.1em] text-[var(--byfpv-accent-text)]">
               Revue fournisseur
             </p>
             <h1 className="mt-3 text-3xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-4xl">

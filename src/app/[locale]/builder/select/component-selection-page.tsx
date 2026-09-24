@@ -154,7 +154,7 @@ export function ComponentCard({
           </div>
 
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-lg font-bold text-[var(--byfpv-accent)]">
+            <span className="text-lg font-bold text-[var(--byfpv-accent-text)]">
               {formatComponentPrice(offerPriceCents ?? component.priceCents)}
             </span>
           </div>
@@ -218,7 +218,7 @@ export function ComponentCard({
           className={`flex min-h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold outline-none transition-colors focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${
             option.isSelected
               ? "bg-[var(--byfpv-accent)] text-[var(--byfpv-bg)]"
-              : "border border-[color:var(--byfpv-accent)]/40 bg-[color:var(--byfpv-accent)]/10 text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:bg-[color:var(--byfpv-accent)]/20 hover:text-[var(--byfpv-accent)]"
+              : "border border-[color:var(--byfpv-accent)]/40 bg-[color:var(--byfpv-accent)]/10 text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:bg-[color:var(--byfpv-accent)]/20 hover:text-[var(--byfpv-accent-text)]"
           }`}
         >
           {isIncompatible ? t("incompatible") : buttonLabel}
@@ -226,7 +226,7 @@ export function ComponentCard({
         {detailPath ? (
           <Link
             href={detailPath}
-            className="flex min-h-10 items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+            className="flex min-h-10 items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
           >
             {t("viewSheet")}
           </Link>
@@ -258,7 +258,7 @@ function ComponentSelectionPageError({
         <header className="max-w-3xl">
           <Link
             href="/builder"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
           >
             <span aria-hidden="true">←</span> {t("backToConfiguration")}
           </Link>
@@ -311,7 +311,7 @@ function ComponentSelectionPageLoading() {
         <header className="max-w-3xl">
           <Link
             href="/builder"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
           >
             <span aria-hidden="true">←</span> {t("backToConfiguration")}
           </Link>
@@ -439,7 +439,7 @@ function ComponentSelectionPageContent({
         <header className="max-w-3xl">
           <Link
             href="/builder"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
           >
             <span aria-hidden="true">←</span> {t("backToConfiguration")}
           </Link>

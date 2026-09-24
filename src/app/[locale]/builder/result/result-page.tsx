@@ -36,7 +36,7 @@ import { VideoAntennaPolarizationNotice } from "../components/video-antenna-pola
 import { createSpecValueLabels } from "../spec-value-labels";
 
 const SECONDARY_BUTTON_CLASSNAME =
-  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
+  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent-text)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
 const PANEL_CLASSNAME =
   "rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 shadow-lg sm:p-5";
 
@@ -217,7 +217,7 @@ export function BuilderResultPage({
           <header className="max-w-3xl">
             <Link
               href="/builder"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent-text)] hover:underline"
             >
               <span aria-hidden="true">←</span> {t("backToConfiguration")}
             </Link>
@@ -248,7 +248,7 @@ export function BuilderResultPage({
           <header className="max-w-3xl">
             <Link
               href="/builder"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent-text)] hover:underline"
             >
               <span aria-hidden="true">←</span> {t("backToConfiguration")}
             </Link>
@@ -368,7 +368,7 @@ export function BuilderResultPage({
         <header className="max-w-3xl">
           <Link
             href="/builder"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold !text-[var(--byfpv-text)] underline-offset-4 hover:!text-[var(--byfpv-accent)] hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold !text-[var(--byfpv-text)] underline-offset-4 hover:!text-[var(--byfpv-accent-text)] hover:underline"
           >
             <span aria-hidden="true">←</span> {t("backToConfiguration")}
           </Link>
@@ -513,7 +513,7 @@ export function BuilderResultPage({
             onClick={handleSaveBuild}
             className={
               editingBuild
-                ? "mt-4 inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50"
+                ? "mt-4 inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent-text)] disabled:cursor-not-allowed disabled:opacity-50"
                 : "byfpv-accent-button mt-4 inline-flex min-h-10 items-center justify-center px-4 text-sm"
             }
           >
@@ -529,7 +529,7 @@ export function BuilderResultPage({
           </p>
           <Link
             href="/builder/saved"
-            className="mt-3 inline-flex text-sm font-semibold !text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
+            className="mt-3 inline-flex text-sm font-semibold !text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline"
           >
             {t("save.viewSaved")}
           </Link>

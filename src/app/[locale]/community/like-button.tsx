@@ -84,8 +84,8 @@ export function LikeButton({
       aria-label={isLiked ? t("unlikeAriaLabel") : t("likeAriaLabel")}
       className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
         isLiked
-          ? "border-[var(--byfpv-accent)] !text-[var(--byfpv-accent)] bg-[var(--byfpv-surface-raised)]"
-          : "border-[var(--byfpv-border)] !text-[var(--byfpv-muted)] bg-[var(--byfpv-surface-raised)] hover:!text-[var(--byfpv-accent)] hover:border-[var(--byfpv-accent)]"
+          ? "border-[var(--byfpv-accent)] !text-[var(--byfpv-accent-text)] bg-[var(--byfpv-surface-raised)]"
+          : "border-[var(--byfpv-border)] !text-[var(--byfpv-muted)] bg-[var(--byfpv-surface-raised)] hover:!text-[var(--byfpv-accent-text)] hover:border-[var(--byfpv-accent)]"
       }`}
     >
       <HeartIcon filled={isLiked} />

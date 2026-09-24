@@ -108,7 +108,7 @@ async function HowItWorksSection() {
             key={step.id}
             className="flex flex-col items-center gap-3 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-6 text-center"
           >
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--byfpv-bg)] text-[var(--byfpv-accent)]">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--byfpv-bg)] text-[var(--byfpv-accent-text)]">
               <step.Icon />
             </span>
             <p className="text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
@@ -243,7 +243,7 @@ async function RecentComponentsSection({
         </h2>
         <Link
           href="/components"
-          className="byfpv-home-more-link inline-flex items-center gap-1.5 text-sm font-semibold !text-[var(--byfpv-accent)]"
+          className="byfpv-home-more-link inline-flex items-center gap-1.5 text-sm font-semibold !text-[var(--byfpv-accent-text)]"
         >
           <span className="byfpv-home-more-link-underline">{t("viewAll")}</span>
           <span className="byfpv-home-more-link-arrow" aria-hidden="true">
@@ -294,7 +294,7 @@ async function StatsSection({
     <section className="byfpv-builder-container px-6 py-16 sm:px-10">
       <div className="grid gap-6 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-8 text-center sm:grid-cols-3">
         <div>
-          <p className="text-4xl font-bold text-[var(--byfpv-accent)]">
+          <p className="text-4xl font-bold text-[var(--byfpv-accent-text)]">
             {componentCount}
           </p>
           <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
@@ -302,7 +302,7 @@ async function StatsSection({
           </p>
         </div>
         <div>
-          <p className="text-4xl font-bold text-[var(--byfpv-accent)]">
+          <p className="text-4xl font-bold text-[var(--byfpv-accent-text)]">
             {brandCount}
           </p>
           <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
@@ -310,7 +310,7 @@ async function StatsSection({
           </p>
         </div>
         <div>
-          <p className="text-4xl font-bold text-[var(--byfpv-accent)]">
+          <p className="text-4xl font-bold text-[var(--byfpv-accent-text)]">
             {t("dailyLabel")}
           </p>
           <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">

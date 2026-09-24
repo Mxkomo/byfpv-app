@@ -88,7 +88,7 @@ export default async function RootLayout({
                   className="h-8 w-auto sm:h-9"
                 />
               </Link>
-              <span className="shrink-0 rounded-full bg-[var(--byfpv-surface-raised)] px-2 py-1 text-[11px] font-bold text-[var(--byfpv-accent)]">
+              <span className="shrink-0 rounded-full bg-[var(--byfpv-surface-raised)] px-2 py-1 text-[11px] font-bold text-[var(--byfpv-accent-text)]">
                 {t("beta")}
               </span>
               <SiteHeaderNav

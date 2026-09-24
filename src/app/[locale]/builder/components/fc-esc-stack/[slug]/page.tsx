@@ -133,7 +133,7 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
           <span className="inline-flex items-center rounded-md bg-[var(--byfpv-surface)] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">{tCategories("fc-esc-stack")}</span>
           <span className="inline-flex items-center rounded-md bg-[var(--byfpv-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--byfpv-muted)]">{stack.totalWeightGrams} g</span>
           {headerPriceCents !== null ? (
-            <span className="text-2xl font-bold text-[var(--byfpv-accent)]">{formatComponentPrice(headerPriceCents)}</span>
+            <span className="text-2xl font-bold text-[var(--byfpv-accent-text)]">{formatComponentPrice(headerPriceCents)}</span>
           ) : (
             <span className="text-sm font-semibold text-[var(--byfpv-muted)]">{tDetail("priceUnavailable")}</span>
           )}

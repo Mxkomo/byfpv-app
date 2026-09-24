@@ -96,7 +96,7 @@ export function ProviderProductVariantResolutionSummary({
                   <button
                     type="submit"
                     disabled={candidate.isSelected}
-                    className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-bold text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:border-[var(--byfpv-success)] disabled:text-[var(--byfpv-success)]"
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-bold text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)] disabled:cursor-not-allowed disabled:border-[var(--byfpv-success)] disabled:text-[var(--byfpv-success)]"
                   >
                     {candidate.isSelected
                       ? "Variante sélectionnée"

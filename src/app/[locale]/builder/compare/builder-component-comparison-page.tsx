@@ -331,7 +331,7 @@ export function ComparedComponentCard({
       <ComponentImage detail={detail} t={t} />
       <div className="flex flex-col gap-4 p-5">
         <header className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--byfpv-accent)]">
+          <p className="text-sm font-semibold text-[var(--byfpv-accent-text)]">
             {tCategories(displayCategorySlug)}
           </p>
           <h2 className="mt-1 break-words text-xl font-bold tracking-normal text-[var(--byfpv-text)]">
@@ -524,7 +524,7 @@ export function ComparisonTable({
                 >
                   <span className="break-words">{row.label}</span>
                   {row.isDifferent ? (
-                    <span className="mt-1 block text-xs font-semibold text-[var(--byfpv-accent)]">
+                    <span className="mt-1 block text-xs font-semibold text-[var(--byfpv-accent-text)]">
                       {t("Builder.compare.differenceLabel")}
                     </span>
                   ) : null}
@@ -830,7 +830,7 @@ export function BuilderComponentComparisonPage({
           <header className="max-w-3xl">
             <Link
               href="/builder"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
             >
               <span aria-hidden="true">←</span>{" "}
               {t("Builder.compare.backToConfiguration")}
@@ -857,7 +857,7 @@ export function BuilderComponentComparisonPage({
           <header className="max-w-3xl">
             <Link
               href="/builder"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
             >
               <span aria-hidden="true">←</span>{" "}
               {t("Builder.compare.backToConfiguration")}
@@ -890,7 +890,7 @@ export function BuilderComponentComparisonPage({
         <header className="max-w-3xl">
           <Link
             href="/builder"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)]"
           >
             <span aria-hidden="true">←</span>{" "}
             {t("Builder.compare.backToConfiguration")}

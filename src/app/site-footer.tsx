@@ -14,7 +14,7 @@ export async function SiteFooter({ locale }: { locale: string }) {
           {t("affiliateNotice")}{" "}
           <Link
             href={mentionsHref}
-            className="text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
+            className="text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline"
           >
             {t("learnMore")}
           </Link>

@@ -10,6 +10,12 @@
   --byfpv-text: #ffffff;
   --byfpv-muted: #a0a0a0;
   --byfpv-accent: #e8520a;
+  /* Orange pour du TEXTE sur fond sombre : l'accent de marque ne dépasse
+     pas 4,17:1 sur --byfpv-surface-raised (WCAG AA exige 4,5:1 pour le
+     petit texte). Celui-ci atteint 5,71:1 sur #242424, 6,40:1 sur
+     #1a1a1a, 7,05:1 sur #0f0f0f et 4,64:1 sur #333333. L'accent d'origine
+     reste utilisé pour les fonds, bordures et contours. */
+  --byfpv-accent-text: #f57a36;
   --byfpv-success: #34d399;
   --byfpv-danger: #fb7185;
 }

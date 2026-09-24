@@ -62,7 +62,7 @@ export function FilterBar({
           <button
             type="button"
             onClick={onClear}
-            className="text-xs font-semibold text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
+            className="text-xs font-semibold text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline"
           >
             {t("clear")}
           </button>
@@ -92,7 +92,7 @@ export function FilterBar({
                       className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--byfpv-accent)] ${
                         isSelected
                           ? "border-[var(--byfpv-accent)] bg-[var(--byfpv-accent)] text-[var(--byfpv-bg)]"
-                          : "border-[var(--byfpv-border)] text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)]"
+                          : "border-[var(--byfpv-border)] text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)]"
                       }`}
                     >
                       {option.label}

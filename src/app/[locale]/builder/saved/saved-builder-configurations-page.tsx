@@ -23,9 +23,9 @@ import { formatSavedBuildDate } from "./format-saved-build-date";
 const PANEL_CLASSNAME =
   "rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 shadow-lg sm:p-5";
 const SECONDARY_BUTTON_CLASSNAME =
-  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
+  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent-text)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
 const GHOST_BUTTON_CLASSNAME =
-  "inline-flex min-h-9 items-center justify-center rounded-md px-3 text-xs font-semibold text-[var(--byfpv-muted)] transition-colors hover:text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-[var(--byfpv-muted)]";
+  "inline-flex min-h-9 items-center justify-center rounded-md px-3 text-xs font-semibold text-[var(--byfpv-muted)] transition-colors hover:text-[var(--byfpv-accent-text)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-[var(--byfpv-muted)]";
 const DESTRUCTIVE_GHOST_BUTTON_CLASSNAME =
   "inline-flex min-h-9 items-center justify-center rounded-md px-3 text-xs font-semibold text-[var(--byfpv-muted)] transition-colors hover:text-[var(--byfpv-danger)]";
 const INPUT_CLASSNAME =
@@ -384,7 +384,7 @@ export function SavedBuilderConfigurationsPage({
         <header className="max-w-3xl">
           <Link
             href="/builder"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold !text-[var(--byfpv-text)] underline-offset-4 hover:!text-[var(--byfpv-accent)] hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold !text-[var(--byfpv-text)] underline-offset-4 hover:!text-[var(--byfpv-accent-text)] hover:underline"
           >
             <span aria-hidden="true">←</span> {t("backToBuilder")}
           </Link>

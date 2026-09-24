@@ -19,7 +19,7 @@ export default async function ConfidentialitePage() {
   const emailLink = (chunks: React.ReactNode) => (
     <a
       href="mailto:contact@byfpv.app"
-      className="text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
+      className="text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline"
     >
       {chunks}
     </a>

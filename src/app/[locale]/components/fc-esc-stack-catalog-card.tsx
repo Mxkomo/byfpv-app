@@ -81,7 +81,7 @@ export function FcEscStackCatalogCard({
             {priceCents === null ? (
               <span className="text-lg font-bold text-[var(--byfpv-muted)]">—</span>
             ) : (
-              <span className="text-lg font-bold text-[var(--byfpv-accent)]">
+              <span className="text-lg font-bold text-[var(--byfpv-accent-text)]">
                 {formatPrice(priceCents)}
               </span>
             )}
@@ -104,7 +104,7 @@ export function FcEscStackCatalogCard({
 
       <Link
         href={`/builder/components/fc-esc-stack/${slug}`}
-        className="flex min-h-10 w-full items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+        className="flex min-h-10 w-full items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
       >
         {tCard("viewDetails")}
       </Link>

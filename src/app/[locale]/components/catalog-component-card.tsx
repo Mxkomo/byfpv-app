@@ -12,7 +12,7 @@ function CatalogDetailLink({ href }: { href: string | null }) {
   return (
     <Link
       href={href ?? "#"}
-      className="flex min-h-10 flex-1 items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+      className="flex min-h-10 flex-1 items-center justify-center rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
     >
       {t("viewDetails")}
     </Link>
@@ -88,7 +88,7 @@ export function CatalogComponentCard({
             {priceCents === null ? (
               <span className="text-lg font-bold text-[var(--byfpv-muted)]">—</span>
             ) : (
-              <span className="text-lg font-bold text-[var(--byfpv-accent)]">
+              <span className="text-lg font-bold text-[var(--byfpv-accent-text)]">
                 {formatComponentPrice(priceCents)}
               </span>
             )}

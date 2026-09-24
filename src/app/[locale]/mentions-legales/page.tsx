@@ -49,7 +49,7 @@ export default async function MentionsLegalesPage() {
               <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
                 <a
                   href="mailto:contact@byfpv.app"
-                  className="text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
+                  className="text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline"
                 >
                   contact@byfpv.app
                 </a>
@@ -85,7 +85,7 @@ export default async function MentionsLegalesPage() {
                   href="https://vercel.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
+                  className="text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline"
                 >
                   vercel.com
                 </a>

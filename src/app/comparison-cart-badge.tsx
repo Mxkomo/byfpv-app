@@ -47,7 +47,7 @@ export function ComparisonCartBadge({
     <a
       href={getLocalizedPathname(locale, comparisonPath)}
       aria-label={ariaLabels[count - 1] ?? ariaLabels[ariaLabels.length - 1]}
-      className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)]"
+      className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)]"
     >
       <CompareIcon />
       <span

@@ -67,8 +67,8 @@ export function BuilderComparisonToggleButton({
         onClick={onToggle}
         className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-base leading-none outline-none transition-colors focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-wait disabled:opacity-60 ${
           isSelected
-            ? "border-[var(--byfpv-accent)] text-[var(--byfpv-accent)]"
-            : "border-[var(--byfpv-border)] text-[var(--byfpv-muted)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)]"
+            ? "border-[var(--byfpv-accent)] text-[var(--byfpv-accent-text)]"
+            : "border-[var(--byfpv-border)] text-[var(--byfpv-muted)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)]"
         }`}
       >
         <span aria-hidden="true">{isSelected ? "⊖" : "⊕"}</span>
@@ -82,7 +82,7 @@ export function BuilderComparisonToggleButton({
       aria-pressed={isSelected}
       disabled={!isReady}
       onClick={onToggle}
-      className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent)] focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-wait disabled:opacity-60"
+      className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)] focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-wait disabled:opacity-60"
     >
       {isReady ? label : t("comparisonTray.loading")}
     </button>
@@ -214,7 +214,7 @@ export function BuilderComparisonTrayContent({
               <h2 className="text-lg font-bold text-[var(--byfpv-text)]">
                 {t("comparisonTray.title")}
               </h2>
-              <span className="rounded-full bg-[var(--byfpv-surface-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--byfpv-accent)]">
+              <span className="rounded-full bg-[var(--byfpv-surface-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--byfpv-accent-text)]">
                 {selection.componentSlugs.length} / 4
               </span>
             </div>

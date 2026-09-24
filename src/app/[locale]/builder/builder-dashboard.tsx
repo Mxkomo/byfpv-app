@@ -223,7 +223,7 @@ export function BuilderDashboard({
 
             const rowContent = (
               <>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--byfpv-surface-raised)] text-xs font-bold text-[var(--byfpv-accent)]">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--byfpv-surface-raised)] text-xs font-bold text-[var(--byfpv-accent-text)]">
                   {String(slot.category.position).padStart(2, "0")}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -240,7 +240,7 @@ export function BuilderDashboard({
                       ? "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-success)]"
                       : slot.status === "disabled"
                         ? "bg-[var(--byfpv-bg)] text-[var(--byfpv-muted)] opacity-60"
-                        : "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-accent)]"
+                        : "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-accent-text)]"
                   }`}
                 >
                   {slot.status === "toSelect"

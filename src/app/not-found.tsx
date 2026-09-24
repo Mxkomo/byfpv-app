@@ -16,7 +16,7 @@ export default async function NotFound() {
       <section className="mx-auto flex w-full max-w-3xl flex-col items-center gap-8 text-center">
         <p
           aria-hidden="true"
-          className="text-8xl font-bold tracking-normal text-[var(--byfpv-accent)] sm:text-9xl"
+          className="text-8xl font-bold tracking-normal text-[var(--byfpv-accent-text)] sm:text-9xl"
         >
           404
         </p>

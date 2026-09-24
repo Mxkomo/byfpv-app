@@ -394,7 +394,7 @@ function AuthPageContent() {
                   setError(null);
                   setInfo(null);
                 }}
-                className="font-semibold text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
+                className="font-semibold text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline"
               >
                 {t("signUp.title")}
               </button>
@@ -409,7 +409,7 @@ function AuthPageContent() {
                   setError(null);
                   setInfo(null);
                 }}
-                className="font-semibold text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
+                className="font-semibold text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline"
               >
                 {t("signIn.submit")}
               </button>

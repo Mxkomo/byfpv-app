@@ -51,7 +51,7 @@ export function ProviderProductMotorPublicationReadiness({
                   ? "text-[var(--byfpv-success)]"
                   : field.status === "invalid"
                     ? "text-[var(--byfpv-danger)]"
-                    : "text-[var(--byfpv-accent)]"
+                    : "text-[var(--byfpv-accent-text)]"
               }`}
             >
               {field.status === "present"

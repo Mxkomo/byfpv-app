@@ -8,7 +8,7 @@ const TONE_CLASSES: Record<ReviewTone, string> = {
   neutral:
     "border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-muted)]",
   accent:
-    "border-[color:var(--byfpv-accent)]/40 bg-[color:var(--byfpv-accent)]/10 text-[var(--byfpv-accent)]",
+    "border-[color:var(--byfpv-accent)]/40 bg-[color:var(--byfpv-accent)]/10 text-[var(--byfpv-accent-text)]",
   success:
     "border-[color:var(--byfpv-success)]/40 bg-[color:var(--byfpv-success)]/10 text-[var(--byfpv-success)]",
   danger:

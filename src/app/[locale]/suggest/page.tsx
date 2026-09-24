@@ -91,7 +91,7 @@ export default async function SuggestComponentPage() {
                       href={suggestion.productUrl}
                       target="_blank"
                       rel="noopener noreferrer nofollow"
-                      className="min-w-0 break-all text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent)] hover:underline"
+                      className="min-w-0 break-all text-sm font-semibold text-[var(--byfpv-text)] underline-offset-4 hover:text-[var(--byfpv-accent-text)] hover:underline"
                     >
                       {suggestion.productUrl}
                     </a>
