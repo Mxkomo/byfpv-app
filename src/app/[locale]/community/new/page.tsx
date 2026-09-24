@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { getLocalizedAlternates } from "../../../../i18n/alternates";
 import { redirect } from "../../../../i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { loadBuilderCatalogs } from "../../builder/load-builder-catalogs";
@@ -11,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: t("metaTitle"),
-    alternates: { canonical: "/community/new" },
+    alternates: getLocalizedAlternates(await getLocale(), "/community/new"),
   };
 }
 

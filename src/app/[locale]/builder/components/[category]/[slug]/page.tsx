@@ -4,6 +4,7 @@ import { Link, permanentRedirect } from "../../../../../../i18n/navigation";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { getLocalizedPathname } from "../../../../../../i18n/pathnames";
+import { getLocalizedAlternates } from "../../../../../../i18n/alternates";
 import { buildShareMetadata } from "../../../../../share-card/share-metadata";
 import { isBuilderComponentRouteSlug } from "@/features/builder/builder-component-routes";
 import {
@@ -97,6 +98,7 @@ export async function generateMetadata({
 
   return {
     title: `${detail.brand} ${detail.model} — ${detail.categoryLabel} | ByFPV`,
+    alternates: getLocalizedAlternates(locale, `/builder/components/${category}/${slug}`),
     ...buildShareMetadata({
       title: `${detail.brand} ${detail.model} — ${detail.categoryLabel}`,
       description,

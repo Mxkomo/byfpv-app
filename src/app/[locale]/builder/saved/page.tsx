@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { getLocalizedAlternates } from "../../../../i18n/alternates";
 import { getCurrentUserProfile } from "../../auth/get-current-user-profile";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import { loadBestBuilderPublicMarketOffers } from "@/server/builder-public-market-offers";
@@ -13,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: t("metaTitle"),
-    alternates: { canonical: "/builder/saved" },
+    alternates: getLocalizedAlternates(await getLocale(), "/builder/saved"),
   };
 }
 

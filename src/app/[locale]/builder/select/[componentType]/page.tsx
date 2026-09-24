@@ -1,3 +1,6 @@
+import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
+import { getLocalizedAlternates } from "../../../../../i18n/alternates";
 import { notFound } from "next/navigation";
 import { getBuilderComponentRoute } from "../../../../../features/builder/builder-component-routes";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
@@ -23,6 +26,30 @@ export function generateStaticParams() {
   return SELECTABLE_COMPONENT_ROUTE_SLUGS.map((componentType) => ({
     componentType,
   }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ componentType: string }>;
+}): Promise<Metadata> {
+  const { componentType } = await params;
+
+  if (!isSelectableComponentRouteSlug(componentType)) {
+    return {};
+  }
+
+  const [t, tMeta, locale] = await Promise.all([
+    getTranslations("Builder.selectionPage.title"),
+    getTranslations("BuilderMeta"),
+    getLocale(),
+  ]);
+
+  return {
+    title: `${t(componentType)} — ByFPV`,
+    description: tMeta("metaDescription"),
+    alternates: getLocalizedAlternates(locale, `/builder/select/${componentType}`),
+  };
 }
 
 export default async function BuilderComponentSelectionPage({

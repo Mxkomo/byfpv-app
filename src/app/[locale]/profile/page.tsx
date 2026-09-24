@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { getLocalizedAlternates } from "../../../i18n/alternates";
 import { redirect } from "../../../i18n/navigation";
 import { getCurrentUserProfile } from "../auth/get-current-user-profile";
 import { ProfileForm } from "./profile-form";
@@ -9,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: t("metaTitle"),
-    alternates: { canonical: "/profile" },
+    alternates: getLocalizedAlternates(await getLocale(), "/profile"),
   };
 }
 

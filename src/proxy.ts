@@ -105,6 +105,9 @@ const UNLOCALIZED_PATH_PREFIXES = [
   "/review",
   "/health",
   "/auth/callback",
+  // Fichiers de métadonnées du site (src/app/robots.ts, src/app/sitemap.ts).
+  "/robots.txt",
+  "/sitemap.xml",
 ];
 
 function isUnlocalizedPath(pathname: string) {

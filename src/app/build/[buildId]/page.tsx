@@ -47,6 +47,8 @@ export async function generateMetadata({
 
   return {
     title: `${build.name} — ${t("buildTitleSuffix")} | ByFPV`,
+    // Page de partage non localisée (toujours en français) : une seule URL.
+    alternates: { canonical: `/build/${buildId}` },
     ...buildShareMetadata({
       title: build.name,
       description:

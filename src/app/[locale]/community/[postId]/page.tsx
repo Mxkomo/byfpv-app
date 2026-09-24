@@ -9,6 +9,7 @@ import { CommunityPostOwnerActions } from "./community-post-owner-actions";
 import { CommunityPostComments } from "./community-post-comments";
 import { LikeButton } from "../like-button";
 import { getLocalizedPathname } from "../../../../i18n/pathnames";
+import { getLocalizedAlternates } from "../../../../i18n/alternates";
 import { loadCommunityPostShare } from "../../../share-card/share-card-data";
 import {
   buildShareMetadata,
@@ -65,6 +66,7 @@ export async function generateMetadata({
 
   return {
     title: `${post.title} — ByFPV`,
+    alternates: getLocalizedAlternates(locale, `/community/${postId}`),
     ...buildShareMetadata({
       title: post.title,
       description:

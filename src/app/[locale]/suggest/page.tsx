@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { getLocalizedAlternates } from "../../../i18n/alternates";
 import { redirect } from "../../../i18n/navigation";
 import { BUILDER_PRODUCT_ROUTES } from "../../../features/builder/builder-component-routes";
 import { getCurrentUserProfile } from "../auth/get-current-user-profile";
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: t("metaTitle"),
-    alternates: { canonical: "/suggest" },
+    alternates: getLocalizedAlternates(await getLocale(), "/suggest"),
   };
 }
 

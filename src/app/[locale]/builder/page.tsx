@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { getLocalizedAlternates } from "../../../i18n/alternates";
 import { BuilderDashboard } from "./builder-dashboard";
 import { loadBuilderCatalogs } from "./load-builder-catalogs";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
-    alternates: { canonical: "/builder" },
+    alternates: getLocalizedAlternates(await getLocale(), "/builder"),
   };
 }
 

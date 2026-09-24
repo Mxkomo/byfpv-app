@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { getLocalizedAlternates } from "../../i18n/alternates";
 import Image from "next/image";
 import { Link } from "../../i18n/navigation";
 import byfpvIcon from "../logos/ByFPV_logo_white2.png";
@@ -32,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
-    alternates: { canonical: "/" },
+    alternates: getLocalizedAlternates(await getLocale(), "/"),
   };
 }
 

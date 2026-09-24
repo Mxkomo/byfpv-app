@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { getLocalizedAlternates } from "../../../i18n/alternates";
 import { Link } from "../../../i18n/navigation";
 import { getRecentCommunityPosts } from "@/features/community/get-recent-community-posts";
 import { LikeButton } from "./like-button";
@@ -11,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: t("metaTitle"),
-    alternates: { canonical: "/community" },
+    alternates: getLocalizedAlternates(await getLocale(), "/community"),
   };
 }
 

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Link } from "../../../../../../i18n/navigation";
 import { getLocalizedPathname } from "../../../../../../i18n/pathnames";
+import { getLocalizedAlternates } from "../../../../../../i18n/alternates";
 import { loadStackShare } from "../../../../../share-card/share-card-data";
 import {
   buildShareMetadata,
@@ -47,6 +48,7 @@ export async function generateMetadata({
 
   return {
     title: `${title} | ByFPV`,
+    alternates: getLocalizedAlternates(locale, `/builder/components/fc-esc-stack/${slug}`),
     ...buildShareMetadata({
       title,
       description:

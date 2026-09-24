@@ -13,6 +13,7 @@ import { SiteFooter } from "./site-footer";
 import { ComparisonCartBadge } from "./comparison-cart-badge";
 import { BuilderComparisonSelectionProvider } from "./[locale]/builder/builder-comparison-selection-provider";
 import { BUILDER_COMPARISON_MAX_PRODUCTS } from "./[locale]/builder/builder-comparison-selection";
+import { SITE_URL } from "../lib/site-url";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = t("description");
 
   return {
-    metadataBase: new URL("https://byfpv.app"),
+    metadataBase: new URL(SITE_URL),
     title: "ByFPV",
     description,
     openGraph: {
