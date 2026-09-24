@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { FilterBarValues } from "./filter-bar-state";
 
 export type FilterBarChipOption = {
@@ -42,6 +43,8 @@ export function FilterBar({
   onRangeChange: (key: string, bound: "min" | "max", value: string) => void;
   onClear: () => void;
 }) {
+  const t = useTranslations("Builder.filters");
+
   if (filters.length === 0) {
     return null;
   }
@@ -50,9 +53,9 @@ export function FilterBar({
     <div className="flex flex-col gap-4 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-semibold text-[var(--byfpv-text)]">
-          Filtres
+          {t("heading")}
           <span className="ml-2 font-normal text-[var(--byfpv-muted)]">
-            {resultCount} résultat{resultCount > 1 ? "s" : ""}
+            {t("resultCount", { count: resultCount })}
           </span>
         </p>
         {hasActiveFilters ? (
@@ -61,7 +64,7 @@ export function FilterBar({
             onClick={onClear}
             className="text-xs font-semibold text-[var(--byfpv-accent)] underline-offset-4 hover:underline"
           >
-            Effacer les filtres
+            {t("clear")}
           </button>
         ) : null}
       </div>
@@ -119,7 +122,7 @@ export function FilterBar({
                     onRangeChange(filter.key, "min", event.target.value)
                   }
                   placeholder={filter.minPlaceholder}
-                  aria-label={`${filter.label} — minimum`}
+                  aria-label={t("rangeMinAriaLabel", { label: filter.label })}
                   className="min-h-10 w-24 rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-bg)] px-2 text-sm text-[var(--byfpv-text)] outline-none focus:border-[var(--byfpv-accent)]"
                 />
                 <span
@@ -143,7 +146,7 @@ export function FilterBar({
                     onRangeChange(filter.key, "max", event.target.value)
                   }
                   placeholder={filter.maxPlaceholder}
-                  aria-label={`${filter.label} — maximum`}
+                  aria-label={t("rangeMaxAriaLabel", { label: filter.label })}
                   className="min-h-10 w-24 rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-bg)] px-2 text-sm text-[var(--byfpv-text)] outline-none focus:border-[var(--byfpv-accent)]"
                 />
                 <span className="text-xs text-[var(--byfpv-muted)]">

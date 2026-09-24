@@ -176,7 +176,10 @@ export type BuilderResultWeightSummary = {
 
 export type BuilderResult = {
   status: BuilderResultStatus;
+  /** Libellés français ("une frame"…), conservés pour compatibilité ; les
+   * pages traduites utilisent missingComponentSlugs. */
   missingComponents: string[];
+  missingComponentSlugs: BuilderResultComponentSlug[];
   resolvedComponents: BuilderResultResolvedComponents;
   lines: BuilderResultComponentLine[];
   compatibilityChecks: BuilderResultCompatibilityCheck[];
@@ -422,10 +425,10 @@ const VIDEO_GROUP_SLUGS = new Set<string>([
   "radio-receiver",
 ]);
 
-function getMissingComponents(
+function getMissingComponentConfigs(
   resolvedComponents: BuilderResultResolvedComponents,
 ) {
-  const missingComponents: string[] = [];
+  const missingComponents: ResultComponentConfig[] = [];
 
   for (const config of RESULT_COMPONENT_ORDER) {
     if (config.required === false) continue;
@@ -438,7 +441,7 @@ function getMissingComponents(
       VIDEO_GROUP_SLUGS.has(config.slug)
     ) continue;
     if (!getComponentFromResolved(config, resolvedComponents)) {
-      missingComponents.push(config.missingLabel);
+      missingComponents.push(config);
     }
   }
 
@@ -947,9 +950,25 @@ function hasAllComponents(
     .every((config) => Boolean(getComponentFromResolved(config, components)));
 }
 
-export function formatBuilderWeight(weightGrams: number | null) {
+export type BuilderWeightLabels = Readonly<{
+  unknown: string;
+  partial: (knownWeight: string) => string;
+}>;
+
+// Libellés par défaut (français) ; les pages traduites passent les leurs
+// (messages SpecValue.weightUnknown / weightPartial).
+const FRENCH_WEIGHT_LABELS: BuilderWeightLabels = {
+  unknown: "Poids inconnu",
+  partial: (knownWeight) =>
+    `Poids partiel — certains composants non renseignés (${knownWeight} connus)`,
+};
+
+export function formatBuilderWeight(
+  weightGrams: number | null,
+  labels: BuilderWeightLabels = FRENCH_WEIGHT_LABELS,
+) {
   if (weightGrams === null) {
-    return "Poids inconnu";
+    return labels.unknown;
   }
 
   if (weightGrams >= 1000) {
@@ -968,16 +987,17 @@ export function formatBuilderWeight(weightGrams: number | null) {
  */
 export function formatBuilderWeightSummary(
   weight: BuilderResultWeightSummary,
+  labels: BuilderWeightLabels = FRENCH_WEIGHT_LABELS,
 ): string {
   if (weight.totalGrams !== null) {
-    return formatBuilderWeight(weight.totalGrams);
+    return formatBuilderWeight(weight.totalGrams, labels);
   }
 
   if (weight.knownSubtotalGrams > 0) {
-    return `Poids partiel — certains composants non renseignés (${formatBuilderWeight(weight.knownSubtotalGrams)} connus)`;
+    return labels.partial(formatBuilderWeight(weight.knownSubtotalGrams, labels));
   }
 
-  return "Poids inconnu";
+  return labels.unknown;
 }
 
 export function getBuilderResult(
@@ -986,7 +1006,9 @@ export function getBuilderResult(
   t: CompatTranslator,
 ): BuilderResult {
   const resolvedComponents = getResolvedComponents(selection, catalogs);
-  const missingComponents = getMissingComponents(resolvedComponents);
+  const missingComponentConfigs = getMissingComponentConfigs(resolvedComponents);
+  const missingComponents = missingComponentConfigs.map((config) => config.missingLabel);
+  const missingComponentSlugs = missingComponentConfigs.map((config) => config.slug);
   const lines = getResultLines(resolvedComponents);
   const price = getPriceSummary(lines);
   const weight = getWeightSummary(lines);
@@ -995,6 +1017,7 @@ export function getBuilderResult(
     return {
       status: "incomplete",
       missingComponents,
+      missingComponentSlugs,
       resolvedComponents,
       lines,
       compatibilityChecks: [],
@@ -1020,6 +1043,7 @@ export function getBuilderResult(
   return {
     status: overallStatus,
     missingComponents: [],
+    missingComponentSlugs: [],
     resolvedComponents,
     lines,
     compatibilityChecks,

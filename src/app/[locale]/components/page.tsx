@@ -71,16 +71,16 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-function formatNullableText(value: string | null) {
-  return value ?? "Non communiqué";
+function formatNullableText(value: string | null, notSpecified: string) {
+  return value ?? notSpecified;
 }
 
-function formatNullableUnit(value: number | null, unit: string) {
-  return value === null ? "Non communiqué" : `${value} ${unit}`;
+function formatNullableUnit(value: number | null, unit: string, notSpecified: string) {
+  return value === null ? notSpecified : `${value} ${unit}`;
 }
 
-function formatDischargeRate(value: number | null) {
-  return value === null ? "Non communiqué" : `${value}C`;
+function formatDischargeRate(value: number | null, notSpecified: string) {
+  return value === null ? notSpecified : `${value}C`;
 }
 
 function formatBatteryCellRange(minCells: number, maxCells: number) {
@@ -90,9 +90,10 @@ function formatBatteryCellRange(minCells: number, maxCells: number) {
 function formatNullableBatteryCellRange(
   minCells: number | null,
   maxCells: number | null,
+  notSpecified: string,
 ) {
   return minCells === null || maxCells === null
-    ? "Non communiqué"
+    ? notSpecified
     : formatBatteryCellRange(minCells, maxCells);
 }
 
@@ -189,6 +190,7 @@ async function FrameCard({
 }) {
   const t = await getTranslations("Common");
   const tSpecs = await getTranslations("Builder.specs");
+  const notSpecified = (await getTranslations("SpecValue"))("notSpecified");
   const specifications = frame.specifications;
   const price = resolvePriceDisplay({
     marketOffers,
@@ -219,11 +221,11 @@ async function FrameCard({
         },
         {
           label: tSpecs("weight"),
-          value: formatNullableUnit(specifications.frame_weight_grams, "g"),
+          value: formatNullableUnit(specifications.frame_weight_grams, "g", notSpecified),
         },
         {
           label: tSpecs("format"),
-          value: formatNullableText(specifications.frame_format),
+          value: formatNullableText(specifications.frame_format, notSpecified),
         },
       ]}
     />
@@ -289,6 +291,7 @@ async function PropellerCard({
 }) {
   const t = await getTranslations("Common");
   const tSpecs = await getTranslations("Builder.specs");
+  const notSpecified = (await getTranslations("SpecValue"))("notSpecified");
   const specifications = propeller.specifications;
   const price = resolvePriceDisplay({
     marketOffers,
@@ -318,7 +321,7 @@ async function PropellerCard({
         { label: tSpecs("diameter"), value: `${specifications.diameter_inches}″` },
         {
           label: tSpecs("pitch"),
-          value: formatNullableUnit(specifications.pitch_inches, "″"),
+          value: formatNullableUnit(specifications.pitch_inches, "″", notSpecified),
         },
         { label: tSpecs("bladeCount"), value: String(specifications.blade_count) },
         { label: tSpecs("material"), value: specifications.material },
@@ -336,6 +339,7 @@ async function BatteryCard({
 }) {
   const t = await getTranslations("Common");
   const tSpecs = await getTranslations("Builder.specs");
+  const notSpecified = (await getTranslations("SpecValue"))("notSpecified");
   const specifications = battery.specifications;
   const price = resolvePriceDisplay({
     marketOffers,
@@ -366,7 +370,7 @@ async function BatteryCard({
         { label: tSpecs("capacity"), value: `${specifications.capacity_mah} mAh` },
         {
           label: tSpecs("dischargeContinuous"),
-          value: formatDischargeRate(specifications.continuous_discharge_c),
+          value: formatDischargeRate(specifications.continuous_discharge_c, notSpecified),
         },
         {
           label: tSpecs("weight"),
@@ -433,6 +437,7 @@ async function FlightControllerCard({
 }) {
   const t = await getTranslations("Common");
   const tSpecs = await getTranslations("Builder.specs");
+  const notSpecified = (await getTranslations("SpecValue"))("notSpecified");
   const specifications = flightController.specifications;
   const price = resolvePriceDisplay({
     marketOffers,
@@ -467,7 +472,7 @@ async function FlightControllerCard({
           label: tSpecs("uart"),
           value:
             specifications.uart_count === null
-              ? "Non communiqué"
+              ? notSpecified
               : String(specifications.uart_count),
         },
         {
@@ -539,6 +544,7 @@ async function VideoTransmitterCard({
 }) {
   const t = await getTranslations("Common");
   const tSpecs = await getTranslations("Builder.specs");
+  const notSpecified = (await getTranslations("SpecValue"))("notSpecified");
   const specifications = videoTransmitter.specifications;
   const price = resolvePriceDisplay({
     marketOffers,
@@ -576,7 +582,7 @@ async function VideoTransmitterCard({
         { label: tSpecs("frequency"), value: specifications.frequency_band },
         {
           label: tSpecs("weight"),
-          value: formatNullableUnit(specifications.vtx_weight_grams, "g"),
+          value: formatNullableUnit(specifications.vtx_weight_grams, "g", notSpecified),
         },
       ]}
     />
@@ -592,6 +598,7 @@ async function GpsModuleCard({
 }) {
   const t = await getTranslations("Common");
   const tSpecs = await getTranslations("Builder.specs");
+  const notSpecified = (await getTranslations("SpecValue"))("notSpecified");
   const specifications = gpsModule.specifications;
   const price = resolvePriceDisplay({
     marketOffers,
@@ -631,7 +638,7 @@ async function GpsModuleCard({
           label: tSpecs("weight"),
           value:
             specifications.gps_weight_grams === null
-              ? "Non communiqué"
+              ? notSpecified
               : `${specifications.gps_weight_grams} g`,
         },
       ]}
@@ -648,6 +655,7 @@ async function BuzzerCard({
 }) {
   const t = await getTranslations("Common");
   const tSpecs = await getTranslations("Builder.specs");
+  const notSpecified = (await getTranslations("SpecValue"))("notSpecified");
   const specifications = buzzer.specifications;
   const price = resolvePriceDisplay({
     marketOffers,
@@ -677,20 +685,21 @@ async function BuzzerCard({
           value: formatNullableBatteryCellRange(
             specifications.min_battery_cells,
             specifications.max_battery_cells,
+            notSpecified,
           ),
         },
         {
           label: tSpecs("soundLevel"),
           value:
             specifications.sound_level_db === null
-              ? "Non communiqué"
+              ? notSpecified
               : `${specifications.sound_level_db} dB`,
         },
         {
           label: tSpecs("weight"),
           value:
             specifications.buzzer_weight_grams === null
-              ? "Non communiqué"
+              ? notSpecified
               : `${specifications.buzzer_weight_grams} g`,
         },
       ]}
@@ -707,6 +716,7 @@ async function FpvCameraCard({
 }) {
   const t = await getTranslations("Common");
   const tSpecs = await getTranslations("Builder.specs");
+  const notSpecified = (await getTranslations("SpecValue"))("notSpecified");
   const specifications = fpvCamera.specifications;
   const price = resolvePriceDisplay({
     marketOffers,
@@ -737,11 +747,11 @@ async function FpvCameraCard({
         { label: tSpecs("resolution"), value: specifications.video_resolution },
         {
           label: tSpecs("format"),
-          value: formatNullableText(specifications.camera_format),
+          value: formatNullableText(specifications.camera_format, notSpecified),
         },
         {
           label: tSpecs("weight"),
-          value: formatNullableUnit(specifications.camera_weight_grams, "g"),
+          value: formatNullableUnit(specifications.camera_weight_grams, "g", notSpecified),
         },
       ]}
     />
@@ -804,6 +814,7 @@ async function DigitalVtxSystemCard({
 }) {
   const t = await getTranslations("Common");
   const tSpecs = await getTranslations("Builder.specs");
+  const notSpecified = (await getTranslations("SpecValue"))("notSpecified");
   const specifications = digitalVtxSystem.specifications;
   const price = resolvePriceDisplay({
     marketOffers,
@@ -837,11 +848,11 @@ async function DigitalVtxSystemCard({
         { label: tSpecs("maxResolution"), value: specifications.max_resolution },
         {
           label: tSpecs("latency"),
-          value: formatNullableUnit(specifications.latency_ms, "ms"),
+          value: formatNullableUnit(specifications.latency_ms, "ms", notSpecified),
         },
         {
           label: tSpecs("weight"),
-          value: formatNullableUnit(specifications.weight_grams, "g"),
+          value: formatNullableUnit(specifications.weight_grams, "g", notSpecified),
         },
       ]}
     />

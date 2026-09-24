@@ -239,9 +239,10 @@ function formatCellRange(minCellCount: number, maxCellCount: number) {
 function formatNullableCellRange(
   minCellCount: number | null,
   maxCellCount: number | null,
+  t: CompatTranslator,
 ) {
   return minCellCount === null || maxCellCount === null
-    ? "non communiqué"
+    ? t("SpecValue.notSpecified")
     : formatCellRange(minCellCount, maxCellCount);
 }
 
@@ -249,12 +250,12 @@ function formatVoltageRange(minVolts: number, maxVolts: number) {
   return `${minVolts}–${maxVolts} V`;
 }
 
-function formatBoolean(value: boolean) {
-  return value ? "Oui" : "Non";
+function formatBoolean(value: boolean, t: CompatTranslator) {
+  return t(value ? "SpecValue.yes" : "SpecValue.no");
 }
 
-function formatDischargeRate(value: number | null) {
-  return value === null ? "non communiqué" : `${value}C`;
+function formatDischargeRate(value: number | null, t: CompatTranslator) {
+  return value === null ? t("SpecValue.notSpecified") : `${value}C`;
 }
 
 function componentMatchesSearch(
@@ -340,7 +341,7 @@ function getDisabledPrerequisiteOptions({
       isSelected: false,
       compatibilityMessages: [],
       incompatibilityMessages: [message],
-      primaryDetails: getFallbackPrimaryDetails(slug, component),
+      primaryDetails: getFallbackPrimaryDetails(slug, component, t),
       secondaryDetails: [],
       t,
     }),
@@ -350,6 +351,7 @@ function getDisabledPrerequisiteOptions({
 function getFallbackPrimaryDetails(
   slug: SelectableComponentRouteSlug,
   component: BuilderCatalogComponent,
+  t: CompatTranslator,
 ) {
   switch (slug) {
     case "frame": {
@@ -359,11 +361,11 @@ function getFallbackPrimaryDetails(
         { labelKey: "size", value: `${frame.specifications.wheelbase_mm} mm` },
         {
           labelKey: "maxPropeller",
-          value: `${frame.specifications.max_prop_size_inches} pouces`,
+          value: t("SpecValue.inches", { value: frame.specifications.max_prop_size_inches }),
         },
         {
           labelKey: "format",
-          value: frame.specifications.frame_format ?? "Non communiqué",
+          value: frame.specifications.frame_format ?? t("SpecValue.notSpecified"),
         },
       ];
     }
@@ -373,14 +375,14 @@ function getFallbackPrimaryDetails(
       return [
         {
           labelKey: "diameter",
-          value: `${propeller.specifications.diameter_inches} pouces`,
+          value: t("SpecValue.inches", { value: propeller.specifications.diameter_inches }),
         },
         {
           labelKey: "pitch",
           value:
             propeller.specifications.pitch_inches === null
-              ? "Non communiqué"
-              : `${propeller.specifications.pitch_inches} pouces`,
+              ? t("SpecValue.notSpecified")
+              : t("SpecValue.inches", { value: propeller.specifications.pitch_inches }),
         },
         { labelKey: "bladeCount", value: String(propeller.specifications.blade_count) },
       ];
@@ -434,7 +436,7 @@ function getFallbackPrimaryDetails(
           labelKey: "uart",
           value:
             specifications.uart_count === null
-              ? "Non communiqué"
+              ? t("SpecValue.notSpecified")
               : String(specifications.uart_count),
         },
         {
@@ -486,9 +488,16 @@ function getFallbackPrimaryDetails(
           value: formatNullableCellRange(
             buzzer.specifications.min_battery_cells,
             buzzer.specifications.max_battery_cells,
+            t,
           ),
         },
-        { labelKey: "soundLevel", value: `${buzzer.specifications.sound_level_db} dB` },
+        {
+          labelKey: "soundLevel",
+          value:
+            buzzer.specifications.sound_level_db === null
+              ? t("SpecValue.notSpecified")
+              : `${buzzer.specifications.sound_level_db} dB`,
+        },
       ];
     }
     case "fpv-camera": {
@@ -498,7 +507,7 @@ function getFallbackPrimaryDetails(
         { labelKey: "videoSystem", value: fpvCamera.specifications.video_system },
         {
           labelKey: "sensor",
-          value: fpvCamera.specifications.sensor_type ?? "non communiqué",
+          value: fpvCamera.specifications.sensor_type ?? t("SpecValue.notSpecified"),
         },
         { labelKey: "resolution", value: fpvCamera.specifications.video_resolution },
       ];
@@ -526,7 +535,7 @@ function getFallbackPrimaryDetails(
         },
         {
           labelKey: "includesAntenna",
-          value: formatBoolean(digitalVtxSystem.specifications.includes_antenna),
+          value: formatBoolean(digitalVtxSystem.specifications.includes_antenna, t),
         },
       ];
     }
@@ -568,14 +577,14 @@ export function getPropellerSelectionOptions({
       primaryDetails: [
         {
           labelKey: "diameter",
-          value: `${propeller.specifications.diameter_inches} pouces`,
+          value: t("SpecValue.inches", { value: propeller.specifications.diameter_inches }),
         },
         {
           labelKey: "pitch",
           value:
             propeller.specifications.pitch_inches === null
-              ? "Non communiqué"
-              : `${propeller.specifications.pitch_inches} pouces`,
+              ? t("SpecValue.notSpecified")
+              : t("SpecValue.inches", { value: propeller.specifications.pitch_inches }),
         },
         {
           labelKey: "bladeCount",
@@ -585,13 +594,13 @@ export function getPropellerSelectionOptions({
       secondaryDetails: [
         {
           labelKey: "mount",
-          value: propeller.specifications.mount_type ?? "Non communiqué",
+          value: propeller.specifications.mount_type ?? t("SpecValue.notSpecified"),
         },
         {
           labelKey: "shaftHole",
           value:
             propeller.specifications.shaft_hole_mm === null
-              ? "Non communiqué"
+              ? t("SpecValue.notSpecified")
               : `${propeller.specifications.shaft_hole_mm} mm`,
         },
         {
@@ -662,7 +671,7 @@ export function getMotorSelectionOptions({
       secondaryDetails: [
         {
           labelKey: "propellerMount",
-          value: motor.specifications.propeller_mount_type ?? "Non communiqué",
+          value: motor.specifications.propeller_mount_type ?? t("SpecValue.notSpecified"),
         },
         {
           labelKey: "batteryRange",
@@ -710,9 +719,13 @@ function getBatteryOptions(
         { labelKey: "chemistry", value: option.battery.specifications.chemistry },
         {
           labelKey: "discharge",
-          value:
-            `${formatDischargeRate(option.battery.specifications.continuous_discharge_c)} continu / ` +
-            `${formatDischargeRate(option.battery.specifications.burst_discharge_c)} burst`,
+          value: t("SpecValue.dischargeRates", {
+            continuous: formatDischargeRate(
+              option.battery.specifications.continuous_discharge_c,
+              t,
+            ),
+            burst: formatDischargeRate(option.battery.specifications.burst_discharge_c, t),
+          }),
         },
         {
           labelKey: "weight",
@@ -805,7 +818,7 @@ function getFlightControllerOptions({
           labelKey: "uart",
           value:
             option.flightController.specifications.uart_count === null
-              ? "Non communiqué"
+              ? t("SpecValue.notSpecified")
               : String(option.flightController.specifications.uart_count),
         },
         {
@@ -864,7 +877,7 @@ function getRadioReceiverOptions(
           labelKey: "diversity",
           value:
             option.radioReceiver.specifications.diversity_type ??
-            "non communiqué",
+            t("SpecValue.notSpecified"),
         },
         {
           labelKey: "voltage",
@@ -927,6 +940,7 @@ function getVideoTransmitterOptions({
           value: formatNullableCellRange(
             option.videoTransmitter.specifications.min_battery_cells,
             option.videoTransmitter.specifications.max_battery_cells,
+            t,
           ),
         },
         {
@@ -934,7 +948,7 @@ function getVideoTransmitterOptions({
           value:
             option.videoTransmitter.specifications.uart_count_required ===
             null
-              ? "non communiqué"
+              ? t("SpecValue.notSpecified")
               : String(
                   option.videoTransmitter.specifications.uart_count_required,
                 ),
@@ -943,7 +957,7 @@ function getVideoTransmitterOptions({
           labelKey: "antennaConnector",
           value:
             option.videoTransmitter.specifications.antenna_connector ??
-            "non communiqué",
+            t("SpecValue.notSpecified"),
         },
       ],
     }),
@@ -997,14 +1011,14 @@ function getGpsOptions({
           labelKey: "frequency",
           value:
             option.gpsModule.specifications.update_rate_hz === null
-              ? "Non communiqué"
+              ? t("SpecValue.notSpecified")
               : `${option.gpsModule.specifications.update_rate_hz} Hz`,
         },
         {
           labelKey: "weight",
           value:
             option.gpsModule.specifications.gps_weight_grams === null
-              ? "Non communiqué"
+              ? t("SpecValue.notSpecified")
               : `${option.gpsModule.specifications.gps_weight_grams} g`,
         },
       ],
@@ -1039,13 +1053,14 @@ function getBuzzerOptions(
           value: formatNullableCellRange(
             option.buzzer.specifications.min_battery_cells,
             option.buzzer.specifications.max_battery_cells,
+            t,
           ),
         },
         {
           labelKey: "soundLevel",
           value:
             option.buzzer.specifications.sound_level_db === null
-              ? "Non communiqué"
+              ? t("SpecValue.notSpecified")
               : `${option.buzzer.specifications.sound_level_db} dB`,
         },
       ],
@@ -1054,17 +1069,17 @@ function getBuzzerOptions(
           labelKey: "interface",
           value:
             option.buzzer.specifications.control_interface ??
-            "Non communiqué",
+            t("SpecValue.notSpecified"),
         },
         {
           labelKey: "selfPowered",
-          value: formatBoolean(option.buzzer.specifications.self_powered),
+          value: formatBoolean(option.buzzer.specifications.self_powered, t),
         },
         {
           labelKey: "weight",
           value:
             option.buzzer.specifications.buzzer_weight_grams === null
-              ? "Non communiqué"
+              ? t("SpecValue.notSpecified")
               : `${option.buzzer.specifications.buzzer_weight_grams} g`,
         },
       ],
@@ -1104,7 +1119,7 @@ function getFpvCameraOptions(
         {
           labelKey: "sensor",
           value:
-            option.fpvCamera.specifications.sensor_type ?? "non communiqué",
+            option.fpvCamera.specifications.sensor_type ?? t("SpecValue.notSpecified"),
         },
         { labelKey: "resolution", value: option.fpvCamera.specifications.video_resolution },
       ],
@@ -1113,20 +1128,20 @@ function getFpvCameraOptions(
           labelKey: "format",
           value:
             option.fpvCamera.specifications.camera_format ??
-            "non communiqué",
+            t("SpecValue.notSpecified"),
         },
         {
           labelKey: "fov",
           value:
             option.fpvCamera.specifications.field_of_view_degrees === null
-              ? "non communiqué"
+              ? t("SpecValue.notSpecified")
               : `${option.fpvCamera.specifications.field_of_view_degrees}°`,
         },
         {
           labelKey: "weight",
           value:
             option.fpvCamera.specifications.camera_weight_grams === null
-              ? "non communiqué"
+              ? t("SpecValue.notSpecified")
               : `${option.fpvCamera.specifications.camera_weight_grams} g`,
         },
       ],
@@ -1166,7 +1181,7 @@ function getVideoAntennaOptions(
           labelKey: "vswr",
           value:
             option.videoAntenna.specifications.vswr === null
-              ? "non communiqué"
+              ? t("SpecValue.notSpecified")
               : String(option.videoAntenna.specifications.vswr),
         },
         { labelKey: "weight", value: `${option.videoAntenna.specifications.antenna_weight_grams} g` },
@@ -1591,11 +1606,11 @@ export function getSelectionPageState({
               { labelKey: "size", value: `${frame.specifications.wheelbase_mm} mm` },
               {
                 labelKey: "maxPropeller",
-                value: `${frame.specifications.max_prop_size_inches} pouces`,
+                value: t("SpecValue.inches", { value: frame.specifications.max_prop_size_inches }),
               },
               {
                 labelKey: "format",
-                value: frame.specifications.frame_format ?? "Non communiqué",
+                value: frame.specifications.frame_format ?? t("SpecValue.notSpecified"),
               },
             ],
             secondaryDetails: [
@@ -1611,7 +1626,7 @@ export function getSelectionPageState({
                 labelKey: "weight",
                 value:
                   frame.specifications.frame_weight_grams === null
-                    ? "Non communiqué"
+                    ? t("SpecValue.notSpecified")
                     : `${frame.specifications.frame_weight_grams} g`,
               },
             ],
@@ -1714,26 +1729,28 @@ export function getSelectionPageState({
             primaryDetails: getFallbackPrimaryDetails(
               "digital-vtx-system",
               digitalVtxSystem,
+              t,
             ),
             secondaryDetails: [
               {
                 labelKey: "includesGoggles",
                 value: formatBoolean(
                   digitalVtxSystem.specifications.includes_goggles,
+                  t,
                 ),
               },
               {
                 labelKey: "latency",
                 value:
                   digitalVtxSystem.specifications.latency_ms === null
-                    ? "non communiqué"
+                    ? t("SpecValue.notSpecified")
                     : `${digitalVtxSystem.specifications.latency_ms} ms`,
               },
               {
                 labelKey: "weight",
                 value:
                   digitalVtxSystem.specifications.weight_grams === null
-                    ? "non communiqué"
+                    ? t("SpecValue.notSpecified")
                     : `${digitalVtxSystem.specifications.weight_grams} g`,
               },
             ],

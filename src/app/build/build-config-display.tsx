@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { resolveSavedBuilderConfiguration } from "../[locale]/builder/saved-builder-configurations";
 import { createFrenchCompatTranslator } from "../[locale]/builder/builder-component-comparison";
 import type { SavedBuilderConfiguration } from "../[locale]/builder/saved-builder-configurations";
@@ -9,21 +10,35 @@ import {
 } from "@/features/builder/builder-result";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
 
-export function formatNullablePrice(priceCents: number | null) {
-  return priceCents === null ? "Prix inconnu" : formatComponentPrice(priceCents);
+export function formatNullablePrice(
+  priceCents: number | null,
+  unknownLabel = "Prix inconnu",
+) {
+  return priceCents === null ? unknownLabel : formatComponentPrice(priceCents);
 }
 
 // Rendu partagé de la configuration résolue d'un build (compatibilité, poids,
 // prix, composants) — utilisé par /build/[buildId] (page publique en lecture
 // seule) et /community/[postId] (post communautaire, Phase A Étape 5), qui
 // affichent tous deux "la configuration du build lié" de la même façon.
-export function BuildConfigDisplay({
+export async function BuildConfigDisplay({
   build,
   catalogs,
 }: {
   build: SavedBuilderConfiguration;
   catalogs: BuilderCatalogs;
 }) {
+  const [t, tResult, tCategories, tSpec] = await Promise.all([
+    getTranslations("BuildConfigDisplay"),
+    getTranslations("Builder.result"),
+    getTranslations("Builder.categories"),
+    getTranslations("SpecValue"),
+  ]);
+  const weightLabels = {
+    unknown: tSpec("weightUnknown"),
+    partial: (knownWeight: string) => tSpec("weightPartial", { knownWeight }),
+  };
+  const unknownPrice = tSpec("unknownPrice");
   const resolution = resolveSavedBuilderConfiguration(build, catalogs);
   const result = getBuilderResult(
     resolution.sanitizedSelection,
@@ -32,12 +47,8 @@ export function BuildConfigDisplay({
   );
   const statusLabel =
     result.status === "incomplete"
-      ? "Configuration incomplète"
-      : result.status === "compatible"
-        ? "Compatible"
-        : result.status === "missing-data"
-          ? "Compatibilité partielle — données manquantes"
-          : "Incompatible";
+      ? tResult("incomplete.title")
+      : tResult(`checkStatus.${result.status}`);
 
   return (
     <>
@@ -46,23 +57,23 @@ export function BuildConfigDisplay({
           role="status"
           className="rounded-md border border-amber-500/40 bg-[var(--byfpv-surface-raised)] p-3 text-sm font-semibold leading-6 text-amber-300"
         >
-          Stack retirée — {resolution.withdrawnStack.bundleModel}.
+          {t("withdrawnStack", { model: resolution.withdrawnStack.bundleModel })}
         </p>
       ) : null}
       {resolution.isPartiallySanitized ? (
         <p className="text-sm font-semibold leading-6 text-[var(--byfpv-text)]">
-          Certains composants ne sont plus disponibles ou compatibles.
+          {t("partiallySanitized")}
         </p>
       ) : null}
 
       {result.status === "incomplete" ? (
         <section className="byfpv-builder-panel p-5">
           <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-            Configuration incomplète
+            {tResult("incomplete.title")}
           </h2>
           <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-[var(--byfpv-muted)]">
-            {result.missingComponents.map((component) => (
-              <li key={component}>{component}</li>
+            {result.missingComponentSlugs.map((slug) => (
+              <li key={slug}>{tResult(`missingComponent.${slug}`)}</li>
             ))}
           </ul>
         </section>
@@ -71,7 +82,7 @@ export function BuildConfigDisplay({
       <section className="grid gap-4 sm:grid-cols-3">
         <article className="byfpv-builder-panel p-5">
           <h2 className="text-xl font-bold tracking-normal text-[var(--byfpv-text)]">
-            Compatibilité
+            {t("compatibility")}
           </h2>
           <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
             {statusLabel}
@@ -79,18 +90,18 @@ export function BuildConfigDisplay({
         </article>
         <article className="byfpv-builder-panel p-5">
           <h2 className="text-xl font-bold tracking-normal text-[var(--byfpv-text)]">
-            Poids total
+            {t("totalWeight")}
           </h2>
           <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
-            {formatBuilderWeightSummary(result.weight)}
+            {formatBuilderWeightSummary(result.weight, weightLabels)}
           </p>
         </article>
         <article className="byfpv-builder-panel p-5">
           <h2 className="text-xl font-bold tracking-normal text-[var(--byfpv-text)]">
-            Prix total
+            {t("totalPrice")}
           </h2>
           <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
-            {formatNullablePrice(result.price.totalCents)}
+            {formatNullablePrice(result.price.totalCents, unknownPrice)}
           </p>
         </article>
       </section>
@@ -98,13 +109,13 @@ export function BuildConfigDisplay({
       {result.lines.length > 0 ? (
         <section>
           <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">
-            Composants
+            {t("components")}
           </h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {result.lines.map((line) => (
               <article key={line.slug} className="byfpv-builder-panel p-5">
                 <p className="text-sm font-semibold text-[var(--byfpv-muted)]">
-                  {line.category}
+                  {tCategories(line.slug)}
                 </p>
                 <h3 className="mt-1 break-words text-lg font-bold tracking-normal text-[var(--byfpv-text)]">
                   {line.brand} — {line.model}
@@ -112,7 +123,7 @@ export function BuildConfigDisplay({
                 <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                   <div>
                     <dt className="font-medium text-[var(--byfpv-muted)]">
-                      Quantité
+                      {tResult("line.quantity")}
                     </dt>
                     <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
                       {line.quantity}
@@ -120,18 +131,18 @@ export function BuildConfigDisplay({
                   </div>
                   <div>
                     <dt className="font-medium text-[var(--byfpv-muted)]">
-                      Sous-total prix
+                      {tResult("line.subtotalPrice")}
                     </dt>
                     <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-                      {formatNullablePrice(line.subtotalPriceCents)}
+                      {formatNullablePrice(line.subtotalPriceCents, unknownPrice)}
                     </dd>
                   </div>
                   <div>
                     <dt className="font-medium text-[var(--byfpv-muted)]">
-                      Sous-total poids
+                      {tResult("line.subtotalWeight")}
                     </dt>
                     <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-                      {formatBuilderWeight(line.subtotalWeightGrams)}
+                      {formatBuilderWeight(line.subtotalWeightGrams, weightLabels)}
                     </dd>
                   </div>
                 </dl>

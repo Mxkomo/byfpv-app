@@ -30,6 +30,9 @@ import type { CompatTranslator } from "../../../features/compatibility/resolve-c
 export type BuilderComponentSpecificationRow = {
   key: string;
   labelKey: string;
+  /** Valeur brute d'une spec booléenne : `value` porte alors "Oui"/"Non"
+   * (repli français), à traduire à l'affichage (SpecValue.yes / no). */
+  booleanValue?: boolean;
   /** When set, the rendered label is composed as "{group} — {label}" (see
    * Builder.specs.group), used for FC + ESC bundle rows that fold both
    * components' specs into one component's detail page. */
@@ -110,8 +113,10 @@ function formatNullableVoltageRange(
     : formatVoltageRange(minVolts, maxVolts);
 }
 
+// null => ligne omise (comme toute autre valeur absente de ce module),
+// plutôt qu'un "Non communiqué" en dur non traduit.
 function formatDischargeRate(value: number | null) {
-  return value === null ? "Non communiqué" : `${value}C`;
+  return value === null ? null : `${value}C`;
 }
 
 function formatNullableCellRange(
@@ -119,7 +124,7 @@ function formatNullableCellRange(
   maxCellCount: number | null,
 ) {
   return minCellCount === null || maxCellCount === null
-    ? "Non communiqué"
+    ? null
     : formatCellRange(minCellCount, maxCellCount);
 }
 
@@ -144,8 +149,12 @@ function row(
 ): BuilderComponentSpecificationRow | null {
   const formattedValue = formatBuilderComponentSpecificationValue(value);
 
-  return formattedValue === null || formattedValue === ""
-    ? null
+  if (formattedValue === null || formattedValue === "") {
+    return null;
+  }
+
+  return typeof value === "boolean"
+    ? { key, labelKey, value: formattedValue, booleanValue: value }
     : { key, labelKey, value: formattedValue };
 }
 

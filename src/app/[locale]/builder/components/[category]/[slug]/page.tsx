@@ -161,6 +161,7 @@ export default async function BuilderComponentDetailPage({
 
   const tCategories = await getTranslations("Builder.categories");
   const tSpecs = await getTranslations("Builder.specs");
+  const tSpecValue = await getTranslations("SpecValue");
   const tDetail = await getTranslations("Builder.detail");
   const activeMarket = await getActiveMarketCountryCode();
   let offers: Record<string, BuilderPublicMarketOffer> = {};
@@ -276,7 +277,9 @@ export default async function BuilderComponentDetailPage({
                     : tSpecs(row.labelKey)}
                 </dt>
                 <dd className="mt-1 break-words font-bold text-[var(--byfpv-text)]">
-                  {row.value}
+                  {row.booleanValue === undefined
+                    ? row.value
+                    : tSpecValue(row.booleanValue ? "yes" : "no")}
                 </dd>
               </div>
             ))}

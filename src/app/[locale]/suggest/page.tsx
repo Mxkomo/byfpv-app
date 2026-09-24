@@ -32,8 +32,8 @@ const STATUS_BADGE_CLASSNAMES: Record<ComponentSuggestionStatus, string> = {
   rejected: "bg-[var(--byfpv-surface-raised)] text-[var(--byfpv-danger)]",
 };
 
-function formatSuggestionDate(value: string) {
-  return new Date(value).toLocaleDateString("fr-FR", {
+function formatSuggestionDate(value: string, locale: string) {
+  return new Date(value).toLocaleDateString(locale, {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -41,10 +41,9 @@ function formatSuggestionDate(value: string) {
 }
 
 export default async function SuggestComponentPage() {
-  const profile = await getCurrentUserProfile();
+  const [profile, locale] = await Promise.all([getCurrentUserProfile(), getLocale()]);
 
   if (!profile) {
-    const locale = await getLocale();
     redirect({ href: "/auth?reason=suggest", locale });
   }
 
@@ -104,7 +103,7 @@ export default async function SuggestComponentPage() {
                   <p className="text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
                     {categories.find((c) => c.slug === suggestion.suggestedCategory)
                       ?.title ?? suggestion.suggestedCategory}{" "}
-                    · {formatSuggestionDate(suggestion.createdAt)}
+                    · {formatSuggestionDate(suggestion.createdAt, locale)}
                   </p>
                   {suggestion.comment ? (
                     <p className="text-sm text-[var(--byfpv-muted)]">

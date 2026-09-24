@@ -68,6 +68,7 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
   const tCard = await getTranslations("CatalogComponentCard");
   const tCategories = await getTranslations("Builder.categories");
   const tDetail = await getTranslations("Builder.detail");
+  const notSpecified = (await getTranslations("SpecValue"))("notSpecified");
   const market = await getActiveMarketCountryCode();
   let offers: Record<string, BuilderPublicMarketOffer> = {};
   let allOffers: readonly BuilderPublicComponentMarketOffer[] = [];
@@ -138,9 +139,9 @@ export default async function FcEscStackDetailPage({ params }: { params: Promise
       </div>
     </header>
     <div className="grid gap-5 md:grid-cols-3">
-      <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5"><h2 className="text-xl font-bold text-[var(--byfpv-text)]">Bundle</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{stack.mountPatternMm} · {stack.fcEscConnection} · {stack.stackHeightMm ?? "Hauteur non renseignée"} mm</p></section>
-      <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5"><h2 className="text-xl font-bold text-[var(--byfpv-text)]">Flight Controller</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{fc.mcu} · {fc.gyro} · {fc.uart_count ?? "UART non renseigné"}{fc.uart_count !== null ? " UART" : ""} · {fc.motor_output_count} sorties · {fc.firmware}</p></section>
-      <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5"><h2 className="text-xl font-bold text-[var(--byfpv-text)]">ESC</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{esc.esc_type} · {esc.continuous_current_amps} A · {esc.burst_current_amps} A · {esc.firmware}</p></section>
+      <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5"><h2 className="text-xl font-bold text-[var(--byfpv-text)]">{tDetail("stackBundleHeading")}</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{stack.mountPatternMm} · {stack.fcEscConnection} · {stack.stackHeightMm === null ? notSpecified : `${stack.stackHeightMm} mm`}</p></section>
+      <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5"><h2 className="text-xl font-bold text-[var(--byfpv-text)]">{tCategories("flight-controller")}</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{fc.mcu} · {fc.gyro} · {fc.uart_count === null ? notSpecified : `${fc.uart_count} UART`} · {tDetail("motorOutputs", { count: fc.motor_output_count })} · {fc.firmware}</p></section>
+      <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5"><h2 className="text-xl font-bold text-[var(--byfpv-text)]">{tCategories("esc")}</h2><p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">{esc.esc_type} · {esc.continuous_current_amps} A · {esc.burst_current_amps} A · {esc.firmware}</p></section>
     </div>
     <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
       <h2 className="text-xl font-bold text-[var(--byfpv-text)]">{tDetail("bestPublicOffer")}</h2>

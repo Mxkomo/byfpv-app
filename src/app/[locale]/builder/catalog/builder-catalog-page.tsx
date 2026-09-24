@@ -38,6 +38,7 @@ import {
 } from "../builder-catalog-browser";
 import type { BuilderCatalogs } from "../load-builder-catalogs";
 import { useSanitizedBuilderSelection } from "../use-sanitized-builder-selection";
+import { createSpecValueLabels } from "../spec-value-labels";
 import type { CompatTranslator } from "../../../../features/compatibility/resolve-compatibility-message";
 import type { BuilderSelectionIds } from "../builder-battery-selection";
 
@@ -77,85 +78,55 @@ export function getBuilderCatalogEntryStatesSafely({
 }
 
 const SORT_OPTIONS = [
-  { value: "name-asc", label: "Nom, A à Z" },
-  { value: "name-desc", label: "Nom, Z à A" },
-  { value: "price-asc", label: "Prix croissant" },
-  { value: "price-desc", label: "Prix décroissant" },
-  { value: "weight-asc", label: "Poids croissant" },
-  { value: "weight-desc", label: "Poids décroissant" },
-] as const satisfies readonly { value: BuilderCatalogSort; label: string }[];
+  "name-asc",
+  "name-desc",
+  "price-asc",
+  "price-desc",
+  "weight-asc",
+  "weight-desc",
+] as const satisfies readonly BuilderCatalogSort[];
 
 const STATUS_OPTIONS = [
-  { value: "all", label: "Tous les états" },
-  { value: "compatible", label: "Compatible" },
-  { value: "incompatible", label: "Incompatible" },
-  { value: "selected", label: "Sélectionné" },
-] as const satisfies readonly { value: BuilderCatalogStatus; label: string }[];
+  "all",
+  "compatible",
+  "incompatible",
+  "selected",
+] as const satisfies readonly BuilderCatalogStatus[];
 
-function getStatusLabel(state: BuilderCatalogEntryState) {
-  if (state.isSelected) {
-    return "Sélectionné";
-  }
-
-  if (state.canSelect) {
-    return "Compatible";
-  }
-
-  if (state.isIncompatible) {
-    return "Incompatible";
-  }
-
-  return "Indisponible";
+function getStatusKey(state: BuilderCatalogEntryState) {
+  if (state.isSelected) return "selected";
+  if (state.canSelect) return "compatible";
+  if (state.isIncompatible) return "incompatible";
+  return "unavailable";
 }
 
-function getButtonLabel(state: BuilderCatalogEntryState) {
-  if (state.isSelected) {
-    return "Composant sélectionné";
-  }
-
-  if (state.canSelect) {
-    return "Sélectionner";
-  }
-
-  if (state.isIncompatible) {
-    return "Composant incompatible";
-  }
-
-  return "Composant indisponible";
-}
-
-function getPriceLabel(priceCents: number | null) {
-  return priceCents === null
-    ? "Prix non renseigné"
-    : formatComponentPrice(priceCents);
-}
-
-function getWeightLabel(weightGrams: number | null) {
-  return weightGrams === null
-    ? "Poids non renseigné"
-    : formatBuilderWeight(weightGrams);
+function getButtonKey(state: BuilderCatalogEntryState) {
+  if (state.isSelected) return "selected";
+  if (state.canSelect) return "select";
+  if (state.isIncompatible) return "incompatible";
+  return "unavailable";
 }
 
 function ComponentImage({ state }: { state: BuilderCatalogEntryState }) {
+  const tCommon = useTranslations("Common");
+  const tCard = useTranslations("CatalogComponentCard");
   const entry = state.entry;
+  const imageLabel = tCommon("componentImageAlt", {
+    brand: entry.brand,
+    model: entry.model,
+  });
 
   return (
     <div
       className="flex aspect-[16/9] items-center justify-center rounded-t-md bg-zinc-100 bg-cover bg-center text-sm font-medium text-zinc-500"
       role={entry.imageUrl ? "img" : undefined}
-      aria-label={
-        entry.imageUrl
-          ? `Image de ${entry.brand} ${entry.model}`
-          : "Image à venir"
-      }
+      aria-label={entry.imageUrl ? imageLabel : tCard("imageComingSoon")}
       style={entry.imageUrl ? { backgroundImage: `url(${entry.imageUrl})` } : {}}
     >
       {entry.imageUrl ? (
-        <span className="sr-only">
-          Image de {entry.brand} {entry.model}
-        </span>
+        <span className="sr-only">{imageLabel}</span>
       ) : (
-        "Image à venir"
+        tCard("imageComingSoon")
       )}
     </div>
   );
@@ -170,6 +141,8 @@ function CatalogCard({
 }) {
   const t = useTranslations("Builder.categories");
   const tCard = useTranslations("CatalogComponentCard");
+  const tCatalog = useTranslations("BuilderCatalog");
+  const weightLabels = createSpecValueLabels(useTranslations("SpecValue")).weight;
   const entry = state.entry;
 
   return (
@@ -188,14 +161,18 @@ function CatalogCard({
               </h2>
             </div>
             <p className="rounded-md bg-zinc-100 px-2 py-1 text-xs font-semibold text-zinc-700">
-              {getStatusLabel(state)}
+              {tCatalog(`entryStatus.${getStatusKey(state)}`)}
             </p>
           </div>
           <p className="mt-2 break-words text-sm font-semibold text-zinc-800">
-            {getPriceLabel(entry.priceCents)}
+            {entry.priceCents === null
+              ? tCatalog("priceUnknown")
+              : formatComponentPrice(entry.priceCents)}
           </p>
           <p className="mt-1 break-words text-sm font-semibold text-zinc-800">
-            {getWeightLabel(entry.weightGrams)}
+            {entry.weightGrams === null
+              ? tCatalog("weightUnknown")
+              : formatBuilderWeight(entry.weightGrams, weightLabels)}
           </p>
           {entry.description ? (
             <p className="mt-3 break-words text-sm leading-6 text-zinc-700">
@@ -226,7 +203,7 @@ function CatalogCard({
                 : "border-zinc-950 text-zinc-950 hover:bg-zinc-950 hover:text-white"
             }`}
           >
-            {getButtonLabel(state)}
+            {tCatalog(`entryButton.${getButtonKey(state)}`)}
           </button>
           <Link
             href={entry.detailPath}
@@ -261,6 +238,7 @@ export function BuilderCatalogPage({
   const t = useTranslations("Builder");
   const tCategories = useTranslations("Builder.categories");
   const tRoot = useTranslations();
+  const tCatalog = useTranslations("BuilderCatalog");
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection, resetSelection } = useBuilderSelection();
@@ -349,7 +327,7 @@ export function BuilderCatalogPage({
 
     selectionRef.current = nextSelection;
     setSelection(nextSelection);
-    setSelectionMessage("Composant sélectionné.");
+    setSelectionMessage(tCatalog("componentSelected"));
   };
 
   if (!isReady) {
@@ -361,16 +339,16 @@ export function BuilderCatalogPage({
               href="/builder"
               className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
             >
-              Retour à la configuration
+              {tCatalog("backToConfiguration")}
             </Link>
             <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
-              Catalogue des composants
+              {tCatalog("title")}
             </h1>
             <p
               aria-live="polite"
               className="mt-6 rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700"
             >
-              Restauration de la configuration…
+              {tCatalog("restoring")}
             </p>
           </header>
         </section>
@@ -387,25 +365,23 @@ export function BuilderCatalogPage({
               href="/builder"
               className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
             >
-              Retour à la configuration
+              {tCatalog("backToConfiguration")}
             </Link>
             <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
-              Catalogue des composants
+              {tCatalog("title")}
             </h1>
             <p
               role="alert"
               className="mt-6 rounded-md border border-zinc-200 bg-zinc-50 p-5 text-sm font-semibold leading-6 text-zinc-700"
             >
-              Ce catalogue n’a pas pu être chargé (configuration invalide
-              ou périmée). Réinitialisez votre configuration pour
-              continuer.
+              {tCatalog("loadError")}
             </p>
             <button
               type="button"
               onClick={resetSelection}
               className="mt-4 inline-flex min-h-11 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none transition-colors hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
             >
-              Réinitialiser la configuration
+              {tCatalog("resetConfiguration")}
             </button>
           </header>
         </section>
@@ -427,15 +403,13 @@ export function BuilderCatalogPage({
             href="/builder"
             className="text-sm font-semibold text-zinc-700 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-zinc-300"
           >
-            Retour à la configuration
+            {tCatalog("backToConfiguration")}
           </Link>
           <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">
-            Catalogue des composants
+            {tCatalog("title")}
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-700">
-            Parcours tous les composants disponibles dans le builder, filtre les
-            options selon la configuration courante et ouvre les fiches
-            détaillées sans modifier ta sélection.
+            {tCatalog("subtitle")}
           </p>
         </header>
 
@@ -444,8 +418,7 @@ export function BuilderCatalogPage({
             role="status"
             className="rounded-md border border-zinc-200 bg-zinc-50 p-4 text-sm font-semibold leading-6 text-zinc-700"
           >
-            Certains filtres de l’URL n’étaient pas valides et ont été
-            réinitialisés.
+            {tCatalog("invalidQuery")}
           </p>
         ) : null}
 
@@ -459,7 +432,7 @@ export function BuilderCatalogPage({
               htmlFor="builder-catalog-search"
               className="text-sm font-semibold text-zinc-700"
             >
-              Rechercher des composants
+              {tCatalog("searchLabel")}
             </label>
             <input
               id="builder-catalog-search"
@@ -476,7 +449,7 @@ export function BuilderCatalogPage({
               htmlFor="builder-catalog-category"
               className="text-sm font-semibold text-zinc-700"
             >
-              Catégorie
+              {tCatalog("categoryLabel")}
             </label>
             <select
               id="builder-catalog-category"
@@ -484,7 +457,7 @@ export function BuilderCatalogPage({
               defaultValue={parsedQuery.query.category ?? ""}
               className="mt-2 min-h-12 w-full rounded-md border border-zinc-300 px-4 py-2 text-base text-zinc-950 outline-none focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300"
             >
-              <option value="">Toutes les catégories</option>
+              <option value="">{tCatalog("allCategories")}</option>
               {BUILDER_COMPONENT_ROUTES.map((route) => (
                 <option key={route.slug} value={route.slug}>
                   {tCategories(route.slug)}
@@ -498,7 +471,7 @@ export function BuilderCatalogPage({
               htmlFor="builder-catalog-sort"
               className="text-sm font-semibold text-zinc-700"
             >
-              Tri
+              {tCatalog("sortLabel")}
             </label>
             <select
               id="builder-catalog-sort"
@@ -507,8 +480,8 @@ export function BuilderCatalogPage({
               className="mt-2 min-h-12 w-full rounded-md border border-zinc-300 px-4 py-2 text-base text-zinc-950 outline-none focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300"
             >
               {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
+                <option key={option} value={option}>
+                  {tCatalog(`sort.${option}`)}
                 </option>
               ))}
             </select>
@@ -519,7 +492,7 @@ export function BuilderCatalogPage({
               htmlFor="builder-catalog-status"
               className="text-sm font-semibold text-zinc-700"
             >
-              État
+              {tCatalog("statusLabel")}
             </label>
             <select
               id="builder-catalog-status"
@@ -528,8 +501,8 @@ export function BuilderCatalogPage({
               className="mt-2 min-h-12 w-full rounded-md border border-zinc-300 px-4 py-2 text-base text-zinc-950 outline-none focus:border-zinc-950 focus:ring-2 focus:ring-zinc-300"
             >
               {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
+                <option key={option} value={option}>
+                  {tCatalog(`statusFilter.${option}`)}
                 </option>
               ))}
             </select>
@@ -540,13 +513,13 @@ export function BuilderCatalogPage({
               type="submit"
               className="inline-flex min-h-11 items-center justify-center rounded-md border border-zinc-950 px-4 py-2 text-sm font-semibold text-zinc-950 outline-none transition-colors hover:bg-zinc-950 hover:text-white focus:ring-2 focus:ring-zinc-300"
             >
-              Appliquer les filtres
+              {tCatalog("applyFilters")}
             </button>
             <Link
               href="/builder/catalog"
               className="inline-flex min-h-11 items-center justify-center rounded-md border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 outline-none transition-colors hover:border-zinc-950 hover:text-zinc-950 focus:ring-2 focus:ring-zinc-300"
             >
-              Réinitialiser les filtres
+              {tCatalog("resetFilters")}
             </Link>
           </div>
         </form>
@@ -559,16 +532,15 @@ export function BuilderCatalogPage({
             className="rounded-md border border-zinc-200 bg-zinc-50 p-4 text-sm font-semibold leading-6 text-zinc-700"
           >
             {visibleStates.length === 0
-              ? "Aucun composant ne correspond aux filtres."
-              : `${visibleStates.length} composant${
-                  visibleStates.length > 1 ? "s" : ""
-                } affiché${visibleStates.length > 1 ? "s" : ""} sur ${
-                  entries.length
-                }.`}
+              ? tCatalog("noResults")
+              : tCatalog("resultSummary", {
+                  visible: visibleStates.length,
+                  total: entries.length,
+                })}
           </p>
           {parsedQuery.query.query ? (
             <p className="text-sm leading-6 text-zinc-600">
-              Recherche active : {parsedQuery.query.query}
+              {tCatalog("activeSearch", { query: parsedQuery.query.query })}
             </p>
           ) : null}
           {activeCategory ? (

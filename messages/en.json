@@ -478,7 +478,12 @@
       "no": "No",
       "systemBrand": "System brand",
       "includesGoggles": "Includes goggles",
-      "latency": "Latency"
+      "latency": "Latency",
+      "heading": "Filters",
+      "resultCount": "{count, plural, one {# result} other {# results}}",
+      "clear": "Clear filters",
+      "rangeMinAriaLabel": "{label} — minimum",
+      "rangeMaxAriaLabel": "{label} — maximum"
     },
     "detail": {
       "backToSelection": "Back to selection",
@@ -538,7 +543,9 @@
         "unavailable": "Unavailable",
         "viewOffer": "View offer",
         "unknownPrice": "Unknown price"
-      }
+      },
+      "stackBundleHeading": "Bundle",
+      "motorOutputs": "{count, plural, one {# motor output} other {# motor outputs}}"
     },
     "result": {
       "backToConfiguration": "Back to configuration",
@@ -608,6 +615,22 @@
         "subtotalPrice": "Price subtotal",
         "unitWeight": "Unit weight",
         "subtotalWeight": "Weight subtotal"
+      },
+      "missingComponent": {
+        "frame": "a frame",
+        "propeller": "a propeller",
+        "motor": "a motor",
+        "battery": "a compatible battery",
+        "esc": "a compatible ESC",
+        "flight-controller": "a compatible flight controller",
+        "radio-receiver": "a compatible radio receiver",
+        "video-transmitter": "a compatible video transmitter",
+        "gps-module": "a compatible GPS module",
+        "buzzer": "a compatible buzzer",
+        "fpv-camera": "a compatible FPV camera",
+        "video-antenna": "a compatible video antenna",
+        "fc-esc-stack": "a compatible FC + ESC stack",
+        "digital-vtx-system": "a compatible digital video system"
       }
     },
     "saved": {
@@ -1175,5 +1198,71 @@
   },
   "DigitalVtxSystem": {
     "proprietarySystemWarning": "Closed proprietary system — requires compatible {brand} goggles. Check your existing gear before buying."
+  },
+  "SpecValue": {
+    "notSpecified": "Not specified",
+    "inches": "{value} in",
+    "weightUnknown": "Unknown weight",
+    "weightPartial": "Partial weight — some parts have no listed weight ({knownWeight} known)",
+    "unknownPrice": "Unknown price",
+    "yes": "Yes",
+    "no": "No",
+    "dischargeRates": "{continuous} continuous / {burst} burst"
+  },
+  "BuildConfigDisplay": {
+    "withdrawnStack": "Stack withdrawn — {model}.",
+    "partiallySanitized": "Some parts are no longer available or compatible.",
+    "compatibility": "Compatibility",
+    "totalWeight": "Total weight",
+    "totalPrice": "Total price",
+    "components": "Parts"
+  },
+  "BuilderCatalog": {
+    "backToConfiguration": "Back to your build",
+    "title": "Parts catalog",
+    "restoring": "Restoring your build…",
+    "loadError": "This catalog couldn’t be loaded (invalid or outdated build). Reset your build to continue.",
+    "resetConfiguration": "Reset build",
+    "subtitle": "Browse every part available in the builder, filter options against your current build and open detail pages without changing your selection.",
+    "invalidQuery": "Some filters in the URL were invalid and have been reset.",
+    "searchLabel": "Search parts",
+    "categoryLabel": "Category",
+    "allCategories": "All categories",
+    "sortLabel": "Sort",
+    "statusLabel": "Status",
+    "applyFilters": "Apply filters",
+    "resetFilters": "Reset filters",
+    "noResults": "No part matches these filters.",
+    "resultSummary": "{visible, plural, one {# part shown} other {# parts shown}} out of {total}.",
+    "activeSearch": "Active search: {query}",
+    "componentSelected": "Part selected.",
+    "priceUnknown": "Price not listed",
+    "weightUnknown": "Weight not listed",
+    "sort": {
+      "name-asc": "Name, A to Z",
+      "name-desc": "Name, Z to A",
+      "price-asc": "Price, low to high",
+      "price-desc": "Price, high to low",
+      "weight-asc": "Weight, light to heavy",
+      "weight-desc": "Weight, heavy to light"
+    },
+    "statusFilter": {
+      "all": "All statuses",
+      "compatible": "Compatible",
+      "incompatible": "Incompatible",
+      "selected": "Selected"
+    },
+    "entryStatus": {
+      "selected": "Selected",
+      "compatible": "Compatible",
+      "incompatible": "Incompatible",
+      "unavailable": "Unavailable"
+    },
+    "entryButton": {
+      "selected": "Part selected",
+      "select": "Select",
+      "incompatible": "Incompatible part",
+      "unavailable": "Unavailable part"
+    }
   }
 }

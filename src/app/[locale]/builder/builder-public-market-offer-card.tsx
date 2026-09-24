@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import {
   createBuilderPublicMarketOfferPath,
   formatBuilderPublicMarketOfferProviderLabel,
@@ -6,11 +6,11 @@ import {
 } from "../../../features/builder/builder-public-market-offer";
 import { formatComponentPrice } from "../../../features/builder/format-component-price";
 
-function formatUpdatedAt(updatedAt: string, fallback: string) {
+function formatUpdatedAt(updatedAt: string, fallback: string, locale: string) {
   const date = new Date(updatedAt);
   return Number.isNaN(date.getTime())
     ? fallback
-    : new Intl.DateTimeFormat("fr-FR", {
+    : new Intl.DateTimeFormat(locale, {
         dateStyle: "medium",
         timeZone: "Europe/Paris",
       }).format(date);
@@ -23,6 +23,7 @@ export async function BuilderPublicMarketOfferCard({
   offer: BuilderPublicMarketOffer | null;
   compact?: boolean;
 }) {
+  const locale = await getLocale();
   const t = await getTranslations("Builder.detail.offer");
   const tDetail = await getTranslations("Builder.detail");
 
@@ -89,7 +90,7 @@ export async function BuilderPublicMarketOfferCard({
             <div>
               <dt className="text-[var(--byfpv-muted)]">{t("updatedAt")}</dt>
               <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-                {formatUpdatedAt(offer.updatedAt, t("unknownValue"))}
+                {formatUpdatedAt(offer.updatedAt, t("unknownValue"), locale)}
               </dd>
             </div>
           ) : null}

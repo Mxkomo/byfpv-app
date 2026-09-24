@@ -329,10 +329,14 @@ export function createBuilderComponentComparisonRows(
   }
 
   return keys.map((key) => {
-    const values = details.map(
-      (detail) =>
-        detail.specificationRows.find((row) => row.key === key)?.value ?? null,
-    );
+    const values = details.map((detail) => {
+      const row = detail.specificationRows.find((item) => item.key === key);
+      if (!row) return null;
+
+      return row.booleanValue === undefined
+        ? row.value
+        : t(row.booleanValue ? "SpecValue.yes" : "SpecValue.no");
+    });
 
     return {
       key,

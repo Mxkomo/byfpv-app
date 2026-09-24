@@ -33,6 +33,7 @@ import { useSavedBuilderConfigurations } from "../saved-builder-configurations-p
 import { getSavedBuilderConfigurationNameValidationError } from "../saved-builder-configurations";
 import { OpenAllOffersButton } from "../open-all-offers-button";
 import { VideoAntennaPolarizationNotice } from "../components/video-antenna-polarization-notice";
+import { createSpecValueLabels } from "../spec-value-labels";
 
 const SECONDARY_BUTTON_CLASSNAME =
   "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
@@ -71,8 +72,8 @@ const CHECK_ID_CATEGORY_SLUGS: Record<string, string[]> = {
   "video-transmitter-video-antenna": ["video-transmitter", "video-antenna"],
 };
 
-function formatNullablePrice(priceCents: number | null) {
-  return priceCents === null ? "Prix inconnu" : formatComponentPrice(priceCents);
+function formatNullablePrice(priceCents: number | null, unknownLabel: string) {
+  return priceCents === null ? unknownLabel : formatComponentPrice(priceCents);
 }
 
 export function ResultLineCard({
@@ -86,6 +87,7 @@ export function ResultLineCard({
   const tCategories = useTranslations("Builder.categories");
   const tOffer = useTranslations("Builder.detail.offer");
   const tCard = useTranslations("CatalogComponentCard");
+  const specLabels = createSpecValueLabels(useTranslations("SpecValue"));
   const detailPath =
     line.slug === "fc-esc-stack"
       ? `/builder/components/fc-esc-stack/${encodeURIComponent(line.componentSlug)}`
@@ -118,7 +120,7 @@ export function ResultLineCard({
               {tOffer("priceListing")}
             </dt>
             <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-              {formatNullablePrice(listingPrice)}
+              {formatNullablePrice(listingPrice, specLabels.unknownPrice)}
             </dd>
             <p className="mt-1 text-xs leading-5 text-[var(--byfpv-muted)]">
               {t("listingPriceNotice")}
@@ -128,19 +130,19 @@ export function ResultLineCard({
         <div>
           <dt className="font-medium text-[var(--byfpv-muted)]">{t("unitPrice")}</dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-            {formatNullablePrice(publicUnitPrice)}
+            {formatNullablePrice(publicUnitPrice, specLabels.unknownPrice)}
           </dd>
         </div>
         <div>
           <dt className="font-medium text-[var(--byfpv-muted)]">{t("subtotalPrice")}</dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-            {formatNullablePrice(line.subtotalPriceCents)}
+            {formatNullablePrice(line.subtotalPriceCents, specLabels.unknownPrice)}
           </dd>
         </div>
         <div>
           <dt className="font-medium text-[var(--byfpv-muted)]">{t("unitWeight")}</dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-            {formatBuilderWeight(line.unitWeightGrams)}
+            {formatBuilderWeight(line.unitWeightGrams, specLabels.weight)}
           </dd>
         </div>
         <div>
@@ -148,7 +150,7 @@ export function ResultLineCard({
             {t("subtotalWeight")}
           </dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-            {formatBuilderWeight(line.subtotalWeightGrams)}
+            {formatBuilderWeight(line.subtotalWeightGrams, specLabels.weight)}
           </dd>
         </div>
       </dl>
@@ -190,6 +192,7 @@ export function BuilderResultPage({
   const tDashboard = useTranslations("Builder.dashboard");
   const tCategories = useTranslations("Builder.categories");
   const tRoot = useTranslations();
+  const specLabels = createSpecValueLabels(useTranslations("SpecValue"));
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection, resetSelection, editingBuildId, setEditingBuildId } =
@@ -541,8 +544,8 @@ export function BuilderResultPage({
               {t("incomplete.subtitle")}
             </p>
             <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-[var(--byfpv-muted)]">
-              {result.missingComponents.map((component) => (
-                <li key={component}>{component}</li>
+              {result.missingComponentSlugs.map((slug) => (
+                <li key={slug}>{t(`missingComponent.${slug}`)}</li>
               ))}
             </ul>
           </section>
@@ -562,7 +565,7 @@ export function BuilderResultPage({
                   {tDashboard("summary.totalWeight")}
                 </h2>
                 <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
-                  {formatBuilderWeightSummary(result.weight)}
+                  {formatBuilderWeightSummary(result.weight, specLabels.weight)}
                 </p>
               </article>
               <article className={`min-w-0 ${PANEL_CLASSNAME}`}>
@@ -574,7 +577,7 @@ export function BuilderResultPage({
                       : t("informativeTotalPrice")}
                 </h2>
                 <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
-                  {formatNullablePrice(result.price.totalCents)}
+                  {formatNullablePrice(result.price.totalCents, specLabels.unknownPrice)}
                 </p>
                 {result.price.totalCents !== null && !result.price.isExact ? (
                   <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">

@@ -478,7 +478,12 @@
       "no": "Non",
       "systemBrand": "Marque du système",
       "includesGoggles": "Lunettes incluses",
-      "latency": "Latence"
+      "latency": "Latence",
+      "heading": "Filtres",
+      "resultCount": "{count, plural, one {# résultat} other {# résultats}}",
+      "clear": "Effacer les filtres",
+      "rangeMinAriaLabel": "{label} — minimum",
+      "rangeMaxAriaLabel": "{label} — maximum"
     },
     "detail": {
       "backToSelection": "Retour à la sélection",
@@ -538,7 +543,9 @@
         "unavailable": "Indisponible",
         "viewOffer": "Voir l’offre",
         "unknownPrice": "Prix inconnu"
-      }
+      },
+      "stackBundleHeading": "Ensemble",
+      "motorOutputs": "{count, plural, one {# sortie moteur} other {# sorties moteur}}"
     },
     "result": {
       "backToConfiguration": "Retour à la configuration",
@@ -608,6 +615,22 @@
         "subtotalPrice": "Sous-total prix",
         "unitWeight": "Poids unitaire",
         "subtotalWeight": "Sous-total poids"
+      },
+      "missingComponent": {
+        "frame": "une frame",
+        "propeller": "une hélice",
+        "motor": "un moteur",
+        "battery": "une batterie compatible",
+        "esc": "un ESC compatible",
+        "flight-controller": "un contrôleur de vol compatible",
+        "radio-receiver": "un récepteur radio compatible",
+        "video-transmitter": "un émetteur vidéo compatible",
+        "gps-module": "un module GPS compatible",
+        "buzzer": "un buzzer compatible",
+        "fpv-camera": "une caméra FPV compatible",
+        "video-antenna": "une antenne vidéo compatible",
+        "fc-esc-stack": "une stack FC + ESC compatible",
+        "digital-vtx-system": "un système vidéo numérique compatible"
       }
     },
     "saved": {
@@ -1175,5 +1198,71 @@
   },
   "DigitalVtxSystem": {
     "proprietarySystemWarning": "Système propriétaire fermé — nécessite des lunettes {brand} compatibles. Vérifie ton équipement existant avant achat."
+  },
+  "SpecValue": {
+    "notSpecified": "Non communiqué",
+    "inches": "{value} pouces",
+    "weightUnknown": "Poids inconnu",
+    "weightPartial": "Poids partiel — certains composants non renseignés ({knownWeight} connus)",
+    "unknownPrice": "Prix inconnu",
+    "yes": "Oui",
+    "no": "Non",
+    "dischargeRates": "{continuous} continu / {burst} burst"
+  },
+  "BuildConfigDisplay": {
+    "withdrawnStack": "Stack retirée — {model}.",
+    "partiallySanitized": "Certains composants ne sont plus disponibles ou compatibles.",
+    "compatibility": "Compatibilité",
+    "totalWeight": "Poids total",
+    "totalPrice": "Prix total",
+    "components": "Composants"
+  },
+  "BuilderCatalog": {
+    "backToConfiguration": "Retour à la configuration",
+    "title": "Catalogue des composants",
+    "restoring": "Restauration de la configuration…",
+    "loadError": "Ce catalogue n’a pas pu être chargé (configuration invalide ou périmée). Réinitialisez votre configuration pour continuer.",
+    "resetConfiguration": "Réinitialiser la configuration",
+    "subtitle": "Parcours tous les composants disponibles dans le builder, filtre les options selon la configuration courante et ouvre les fiches détaillées sans modifier ta sélection.",
+    "invalidQuery": "Certains filtres de l’URL n’étaient pas valides et ont été réinitialisés.",
+    "searchLabel": "Rechercher des composants",
+    "categoryLabel": "Catégorie",
+    "allCategories": "Toutes les catégories",
+    "sortLabel": "Tri",
+    "statusLabel": "État",
+    "applyFilters": "Appliquer les filtres",
+    "resetFilters": "Réinitialiser les filtres",
+    "noResults": "Aucun composant ne correspond aux filtres.",
+    "resultSummary": "{visible, plural, one {# composant affiché} other {# composants affichés}} sur {total}.",
+    "activeSearch": "Recherche active : {query}",
+    "componentSelected": "Composant sélectionné.",
+    "priceUnknown": "Prix non renseigné",
+    "weightUnknown": "Poids non renseigné",
+    "sort": {
+      "name-asc": "Nom, A à Z",
+      "name-desc": "Nom, Z à A",
+      "price-asc": "Prix croissant",
+      "price-desc": "Prix décroissant",
+      "weight-asc": "Poids croissant",
+      "weight-desc": "Poids décroissant"
+    },
+    "statusFilter": {
+      "all": "Tous les états",
+      "compatible": "Compatible",
+      "incompatible": "Incompatible",
+      "selected": "Sélectionné"
+    },
+    "entryStatus": {
+      "selected": "Sélectionné",
+      "compatible": "Compatible",
+      "incompatible": "Incompatible",
+      "unavailable": "Indisponible"
+    },
+    "entryButton": {
+      "selected": "Composant sélectionné",
+      "select": "Sélectionner",
+      "incompatible": "Composant incompatible",
+      "unavailable": "Composant indisponible"
+    }
   }
 }
