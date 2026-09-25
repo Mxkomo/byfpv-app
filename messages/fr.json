@@ -948,12 +948,14 @@
     "errors": {
       "invalidCredentials": "Email ou mot de passe incorrect.",
       "alreadyRegistered": "Un compte existe déjà avec cet email.",
-      "passwordTooShort": "Le mot de passe est trop court.",
+      "passwordTooShort": "Le mot de passe doit contenir au moins {min} caractères.",
       "emailNotConfirmed": "Confirme ton email avant de te connecter (vérifie ta boîte mail).",
       "chooseAvailableUsername": "Choisis un pseudo disponible avant de continuer.",
       "tooManyAttempts": "Trop de tentatives : réessaie dans une minute.",
       "sessionUnavailable": "Session non disponible — le profil a déjà été prérempli à l’inscription.",
-      "profileSaveFailed": "Impossible d’enregistrer le profil."
+      "profileSaveFailed": "Impossible d’enregistrer le profil.",
+      "passwordNeedsLetterAndDigit": "Le mot de passe doit contenir au moins une lettre et un chiffre.",
+      "passwordPwned": "Ce mot de passe figure dans une fuite de données connue : choisis-en un autre."
     },
     "usernameField": {
       "label": "Pseudo",
@@ -1018,7 +1020,8 @@
       "saving": "Enregistrement…",
       "saved": "Profil enregistré.",
       "errorChooseUsername": "Choisis un pseudo disponible avant d’enregistrer."
-    }
+    },
+    "passwordRequirements": "Au moins {min} caractères, dont une lettre et un chiffre."
   },
   "MarketSelector": {
     "defaultLabel": "Pays / Marché",

@@ -9,6 +9,11 @@ import { createClient } from "@/lib/supabase/client";
 import { checkUsernameAvailability, completeUserProfile } from "./actions";
 import { COUNTRY_OPTIONS, FLYING_STYLE_OPTIONS } from "./profile-field-options";
 import {
+  getPasswordPolicyErrorKey,
+  getWeakPasswordErrorKey,
+  PASSWORD_MIN_LENGTH,
+} from "./password-policy";
+import {
   getUsernameFormatError,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
@@ -47,8 +52,17 @@ function AuthPageContent() {
   const usernameCheckRef = useRef(0);
   const usernameTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function translateAuthErrorMessage(message: string) {
-    const normalized = message.toLowerCase();
+  function translateAuthError(error: {
+    message: string;
+    code?: string;
+    reasons?: readonly string[];
+  }) {
+    const weakPasswordKey = getWeakPasswordErrorKey(error);
+    if (weakPasswordKey) {
+      return t(`errors.${weakPasswordKey}`, { min: PASSWORD_MIN_LENGTH });
+    }
+
+    const normalized = error.message.toLowerCase();
 
     if (normalized.includes("invalid login credentials")) {
       return t("errors.invalidCredentials");
@@ -58,15 +72,11 @@ function AuthPageContent() {
       return t("errors.alreadyRegistered");
     }
 
-    if (normalized.includes("password should be at least")) {
-      return t("errors.passwordTooShort");
-    }
-
     if (normalized.includes("email not confirmed")) {
       return t("errors.emailNotConfirmed");
     }
 
-    return message;
+    return error.message;
   }
 
   useEffect(() => {
@@ -145,7 +155,7 @@ function AuthPageContent() {
       setIsPending(false);
 
       if (signInError) {
-        setError(translateAuthErrorMessage(signInError.message));
+        setError(translateAuthError(signInError));
         return;
       }
 
@@ -156,6 +166,12 @@ function AuthPageContent() {
 
     if (usernameStatus !== "available") {
       setError(t("errors.chooseAvailableUsername"));
+      return;
+    }
+
+    const passwordErrorKey = getPasswordPolicyErrorKey(password);
+    if (passwordErrorKey) {
+      setError(t(`errors.${passwordErrorKey}`, { min: PASSWORD_MIN_LENGTH }));
       return;
     }
 
@@ -177,7 +193,7 @@ function AuthPageContent() {
 
     if (signUpError) {
       setIsPending(false);
-      setError(translateAuthErrorMessage(signUpError.message));
+      setError(translateAuthError(signUpError));
       return;
     }
 
@@ -250,14 +266,26 @@ function AuthPageContent() {
               id="auth-password"
               type="password"
               required
-              minLength={6}
               autoComplete={
                 mode === "sign-in" ? "current-password" : "new-password"
+              }
+              aria-describedby={
+                mode === "sign-up" ? "auth-password-requirements" : undefined
               }
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               className="min-h-12 w-full rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-base text-[var(--byfpv-text)] outline-none focus:border-[var(--byfpv-accent)]"
             />
+            {/* Pas de règle à la connexion : un compte créé avant le
+                passage à 8 caractères doit pouvoir se connecter. */}
+            {mode === "sign-up" ? (
+              <p
+                id="auth-password-requirements"
+                className="text-xs leading-5 text-[var(--byfpv-muted)]"
+              >
+                {t("passwordRequirements", { min: PASSWORD_MIN_LENGTH })}
+              </p>
+            ) : null}
           </div>
 
           {mode === "sign-up" ? (

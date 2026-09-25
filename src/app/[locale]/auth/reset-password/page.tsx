@@ -5,6 +5,11 @@ import { Link } from "../../../../i18n/navigation";
 import { useRouter } from "../../../../i18n/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import {
+  getPasswordPolicyErrorKey,
+  getWeakPasswordErrorKey,
+  PASSWORD_MIN_LENGTH,
+} from "../password-policy";
 
 export default function ResetPasswordPage() {
   const t = useTranslations("Auth");
@@ -16,18 +21,23 @@ export default function ResetPasswordPage() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [hasSession, setHasSession] = useState<boolean | null>(null);
 
-  function translateResetPasswordErrorMessage(message: string) {
-    const normalized = message.toLowerCase();
-
-    if (normalized.includes("password should be at least")) {
-      return t("errors.passwordTooShort");
+  function translateResetPasswordError(error: {
+    message: string;
+    code?: string;
+    reasons?: readonly string[];
+  }) {
+    const weakPasswordKey = getWeakPasswordErrorKey(error);
+    if (weakPasswordKey) {
+      return t(`errors.${weakPasswordKey}`, { min: PASSWORD_MIN_LENGTH });
     }
+
+    const normalized = error.message.toLowerCase();
 
     if (normalized.includes("should be different")) {
       return t("resetPassword.errorMustDiffer");
     }
 
-    return message;
+    return error.message;
   }
 
   useEffect(() => {
@@ -49,6 +59,12 @@ export default function ResetPasswordPage() {
     event.preventDefault();
     setError(null);
 
+    const passwordErrorKey = getPasswordPolicyErrorKey(password);
+    if (passwordErrorKey) {
+      setError(t(`errors.${passwordErrorKey}`, { min: PASSWORD_MIN_LENGTH }));
+      return;
+    }
+
     if (password !== confirmPassword) {
       setError(t("resetPassword.errorMismatch"));
       return;
@@ -64,7 +80,7 @@ export default function ResetPasswordPage() {
     setIsPending(false);
 
     if (updateError) {
-      setError(translateResetPasswordErrorMessage(updateError.message));
+      setError(translateResetPasswordError(updateError));
       return;
     }
 
@@ -117,12 +133,18 @@ export default function ResetPasswordPage() {
                 id="reset-password-new"
                 type="password"
                 required
-                minLength={6}
                 autoComplete="new-password"
+                aria-describedby="reset-password-requirements"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 className="min-h-12 w-full rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-base text-[var(--byfpv-text)] outline-none focus:border-[var(--byfpv-accent)]"
               />
+              <p
+                id="reset-password-requirements"
+                className="text-xs leading-5 text-[var(--byfpv-muted)]"
+              >
+                {t("passwordRequirements", { min: PASSWORD_MIN_LENGTH })}
+              </p>
             </div>
 
             <div className="flex flex-col gap-2">
@@ -136,7 +158,6 @@ export default function ResetPasswordPage() {
                 id="reset-password-confirm"
                 type="password"
                 required
-                minLength={6}
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}

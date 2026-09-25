@@ -948,12 +948,14 @@
     "errors": {
       "invalidCredentials": "Wrong email or password.",
       "alreadyRegistered": "An account already exists with this email.",
-      "passwordTooShort": "That password is too short.",
+      "passwordTooShort": "Your password must be at least {min} characters long.",
       "emailNotConfirmed": "Confirm your email before logging in (check your inbox).",
       "chooseAvailableUsername": "Pick an available username before continuing.",
       "tooManyAttempts": "Too many attempts — try again in a minute.",
       "sessionUnavailable": "No session available — your profile was already filled in at sign-up.",
-      "profileSaveFailed": "Couldn't save your profile."
+      "profileSaveFailed": "Couldn't save your profile.",
+      "passwordNeedsLetterAndDigit": "Your password must contain at least one letter and one digit.",
+      "passwordPwned": "This password appears in a known data breach — please pick another one."
     },
     "usernameField": {
       "label": "Username",
@@ -1018,7 +1020,8 @@
       "saving": "Saving…",
       "saved": "Profile saved.",
       "errorChooseUsername": "Pick an available username before saving."
-    }
+    },
+    "passwordRequirements": "At least {min} characters, including a letter and a digit."
   },
   "MarketSelector": {
     "defaultLabel": "Country / Market",
