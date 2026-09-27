@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { fetchAllRows } from "../../lib/supabase/fetch-all-rows";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 const CATALOG_COMPONENT_COLUMNS =
   "id, category_id, brand, model, slug, description, image_url, price_cents, specifications";

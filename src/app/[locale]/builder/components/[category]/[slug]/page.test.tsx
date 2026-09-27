@@ -23,7 +23,10 @@ const {
 vi.mock("../../../load-builder-catalogs", () => ({ loadBuilderCatalogs }));
 vi.mock("../../../builder-component-detail", () => ({ resolveBuilderComponentDetail }));
 vi.mock("@/lib/market/market-server", () => ({ getActiveMarketCountryCode }));
-vi.mock("@/features/builder/builder-component-routes", () => ({
+// Partial: the page's own imports (builder-selection-adapters, ...) read the
+// module's other exports now that Vitest resolves "@/" to the same file.
+vi.mock("@/features/builder/builder-component-routes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/builder/builder-component-routes")>()),
   isBuilderComponentRouteSlug: (value: string) =>
     ["frame", "propeller", "motor", "battery", "esc", "flight-controller",
       "radio-receiver", "video-transmitter", "gps-module", "buzzer",

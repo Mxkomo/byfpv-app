@@ -1,6 +1,10 @@
 import { defineConfig, configDefaults } from "vitest/config";
+import { appSourceAlias } from "./vitest.alias";
 
 export default defineConfig({
+  resolve: {
+    alias: [appSourceAlias],
+  },
   test: {
     // next-intl's middleware bundle does a bare `import ... from "next/server"`
     // (no extension). Next.js has no "exports" map for that subpath, so

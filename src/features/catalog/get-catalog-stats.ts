@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { fetchAllRows } from "../../lib/supabase/fetch-all-rows";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 type BrandRow = { brand: string };
 

@@ -47,26 +47,23 @@ vi.mock("next/cache", () => ({ revalidatePath: runtimeMocks.revalidatePath }));
 vi.mock("@/server/provider-product-review/provider-product-review-errors", () => ({
   ProviderProductReviewError: class ProviderProductReviewError extends Error {},
 }));
-vi.mock("@/server/provider-product-review/provider-product-review-ui-access", () => ({
-  ProviderProductReviewUiAccessError:
-    class ProviderProductReviewUiAccessError extends Error {},
-}));
 vi.mock("@/server/provider-product-review/provider-product-review", () => ({
   reviewProviderProduct: vi.fn(),
 }));
+// app/review/actions reaches the runtime through this delegating mock, which
+// forwards to the real getter loaded below with vi.importActual (both paths
+// are the same module now that Vitest resolves "@/").
 vi.mock("@/server/provider-product-review/provider-product-review-runtime", () => ({
   getProviderProductReviewRuntime: (...args: unknown[]) =>
     runtimeMocks.runtimeGetter(...args),
 }));
-vi.mock("@/server/provider-product-variants", () => ({
-  resolveProviderProductMotorVariant: runtimeMocks.resolveVariant,
-  cancelProviderProductMotorVariantResolution: vi.fn(),
-  ProviderProductVariantReviewResolutionError:
-    class ProviderProductVariantReviewResolutionError extends Error {},
-}));
 
+// Same module as "@/server/provider-product-review/provider-product-review-ui-access"
+// (imported that way by app/review/actions): one mock serves both paths.
 vi.mock("./provider-product-review-ui-access", () => ({
   loadProviderProductReviewUiDatabaseConfig: runtimeMocks.loadConfig,
+  ProviderProductReviewUiAccessError:
+    class ProviderProductReviewUiAccessError extends Error {},
 }));
 
 vi.mock("./postgres-provider-product-review-repository", () => ({
@@ -124,6 +121,8 @@ vi.mock("../provider-product-structured-spec-source", () => ({
     runtimeMocks.structuredSpecSourceRepository,
 }));
 
+// Also serves "@/server/provider-product-variants" (app/review/actions): with
+// "@/" resolved, both paths are the same module and may only be mocked once.
 vi.mock("../provider-product-variants", () => ({
   createPostgresProviderProductVariantReviewResolutionRepository:
     runtimeMocks.variantReviewResolutionRepository,
@@ -144,10 +143,11 @@ vi.mock(
   }),
 );
 
-import {
-  getProviderProductReviewRuntime,
-  type ProviderProductReviewRuntime,
-} from "./provider-product-review-runtime";
+import type { ProviderProductReviewRuntime } from "./provider-product-review-runtime";
+
+const { getProviderProductReviewRuntime } = await vi.importActual<
+  typeof import("./provider-product-review-runtime")
+>("./provider-product-review-runtime");
 
 const config = Object.freeze({
   databaseUrl: "postgres://not-contacted.test/provider-product-review-runtime",
