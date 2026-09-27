@@ -3,12 +3,16 @@ import { resolveSavedBuilderConfiguration } from "../[locale]/builder/saved-buil
 import { createFrenchCompatTranslator } from "../[locale]/builder/builder-component-comparison";
 import type { SavedBuilderConfiguration } from "../[locale]/builder/saved-builder-configurations";
 import type { BuilderCatalogs } from "../[locale]/builder/load-builder-catalogs";
+import { resolveBuilderResultLineOffer } from "../[locale]/builder/builder-selection-adapters";
 import {
+  applyBuilderPublicMarketOfferPrices,
   formatBuilderWeight,
   formatBuilderWeightSummary,
   getBuilderResult,
 } from "@/features/builder/builder-result";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
+import { getActiveMarketCountryCode } from "@/lib/market/market-server";
+import { loadBestMarketOffersSafely } from "@/server/builder-public-market-offers";
 
 export function formatNullablePrice(
   priceCents: number | null,
@@ -40,11 +44,28 @@ export async function BuildConfigDisplay({
   };
   const unknownPrice = tSpec("unknownPrice");
   const resolution = resolveSavedBuilderConfiguration(build, catalogs);
-  const result = getBuilderResult(
+  const baseResult = getBuilderResult(
     resolution.sanitizedSelection,
     catalogs,
     createFrenchCompatTranslator(),
   );
+  // Same pricing as the Builder result page: each line gets its best
+  // proposable offer on the visitor's market (cheapest, unavailable offers
+  // left out), and the total is recomputed from those prices. Catalog
+  // price_cents alone is null for every real component, which showed
+  // "Prix inconnu" on every shared build and community post.
+  const marketOffers = await loadBestMarketOffersSafely(
+    await getActiveMarketCountryCode(),
+  );
+  const result = applyBuilderPublicMarketOfferPrices({
+    result: baseResult,
+    offers: baseResult.lines.map((line) =>
+      resolveBuilderResultLineOffer({ line, catalogs, marketOffers }),
+    ),
+  });
+  const unpricedCategories = result.lines
+    .filter((line) => line.priceSource === "unavailable")
+    .map((line) => tCategories(line.slug));
   const statusLabel =
     result.status === "incomplete"
       ? tResult("incomplete.title")
@@ -98,11 +119,36 @@ export async function BuildConfigDisplay({
         </article>
         <article className="byfpv-builder-panel p-5">
           <h2 className="text-xl font-bold tracking-normal text-[var(--byfpv-text)]">
-            {t("totalPrice")}
+            {result.price.totalCents === null
+              ? t("totalPrice")
+              : result.price.isExact
+                ? tResult("exactTotalPrice")
+                : tResult("informativeTotalPrice")}
           </h2>
           <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
             {formatNullablePrice(result.price.totalCents, unknownPrice)}
           </p>
+          {result.price.totalCents !== null && !result.price.isExact ? (
+            <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
+              {tResult("priceNotExactNotice", {
+                exactNote:
+                  result.price.exactSubtotalCents > 0
+                    ? tResult("exactSubtotalNote", {
+                        amount: formatComponentPrice(
+                          result.price.exactSubtotalCents,
+                        ),
+                      })
+                    : "",
+              })}
+            </p>
+          ) : null}
+          {unpricedCategories.length > 0 ? (
+            <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
+              {tResult("excludedFromTotal", {
+                categories: unpricedCategories.join(", "),
+              })}
+            </p>
+          ) : null}
         </article>
       </section>
 
