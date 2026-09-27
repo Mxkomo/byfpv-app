@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Starts a throwaway Supabase stack (project "byfpv-loadtest", API :55421,
-# DB :55422) next to the regular local one, applies the repo migrations,
-# seeds the demo catalog (supabase/seed.sql) and clones it into a synthetic
-# catalog: by default 1000 components and 3 offers each (3000 offers).
+# DB :55422) next to the regular local one, applies the repo migrations and
+# seeds (demo fixtures + the real catalog snapshot), then clones the real
+# catalog into a synthetic one: by default 1000 components and 3 offers each
+# (3000 offers).
 #
 #   scripts/load-test/setup-disposable-db.sh <workdir> [components] [offers_per_component]
 #
@@ -19,11 +20,7 @@ db_url=postgresql://postgres:postgres@127.0.0.1:55422/postgres
 mkdir -p "$workdir/supabase"
 rm -rf "$workdir/supabase/migrations"
 cp -r "$repo/supabase/migrations" "$workdir/supabase/"
-# Data-only fix written against the production rows: it inserts an event for
-# a publication that does not exist in an empty database, so it cannot be
-# replayed from scratch. It carries no schema change.
-rm "$workdir/supabase/migrations/20260901140000_fix_catalog_duplicate_and_titles.sql"
-cp "$repo/supabase/seed.sql" "$workdir/supabase/seed.sql"
+cp "$repo/supabase/seed.sql" "$workdir/supabase/"
 
 cat > "$workdir/supabase/config.toml" <<'EOF'
 project_id = "byfpv-loadtest"

@@ -35,7 +35,14 @@ select
   '12191f57-8ba1-410e-a136-e3827aa56323',
   '12191f57-8ba1-410e-a136-e3827aa56323',
   'withdrawal-reason:duplicate', now()
-where not exists (
+-- Sur une base neuve (supabase db reset), la publication ciblée n'existe
+-- pas : aucune ligne insérée, comme les updates ci-dessus qui ne ciblent
+-- alors rien. Effet inchangé là où elle existe (cloud, déjà appliqué).
+where exists (
+  select 1 from private.provider_product_publications
+  where id = '845a666d-0bff-4f1b-b943-904fb0fb2a08'
+)
+and not exists (
   select 1 from private.provider_product_publication_events
   where publication_id = '845a666d-0bff-4f1b-b943-904fb0fb2a08'
     and next_status = 'withdrawn'

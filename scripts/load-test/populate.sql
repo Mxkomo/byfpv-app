@@ -1,5 +1,6 @@
 -- Synthetic catalog for load tests, run by setup-disposable-db.sh on the
--- DISPOSABLE database only. Clones the seeded (valid) components round-robin
+-- DISPOSABLE database only. Clones the seeded real catalog (non-fixture,
+-- schema-valid components from the catalog snapshot in seed.sql) round-robin
 -- up to :components rows, then gives each :offers_per_component FR offers.
 -- Clones keep their source's specifications, so every catalog mapper and
 -- compatibility rule sees realistic, schema-valid data.
@@ -11,16 +12,6 @@ begin
     raise exception 'populate.sql: synthetic rows already present';
   end if;
 end $$;
-
--- supabase/seed.sql predates migration 20260907120000, whose backfill of the
--- new nullable frame field only reached rows that existed when it ran; the
--- seed runs after the migrations, so its demo frames miss the key and fail
--- FrameSpecificationsSchema (500 on every Builder page). Re-apply the same
--- backfill (null = unknown).
-update public.components
-set specifications = specifications || '{"digital_vtx_mount_patterns_mm": null}'::jsonb
-where category_id = (select id from public.component_categories where slug = 'frame')
-  and not (specifications ? 'digital_vtx_mount_patterns_mm');
 
 insert into public.components (
   category_id, brand, model, slug, description, image_url, specifications,
@@ -39,14 +30,14 @@ select
 from (
   select c.*, row_number() over (order by c.slug) - 1 as rn, count(*) over () as total
   from public.components c
-  where c.catalog_status = 'active'
+  where c.catalog_status = 'active' and not c.is_fixture
 ) s
 cross join lateral generate_series(0, ceil(:components::numeric / s.total)::int) g(n)
 where g.n * s.total + s.rn < :components;
 
 -- Only the synthetic rows stay active, so the catalog is exactly :components.
 update public.components set catalog_status = 'withdrawn', withdrawn_at = now()
-where slug not like '%-lt-%' and catalog_status = 'active';
+where slug not like '%-lt-%' and catalog_status = 'active' and not is_fixture;
 
 insert into public.component_market_offers (
   public_component_id, provider, external_product_id, offer_scope,
@@ -72,6 +63,10 @@ where c.slug like '%-lt-%';
 
 commit;
 
-select 'active components' as what, count(*) from public.components where catalog_status = 'active'
+select 'visible components (active, non-fixture)' as what, count(*)
+from public.components where catalog_status = 'active' and not is_fixture
 union all
-select 'offers', count(*) from public.component_market_offers;
+select 'offers on visible components', count(*)
+from public.component_market_offers o
+join public.components c on c.id = o.public_component_id
+where c.catalog_status = 'active' and not c.is_fixture;

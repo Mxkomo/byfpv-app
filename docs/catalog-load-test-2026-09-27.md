@@ -25,10 +25,9 @@
   npx supabase stop --workdir <dossier-jetable> --no-backup
   ```
 
-  Le script du dépôt part de `supabase/seed.sql` (72 composants de démo) au
-  lieu des 192 fiches réelles. Il ne crée donc pas de stacks, mais le reste
-  des résultats est identique (vérifié : 200 partout, 8 requêtes par page
-  Builder, 1 000 offres livrées).
+  Le script du dépôt clone le catalogue réel chargé par le seed
+  (snapshot en fin de `supabase/seed.sql` : 120 composants et 9 stacks),
+  comme lors de la mesure ci-dessous.
 
 ## Constat « avant »
 
@@ -100,10 +99,7 @@ Vérifié en navigateur (Firefox headless, vrais clics, FR et EN) :
 4. Payload Builder : ne transmettre au client que les champs utiles à la
    compatibilité et aux cartes (la description notamment), et charger la
    fiche détail à l'unité.
-5. `supabase/seed.sql` est en retard sur le schéma. Ses frames de démo n'ont
-   pas `digital_vtx_mount_patterns_mm`, que la migration `20260907120000`
-   n'a ajouté qu'aux lignes existantes, alors que le seed s'exécute après
-   les migrations. Un `supabase db reset` sur base neuve donne donc un
-   Builder en erreur 500. Par ailleurs, la migration de données
-   `20260901140000` ne rejoue pas sur une base vide. Le script de test
-   contourne les deux ; à corriger à part.
+5. ~~`supabase/seed.sql` en retard sur le schéma et migration
+   `20260901140000` impossible à rejouer sur base vide~~ : corrigé le
+   2026-09-27. Un `supabase db reset` sur base neuve charge les démos (en
+   `is_fixture`) et un snapshot du catalogue public.
