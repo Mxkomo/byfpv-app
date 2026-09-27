@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { loadActiveCategoryComponentRows } from "./load-active-category-component-rows";
 import {
   mapRadioReceiverRows,
   type CatalogRadioReceiver,
@@ -11,10 +11,6 @@ export type {
 } from "./radio-receiver-catalog";
 
 const RADIO_RECEIVER_CATEGORY_SLUG = "radio-receiver";
-
-type RadioReceiverCategoryRow = {
-  id: string;
-};
 
 export class RadioReceiverCategoryNotFoundError extends Error {
   constructor() {
@@ -35,37 +31,10 @@ export class RadioReceiverCatalogSupabaseError extends Error {
 export async function getRadioReceivers(): Promise<
   CatalogRadioReceiver[]
 > {
-  const supabase = await createClient();
+  const rows = await loadActiveCategoryComponentRows<ComponentRadioReceiverRow>(RADIO_RECEIVER_CATEGORY_SLUG, {
+    categoryNotFound: () => new RadioReceiverCategoryNotFoundError(),
+    supabase: (action) => new RadioReceiverCatalogSupabaseError(action),
+  });
 
-  const { data: category, error: categoryError } = await supabase
-    .from("component_categories")
-    .select("id")
-    .eq("slug", RADIO_RECEIVER_CATEGORY_SLUG)
-    .maybeSingle<RadioReceiverCategoryRow>();
-
-  if (categoryError) {
-    throw new RadioReceiverCatalogSupabaseError("lecture de la categorie");
-  }
-
-  if (!category) {
-    throw new RadioReceiverCategoryNotFoundError();
-  }
-
-  const { data: components, error: componentsError } = await supabase
-    .from("components")
-    .select("id, brand, model, slug, description, image_url, price_cents, specifications")
-    .eq("category_id", category.id)
-    .eq("catalog_status", "active")
-    .eq("is_fixture", false)
-    .order("model", { ascending: true });
-
-  if (componentsError) {
-    throw new RadioReceiverCatalogSupabaseError(
-      "lecture des composants",
-    );
-  }
-
-  return mapRadioReceiverRows(
-    (components ?? []) as ComponentRadioReceiverRow[],
-  );
+  return mapRadioReceiverRows(rows);
 }

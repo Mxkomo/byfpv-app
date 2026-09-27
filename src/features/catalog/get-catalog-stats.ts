@@ -1,4 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "../../lib/supabase/fetch-all-rows";
+
+type BrandRow = { brand: string };
 
 export type CatalogStats = {
   componentCount: number;
@@ -16,27 +19,33 @@ export async function getCatalogStats(): Promise<CatalogStats> {
   const supabase = await createClient();
 
   const [componentsResult, bundlesResult] = await Promise.all([
-    supabase
-      .from("components")
-      .select("brand")
-      .eq("catalog_status", "active")
-      .eq("is_fixture", false),
-    supabase
-      .from("component_bundles")
-      .select("brand")
-      .eq("bundle_type", "fc-esc-stack")
-      .eq("catalog_status", "active")
-      .eq("is_fixture", false),
+    fetchAllRows<BrandRow>((from, to) =>
+      supabase
+        .from("components")
+        .select("brand", { count: "exact" })
+        .eq("catalog_status", "active")
+        .eq("is_fixture", false)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<BrandRow>((from, to) =>
+      supabase
+        .from("component_bundles")
+        .select("brand", { count: "exact" })
+        .eq("bundle_type", "fc-esc-stack")
+        .eq("catalog_status", "active")
+        .eq("is_fixture", false)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
   ]);
 
   if (componentsResult.error || !componentsResult.data) {
     return { componentCount: 0, brandCount: 0 };
   }
 
-  const componentRows = componentsResult.data as { brand: string }[];
-  const bundleRows = bundlesResult.error
-    ? []
-    : ((bundlesResult.data ?? []) as { brand: string }[]);
+  const componentRows = componentsResult.data;
+  const bundleRows = bundlesResult.data ?? [];
 
   const brands = new Set(
     [...componentRows, ...bundleRows].map((row) => row.brand),

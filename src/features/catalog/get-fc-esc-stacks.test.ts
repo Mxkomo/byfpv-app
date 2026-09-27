@@ -18,7 +18,8 @@ function createBundleQuery(data: unknown[]) {
       eqCalls.push([column, value]);
       return query;
     },
-    order: () => Promise.resolve({ data, error: null }),
+    order: () => query,
+    range: () => Promise.resolve({ data, error: null, count: data.length }),
   };
   return { query, eqCalls };
 }

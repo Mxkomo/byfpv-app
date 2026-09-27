@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseEnv } from "../lib/supabase/env";
+import { fetchAllRows } from "../lib/supabase/fetch-all-rows";
 import { SITE_URL } from "../lib/site-url";
 import { getLocalizedPathname } from "../i18n/pathnames";
 import { routing } from "../i18n/routing";
@@ -46,35 +47,57 @@ function createPublicClient() {
   });
 }
 
+type SitemapComponentRow = {
+  slug: string;
+  updated_at: string;
+  component_categories: { slug: string } | Array<{ slug: string }>;
+};
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createPublicClient();
+  // Every list is read page by page: PostgREST truncates at 1000 rows
+  // without an error, which would silently drop URLs from the sitemap.
   const [components, bundles, posts, builds] = await Promise.all([
-    supabase
-      .from("components")
-      .select("slug, updated_at, component_categories!inner(slug)")
-      .eq("catalog_status", "active")
-      .eq("is_fixture", false),
-    supabase
-      .from("component_bundles")
-      .select("slug, updated_at")
-      .eq("catalog_status", "active")
-      .eq("is_fixture", false),
-    supabase.from("community_posts").select("id, updated_at"),
-    supabase
-      .from("user_saved_builds")
-      .select("build_id, updated_at")
-      .eq("is_public", true),
+    fetchAllRows<SitemapComponentRow>((from, to) =>
+      supabase
+        .from("components")
+        .select("slug, updated_at, component_categories!inner(slug)", { count: "exact" })
+        .eq("catalog_status", "active")
+        .eq("is_fixture", false)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<{ slug: string; updated_at: string }>((from, to) =>
+      supabase
+        .from("component_bundles")
+        .select("slug, updated_at", { count: "exact" })
+        .eq("catalog_status", "active")
+        .eq("is_fixture", false)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<{ id: string; updated_at: string }>((from, to) =>
+      supabase
+        .from("community_posts")
+        .select("id, updated_at", { count: "exact" })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<{ build_id: string; updated_at: string }>((from, to) =>
+      supabase
+        .from("user_saved_builds")
+        .select("build_id, updated_at", { count: "exact" })
+        .eq("is_public", true)
+        .order("build_id", { ascending: true })
+        .range(from, to),
+    ),
   ]);
 
   const entries: MetadataRoute.Sitemap = STATIC_PATHS.flatMap((path) =>
     localizedEntries(path),
   );
 
-  for (const component of (components.data ?? []) as Array<{
-    slug: string;
-    updated_at: string;
-    component_categories: { slug: string } | Array<{ slug: string }>;
-  }>) {
+  for (const component of components.data ?? []) {
     const category = Array.isArray(component.component_categories)
       ? component.component_categories[0]
       : component.component_categories;
@@ -87,7 +110,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
   }
 
-  for (const bundle of (bundles.data ?? []) as Array<{ slug: string; updated_at: string }>) {
+  for (const bundle of bundles.data ?? []) {
     entries.push(
       ...localizedEntries(`/builder/components/fc-esc-stack/${bundle.slug}`, {
         lastModified: bundle.updated_at,
@@ -95,14 +118,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
   }
 
-  for (const post of (posts.data ?? []) as Array<{ id: string; updated_at: string }>) {
+  for (const post of posts.data ?? []) {
     entries.push(
       ...localizedEntries(`/community/${post.id}`, { lastModified: post.updated_at }),
     );
   }
 
   // Page de partage non localisée (toujours en français) : une seule URL.
-  for (const build of (builds.data ?? []) as Array<{ build_id: string; updated_at: string }>) {
+  for (const build of builds.data ?? []) {
     entries.push({
       url: `${SITE_URL}/build/${encodeURIComponent(build.build_id)}`,
       lastModified: build.updated_at,

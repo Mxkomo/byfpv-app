@@ -1,4 +1,5 @@
 import { createClient } from "../../lib/supabase/server";
+import { fetchAllRows } from "../../lib/supabase/fetch-all-rows";
 import { z } from "zod";
 import {
   getMarketCurrencyCode,
@@ -258,6 +259,10 @@ export function mapCatalogFcEscStackRow(
   };
 }
 
+// Validated field by field in mapCatalogFcEscStackRow; only the id is read
+// before that, to attach each bundle's offer.
+type FcEscStackBundleRow = { id: string } & Record<string, unknown>;
+
 export async function getFcEscStacks(
   options: {
     market?: MarketCountryCode;
@@ -267,15 +272,20 @@ export async function getFcEscStacks(
   const market = options.market ?? DEFAULT_MARKET_COUNTRY_CODE;
   const catalogStatus = options.catalogStatus ?? "active";
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("component_bundles")
-    .select(
-      "id, brand, model, slug, description, image_url, mount_pattern_mm, fc_esc_connection, stack_height_mm, total_weight_grams, catalog_status, component_bundle_items(role, specifications)",
-    )
-    .eq("bundle_type", "fc-esc-stack")
-    .eq("catalog_status", catalogStatus)
-    .eq("is_fixture", false)
-    .order("model", { ascending: true });
+  const { data, error } = await fetchAllRows<FcEscStackBundleRow>((from, to) =>
+    supabase
+      .from("component_bundles")
+      .select(
+        "id, brand, model, slug, description, image_url, mount_pattern_mm, fc_esc_connection, stack_height_mm, total_weight_grams, catalog_status, component_bundle_items(role, specifications)",
+        { count: "exact" },
+      )
+      .eq("bundle_type", "fc-esc-stack")
+      .eq("catalog_status", catalogStatus)
+      .eq("is_fixture", false)
+      .order("model", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
   if (error) throw new FcEscStackCatalogSupabaseError();
   const ids = (data ?? []).map((row) => row.id);
   const offersByBundleId = new Map<string, unknown>();

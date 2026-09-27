@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { loadActiveCategoryComponentRows } from "./load-active-category-component-rows";
 import {
   mapMotorRows,
   type CatalogMotor,
@@ -8,10 +8,6 @@ import {
 export type { CatalogMotor, ComponentMotorRow } from "./motor-catalog";
 
 const MOTOR_CATEGORY_SLUG = "motor";
-
-type MotorCategoryRow = {
-  id: string;
-};
 
 export class MotorCategoryNotFoundError extends Error {
   constructor() {
@@ -28,33 +24,10 @@ export class MotorCatalogSupabaseError extends Error {
 }
 
 export async function getMotors(): Promise<CatalogMotor[]> {
-  const supabase = await createClient();
+  const rows = await loadActiveCategoryComponentRows<ComponentMotorRow>(MOTOR_CATEGORY_SLUG, {
+    categoryNotFound: () => new MotorCategoryNotFoundError(),
+    supabase: (action) => new MotorCatalogSupabaseError(action),
+  });
 
-  const { data: category, error: categoryError } = await supabase
-    .from("component_categories")
-    .select("id")
-    .eq("slug", MOTOR_CATEGORY_SLUG)
-    .maybeSingle<MotorCategoryRow>();
-
-  if (categoryError) {
-    throw new MotorCatalogSupabaseError("lecture de la categorie");
-  }
-
-  if (!category) {
-    throw new MotorCategoryNotFoundError();
-  }
-
-  const { data: components, error: componentsError } = await supabase
-    .from("components")
-    .select("id, brand, model, slug, description, image_url, price_cents, specifications")
-    .eq("category_id", category.id)
-    .eq("catalog_status", "active")
-    .eq("is_fixture", false)
-    .order("model", { ascending: true });
-
-  if (componentsError) {
-    throw new MotorCatalogSupabaseError("lecture des composants");
-  }
-
-  return mapMotorRows((components ?? []) as ComponentMotorRow[]);
+  return mapMotorRows(rows);
 }

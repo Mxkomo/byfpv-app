@@ -126,7 +126,10 @@ describe("getFrames is_fixture filter", () => {
         eqCalls.push([column, value]);
         return componentsQuery;
       },
-      order: () => Promise.resolve({ data: [], error: null }),
+      order: () => componentsQuery,
+      range: () => ({
+        overrideTypes: () => Promise.resolve({ data: [], error: null, count: 0 }),
+      }),
     };
     vi.mocked(createClient).mockResolvedValue({
       from: (table: string) =>

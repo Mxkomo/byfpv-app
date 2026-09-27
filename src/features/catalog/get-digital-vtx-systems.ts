@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { loadActiveCategoryComponentRows } from "./load-active-category-component-rows";
 import {
   mapDigitalVtxSystemRows,
   type CatalogDigitalVtxSystem,
@@ -11,10 +11,6 @@ export type {
 } from "./digital-vtx-system-catalog";
 
 const DIGITAL_VTX_SYSTEM_CATEGORY_SLUG = "digital-vtx-system";
-
-type DigitalVtxSystemCategoryRow = {
-  id: string;
-};
 
 export class DigitalVtxSystemCategoryNotFoundError extends Error {
   constructor() {
@@ -35,35 +31,10 @@ export class DigitalVtxSystemCatalogSupabaseError extends Error {
 }
 
 export async function getDigitalVtxSystems(): Promise<CatalogDigitalVtxSystem[]> {
-  const supabase = await createClient();
+  const rows = await loadActiveCategoryComponentRows<ComponentDigitalVtxSystemRow>(DIGITAL_VTX_SYSTEM_CATEGORY_SLUG, {
+    categoryNotFound: () => new DigitalVtxSystemCategoryNotFoundError(),
+    supabase: (action) => new DigitalVtxSystemCatalogSupabaseError(action),
+  });
 
-  const { data: category, error: categoryError } = await supabase
-    .from("component_categories")
-    .select("id")
-    .eq("slug", DIGITAL_VTX_SYSTEM_CATEGORY_SLUG)
-    .maybeSingle<DigitalVtxSystemCategoryRow>();
-
-  if (categoryError) {
-    throw new DigitalVtxSystemCatalogSupabaseError("lecture de la categorie");
-  }
-
-  if (!category) {
-    throw new DigitalVtxSystemCategoryNotFoundError();
-  }
-
-  const { data: components, error: componentsError } = await supabase
-    .from("components")
-    .select("id, brand, model, slug, description, image_url, price_cents, specifications")
-    .eq("category_id", category.id)
-    .eq("catalog_status", "active")
-    .eq("is_fixture", false)
-    .order("model", { ascending: true });
-
-  if (componentsError) {
-    throw new DigitalVtxSystemCatalogSupabaseError("lecture des composants");
-  }
-
-  return mapDigitalVtxSystemRows(
-    (components ?? []) as ComponentDigitalVtxSystemRow[],
-  );
+  return mapDigitalVtxSystemRows(rows);
 }

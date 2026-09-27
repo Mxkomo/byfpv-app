@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { loadActiveCategoryComponentRows } from "./load-active-category-component-rows";
 import {
   mapVideoAntennaRows,
   type CatalogVideoAntenna,
@@ -11,10 +11,6 @@ export type {
 } from "./video-antenna-catalog";
 
 const VIDEO_ANTENNA_CATEGORY_SLUG = "video-antenna";
-
-type VideoAntennaCategoryRow = {
-  id: string;
-};
 
 export class VideoAntennaCategoryNotFoundError extends Error {
   constructor() {
@@ -33,37 +29,10 @@ export class VideoAntennaCatalogSupabaseError extends Error {
 }
 
 export async function getVideoAntennas(): Promise<CatalogVideoAntenna[]> {
-  const supabase = await createClient();
+  const rows = await loadActiveCategoryComponentRows<ComponentVideoAntennaRow>(VIDEO_ANTENNA_CATEGORY_SLUG, {
+    categoryNotFound: () => new VideoAntennaCategoryNotFoundError(),
+    supabase: (action) => new VideoAntennaCatalogSupabaseError(action),
+  });
 
-  const { data: category, error: categoryError } = await supabase
-    .from("component_categories")
-    .select("id")
-    .eq("slug", VIDEO_ANTENNA_CATEGORY_SLUG)
-    .maybeSingle<VideoAntennaCategoryRow>();
-
-  if (categoryError) {
-    throw new VideoAntennaCatalogSupabaseError("lecture de la categorie");
-  }
-
-  if (!category) {
-    throw new VideoAntennaCategoryNotFoundError();
-  }
-
-  const { data: components, error: componentsError } = await supabase
-    .from("components")
-    .select("id, brand, model, slug, description, image_url, price_cents, specifications")
-    .eq("category_id", category.id)
-    .eq("catalog_status", "active")
-    .eq("is_fixture", false)
-    .order("model", { ascending: true });
-
-  if (componentsError) {
-    throw new VideoAntennaCatalogSupabaseError(
-      "lecture des composants",
-    );
-  }
-
-  return mapVideoAntennaRows(
-    (components ?? []) as ComponentVideoAntennaRow[],
-  );
+  return mapVideoAntennaRows(rows);
 }

@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { loadActiveCategoryComponentRows } from "./load-active-category-component-rows";
 import {
   mapVideoTransmitterRows,
   type CatalogVideoTransmitter,
@@ -11,10 +11,6 @@ export type {
 } from "./video-transmitter-catalog";
 
 const VIDEO_TRANSMITTER_CATEGORY_SLUG = "video-transmitter";
-
-type VideoTransmitterCategoryRow = {
-  id: string;
-};
 
 export class VideoTransmitterCategoryNotFoundError extends Error {
   constructor() {
@@ -37,39 +33,10 @@ export class VideoTransmitterCatalogSupabaseError extends Error {
 export async function getVideoTransmitters(): Promise<
   CatalogVideoTransmitter[]
 > {
-  const supabase = await createClient();
+  const rows = await loadActiveCategoryComponentRows<ComponentVideoTransmitterRow>(VIDEO_TRANSMITTER_CATEGORY_SLUG, {
+    categoryNotFound: () => new VideoTransmitterCategoryNotFoundError(),
+    supabase: (action) => new VideoTransmitterCatalogSupabaseError(action),
+  });
 
-  const { data: category, error: categoryError } = await supabase
-    .from("component_categories")
-    .select("id")
-    .eq("slug", VIDEO_TRANSMITTER_CATEGORY_SLUG)
-    .maybeSingle<VideoTransmitterCategoryRow>();
-
-  if (categoryError) {
-    throw new VideoTransmitterCatalogSupabaseError(
-      "lecture de la categorie",
-    );
-  }
-
-  if (!category) {
-    throw new VideoTransmitterCategoryNotFoundError();
-  }
-
-  const { data: components, error: componentsError } = await supabase
-    .from("components")
-    .select("id, brand, model, slug, description, image_url, price_cents, specifications")
-    .eq("category_id", category.id)
-    .eq("catalog_status", "active")
-    .eq("is_fixture", false)
-    .order("model", { ascending: true });
-
-  if (componentsError) {
-    throw new VideoTransmitterCatalogSupabaseError(
-      "lecture des composants",
-    );
-  }
-
-  return mapVideoTransmitterRows(
-    (components ?? []) as ComponentVideoTransmitterRow[],
-  );
+  return mapVideoTransmitterRows(rows);
 }

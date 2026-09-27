@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { loadActiveCategoryComponentRows } from "./load-active-category-component-rows";
 import {
   mapPropellerRows,
   type CatalogPropeller,
@@ -8,10 +8,6 @@ import {
 export type { CatalogPropeller, ComponentPropellerRow } from "./propeller-catalog";
 
 const PROPELLER_CATEGORY_SLUG = "propeller";
-
-type PropellerCategoryRow = {
-  id: string;
-};
 
 export class PropellerCategoryNotFoundError extends Error {
   constructor() {
@@ -28,33 +24,10 @@ export class PropellerCatalogSupabaseError extends Error {
 }
 
 export async function getPropellers(): Promise<CatalogPropeller[]> {
-  const supabase = await createClient();
+  const rows = await loadActiveCategoryComponentRows<ComponentPropellerRow>(PROPELLER_CATEGORY_SLUG, {
+    categoryNotFound: () => new PropellerCategoryNotFoundError(),
+    supabase: (action) => new PropellerCatalogSupabaseError(action),
+  });
 
-  const { data: category, error: categoryError } = await supabase
-    .from("component_categories")
-    .select("id")
-    .eq("slug", PROPELLER_CATEGORY_SLUG)
-    .maybeSingle<PropellerCategoryRow>();
-
-  if (categoryError) {
-    throw new PropellerCatalogSupabaseError("lecture de la categorie");
-  }
-
-  if (!category) {
-    throw new PropellerCategoryNotFoundError();
-  }
-
-  const { data: components, error: componentsError } = await supabase
-    .from("components")
-    .select("id, brand, model, slug, description, image_url, price_cents, specifications")
-    .eq("category_id", category.id)
-    .eq("catalog_status", "active")
-    .eq("is_fixture", false)
-    .order("model", { ascending: true });
-
-  if (componentsError) {
-    throw new PropellerCatalogSupabaseError("lecture des composants");
-  }
-
-  return mapPropellerRows((components ?? []) as ComponentPropellerRow[]);
+  return mapPropellerRows(rows);
 }

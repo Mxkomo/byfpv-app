@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "../../lib/supabase/server";
+import { fetchAllRows } from "../../lib/supabase/fetch-all-rows";
 import type { MarketCountryCode } from "../../lib/market/market-context";
 import type { BuilderPublicMarketOfferTarget } from "../../features/builder/builder-public-market-offer";
 import {
@@ -49,17 +50,21 @@ async function selectComponentOfferRows({
   componentId?: string;
 }): Promise<BuilderPublicMarketOfferRow[]> {
   const supabase = await createClient();
-  let query = supabase
-    .from("component_market_offers")
-    .select(
-      "id, public_component_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at",
-    );
+  const { data: offers, error: offersError } =
+    await fetchAllRows<ComponentMarketOfferSupabaseRow>((from, to) => {
+      let query = supabase
+        .from("component_market_offers")
+        .select(
+          "id, public_component_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at",
+          { count: "exact" },
+        );
 
-  if (market) query = query.eq("country_code", market);
-  if (offerId) query = query.eq("id", offerId);
-  if (componentId) query = query.eq("public_component_id", componentId);
+      if (market) query = query.eq("country_code", market);
+      if (offerId) query = query.eq("id", offerId);
+      if (componentId) query = query.eq("public_component_id", componentId);
 
-  const { data: offers, error: offersError } = await query;
+      return query.order("id", { ascending: true }).range(from, to);
+    });
 
   if (offersError) {
     throw new BuilderPublicMarketOffersError(
@@ -69,7 +74,7 @@ async function selectComponentOfferRows({
     );
   }
 
-  const rows = (offers ?? []) as ComponentMarketOfferSupabaseRow[];
+  const rows = offers ?? [];
 
   if (rows.length === 0) return [];
 
@@ -121,17 +126,21 @@ async function selectBundleOfferRows({
   bundleId?: string;
 }): Promise<BuilderPublicMarketOfferRow[]> {
   const supabase = await createClient();
-  let query = supabase
-    .from("component_bundle_market_offers")
-    .select(
-      "id, public_bundle_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at",
-    );
+  const { data: offers, error: offersError } =
+    await fetchAllRows<BundleMarketOfferSupabaseRow>((from, to) => {
+      let query = supabase
+        .from("component_bundle_market_offers")
+        .select(
+          "id, public_bundle_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at",
+          { count: "exact" },
+        );
 
-  if (market) query = query.eq("country_code", market);
-  if (offerId) query = query.eq("id", offerId);
-  if (bundleId) query = query.eq("public_bundle_id", bundleId);
+      if (market) query = query.eq("country_code", market);
+      if (offerId) query = query.eq("id", offerId);
+      if (bundleId) query = query.eq("public_bundle_id", bundleId);
 
-  const { data: offers, error: offersError } = await query;
+      return query.order("id", { ascending: true }).range(from, to);
+    });
 
   if (offersError) {
     throw new BuilderPublicMarketOffersError(
@@ -141,7 +150,7 @@ async function selectBundleOfferRows({
     );
   }
 
-  const rows = (offers ?? []) as BundleMarketOfferSupabaseRow[];
+  const rows = offers ?? [];
 
   if (rows.length === 0) return [];
 

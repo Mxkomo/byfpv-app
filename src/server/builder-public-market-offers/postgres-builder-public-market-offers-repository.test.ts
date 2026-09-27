@@ -48,6 +48,40 @@ function thenable<T>(value: T) {
   return node;
 }
 
+/** Offer tables are read page by page (fetchAllRows): honours .range() and
+ * reports the exact count, like PostgREST with `count: "exact"`. */
+function pagedTable(
+  rows: readonly unknown[] | null,
+  error: unknown,
+  eqCalls: [string, unknown][],
+  rangeCalls: [number, number][],
+) {
+  let range: [number, number] | null = null;
+  const node = {
+    select: () => node,
+    eq: (column: string, value: unknown) => {
+      eqCalls.push([column, value]);
+      return node;
+    },
+    order: () => node,
+    range: (from: number, to: number) => {
+      rangeCalls.push([from, to]);
+      range = [from, to];
+      return node;
+    },
+    then(resolve: (value: unknown) => unknown) {
+      const data =
+        rows === null ? null : range ? rows.slice(range[0], range[1] + 1) : rows;
+      return Promise.resolve({
+        data,
+        error,
+        count: rows === null ? null : rows.length,
+      }).then(resolve);
+    },
+  };
+  return node;
+}
+
 function mockSupabase({
   offers = [offerRow],
   offersError = null as unknown,
@@ -64,41 +98,21 @@ function mockSupabase({
   bundles?: readonly { id: string; catalog_status: string }[];
 } = {}) {
   const eqCalls: [string, unknown][] = [];
+  const rangeCalls: [number, number][] = [];
   const from = vi.fn((table: string) => {
     if (table === "component_market_offers") {
-      const node = {
-        select: () => node,
-        eq: (column: string, value: unknown) => {
-          eqCalls.push([column, value]);
-          return node;
-        },
-        then(resolve: (value: unknown) => unknown) {
-          return Promise.resolve({
-            data: offersError ? null : offers,
-            error: offersError,
-          }).then(resolve);
-        },
-      };
-      return node;
+      return pagedTable(offersError ? null : offers, offersError, eqCalls, rangeCalls);
     }
     if (table === "components") {
       return thenable({ data: components, error: null });
     }
     if (table === "component_bundle_market_offers") {
-      const node = {
-        select: () => node,
-        eq: (column: string, value: unknown) => {
-          eqCalls.push([column, value]);
-          return node;
-        },
-        then(resolve: (value: unknown) => unknown) {
-          return Promise.resolve({
-            data: bundleOffersError ? null : bundleOffers,
-            error: bundleOffersError,
-          }).then(resolve);
-        },
-      };
-      return node;
+      return pagedTable(
+        bundleOffersError ? null : bundleOffers,
+        bundleOffersError,
+        eqCalls,
+        rangeCalls,
+      );
     }
     if (table === "component_bundles") {
       return thenable({ data: bundles, error: null });
@@ -108,7 +122,7 @@ function mockSupabase({
 
   vi.mocked(createClient).mockResolvedValue({ from } as never);
 
-  return { eqCalls, from };
+  return { eqCalls, rangeCalls, from };
 }
 
 beforeEach(() => {
@@ -140,6 +154,24 @@ describe("component offers via the public Supabase client", () => {
         target_is_active: true,
       },
     ]);
+  });
+
+  it("reads every offer past PostgREST's 1000-row cap instead of truncating", async () => {
+    const offers = Array.from({ length: 2500 }, (_, index) => ({
+      ...offerRow,
+      id: `11111111-1111-4111-8111-${String(index).padStart(12, "0")}`,
+    }));
+    const { rangeCalls } = mockSupabase({ offers });
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
+
+    const rows = await repository.loadForMarket("FR");
+
+    expect(rows).toHaveLength(2500);
+    // Three pages of component offers, plus the single (empty) page of
+    // bundle offers that loadForMarket also reads.
+    expect(rangeCalls).toHaveLength(4);
+    expect(rangeCalls).toContainEqual([1000, 1999]);
+    expect(rangeCalls).toContainEqual([2000, 2999]);
   });
 
   it("filters by country_code on loadForMarket", async () => {

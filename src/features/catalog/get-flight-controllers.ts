@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { loadActiveCategoryComponentRows } from "./load-active-category-component-rows";
 import {
   mapFlightControllerRows,
   type CatalogFlightController,
@@ -11,10 +11,6 @@ export type {
 } from "./flight-controller-catalog";
 
 const FLIGHT_CONTROLLER_CATEGORY_SLUG = "flight-controller";
-
-type FlightControllerCategoryRow = {
-  id: string;
-};
 
 export class FlightControllerCategoryNotFoundError extends Error {
   constructor() {
@@ -35,37 +31,10 @@ export class FlightControllerCatalogSupabaseError extends Error {
 export async function getFlightControllers(): Promise<
   CatalogFlightController[]
 > {
-  const supabase = await createClient();
+  const rows = await loadActiveCategoryComponentRows<ComponentFlightControllerRow>(FLIGHT_CONTROLLER_CATEGORY_SLUG, {
+    categoryNotFound: () => new FlightControllerCategoryNotFoundError(),
+    supabase: (action) => new FlightControllerCatalogSupabaseError(action),
+  });
 
-  const { data: category, error: categoryError } = await supabase
-    .from("component_categories")
-    .select("id")
-    .eq("slug", FLIGHT_CONTROLLER_CATEGORY_SLUG)
-    .maybeSingle<FlightControllerCategoryRow>();
-
-  if (categoryError) {
-    throw new FlightControllerCatalogSupabaseError("lecture de la categorie");
-  }
-
-  if (!category) {
-    throw new FlightControllerCategoryNotFoundError();
-  }
-
-  const { data: components, error: componentsError } = await supabase
-    .from("components")
-    .select("id, brand, model, slug, description, image_url, price_cents, specifications")
-    .eq("category_id", category.id)
-    .eq("catalog_status", "active")
-    .eq("is_fixture", false)
-    .order("model", { ascending: true });
-
-  if (componentsError) {
-    throw new FlightControllerCatalogSupabaseError(
-      "lecture des composants",
-    );
-  }
-
-  return mapFlightControllerRows(
-    (components ?? []) as ComponentFlightControllerRow[],
-  );
+  return mapFlightControllerRows(rows);
 }

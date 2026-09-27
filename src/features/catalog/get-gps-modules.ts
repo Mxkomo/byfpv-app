@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { loadActiveCategoryComponentRows } from "./load-active-category-component-rows";
 import {
   mapGpsModuleRows,
   type CatalogGpsModule,
@@ -11,10 +11,6 @@ export type {
 } from "./gps-module-catalog";
 
 const GPS_MODULE_CATEGORY_SLUG = "gps-module";
-
-type GpsModuleCategoryRow = {
-  id: string;
-};
 
 export class GpsModuleCategoryNotFoundError extends Error {
   constructor() {
@@ -31,33 +27,10 @@ export class GpsModuleCatalogSupabaseError extends Error {
 }
 
 export async function getGpsModules(): Promise<CatalogGpsModule[]> {
-  const supabase = await createClient();
+  const rows = await loadActiveCategoryComponentRows<ComponentGpsModuleRow>(GPS_MODULE_CATEGORY_SLUG, {
+    categoryNotFound: () => new GpsModuleCategoryNotFoundError(),
+    supabase: (action) => new GpsModuleCatalogSupabaseError(action),
+  });
 
-  const { data: category, error: categoryError } = await supabase
-    .from("component_categories")
-    .select("id")
-    .eq("slug", GPS_MODULE_CATEGORY_SLUG)
-    .maybeSingle<GpsModuleCategoryRow>();
-
-  if (categoryError) {
-    throw new GpsModuleCatalogSupabaseError("lecture de la categorie");
-  }
-
-  if (!category) {
-    throw new GpsModuleCategoryNotFoundError();
-  }
-
-  const { data: components, error: componentsError } = await supabase
-    .from("components")
-    .select("id, brand, model, slug, description, image_url, price_cents, specifications")
-    .eq("category_id", category.id)
-    .eq("catalog_status", "active")
-    .eq("is_fixture", false)
-    .order("model", { ascending: true });
-
-  if (componentsError) {
-    throw new GpsModuleCatalogSupabaseError("lecture des composants");
-  }
-
-  return mapGpsModuleRows((components ?? []) as ComponentGpsModuleRow[]);
+  return mapGpsModuleRows(rows);
 }

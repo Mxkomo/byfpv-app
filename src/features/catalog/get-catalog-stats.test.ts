@@ -9,7 +9,13 @@ function mockQuery(result: { data: unknown; error: unknown }) {
   const builder: Record<string, unknown> = {
     select: vi.fn(() => builder),
     eq: vi.fn(() => builder),
-    then: (resolve: (value: unknown) => void) => resolve(result),
+    order: vi.fn(() => builder),
+    range: vi.fn(() => builder),
+    then: (resolve: (value: unknown) => void) =>
+      resolve({
+        ...result,
+        count: Array.isArray(result.data) ? result.data.length : null,
+      }),
   };
 
   return builder;

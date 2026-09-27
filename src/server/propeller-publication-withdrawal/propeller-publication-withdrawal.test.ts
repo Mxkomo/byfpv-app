@@ -294,7 +294,14 @@ describe("propeller publication withdrawal catalogue and builder filtering", () 
   it("keeps active component queries visible", () => {
     const source = readFileSync("src/features/catalog/get-propellers.ts", "utf8");
 
-    expect(source).toContain('.eq("catalog_status", "active")');
+    // Every per-category getter shares one loader, which owns the filter.
+    expect(source).toContain("loadActiveCategoryComponentRows");
+    expect(
+      readFileSync(
+        "src/features/catalog/load-active-category-component-rows.ts",
+        "utf8",
+      ),
+    ).toContain('.eq("catalog_status", "active")');
   });
 
   it("excludes withdrawn components from every catalog loader", () => {
@@ -314,8 +321,14 @@ describe("propeller publication withdrawal catalogue and builder filtering", () 
     ]) {
       expect(
         readFileSync(`src/features/catalog/${file}.ts`, "utf8"),
-      ).toContain('.eq("catalog_status", "active")');
+      ).toContain("loadActiveCategoryComponentRows");
     }
+    expect(
+      readFileSync(
+        "src/features/catalog/load-active-category-component-rows.ts",
+        "utf8",
+      ),
+    ).toContain('.eq("catalog_status", "active")');
   });
 
   it("makes withdrawn details resolve as not found through filtered catalogs", () => {

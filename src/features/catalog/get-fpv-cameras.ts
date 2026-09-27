@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { loadActiveCategoryComponentRows } from "./load-active-category-component-rows";
 import {
   mapFpvCameraRows,
   type CatalogFpvCamera,
@@ -11,10 +11,6 @@ export type {
 } from "./fpv-camera-catalog";
 
 const FPV_CAMERA_CATEGORY_SLUG = "fpv-camera";
-
-type FpvCameraCategoryRow = {
-  id: string;
-};
 
 export class FpvCameraCategoryNotFoundError extends Error {
   constructor() {
@@ -31,33 +27,10 @@ export class FpvCameraCatalogSupabaseError extends Error {
 }
 
 export async function getFpvCameras(): Promise<CatalogFpvCamera[]> {
-  const supabase = await createClient();
+  const rows = await loadActiveCategoryComponentRows<ComponentFpvCameraRow>(FPV_CAMERA_CATEGORY_SLUG, {
+    categoryNotFound: () => new FpvCameraCategoryNotFoundError(),
+    supabase: (action) => new FpvCameraCatalogSupabaseError(action),
+  });
 
-  const { data: category, error: categoryError } = await supabase
-    .from("component_categories")
-    .select("id")
-    .eq("slug", FPV_CAMERA_CATEGORY_SLUG)
-    .maybeSingle<FpvCameraCategoryRow>();
-
-  if (categoryError) {
-    throw new FpvCameraCatalogSupabaseError("lecture de la categorie");
-  }
-
-  if (!category) {
-    throw new FpvCameraCategoryNotFoundError();
-  }
-
-  const { data: components, error: componentsError } = await supabase
-    .from("components")
-    .select("id, brand, model, slug, description, image_url, price_cents, specifications")
-    .eq("category_id", category.id)
-    .eq("catalog_status", "active")
-    .eq("is_fixture", false)
-    .order("model", { ascending: true });
-
-  if (componentsError) {
-    throw new FpvCameraCatalogSupabaseError("lecture des composants");
-  }
-
-  return mapFpvCameraRows((components ?? []) as ComponentFpvCameraRow[]);
+  return mapFpvCameraRows(rows);
 }

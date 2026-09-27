@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { loadActiveCategoryComponentRows } from "./load-active-category-component-rows";
 import {
   mapFrameRows,
   type CatalogFrame,
@@ -8,10 +8,6 @@ import {
 export type { CatalogFrame, ComponentFrameRow } from "./frame-catalog";
 
 const FRAME_CATEGORY_SLUG = "frame";
-
-type FrameCategoryRow = {
-  id: string;
-};
 
 export class FrameCategoryNotFoundError extends Error {
   constructor() {
@@ -28,33 +24,10 @@ export class CatalogSupabaseError extends Error {
 }
 
 export async function getFrames(): Promise<CatalogFrame[]> {
-  const supabase = await createClient();
+  const rows = await loadActiveCategoryComponentRows<ComponentFrameRow>(FRAME_CATEGORY_SLUG, {
+    categoryNotFound: () => new FrameCategoryNotFoundError(),
+    supabase: (action) => new CatalogSupabaseError(action),
+  });
 
-  const { data: category, error: categoryError } = await supabase
-    .from("component_categories")
-    .select("id")
-    .eq("slug", FRAME_CATEGORY_SLUG)
-    .maybeSingle<FrameCategoryRow>();
-
-  if (categoryError) {
-    throw new CatalogSupabaseError("lecture de la catégorie");
-  }
-
-  if (!category) {
-    throw new FrameCategoryNotFoundError();
-  }
-
-  const { data: components, error: componentsError } = await supabase
-    .from("components")
-    .select("id, brand, model, slug, description, image_url, price_cents, specifications")
-    .eq("category_id", category.id)
-    .eq("catalog_status", "active")
-    .eq("is_fixture", false)
-    .order("model", { ascending: true });
-
-  if (componentsError) {
-    throw new CatalogSupabaseError("lecture des composants");
-  }
-
-  return mapFrameRows((components ?? []) as ComponentFrameRow[]);
+  return mapFrameRows(rows);
 }
