@@ -16,7 +16,7 @@ import {
   evaluateFcEscStackCompatibility,
   type FcEscStackCompatibility,
 } from "../../fc-esc-stack-compatibility";
-import { formatComponentPrice } from "../../../../../features/builder/format-component-price";
+import { formatNullableComponentPrice } from "../../../../../features/builder/format-component-price";
 import {
   createBuilderPublicMarketOfferTargetKey,
   getBestKnownBuilderPublicMarketOfferPriceCents,
@@ -302,8 +302,9 @@ function FcEscStackSelectionContent({
 
                           <div className="mt-2 flex items-baseline gap-2">
                             <span className="text-lg font-bold text-[var(--byfpv-accent-text)]">
-                              {formatComponentPrice(
+                              {formatNullableComponentPrice(
                                 offerPriceCents ?? stack.priceCents,
+                                tRoot("SpecValue.unknownPrice"),
                               )}
                             </span>
                           </div>

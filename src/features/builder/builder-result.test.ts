@@ -15,7 +15,10 @@ import {
   formatBuilderWeightSummary,
   getBuilderResult,
 } from "./builder-result";
-import { formatComponentPrice } from "./format-component-price";
+import {
+  formatComponentPrice,
+  formatNullableComponentPrice,
+} from "./format-component-price";
 import { testFrenchCompatTranslator } from "../compatibility/test-compat-translator";
 
 const frame = {
@@ -698,7 +701,7 @@ describe("builder result completeness", () => {
     expect(withOffers.priceLabel).not.toBe(withoutOffers.priceLabel);
   });
 
-  it("ne plante pas et affiche « Prix inconnu » quand aucune offre n'est disponible", () => {
+  it("ne plante pas et laisse le prix total à null (libellé traduit côté vue) quand aucune offre n'est disponible", () => {
     expect(() =>
       getBuilderDashboardResultCardState({
         selection: createEmptyBuilderSelectionIds(),
@@ -712,7 +715,7 @@ describe("builder result completeness", () => {
         catalogs,
       t: testFrenchCompatTranslator,
     }).priceLabel,
-    ).toBe("Prix inconnu");
+    ).toBeNull();
   });
 
   it("n'exécute aucun contrôle de compatibilité pour une configuration incomplète", () => {
@@ -1172,8 +1175,9 @@ describe("builder result nulls, formatting, order and purity", () => {
     ).toBeNull();
   });
 
-  it("formate un prix inconnu sans le convertir en zéro", () => {
-    expect(formatComponentPrice(null)).toBe("Prix inconnu");
+  it("formate un prix inconnu avec le libellé traduit fourni, sans le convertir en zéro", () => {
+    expect(formatNullableComponentPrice(null, "Unknown price")).toBe("Unknown price");
+    expect(formatNullableComponentPrice(0, "Unknown price")).toBe(formatComponentPrice(0));
   });
 
   it("formate les petits poids en grammes", () => {

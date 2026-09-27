@@ -16,7 +16,10 @@ import {
   applyBuilderPublicMarketOfferPrices,
   type BuilderResultComponentLine,
 } from "../../../../features/builder/builder-result";
-import { formatComponentPrice } from "../../../../features/builder/format-component-price";
+import {
+  formatComponentPrice,
+  formatNullableComponentPrice,
+} from "../../../../features/builder/format-component-price";
 import { createBuilderComponentDetailPath } from "../builder-component-detail";
 import { resolveBuilderResultLineOffer } from "../builder-selection-adapters";
 import { useBuilderSelection } from "../builder-selection-provider";
@@ -72,10 +75,6 @@ const CHECK_ID_CATEGORY_SLUGS: Record<string, string[]> = {
   "video-transmitter-video-antenna": ["video-transmitter", "video-antenna"],
 };
 
-function formatNullablePrice(priceCents: number | null, unknownLabel: string) {
-  return priceCents === null ? unknownLabel : formatComponentPrice(priceCents);
-}
-
 export function ResultLineCard({
   line,
   offer,
@@ -120,7 +119,7 @@ export function ResultLineCard({
               {tOffer("priceListing")}
             </dt>
             <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-              {formatNullablePrice(listingPrice, specLabels.unknownPrice)}
+              {formatNullableComponentPrice(listingPrice, specLabels.unknownPrice)}
             </dd>
             <p className="mt-1 text-xs leading-5 text-[var(--byfpv-muted)]">
               {t("listingPriceNotice")}
@@ -130,13 +129,13 @@ export function ResultLineCard({
         <div>
           <dt className="font-medium text-[var(--byfpv-muted)]">{t("unitPrice")}</dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-            {formatNullablePrice(publicUnitPrice, specLabels.unknownPrice)}
+            {formatNullableComponentPrice(publicUnitPrice, specLabels.unknownPrice)}
           </dd>
         </div>
         <div>
           <dt className="font-medium text-[var(--byfpv-muted)]">{t("subtotalPrice")}</dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-            {formatNullablePrice(line.subtotalPriceCents, specLabels.unknownPrice)}
+            {formatNullableComponentPrice(line.subtotalPriceCents, specLabels.unknownPrice)}
           </dd>
         </div>
         <div>
@@ -577,7 +576,7 @@ export function BuilderResultPage({
                       : t("informativeTotalPrice")}
                 </h2>
                 <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
-                  {formatNullablePrice(result.price.totalCents, specLabels.unknownPrice)}
+                  {formatNullableComponentPrice(result.price.totalCents, specLabels.unknownPrice)}
                 </p>
                 {result.price.totalCents !== null && !result.price.isExact ? (
                   <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
@@ -596,7 +595,12 @@ export function BuilderResultPage({
                 {result.price.unavailableCategories.length > 0 ? (
                   <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
                     {t("excludedFromTotal", {
-                      categories: result.price.unavailableCategories.join(", "),
+                      // price.unavailableCategories holds French titles;
+                      // translate from each line's slug instead.
+                      categories: result.lines
+                        .filter((line) => line.priceSource === "unavailable")
+                        .map((line) => tCategories(line.slug))
+                        .join(", "),
                     })}
                   </p>
                 ) : null}

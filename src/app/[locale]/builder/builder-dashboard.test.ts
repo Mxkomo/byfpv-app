@@ -129,15 +129,13 @@ describe("slots du dashboard builder", () => {
 });
 
 describe("prix des slots du dashboard builder", () => {
-  it("affiche « Prix inconnu » pour un composant sélectionné sans offre disponible", () => {
+  it("laisse le prix à null (libellé traduit côté vue) pour un composant sélectionné sans offre disponible", () => {
     const slots = getBuilderDashboardSlotStates({
       selection: createBuilderSelectionFixture({ frameId: frame.id }),
       catalogs: createBuilderCatalogsFixture({ frames: [frame] }),
     });
 
-    expect(slots.find((slot) => slot.category.slug === "frame")?.priceLabel).toBe(
-      "Prix inconnu",
-    );
+    expect(slots.find((slot) => slot.category.slug === "frame")?.priceLabel).toBeNull();
   });
 
   it("n'échoue pas quand aucune offre n'est fournie du tout (repli try/catch)", () => {

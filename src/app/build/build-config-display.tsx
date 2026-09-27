@@ -10,16 +10,12 @@ import {
   formatBuilderWeightSummary,
   getBuilderResult,
 } from "@/features/builder/builder-result";
-import { formatComponentPrice } from "@/features/builder/format-component-price";
+import {
+  formatComponentPrice,
+  formatNullableComponentPrice,
+} from "@/features/builder/format-component-price";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import { loadBestMarketOffersSafely } from "@/server/builder-public-market-offers";
-
-export function formatNullablePrice(
-  priceCents: number | null,
-  unknownLabel = "Prix inconnu",
-) {
-  return priceCents === null ? unknownLabel : formatComponentPrice(priceCents);
-}
 
 // Rendu partagé de la configuration résolue d'un build (compatibilité, poids,
 // prix, composants) — utilisé par /build/[buildId] (page publique en lecture
@@ -126,7 +122,7 @@ export async function BuildConfigDisplay({
                 : tResult("informativeTotalPrice")}
           </h2>
           <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
-            {formatNullablePrice(result.price.totalCents, unknownPrice)}
+            {formatNullableComponentPrice(result.price.totalCents, unknownPrice)}
           </p>
           {result.price.totalCents !== null && !result.price.isExact ? (
             <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
@@ -180,7 +176,7 @@ export async function BuildConfigDisplay({
                       {tResult("line.subtotalPrice")}
                     </dt>
                     <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-                      {formatNullablePrice(line.subtotalPriceCents, unknownPrice)}
+                      {formatNullableComponentPrice(line.subtotalPriceCents, unknownPrice)}
                     </dd>
                   </div>
                   <div>

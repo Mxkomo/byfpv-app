@@ -58,6 +58,7 @@ export type BuilderDashboardSlotState = {
     path: string;
   };
   value: string | null;
+  /** null when nothing is selected or the price is unknown. */
   priceLabel: string | null;
   status: BuilderDashboardSlotStatus;
   actionLabel: "choose" | "modify";
@@ -73,7 +74,8 @@ export type BuilderDashboardSlotState = {
 export type BuilderDashboardResultCardState = {
   status: BuilderResultStatus;
   missingComponentCount: number;
-  priceLabel: string;
+  /** null when the total is unknown (the view shows SpecValue.unknownPrice). */
+  priceLabel: string | null;
   weightLabel: string;
   href: "/builder/result";
 };
@@ -120,8 +122,10 @@ function resolveDashboardPriceLabel({
   offer: BuilderPublicMarketOffer | null;
   fallbackPriceCents: number | null;
 }) {
-  const offerPriceCents = getBestKnownBuilderPublicMarketOfferPriceCents(offer);
-  return formatComponentPrice(offerPriceCents ?? fallbackPriceCents);
+  const priceCents =
+    getBestKnownBuilderPublicMarketOfferPriceCents(offer) ?? fallbackPriceCents;
+  // null = unknown price: the view shows its translated label.
+  return priceCents === null ? null : formatComponentPrice(priceCents);
 }
 
 function resolveStackDashboardSlot({
@@ -371,7 +375,10 @@ export function getBuilderDashboardResultCardState({
   return {
     status: result.status,
     missingComponentCount: result.missingComponents.length,
-    priceLabel: formatComponentPrice(result.price.totalCents),
+    priceLabel:
+      result.price.totalCents === null
+        ? null
+        : formatComponentPrice(result.price.totalCents),
     weightLabel: formatBuilderWeightSummary(result.weight),
     href: "/builder/result",
   };

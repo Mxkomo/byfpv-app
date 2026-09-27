@@ -5,7 +5,7 @@ import { Link } from "../../../../i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../../i18n/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { formatComponentPrice } from "../../../../features/builder/format-component-price";
+import { formatNullableComponentPrice } from "../../../../features/builder/format-component-price";
 import {
   createBuilderPublicMarketOfferTargetKey,
   getBestKnownBuilderPublicMarketOfferPriceCents,
@@ -106,6 +106,7 @@ export function ComponentCard({
 }) {
   const t = useTranslations("Builder.selectionPage");
   const tCard = useTranslations("CatalogComponentCard");
+  const tSpec = useTranslations("SpecValue");
   const component = option.component;
   const offerPriceCents = getBestKnownBuilderPublicMarketOfferPriceCents(offer);
   const isListingPrice = offerPriceCents !== null && offer?.scope === "listing";
@@ -155,7 +156,10 @@ export function ComponentCard({
 
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-lg font-bold text-[var(--byfpv-accent-text)]">
-              {formatComponentPrice(offerPriceCents ?? component.priceCents)}
+              {formatNullableComponentPrice(
+                offerPriceCents ?? component.priceCents,
+                tSpec("unknownPrice"),
+              )}
             </span>
           </div>
           {isListingPrice ? (

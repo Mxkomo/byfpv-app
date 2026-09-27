@@ -303,7 +303,9 @@ export function BuilderDashboard({
           <dl className="mt-5 grid gap-5">
             <div className="flex items-center justify-between gap-4">
               <dt className="text-[13px] text-[var(--byfpv-muted)]">{t("dashboard.summary.estimatedPrice")}</dt>
-              <dd className="text-[15px] font-semibold">{resultCard.priceLabel}</dd>
+              <dd className="text-[15px] font-semibold">
+                {resultCard.priceLabel ?? tRoot("SpecValue.unknownPrice")}
+              </dd>
             </div>
             <div className="flex items-center justify-between gap-4">
               <dt className="text-[13px] text-[var(--byfpv-muted)]">{t("dashboard.summary.totalWeight")}</dt>
