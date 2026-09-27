@@ -13,8 +13,13 @@ import { getRadioReceivers } from "@/features/catalog/get-radio-receivers";
 import { getVideoAntennas } from "@/features/catalog/get-video-antennas";
 import { getVideoTransmitters } from "@/features/catalog/get-video-transmitters";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
+import { cache } from "react";
 
-export async function loadBuilderCatalogs() {
+/** Memoized per request: the Builder layout and its page both need the
+ * catalogs. Sharing one result avoids re-running the queries and, since both
+ * receive the very same object, lets React serialize it once in the RSC
+ * payload instead of twice. */
+export const loadBuilderCatalogs = cache(async () => {
   const market = await getActiveMarketCountryCode();
   const [
     frames,
@@ -67,6 +72,6 @@ export async function loadBuilderCatalogs() {
     videoAntennas,
     digitalVtxSystems,
   };
-}
+});
 
 export type BuilderCatalogs = Awaited<ReturnType<typeof loadBuilderCatalogs>>;

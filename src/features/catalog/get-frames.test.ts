@@ -115,10 +115,11 @@ describe("getFrames is_fixture filter", () => {
   it("excludes fixture components so test/QA data never reaches the Builder", async () => {
     const eqCalls: [string, unknown][] = [];
     const categoryQuery = {
-      select: () => categoryQuery,
-      eq: () => categoryQuery,
-      maybeSingle: () =>
-        Promise.resolve({ data: { id: "frame-category-id" }, error: null }),
+      select: () =>
+        Promise.resolve({
+          data: [{ id: "frame-category-id", slug: "frame" }],
+          error: null,
+        }),
     };
     const componentsQuery = {
       select: () => componentsQuery,
