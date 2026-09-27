@@ -24,13 +24,10 @@ function createBundleQuery(data: unknown[]) {
   return { query, eqCalls };
 }
 
-function createOffersQuery() {
-  const query = {
-    select: () => query,
-    in: () => query,
-    eq: () => Promise.resolve({ data: [], error: null }),
-  };
-  return query;
+// Offers come embedded in the bundle query: any other table read (such as
+// the former `.in("public_bundle_id", ids)` offers query) is a regression.
+function createOffersQuery(): never {
+  throw new Error("offers must be embedded in the component_bundles query");
 }
 
 const bundleId = "11111111-1111-4111-8111-111111111111";
@@ -138,6 +135,61 @@ describe("FC + ESC stack catalog contract", () => {
         component_bundle_items: completeRow().component_bundle_items.slice(0, 1),
       }),
     ).toThrow(FcEscStackCatalogSupabaseError);
+  });
+});
+
+function completeCatalogRow() {
+  return {
+    ...completeRow(),
+    mount_pattern_mm: "30.5x30.5",
+    fc_esc_connection: "8-pin",
+    stack_height_mm: 12,
+  };
+}
+
+describe("getFcEscStacks market offers", () => {
+  it("prices each stack from its offer embedded in the same request", async () => {
+    const { query: bundleQuery, eqCalls } = createBundleQuery([
+      {
+        ...completeCatalogRow(),
+        component_bundle_market_offers: [
+          {
+            public_bundle_id: bundleId,
+            country_code: "FR",
+            availability_status: "available",
+            price_amount: "94.90",
+            price_currency: "EUR",
+          },
+        ],
+      },
+    ]);
+    vi.mocked(createClient).mockResolvedValue({
+      from: (table: string) =>
+        table === "component_bundles" ? bundleQuery : createOffersQuery(),
+    } as never);
+
+    const [stack] = await getFcEscStacks({ market: "FR" });
+
+    expect(stack?.priceCents).toBe(9490);
+    expect(eqCalls).toContainEqual([
+      "component_bundle_market_offers.country_code",
+      "FR",
+    ]);
+  });
+
+  it("keeps a stack without any offer, unpriced", async () => {
+    const { query: bundleQuery } = createBundleQuery([
+      { ...completeCatalogRow(), component_bundle_market_offers: [] },
+    ]);
+    vi.mocked(createClient).mockResolvedValue({
+      from: (table: string) =>
+        table === "component_bundles" ? bundleQuery : createOffersQuery(),
+    } as never);
+
+    const stacks = await getFcEscStacks({ market: "FR" });
+
+    expect(stacks).toHaveLength(1);
+    expect(stacks[0]?.priceCents).toBeNull();
   });
 });
 

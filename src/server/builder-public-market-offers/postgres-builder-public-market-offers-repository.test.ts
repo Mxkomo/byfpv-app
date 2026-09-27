@@ -36,18 +36,6 @@ const bundleOfferRow = {
   updated_at: "2026-08-05T10:00:00.000Z",
 };
 
-function thenable<T>(value: T) {
-  const node = {
-    select: () => node,
-    eq: () => node,
-    in: () => node,
-    then(resolve: (value: T) => unknown) {
-      return Promise.resolve(value).then(resolve);
-    },
-  };
-  return node;
-}
-
 /** Offer tables are read page by page (fetchAllRows): honours .range() and
  * reports the exact count, like PostgREST with `count: "exact"`. */
 function pagedTable(
@@ -55,10 +43,14 @@ function pagedTable(
   error: unknown,
   eqCalls: [string, unknown][],
   rangeCalls: [number, number][],
+  selectCalls: string[],
 ) {
   let range: [number, number] | null = null;
   const node = {
-    select: () => node,
+    select: (columns: string) => {
+      selectCalls.push(columns);
+      return node;
+    },
     eq: (column: string, value: unknown) => {
       eqCalls.push([column, value]);
       return node;
@@ -99,30 +91,51 @@ function mockSupabase({
 } = {}) {
   const eqCalls: [string, unknown][] = [];
   const rangeCalls: [number, number][] = [];
+  const selectCalls: string[] = [];
+  // Each target's status comes embedded in the offer row (RLS hides
+  // withdrawn targets from the public client, hence null when unknown).
+  const embed = <Row extends Record<string, unknown>>(
+    rows: readonly Row[],
+    key: "components" | "component_bundles",
+    targetColumn: string,
+    targets: readonly { id: string; catalog_status: string }[],
+  ) =>
+    rows.map((row) => ({
+      ...row,
+      [key]:
+        targets
+          .filter((target) => target.id === row[targetColumn])
+          .map(({ catalog_status }) => ({ catalog_status }))[0] ?? null,
+    }));
   const from = vi.fn((table: string) => {
     if (table === "component_market_offers") {
-      return pagedTable(offersError ? null : offers, offersError, eqCalls, rangeCalls);
-    }
-    if (table === "components") {
-      return thenable({ data: components, error: null });
+      return pagedTable(
+        offersError ? null : embed(offers, "components", "public_component_id", components),
+        offersError,
+        eqCalls,
+        rangeCalls,
+        selectCalls,
+      );
     }
     if (table === "component_bundle_market_offers") {
       return pagedTable(
-        bundleOffersError ? null : bundleOffers,
+        bundleOffersError
+          ? null
+          : embed(bundleOffers, "component_bundles", "public_bundle_id", bundles),
         bundleOffersError,
         eqCalls,
         rangeCalls,
+        selectCalls,
       );
     }
-    if (table === "component_bundles") {
-      return thenable({ data: bundles, error: null });
-    }
+    // A separate lookup of the targets (formerly `.in("id", [...])`) must
+    // never come back: its URL outgrew the limit at ~1000 targets.
     throw new Error(`unexpected table ${table}`);
   });
 
   vi.mocked(createClient).mockResolvedValue({ from } as never);
 
-  return { eqCalls, rangeCalls, from };
+  return { eqCalls, rangeCalls, selectCalls, from };
 }
 
 beforeEach(() => {
@@ -172,6 +185,20 @@ describe("component offers via the public Supabase client", () => {
     expect(rangeCalls).toHaveLength(4);
     expect(rangeCalls).toContainEqual([1000, 1999]);
     expect(rangeCalls).toContainEqual([2000, 2999]);
+  });
+
+  it("reads each target's status embedded in the offer request, not in a second query", async () => {
+    const { selectCalls } = mockSupabase();
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
+
+    await repository.loadForMarket("FR");
+
+    expect(selectCalls).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("components(catalog_status)"),
+        expect.stringContaining("component_bundles(catalog_status)"),
+      ]),
+    );
   });
 
   it("filters by country_code on loadForMarket", async () => {

@@ -23,6 +23,7 @@ type ComponentMarketOfferSupabaseRow = {
   price_currency: string | null;
   affiliate_url: string | null;
   updated_at: string;
+  components: EmbeddedTargetStatus;
 };
 
 type BundleMarketOfferSupabaseRow = {
@@ -38,7 +39,23 @@ type BundleMarketOfferSupabaseRow = {
   price_currency: string | null;
   affiliate_url: string | null;
   updated_at: string;
+  component_bundles: EmbeddedTargetStatus;
 };
+
+/** The offer's target, embedded through its foreign key so its status comes
+ * back in the same request (a follow-up `.in("id", [...every target id])`
+ * outgrew the URL length limit: HTTP 414 at ~1000 ids, which wiped every
+ * price). RLS only exposes active rows to the public client, so a withdrawn
+ * target comes back as null — the same "inactive" answer as before. */
+type EmbeddedTargetStatus =
+  | { catalog_status: string }
+  | { catalog_status: string }[]
+  | null;
+
+function isEmbeddedTargetActive(target: EmbeddedTargetStatus) {
+  const row = Array.isArray(target) ? target[0] : target;
+  return row?.catalog_status === "active";
+}
 
 async function selectComponentOfferRows({
   market,
@@ -55,7 +72,7 @@ async function selectComponentOfferRows({
       let query = supabase
         .from("component_market_offers")
         .select(
-          "id, public_component_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at",
+          "id, public_component_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at, components(catalog_status)",
           { count: "exact" },
         );
 
@@ -76,28 +93,6 @@ async function selectComponentOfferRows({
 
   const rows = offers ?? [];
 
-  if (rows.length === 0) return [];
-
-  const componentIds = [...new Set(rows.map((row) => row.public_component_id))];
-  const { data: components, error: componentsError } = await supabase
-    .from("components")
-    .select("id, catalog_status")
-    .in("id", componentIds);
-
-  if (componentsError) {
-    throw new BuilderPublicMarketOffersError(
-      "repository-error",
-      "Lecture des offres publiques impossible.",
-      { cause: componentsError },
-    );
-  }
-
-  const activeComponentIds = new Set(
-    (components ?? [])
-      .filter((component) => component.catalog_status === "active")
-      .map((component) => component.id as string),
-  );
-
   return rows.map((row) => ({
     offer_id: row.id,
     target_type: "component",
@@ -112,7 +107,7 @@ async function selectComponentOfferRows({
     price_currency: row.price_currency,
     affiliate_url: row.affiliate_url,
     updated_at: new Date(row.updated_at),
-    target_is_active: activeComponentIds.has(row.public_component_id),
+    target_is_active: isEmbeddedTargetActive(row.components),
   })) as BuilderPublicMarketOfferRow[];
 }
 
@@ -131,7 +126,7 @@ async function selectBundleOfferRows({
       let query = supabase
         .from("component_bundle_market_offers")
         .select(
-          "id, public_bundle_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at",
+          "id, public_bundle_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at, component_bundles(catalog_status)",
           { count: "exact" },
         );
 
@@ -152,28 +147,6 @@ async function selectBundleOfferRows({
 
   const rows = offers ?? [];
 
-  if (rows.length === 0) return [];
-
-  const bundleIds = [...new Set(rows.map((row) => row.public_bundle_id))];
-  const { data: bundles, error: bundlesError } = await supabase
-    .from("component_bundles")
-    .select("id, catalog_status")
-    .in("id", bundleIds);
-
-  if (bundlesError) {
-    throw new BuilderPublicMarketOffersError(
-      "repository-error",
-      "Lecture des offres publiques impossible.",
-      { cause: bundlesError },
-    );
-  }
-
-  const activeBundleIds = new Set(
-    (bundles ?? [])
-      .filter((bundle) => bundle.catalog_status === "active")
-      .map((bundle) => bundle.id as string),
-  );
-
   return rows.map((row) => ({
     offer_id: row.id,
     target_type: "bundle",
@@ -188,7 +161,7 @@ async function selectBundleOfferRows({
     price_currency: row.price_currency,
     affiliate_url: row.affiliate_url,
     updated_at: new Date(row.updated_at),
-    target_is_active: activeBundleIds.has(row.public_bundle_id),
+    target_is_active: isEmbeddedTargetActive(row.component_bundles),
   })) as BuilderPublicMarketOfferRow[];
 }
 

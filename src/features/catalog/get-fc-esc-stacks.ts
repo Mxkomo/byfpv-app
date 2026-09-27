@@ -259,9 +259,12 @@ export function mapCatalogFcEscStackRow(
   };
 }
 
-// Validated field by field in mapCatalogFcEscStackRow; only the id is read
-// before that, to attach each bundle's offer.
-type FcEscStackBundleRow = { id: string } & Record<string, unknown>;
+// Validated field by field in mapCatalogFcEscStackRow (the bundle) and
+// parseBundleOfferPriceCents (its offer); only the embedded offer list is
+// split off beforehand.
+type FcEscStackBundleRow = {
+  component_bundle_market_offers?: unknown[] | null;
+} & Record<string, unknown>;
 
 export async function getFcEscStacks(
   options: {
@@ -272,33 +275,28 @@ export async function getFcEscStacks(
   const market = options.market ?? DEFAULT_MARKET_COUNTRY_CODE;
   const catalogStatus = options.catalogStatus ?? "active";
   const supabase = await createClient();
+  // Each stack's offers for this market come embedded in the same request
+  // (filtered on the embedded table only, so stacks without an offer are
+  // kept) instead of a second `.in("public_bundle_id", ids)` query whose URL
+  // grows with the catalog.
   const { data, error } = await fetchAllRows<FcEscStackBundleRow>((from, to) =>
     supabase
       .from("component_bundles")
       .select(
-        "id, brand, model, slug, description, image_url, mount_pattern_mm, fc_esc_connection, stack_height_mm, total_weight_grams, catalog_status, component_bundle_items(role, specifications)",
+        "id, brand, model, slug, description, image_url, mount_pattern_mm, fc_esc_connection, stack_height_mm, total_weight_grams, catalog_status, component_bundle_items(role, specifications), component_bundle_market_offers(public_bundle_id, country_code, availability_status, price_amount, price_currency)",
         { count: "exact" },
       )
       .eq("bundle_type", "fc-esc-stack")
       .eq("catalog_status", catalogStatus)
       .eq("is_fixture", false)
+      .eq("component_bundle_market_offers.country_code", market)
       .order("model", { ascending: true })
       .order("id", { ascending: true })
       .range(from, to),
   );
   if (error) throw new FcEscStackCatalogSupabaseError();
-  const ids = (data ?? []).map((row) => row.id);
-  const offersByBundleId = new Map<string, unknown>();
-  if (ids.length > 0) {
-    const { data: offers, error: offersError } = await supabase
-      .from("component_bundle_market_offers")
-      .select("public_bundle_id, country_code, availability_status, price_amount, price_currency")
-      .in("public_bundle_id", ids)
-      .eq("country_code", market);
-    if (offersError) throw new FcEscStackCatalogSupabaseError();
-    for (const offer of offers ?? []) offersByBundleId.set(offer.public_bundle_id, offer);
-  }
-  return (data ?? []).map((row) =>
-    mapCatalogFcEscStackRow(row, { market, offer: offersByBundleId.get(row.id) }),
+  return (data ?? []).map(({ component_bundle_market_offers: offers, ...row }) =>
+    // Last offer wins, as with the former per-bundle Map.
+    mapCatalogFcEscStackRow(row, { market, offer: offers?.at(-1) }),
   );
 }
