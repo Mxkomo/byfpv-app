@@ -42,7 +42,11 @@ export type FcEscStackComparisonItem = Readonly<{
 
 type FcEscStackComparisonRowDefinition = Readonly<{
   key: string;
-  getValue: (item: FcEscStackComparisonItem, t: CompatTranslator) => string;
+  getValue: (
+    item: FcEscStackComparisonItem,
+    t: CompatTranslator,
+    locale: string,
+  ) => string;
 }>;
 
 function areValuesDifferent(values: string[]) {
@@ -128,10 +132,10 @@ const FC_ESC_STACK_COMPARISON_ROWS: FcEscStackComparisonRowDefinition[] = [
   { key: "model", getValue: (item) => item.model },
   {
     key: "price",
-    getValue: (item, t) =>
+    getValue: (item, t, locale) =>
       item.priceCents === null
         ? t("Builder.filters.unknownValue")
-        : formatComponentPrice(item.priceCents),
+        : formatComponentPrice(item.priceCents, locale),
   },
   {
     key: "total-weight",
@@ -269,9 +273,10 @@ const FC_ESC_STACK_COMPARISON_ROW_LABEL_KEYS: Record<string, string> = {
 export function createFcEscStackComparisonRows(
   items: FcEscStackComparisonItem[],
   t: CompatTranslator,
+  locale: string,
 ): BuilderComponentComparisonRow[] {
   return FC_ESC_STACK_COMPARISON_ROWS.map((definition) => {
-    const values = items.map((item) => definition.getValue(item, t));
+    const values = items.map((item) => definition.getValue(item, t, locale));
 
     return {
       key: definition.key,

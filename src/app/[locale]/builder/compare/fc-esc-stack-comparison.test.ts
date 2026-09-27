@@ -79,7 +79,7 @@ function valuesByLabel(items: CatalogFcEscStack[]) {
   return new Map(
     createFcEscStackComparisonRows(
       items.map(mapFcEscStackComparisonItem),
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     ).map((row) => [row.label, row]),
   );
 }
@@ -162,7 +162,7 @@ describe("read model du comparateur FC + ESC Stack", () => {
     });
     const rows = createFcEscStackComparisonRows(
       [item],
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
 
     expect(item.minBatteryCells).toBeNull();
@@ -231,7 +231,7 @@ describe("read model du comparateur FC + ESC Stack", () => {
           mountPatternMm: "20x20",
         }),
       ],
-      testEnglishCompatTranslator,
+      testEnglishCompatTranslator, "fr",
     );
     const byLabel = new Map(rows.map((row) => [row.label, row]));
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../../i18n/navigation";
@@ -107,6 +107,7 @@ export function ComponentCard({
   const t = useTranslations("Builder.selectionPage");
   const tCard = useTranslations("CatalogComponentCard");
   const tSpec = useTranslations("SpecValue");
+  const locale = useLocale();
   const component = option.component;
   const offerPriceCents = getBestKnownBuilderPublicMarketOfferPriceCents(offer);
   const isListingPrice = offerPriceCents !== null && offer?.scope === "listing";
@@ -159,6 +160,7 @@ export function ComponentCard({
               {formatNullableComponentPrice(
                 offerPriceCents ?? component.priceCents,
                 tSpec("unknownPrice"),
+                locale,
               )}
             </span>
           </div>

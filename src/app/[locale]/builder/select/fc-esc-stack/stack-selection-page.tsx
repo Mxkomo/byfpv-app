@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "../../../../../i18n/navigation";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -88,6 +88,7 @@ function FcEscStackSelectionContent({
   const tCard = useTranslations("CatalogComponentCard");
   const tFilters = useTranslations("Builder.filters");
   const tRoot = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection } = useBuilderSelection();
@@ -305,6 +306,7 @@ function FcEscStackSelectionContent({
                               {formatNullableComponentPrice(
                                 offerPriceCents ?? stack.priceCents,
                                 tRoot("SpecValue.unknownPrice"),
+                                locale,
                               )}
                             </span>
                           </div>

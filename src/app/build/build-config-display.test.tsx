@@ -9,11 +9,13 @@ import {
 import { createBuilderCatalogsFixture } from "../[locale]/builder/builder-test-fixtures";
 import { createEmptyBuilderSelectionIds } from "../[locale]/builder/builder-selection-state";
 
-const { loadBestMarketOffersSafely } = vi.hoisted(() => ({
+const { loadBestMarketOffersSafely, getLocale } = vi.hoisted(() => ({
   loadBestMarketOffersSafely: vi.fn(),
+  getLocale: vi.fn(),
 }));
 
 vi.mock("next-intl/server", () => ({
+  getLocale,
   getTranslations: vi.fn(async (namespace: string) =>
     (key: string, values?: Record<string, unknown>) =>
       values ? `${namespace}.${key}${JSON.stringify(values)}` : `${namespace}.${key}`,
@@ -115,6 +117,7 @@ async function render() {
 
 beforeEach(() => {
   loadBestMarketOffersSafely.mockReset();
+  getLocale.mockReset().mockResolvedValue("fr");
 });
 
 describe("BuildConfigDisplay market offer prices", () => {
@@ -148,6 +151,23 @@ describe("BuildConfigDisplay market offer prices", () => {
     expect(html).toContain("SpecValue.unknownPrice");
     expect(html).toContain("Builder.result.excludedFromTotal");
     expect(html).toContain("Builder.categories.propeller");
+  });
+
+  it("formats amounts for English pages without changing the currency", async () => {
+    getLocale.mockResolvedValue("en");
+    loadBestMarketOffersSafely.mockResolvedValue({
+      [createBuilderPublicMarketOfferTargetKey("component", frame.id)]:
+        listingOffer(frame.id, 6199),
+      [createBuilderPublicMarketOfferTargetKey("component", propeller.id)]:
+        listingOffer(propeller.id, 319),
+    });
+
+    const html = await render();
+
+    expect(html).toContain("€61.99");
+    expect(html).toContain("€12.76");
+    expect(html).toContain("€74.75");
+    expect(html).not.toContain("74,75");
   });
 
   it("still renders without prices when offers could not be loaded", async () => {

@@ -698,7 +698,7 @@ describe("builder result completeness", () => {
       t: testFrenchCompatTranslator,
     });
 
-    expect(withOffers.priceLabel).not.toBe(withoutOffers.priceLabel);
+    expect(withOffers.priceCents).not.toBe(withoutOffers.priceCents);
   });
 
   it("ne plante pas et laisse le prix total à null (libellé traduit côté vue) quand aucune offre n'est disponible", () => {
@@ -714,7 +714,7 @@ describe("builder result completeness", () => {
         selection: createEmptyBuilderSelectionIds(),
         catalogs,
       t: testFrenchCompatTranslator,
-    }).priceLabel,
+    }).priceCents,
     ).toBeNull();
   });
 
@@ -1176,8 +1176,23 @@ describe("builder result nulls, formatting, order and purity", () => {
   });
 
   it("formate un prix inconnu avec le libellé traduit fourni, sans le convertir en zéro", () => {
-    expect(formatNullableComponentPrice(null, "Unknown price")).toBe("Unknown price");
-    expect(formatNullableComponentPrice(0, "Unknown price")).toBe(formatComponentPrice(0));
+    expect(formatNullableComponentPrice(null, "Unknown price", "en")).toBe("Unknown price");
+    expect(formatNullableComponentPrice(0, "Unknown price", "en")).toBe(formatComponentPrice(0, "en"));
+  });
+
+  it("formate les montants selon la langue de la page, sans changer la devise", () => {
+    // fr-FR sépare milliers et devise par une espace insécable (U+00A0 ou
+    // U+202F selon la version d'ICU).
+    expect(formatComponentPrice(38469, "fr")).toMatch(/^384,69[\u00a0\u202f]€$/);
+    expect(formatComponentPrice(38469, "en")).toBe("€384.69");
+    expect(formatComponentPrice(123456, "en")).toBe("€1,234.56");
+    expect(formatComponentPrice(123456, "fr")).toMatch(
+      /^1[\u00a0\u202f]234,56[\u00a0\u202f]€$/,
+    );
+  });
+
+  it("retombe sur le format français pour une langue inconnue", () => {
+    expect(formatComponentPrice(38469, "de")).toBe(formatComponentPrice(38469, "fr"));
   });
 
   it("formate les petits poids en grammes", () => {

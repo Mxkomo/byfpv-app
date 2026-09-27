@@ -1,9 +1,10 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Link } from "../../../i18n/navigation";
 import type { BuilderPublicMarketOffer } from "../../../features/builder/builder-public-market-offer";
+import { formatNullableComponentPrice } from "../../../features/builder/format-component-price";
 import {
   getBuilderDashboardResultCardState,
   getBuilderDashboardSlotStates,
@@ -94,6 +95,7 @@ export function BuilderDashboard({
   const t = useTranslations("Builder");
   const tCommon = useTranslations("Common");
   const tRoot = useTranslations();
+  const locale = useLocale();
   const { resetSelection } = useBuilderSelection();
   const { selection, isReady, wasReset } = useSanitizedBuilderSelection(catalogs);
   const [dashboardStateWasReset, setDashboardStateWasReset] = useState(false);
@@ -304,7 +306,11 @@ export function BuilderDashboard({
             <div className="flex items-center justify-between gap-4">
               <dt className="text-[13px] text-[var(--byfpv-muted)]">{t("dashboard.summary.estimatedPrice")}</dt>
               <dd className="text-[15px] font-semibold">
-                {resultCard.priceLabel ?? tRoot("SpecValue.unknownPrice")}
+                {formatNullableComponentPrice(
+                  resultCard.priceCents,
+                  tRoot("SpecValue.unknownPrice"),
+                  locale,
+                )}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-4">

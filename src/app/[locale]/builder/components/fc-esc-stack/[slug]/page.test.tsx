@@ -22,6 +22,7 @@ vi.mock("@/server/builder-public-market-offers", () => ({
   loadAllTargetMarketOffersSafely,
 }));
 vi.mock("next-intl/server", () => ({
+  getLocale: () => Promise.resolve("fr"),
   getTranslations: () => Promise.resolve((key: string) => key),
 }));
 

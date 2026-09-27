@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "../../../i18n/navigation";
 import type { CatalogFcEscStack, CatalogFcEscStackMembers } from "@/features/catalog/get-fc-esc-stacks";
 import {
@@ -6,13 +6,7 @@ import {
   getBestKnownBuilderPublicMarketOfferPriceCents,
   type BuilderPublicMarketOffer,
 } from "../../../features/builder/builder-public-market-offer";
-
-function formatPrice(priceCents: number) {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-  }).format(priceCents / 100);
-}
+import { formatComponentPrice } from "../../../features/builder/format-component-price";
 
 export function getActiveFcEscStacks(
   stacks: readonly (CatalogFcEscStack | CatalogFcEscStackMembers)[],
@@ -32,6 +26,7 @@ export function FcEscStackCatalogCard({
   marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {
   const t = useTranslations("Common");
+  const locale = useLocale();
   const tCard = useTranslations("CatalogComponentCard");
   const tCategories = useTranslations("Builder.categories");
   const tDashboard = useTranslations("Builder.dashboard.summary");
@@ -82,7 +77,7 @@ export function FcEscStackCatalogCard({
               <span className="text-lg font-bold text-[var(--byfpv-muted)]">—</span>
             ) : (
               <span className="text-lg font-bold text-[var(--byfpv-accent-text)]">
-                {formatPrice(priceCents)}
+                {formatComponentPrice(priceCents, locale)}
               </span>
             )}
           </div>

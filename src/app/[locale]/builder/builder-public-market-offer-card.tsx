@@ -42,7 +42,7 @@ export async function BuilderPublicMarketOfferCard({
   const priceLabel =
     offer.priceCents === null
       ? tDetail("priceUnavailable")
-      : formatComponentPrice(offer.priceCents);
+      : formatComponentPrice(offer.priceCents, locale);
   const priceTitle =
     offer.scope === "listing"
       ? t("priceListing")
@@ -69,7 +69,7 @@ export async function BuilderPublicMarketOfferCard({
             <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
               {offer.shippingPriceCents === null
                 ? t("unknownValue")
-                : formatComponentPrice(offer.shippingPriceCents)}
+                : formatComponentPrice(offer.shippingPriceCents, locale)}
             </dd>
           </div>
           {!compact ? (

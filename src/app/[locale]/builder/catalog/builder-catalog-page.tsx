@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../../i18n/navigation";
@@ -142,6 +142,7 @@ function CatalogCard({
   const t = useTranslations("Builder.categories");
   const tCard = useTranslations("CatalogComponentCard");
   const tCatalog = useTranslations("BuilderCatalog");
+  const locale = useLocale();
   const weightLabels = createSpecValueLabels(useTranslations("SpecValue")).weight;
   const entry = state.entry;
 
@@ -167,7 +168,7 @@ function CatalogCard({
           <p className="mt-2 break-words text-sm font-semibold text-zinc-800">
             {entry.priceCents === null
               ? tCatalog("priceUnknown")
-              : formatComponentPrice(entry.priceCents)}
+              : formatComponentPrice(entry.priceCents, locale)}
           </p>
           <p className="mt-1 break-words text-sm font-semibold text-zinc-800">
             {entry.weightGrams === null

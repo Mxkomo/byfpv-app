@@ -1,19 +1,22 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { formatCurrencyAmount } from "../../../features/builder/format-component-price";
 import { formatBuilderPublicMarketOfferProviderLabel } from "../../../features/builder/builder-public-market-offer";
 import type { BuilderPublicComponentMarketOffer } from "@/server/builder-public-market-offers";
 
 function formatOfferPrice(
   offer: Pick<BuilderPublicComponentMarketOffer, "priceAmount" | "priceCurrency">,
   unknownPriceLabel: string,
+  locale: string,
 ) {
   if (offer.priceAmount === null || offer.priceCurrency === null) {
     return unknownPriceLabel;
   }
 
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: offer.priceCurrency,
-  }).format(Number(offer.priceAmount));
+  return formatCurrencyAmount(
+    Number(offer.priceAmount),
+    offer.priceCurrency,
+    locale,
+  );
 }
 
 function isOfferLinkable(offer: BuilderPublicComponentMarketOffer) {
@@ -33,6 +36,7 @@ export async function BuilderPublicMarketOfferComparisonTable({
   if (offers.length < 2) return null;
 
   const t = await getTranslations("Builder.detail.compareOffers");
+  const locale = await getLocale();
 
   return (
     <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
@@ -69,7 +73,7 @@ export async function BuilderPublicMarketOfferComparisonTable({
                   {formatBuilderPublicMarketOfferProviderLabel(offer.provider)}
                 </td>
                 <td className="py-3 pr-4 font-semibold text-[var(--byfpv-text)]">
-                  {formatOfferPrice(offer, t("unknownPrice"))}
+                  {formatOfferPrice(offer, t("unknownPrice"), locale)}
                 </td>
                 <td className="py-3 pr-4">
                   {isOfferLinkable(offer) ? (

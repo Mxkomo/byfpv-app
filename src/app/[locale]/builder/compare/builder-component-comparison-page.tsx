@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../../i18n/navigation";
@@ -63,10 +63,14 @@ export type ComparisonEntryState = Pick<
   statusLabel?: string;
 };
 
-function getPriceLabel(priceCents: number | null, t: CompatTranslator) {
+function getPriceLabel(
+  priceCents: number | null,
+  t: CompatTranslator,
+  locale: string,
+) {
   return priceCents === null
     ? t("Builder.filters.unknownValue")
-    : formatComponentPrice(priceCents);
+    : formatComponentPrice(priceCents, locale);
 }
 
 function getWeightLabel(weightGrams: number | null, t: CompatTranslator) {
@@ -147,6 +151,7 @@ function ComparisonSelector({
 }) {
   const tCategories = useTranslations("Builder.categories");
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const [category, setCategory] = useState<BuilderProductRouteSlug | "">(
     resolution.category ?? "",
@@ -257,7 +262,7 @@ function ComparisonSelector({
                         {stack ? (
                           <span className="mt-1 block text-xs text-[var(--byfpv-muted)]">
                             {stack.mountPatternMm} · {stack.totalWeightGrams} g
-                            · {getPriceLabel(stack.priceCents, t)} ·{" "}
+                            · {getPriceLabel(stack.priceCents, t, locale)} ·{" "}
                             {t("Builder.compare.stackAvailable")}
                           </span>
                         ) : null}
@@ -320,6 +325,7 @@ export function ComparedComponentCard({
 }) {
   const tCategories = useTranslations("Builder.categories");
   const t = useTranslations();
+  const locale = useLocale();
   const offerPath = createBuilderPublicMarketOfferPath(offer);
   const displayCategorySlug =
     "displayCategorySlug" in detail
@@ -350,7 +356,7 @@ export function ComparedComponentCard({
               {t("Builder.compare.price")}
             </dt>
             <dd className="mt-1 break-words font-semibold text-[var(--byfpv-text)]">
-              {getPriceLabel(detail.priceCents, t)}
+              {getPriceLabel(detail.priceCents, t, locale)}
             </dd>
           </div>
           <div className="min-w-0">
@@ -413,7 +419,7 @@ export function ComparedComponentCard({
               price:
                 offer.priceCents === null
                   ? t("Builder.filters.unknownValue")
-                  : formatComponentPrice(offer.priceCents),
+                  : formatComponentPrice(offer.priceCents, locale),
             })}
           </p>
         ) : null}
@@ -445,19 +451,20 @@ export function ComparisonTable({
   details: BuilderComparisonDetail[];
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const stackDetails = details.filter(
     (detail): detail is FcEscStackComparisonDetail =>
       detail.categorySlug === "fc-esc-stack",
   );
   const rows =
     stackDetails.length === details.length
-      ? createFcEscStackComparisonRows(stackDetails, t)
+      ? createFcEscStackComparisonRows(stackDetails, t, locale)
       : [
           {
             key: "price",
             label: t("Builder.compare.price"),
             values: details.map((detail) =>
-              getPriceLabel(detail.priceCents, t),
+              getPriceLabel(detail.priceCents, t, locale),
             ),
             isDifferent: areBuilderComponentComparisonValuesDifferent(
               details.map((detail) => detail.priceCents),
@@ -684,6 +691,7 @@ export function BuilderComponentComparisonPage({
   marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSelection, resetSelection } = useBuilderSelection();
@@ -702,8 +710,9 @@ export function BuilderComponentComparisonPage({
     [searchParams],
   );
   const resolution = useMemo(
-    () => resolveBuilderComponentComparison(parsedQuery.query, catalogs, t),
-    [catalogs, parsedQuery.query, t],
+    () =>
+      resolveBuilderComponentComparison(parsedQuery.query, catalogs, t, locale),
+    [catalogs, parsedQuery.query, t, locale],
   );
   const { stateByComponentId, hadError: hadComparisonStateError } = useMemo(
     () =>

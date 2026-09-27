@@ -29,6 +29,7 @@ vi.mock("next-intl", async (importOriginal) => {
 
   return {
     ...actual,
+    useLocale: () => "fr",
     useTranslations: (namespace?: string) =>
       (key: string, params?: Record<string, unknown>) => {
         const value = resolve(namespace ? `${namespace}.${key}` : key);
@@ -129,7 +130,7 @@ describe("tableau natif du comparateur FC + ESC Stack", () => {
         componentSlugs: [core.slug, mini.slug],
       },
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
     const html = renderToStaticMarkup(
       <ComparisonTable details={resolution.details} />,
@@ -163,7 +164,7 @@ describe("getStateByComponentIdSafely", () => {
     const resolution = resolveBuilderComponentComparison(
       { category: "fc-esc-stack", componentSlugs: [core.slug, mini.slug] },
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
 
     const result = getStateByComponentIdSafely({
@@ -188,7 +189,7 @@ describe("getStateByComponentIdSafely", () => {
     const resolution = resolveBuilderComponentComparison(
       { category: "fc-esc-stack", componentSlugs: [core.slug, mini.slug] },
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
     // Simule un catalogue périmé/corrompu dont l'accès à une propriété lève
     // une exception — même technique que dans les fixes précédents.

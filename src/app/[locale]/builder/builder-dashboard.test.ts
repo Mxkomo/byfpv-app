@@ -119,7 +119,7 @@ describe("slots du dashboard builder", () => {
   });
 
   it("formate le prix de la stack selon le marché français", () => {
-    expect(formatComponentPrice(9490)).toBe(
+    expect(formatComponentPrice(9490, "fr")).toBe(
       new Intl.NumberFormat("fr-FR", {
         style: "currency",
         currency: "EUR",
@@ -129,13 +129,13 @@ describe("slots du dashboard builder", () => {
 });
 
 describe("prix des slots du dashboard builder", () => {
-  it("laisse le prix à null (libellé traduit côté vue) pour un composant sélectionné sans offre disponible", () => {
+  it("laisse le prix à null (libellé traduit et format de la langue côté vue) pour un composant sélectionné sans offre disponible", () => {
     const slots = getBuilderDashboardSlotStates({
       selection: createBuilderSelectionFixture({ frameId: frame.id }),
       catalogs: createBuilderCatalogsFixture({ frames: [frame] }),
     });
 
-    expect(slots.find((slot) => slot.category.slug === "frame")?.priceLabel).toBeNull();
+    expect(slots.find((slot) => slot.category.slug === "frame")?.priceCents).toBeNull();
   });
 
   it("n'échoue pas quand aucune offre n'est fournie du tout (repli try/catch)", () => {
@@ -157,9 +157,7 @@ describe("prix des slots du dashboard builder", () => {
       },
     });
 
-    expect(slots.find((slot) => slot.category.slug === "frame")?.priceLabel).toBe(
-      formatComponentPrice(6339),
-    );
+    expect(slots.find((slot) => slot.category.slug === "frame")?.priceCents).toBe(6339);
   });
 });
 

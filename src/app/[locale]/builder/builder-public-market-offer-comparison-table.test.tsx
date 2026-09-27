@@ -58,6 +58,7 @@ vi.mock("next-intl/server", async () => {
     };
 
   return {
+    getLocale: () => Promise.resolve("fr"),
     getTranslations: (namespace?: string) => Promise.resolve(translate(namespace)),
   };
 });

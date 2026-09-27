@@ -158,9 +158,9 @@ function SavedBuildCard({
   const priceLabel =
     result.price.totalCents === null
       ? t("partialPrice", {
-          price: formatComponentPrice(result.price.knownSubtotalCents),
+          price: formatComponentPrice(result.price.knownSubtotalCents, locale),
         })
-      : formatComponentPrice(result.price.totalCents);
+      : formatComponentPrice(result.price.totalCents, locale);
 
   const handleLoad = () => {
     if (!canUse) return;

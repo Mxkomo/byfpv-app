@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "../../../i18n/navigation";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
 import { BuilderComparisonToggle } from "../builder/builder-comparison-entrypoints";
@@ -69,6 +69,7 @@ export function CatalogComponentCard({
   detailHref: string | null;
   comparisonProduct?: BuilderComparisonProduct;
 }) {
+  const locale = useLocale();
   const t = useTranslations("CatalogComponentCard");
 
   return (
@@ -89,7 +90,7 @@ export function CatalogComponentCard({
               <span className="text-lg font-bold text-[var(--byfpv-muted)]">—</span>
             ) : (
               <span className="text-lg font-bold text-[var(--byfpv-accent-text)]">
-                {formatComponentPrice(priceCents)}
+                {formatComponentPrice(priceCents, locale)}
               </span>
             )}
           </div>

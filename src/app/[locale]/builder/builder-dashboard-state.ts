@@ -1,4 +1,3 @@
-import { formatComponentPrice } from "../../../features/builder/format-component-price";
 import {
   formatBuilderWeightSummary,
   applyBuilderPublicMarketOfferPrices,
@@ -58,8 +57,9 @@ export type BuilderDashboardSlotState = {
     path: string;
   };
   value: string | null;
-  /** null when nothing is selected or the price is unknown. */
-  priceLabel: string | null;
+  /** null when nothing is selected or the price is unknown; formatted for
+   * the page locale by the view. */
+  priceCents: number | null;
   status: BuilderDashboardSlotStatus;
   actionLabel: "choose" | "modify";
   href: string | null;
@@ -74,8 +74,9 @@ export type BuilderDashboardSlotState = {
 export type BuilderDashboardResultCardState = {
   status: BuilderResultStatus;
   missingComponentCount: number;
-  /** null when the total is unknown (the view shows SpecValue.unknownPrice). */
-  priceLabel: string | null;
+  /** null when the total is unknown (the view shows SpecValue.unknownPrice);
+   * formatted for the page locale by the view. */
+  priceCents: number | null;
   weightLabel: string;
   href: "/builder/result";
 };
@@ -115,17 +116,14 @@ function formatComponentValue(
   return component ? `${component.brand} — ${component.model}` : null;
 }
 
-function resolveDashboardPriceLabel({
+function resolveDashboardPriceCents({
   offer,
   fallbackPriceCents,
 }: {
   offer: BuilderPublicMarketOffer | null;
   fallbackPriceCents: number | null;
 }) {
-  const priceCents =
-    getBestKnownBuilderPublicMarketOfferPriceCents(offer) ?? fallbackPriceCents;
-  // null = unknown price: the view shows its translated label.
-  return priceCents === null ? null : formatComponentPrice(priceCents);
+  return getBestKnownBuilderPublicMarketOfferPriceCents(offer) ?? fallbackPriceCents;
 }
 
 function resolveStackDashboardSlot({
@@ -155,8 +153,8 @@ function resolveStackDashboardSlot({
     value: selectedStack
       ? `${selectedStack.brand} — ${selectedStack.model}`
       : null,
-    priceLabel: selectedStack
-      ? resolveDashboardPriceLabel({
+    priceCents: selectedStack
+      ? resolveDashboardPriceCents({
           offer: stackOffer,
           fallbackPriceCents: selectedStack.priceCents,
         })
@@ -211,8 +209,8 @@ function resolveDigitalVtxSystemDashboardSlot({
     value: selectedDigitalVtxSystem
       ? `${selectedDigitalVtxSystem.brand} — ${selectedDigitalVtxSystem.model}`
       : null,
-    priceLabel: selectedDigitalVtxSystem
-      ? resolveDashboardPriceLabel({
+    priceCents: selectedDigitalVtxSystem
+      ? resolveDashboardPriceCents({
           offer: componentOffer,
           fallbackPriceCents: selectedDigitalVtxSystem.priceCents,
         })
@@ -272,8 +270,8 @@ function resolveUnitDashboardSlot({
   const unitSlot: BuilderDashboardSlotState = {
     category,
     value: formatComponentValue(selectedComponent),
-    priceLabel: selectedComponent
-      ? resolveDashboardPriceLabel({
+    priceCents: selectedComponent
+      ? resolveDashboardPriceCents({
           offer: componentOffer,
           fallbackPriceCents: selectedComponent.priceCents,
         })
@@ -375,10 +373,7 @@ export function getBuilderDashboardResultCardState({
   return {
     status: result.status,
     missingComponentCount: result.missingComponents.length,
-    priceLabel:
-      result.price.totalCents === null
-        ? null
-        : formatComponentPrice(result.price.totalCents),
+    priceCents: result.price.totalCents,
     weightLabel: formatBuilderWeightSummary(result.weight),
     href: "/builder/result",
   };

@@ -179,6 +179,7 @@ export default async function BuilderComponentDetailPage({
       )
     ] ?? null;
   const headerPriceCents = marketOffer?.priceCents ?? detail.priceCents;
+  const locale = await getLocale();
   const digitalVtxSystemBrand =
     detail.categorySlug === "digital-vtx-system"
       ? catalogs.digitalVtxSystems.find(
@@ -241,7 +242,7 @@ export default async function BuilderComponentDetailPage({
               </span>
               {headerPriceCents !== null ? (
                 <span className="text-2xl font-bold text-[var(--byfpv-accent-text)]">
-                  {formatComponentPrice(headerPriceCents)}
+                  {formatComponentPrice(headerPriceCents, locale)}
                 </span>
               ) : (
                 <span className="text-sm font-semibold text-[var(--byfpv-muted)]">

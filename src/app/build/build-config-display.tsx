@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { resolveSavedBuilderConfiguration } from "../[locale]/builder/saved-builder-configurations";
 import { createFrenchCompatTranslator } from "../[locale]/builder/builder-component-comparison";
 import type { SavedBuilderConfiguration } from "../[locale]/builder/saved-builder-configurations";
@@ -39,6 +39,7 @@ export async function BuildConfigDisplay({
     partial: (knownWeight: string) => tSpec("weightPartial", { knownWeight }),
   };
   const unknownPrice = tSpec("unknownPrice");
+  const locale = await getLocale();
   const resolution = resolveSavedBuilderConfiguration(build, catalogs);
   const baseResult = getBuilderResult(
     resolution.sanitizedSelection,
@@ -122,7 +123,7 @@ export async function BuildConfigDisplay({
                 : tResult("informativeTotalPrice")}
           </h2>
           <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
-            {formatNullableComponentPrice(result.price.totalCents, unknownPrice)}
+            {formatNullableComponentPrice(result.price.totalCents, unknownPrice, locale)}
           </p>
           {result.price.totalCents !== null && !result.price.isExact ? (
             <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
@@ -132,6 +133,7 @@ export async function BuildConfigDisplay({
                     ? tResult("exactSubtotalNote", {
                         amount: formatComponentPrice(
                           result.price.exactSubtotalCents,
+                          locale,
                         ),
                       })
                     : "",
@@ -176,7 +178,7 @@ export async function BuildConfigDisplay({
                       {tResult("line.subtotalPrice")}
                     </dt>
                     <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-                      {formatNullableComponentPrice(line.subtotalPriceCents, unknownPrice)}
+                      {formatNullableComponentPrice(line.subtotalPriceCents, unknownPrice, locale)}
                     </dd>
                   </div>
                   <div>

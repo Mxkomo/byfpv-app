@@ -49,6 +49,7 @@ vi.mock("next-intl", async () => {
   }
 
   return {
+    useLocale: () => "fr",
     useTranslations: (namespace?: string) =>
       (key: string, params?: Record<string, unknown>) => {
         const value = resolve(namespace ? `${namespace}.${key}` : key);

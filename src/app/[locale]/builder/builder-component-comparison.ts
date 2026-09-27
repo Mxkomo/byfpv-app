@@ -257,6 +257,7 @@ export function resolveBuilderComponentComparison(
   query: BuilderComponentComparisonQuery,
   catalogs: BuilderCatalogs,
   t: CompatTranslator,
+  locale: string,
 ): BuilderComponentComparisonResolution {
   if (!query.category || !isBuilderProductRouteSlug(query.category)) {
     return {
@@ -280,7 +281,7 @@ export function resolveBuilderComponentComparison(
   for (const componentSlug of normalizedSlugs.componentSlugs) {
     const detail =
       query.category === "fc-esc-stack"
-        ? resolveFcEscStackComparisonDetail(componentSlug, catalogs, t)
+        ? resolveFcEscStackComparisonDetail(componentSlug, catalogs, t, locale)
         : resolveBuilderComponentDetail(
             query.category,
             componentSlug,
@@ -351,6 +352,7 @@ function resolveFcEscStackComparisonDetail(
   componentSlug: string,
   catalogs: BuilderCatalogs,
   t: CompatTranslator,
+  locale: string,
 ): FcEscStackComparisonDetail | null {
   const decodedSlug = (() => {
     try {
@@ -372,7 +374,7 @@ function resolveFcEscStackComparisonDetail(
   }
 
   const item = mapFcEscStackComparisonItem(stack);
-  const specificationRows = createFcEscStackComparisonRows([item], t).map(
+  const specificationRows = createFcEscStackComparisonRows([item], t, locale).map(
     (row) => ({
       key: row.key,
       // Not a real Builder.specs key — the FC+ESC stack comparator's rows

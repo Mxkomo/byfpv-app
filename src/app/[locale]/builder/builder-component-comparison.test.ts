@@ -576,7 +576,7 @@ describe("builder component comparison query parameters", () => {
     const aliasResolution = resolveBuilderComponentComparison(
       { category: "motor", componentSlugs: ["motor-good", "motor%2Dgood"] },
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
 
     expect(parsed.query.componentSlugs).toEqual(["motor-good"]);
@@ -596,7 +596,7 @@ describe("builder component comparison query parameters", () => {
     const resolution = resolveBuilderComponentComparison(
       parsed.query,
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
 
     expect(parsed.query.componentSlugs).toEqual([
@@ -664,7 +664,7 @@ describe("builder component comparison resolution and rows", () => {
     const resolution = resolveBuilderComponentComparison(
       { category: "motor", componentSlugs: [motor.slug, motorAlt.slug] },
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
 
     expect(resolution.details.map((detail) => detail.componentId)).toEqual([
@@ -677,7 +677,7 @@ describe("builder component comparison resolution and rows", () => {
     const resolution = resolveBuilderComponentComparison(
       { category: "frame", componentSlugs: [frameAlt.slug, frame.slug] },
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
 
     expect(resolution.details.map((detail) => detail.componentSlug)).toEqual([
@@ -690,7 +690,7 @@ describe("builder component comparison resolution and rows", () => {
     const resolution = resolveBuilderComponentComparison(
       { category: "motor", componentSlugs: [motor.slug, "missing"] },
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
 
     expect(resolution.details.map((detail) => detail.componentId)).toEqual([
@@ -701,7 +701,7 @@ describe("builder component comparison resolution and rows", () => {
       resolveBuilderComponentComparison(
         { category: "motor", componentSlugs: ["missing"] },
         catalogs,
-        testFrenchCompatTranslator,
+        testFrenchCompatTranslator, "fr",
       ).ignoredComponentSlugs,
     ).toEqual(["missing"]);
     expect(resolution.isInvalid).toBe(true);
@@ -711,7 +711,7 @@ describe("builder component comparison resolution and rows", () => {
     const resolution = resolveBuilderComponentComparison(
       { category: "frame", componentSlugs: [motor.slug] },
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
 
     expect(resolution.details).toEqual([]);
@@ -726,7 +726,7 @@ describe("builder component comparison resolution and rows", () => {
     resolveBuilderComponentComparison(
       query,
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
 
     expect(query).toEqual(querySnapshot);
@@ -825,7 +825,7 @@ describe("builder component comparison compatibility and selection", () => {
         componentSlugs: [coreStack.slug, coreStack.slug],
       },
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
 
     expect(resolution.details).toHaveLength(1);
@@ -849,7 +849,7 @@ describe("builder component comparison compatibility and selection", () => {
         componentSlugs: [coreStack.slug],
       },
       catalogs,
-      testEnglishCompatTranslator,
+      testEnglishCompatTranslator, "fr",
     );
 
     expect(resolution.details[0]).toMatchObject({
@@ -869,7 +869,7 @@ describe("builder component comparison compatibility and selection", () => {
         ],
       },
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
 
     expect(resolution.details.map((detail) => detail.componentSlug)).toEqual([
@@ -891,7 +891,7 @@ describe("builder component comparison compatibility and selection", () => {
         ],
       },
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
     const rows = createBuilderComponentComparisonRows(
       resolution.details,
@@ -928,7 +928,7 @@ describe("builder component comparison compatibility and selection", () => {
         componentSlugs: [coreStack.slug, esc.slug],
       },
       catalogs,
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
 
     expect(resolution.details.map((detail) => detail.componentId)).toEqual([
@@ -954,7 +954,7 @@ describe("builder component comparison compatibility and selection", () => {
         ),
         historicalFcEscStacks: [withdrawnStack],
       },
-      testFrenchCompatTranslator,
+      testFrenchCompatTranslator, "fr",
     );
 
     expect(resolution.details).toEqual([]);

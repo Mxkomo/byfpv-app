@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../../i18n/navigation";
@@ -88,6 +88,7 @@ export function ResultLineCard({
   const tOffer = useTranslations("Builder.detail.offer");
   const tCard = useTranslations("CatalogComponentCard");
   const specLabels = createSpecValueLabels(useTranslations("SpecValue"));
+  const locale = useLocale();
   const detailPath =
     line.slug === "fc-esc-stack"
       ? `/builder/components/fc-esc-stack/${encodeURIComponent(line.componentSlug)}`
@@ -120,7 +121,7 @@ export function ResultLineCard({
               {tOffer("priceListing")}
             </dt>
             <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-              {formatNullableComponentPrice(listingPrice, specLabels.unknownPrice)}
+              {formatNullableComponentPrice(listingPrice, specLabels.unknownPrice, locale)}
             </dd>
             <p className="mt-1 text-xs leading-5 text-[var(--byfpv-muted)]">
               {t("listingPriceNotice")}
@@ -130,13 +131,13 @@ export function ResultLineCard({
         <div>
           <dt className="font-medium text-[var(--byfpv-muted)]">{t("unitPrice")}</dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-            {formatNullableComponentPrice(publicUnitPrice, specLabels.unknownPrice)}
+            {formatNullableComponentPrice(publicUnitPrice, specLabels.unknownPrice, locale)}
           </dd>
         </div>
         <div>
           <dt className="font-medium text-[var(--byfpv-muted)]">{t("subtotalPrice")}</dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-            {formatNullableComponentPrice(line.subtotalPriceCents, specLabels.unknownPrice)}
+            {formatNullableComponentPrice(line.subtotalPriceCents, specLabels.unknownPrice, locale)}
           </dd>
         </div>
         <div>
@@ -194,6 +195,7 @@ export function BuilderResultPage({
   const tDashboard = useTranslations("Builder.dashboard");
   const tCategories = useTranslations("Builder.categories");
   const tRoot = useTranslations();
+  const locale = useLocale();
   const specLabels = createSpecValueLabels(useTranslations("SpecValue"));
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -579,7 +581,7 @@ export function BuilderResultPage({
                       : t("informativeTotalPrice")}
                 </h2>
                 <p className="mt-3 text-sm font-semibold text-[var(--byfpv-text)]">
-                  {formatNullableComponentPrice(result.price.totalCents, specLabels.unknownPrice)}
+                  {formatNullableComponentPrice(result.price.totalCents, specLabels.unknownPrice, locale)}
                 </p>
                 {result.price.totalCents !== null && !result.price.isExact ? (
                   <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
@@ -589,6 +591,7 @@ export function BuilderResultPage({
                           ? t("exactSubtotalNote", {
                               amount: formatComponentPrice(
                                 result.price.exactSubtotalCents,
+                                locale,
                               ),
                             })
                           : "",
