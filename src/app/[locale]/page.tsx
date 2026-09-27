@@ -20,8 +20,7 @@ import {
   getBestKnownBuilderPublicMarketOfferPriceCents,
   type BuilderPublicMarketOffer,
 } from "@/features/builder/builder-public-market-offer";
-import { loadBestBuilderPublicMarketOffers } from "@/server/builder-public-market-offers";
-import { getBuilderPublicMarketOffersRuntime } from "@/server/builder-public-market-offers/builder-public-market-offers-runtime";
+import { loadBestMarketOffersSafely } from "@/server/builder-public-market-offers";
 import { createBuilderComponentDetailPath } from "./builder/builder-component-detail";
 import { CatalogComponentCard } from "./components/catalog-component-card";
 import { ScrollReveal } from "../scroll-reveal";
@@ -329,15 +328,7 @@ export default async function Home() {
     getRecentComponents(6),
     getRecentCommunityPosts(3),
     getCatalogStats(),
-    Promise.resolve()
-      .then(() => getBuilderPublicMarketOffersRuntime())
-      .then((runtime) =>
-        loadBestBuilderPublicMarketOffers({
-          repository: runtime.repository,
-          market: activeMarket,
-        }),
-      )
-      .catch(() => ({}) as Record<string, BuilderPublicMarketOffer>),
+    loadBestMarketOffersSafely(activeMarket),
   ]);
 
   return (

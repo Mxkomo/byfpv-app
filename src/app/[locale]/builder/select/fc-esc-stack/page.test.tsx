@@ -12,11 +12,12 @@ import {
   type BuilderPublicMarketOffer,
 } from "../../../../../features/builder/builder-public-market-offer";
 
-const { loadBuilderCatalogs, getActiveMarketCountryCode, getBuilderPublicMarketOffersRuntime } =
+const { loadBuilderCatalogs, getActiveMarketCountryCode, loadBestMarketOffersSafely, loadAllTargetMarketOffersSafely } =
   vi.hoisted(() => ({
     loadBuilderCatalogs: vi.fn(),
     getActiveMarketCountryCode: vi.fn(),
-    getBuilderPublicMarketOffersRuntime: vi.fn(),
+    loadBestMarketOffersSafely: vi.fn(),
+    loadAllTargetMarketOffersSafely: vi.fn(),
   }));
 const clientState = vi.hoisted(() => ({
   isReady: false,
@@ -30,10 +31,8 @@ vi.mock("../../load-builder-catalogs", () => ({
 }));
 vi.mock("@/lib/market/market-server", () => ({ getActiveMarketCountryCode }));
 vi.mock("@/server/builder-public-market-offers", () => ({
-  loadBestBuilderPublicMarketOffers: vi.fn().mockResolvedValue({}),
-}));
-vi.mock("@/server/builder-public-market-offers/builder-public-market-offers-runtime", () => ({
-  getBuilderPublicMarketOffersRuntime,
+  loadBestMarketOffersSafely,
+  loadAllTargetMarketOffersSafely,
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -142,7 +141,10 @@ describe("route native de sélection FC + ESC Stack", () => {
   beforeEach(() => {
     loadBuilderCatalogs.mockReset();
     getActiveMarketCountryCode.mockReset().mockResolvedValue("FR");
-    getBuilderPublicMarketOffersRuntime.mockReset();
+    // The safe loaders log a failure and degrade to "no offers" themselves
+    // (see load-market-offers-safely.test.ts); pages only pass it through.
+    loadBestMarketOffersSafely.mockReset().mockResolvedValue({});
+    loadAllTargetMarketOffersSafely.mockReset().mockResolvedValue([]);
     clientState.isReady = false;
     clientState.selection = createEmptyBuilderSelectionIds();
     clientState.setSelection.mockReset();
@@ -152,9 +154,6 @@ describe("route native de sélection FC + ESC Stack", () => {
   it("charge les catalogues et rend la page Stack dédiée", async () => {
     const catalogs = createBuilderCatalogsFixture();
     loadBuilderCatalogs.mockResolvedValue(catalogs);
-    getBuilderPublicMarketOffersRuntime.mockImplementation(() => {
-      throw new Error("DATABASE_URL serveur manquant.");
-    });
     const { default: FcEscStackSelectionRoute } = await import("./page");
     const { FcEscStackSelectionPage } = await import("./stack-selection-page");
 

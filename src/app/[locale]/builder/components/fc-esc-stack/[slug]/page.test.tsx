@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBuilderCatalogsFixture } from "../../../builder-test-fixtures";
 
-const { loadBuilderCatalogs, getActiveMarketCountryCode, getBuilderPublicMarketOffersRuntime } =
+const { loadBuilderCatalogs, getActiveMarketCountryCode, loadBestMarketOffersSafely, loadAllTargetMarketOffersSafely } =
   vi.hoisted(() => ({
     loadBuilderCatalogs: vi.fn(),
     getActiveMarketCountryCode: vi.fn(),
-    getBuilderPublicMarketOffersRuntime: vi.fn(),
+    loadBestMarketOffersSafely: vi.fn(),
+    loadAllTargetMarketOffersSafely: vi.fn(),
   }));
 
 vi.mock("../../../load-builder-catalogs", () => ({ loadBuilderCatalogs }));
@@ -17,10 +18,8 @@ vi.mock("@/features/builder/builder-public-market-offer", () => ({
   createBuilderPublicMarketOfferTargetKey: (type: string, id: string) => `${type}:${id}`,
 }));
 vi.mock("@/server/builder-public-market-offers", () => ({
-  loadBestBuilderPublicMarketOffers: vi.fn().mockResolvedValue({}),
-}));
-vi.mock("@/server/builder-public-market-offers/builder-public-market-offers-runtime", () => ({
-  getBuilderPublicMarketOffersRuntime,
+  loadBestMarketOffersSafely,
+  loadAllTargetMarketOffersSafely,
 }));
 vi.mock("next-intl/server", () => ({
   getTranslations: () => Promise.resolve((key: string) => key),
@@ -75,13 +74,13 @@ describe("FcEscStackDetailPage config failure", () => {
       .mockReset()
       .mockResolvedValue(createBuilderCatalogsFixture({ fcEscStacks: [stack] }));
     getActiveMarketCountryCode.mockReset().mockResolvedValue("FR");
-    getBuilderPublicMarketOffersRuntime.mockReset();
+    // The safe loaders log a failure and degrade to "no offers" themselves
+    // (see load-market-offers-safely.test.ts); pages only pass it through.
+    loadBestMarketOffersSafely.mockReset().mockResolvedValue({});
+    loadAllTargetMarketOffersSafely.mockReset().mockResolvedValue([]);
   });
 
-  it("rend la page sans planter quand DATABASE_URL est absent", async () => {
-    getBuilderPublicMarketOffersRuntime.mockImplementation(() => {
-      throw new Error("DATABASE_URL serveur manquant.");
-    });
+  it("rend la page sans planter quand les offres sont indisponibles", async () => {
     const { default: FcEscStackDetailPage } = await import("./page");
 
     await expect(

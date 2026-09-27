@@ -9,7 +9,6 @@ import { buildShareMetadata } from "../../../../../share-card/share-metadata";
 import { isBuilderComponentRouteSlug } from "@/features/builder/builder-component-routes";
 import {
   createBuilderPublicMarketOfferTargetKey,
-  type BuilderPublicMarketOffer,
 } from "@/features/builder/builder-public-market-offer";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
 import {
@@ -18,11 +17,9 @@ import {
 } from "@/features/catalog/get-component-slug-alias";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
 import {
-  getAllComponentMarketOffers,
-  loadBestBuilderPublicMarketOffers,
-  type BuilderPublicComponentMarketOffer,
+  loadAllTargetMarketOffersSafely,
+  loadBestMarketOffersSafely,
 } from "@/server/builder-public-market-offers";
-import { getBuilderPublicMarketOffersRuntime } from "@/server/builder-public-market-offers/builder-public-market-offers-runtime";
 import {
   resolveBuilderComponentDetail,
   type BuilderComponentDetail,
@@ -166,25 +163,14 @@ export default async function BuilderComponentDetailPage({
   const tSpecValue = await getTranslations("SpecValue");
   const tDetail = await getTranslations("Builder.detail");
   const activeMarket = await getActiveMarketCountryCode();
-  let offers: Record<string, BuilderPublicMarketOffer> = {};
-  let allOffers: readonly BuilderPublicComponentMarketOffer[] = [];
-  try {
-    const runtime = getBuilderPublicMarketOffersRuntime();
-    [offers, allOffers] = await Promise.all([
-      loadBestBuilderPublicMarketOffers({
-        repository: runtime.repository,
-        market: activeMarket,
-      }),
-      getAllComponentMarketOffers({
-        repository: runtime.repository,
-        targetType: "component",
-        targetId: detail.componentId,
-        market: activeMarket,
-      }),
-    ]);
-  } catch {
-    // DATABASE_URL absent ou offres indisponibles — on continue sans offres
-  }
+  const [offers, allOffers] = await Promise.all([
+    loadBestMarketOffersSafely(activeMarket),
+    loadAllTargetMarketOffersSafely({
+      targetType: "component",
+      targetId: detail.componentId,
+      market: activeMarket,
+    }),
+  ]);
   const marketOffer =
     offers[
       createBuilderPublicMarketOfferTargetKey(

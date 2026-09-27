@@ -11,12 +11,13 @@ const {
   loadBuilderCatalogs,
   resolveBuilderComponentDetail,
   getActiveMarketCountryCode,
-  getBuilderPublicMarketOffersRuntime,
+  loadBestMarketOffersSafely, loadAllTargetMarketOffersSafely,
 } = vi.hoisted(() => ({
   loadBuilderCatalogs: vi.fn(),
   resolveBuilderComponentDetail: vi.fn(),
   getActiveMarketCountryCode: vi.fn(),
-  getBuilderPublicMarketOffersRuntime: vi.fn(),
+  loadBestMarketOffersSafely: vi.fn(),
+    loadAllTargetMarketOffersSafely: vi.fn(),
 }));
 
 vi.mock("../../../load-builder-catalogs", () => ({ loadBuilderCatalogs }));
@@ -39,10 +40,8 @@ vi.mock("@/features/catalog/get-component-slug-alias", () => ({
   resolveActiveComponentSlugAlias: vi.fn(),
 }));
 vi.mock("@/server/builder-public-market-offers", () => ({
-  loadBestBuilderPublicMarketOffers: vi.fn().mockResolvedValue({}),
-}));
-vi.mock("@/server/builder-public-market-offers/builder-public-market-offers-runtime", () => ({
-  getBuilderPublicMarketOffersRuntime,
+  loadBestMarketOffersSafely,
+  loadAllTargetMarketOffersSafely,
 }));
 
 const detail: BuilderComponentDetail = {
@@ -67,13 +66,13 @@ describe("BuilderComponentDetailPage config failure", () => {
     loadBuilderCatalogs.mockReset().mockResolvedValue(createBuilderCatalogsFixture());
     resolveBuilderComponentDetail.mockReset().mockReturnValue(detail);
     getActiveMarketCountryCode.mockReset().mockResolvedValue("FR");
-    getBuilderPublicMarketOffersRuntime.mockReset();
+    // The safe loaders log a failure and degrade to "no offers" themselves
+    // (see load-market-offers-safely.test.ts); pages only pass it through.
+    loadBestMarketOffersSafely.mockReset().mockResolvedValue({});
+    loadAllTargetMarketOffersSafely.mockReset().mockResolvedValue([]);
   });
 
-  it("rend la page sans planter quand DATABASE_URL est absent", async () => {
-    getBuilderPublicMarketOffersRuntime.mockImplementation(() => {
-      throw new Error("DATABASE_URL serveur manquant.");
-    });
+  it("rend la page sans planter quand les offres sont indisponibles", async () => {
     const { default: BuilderComponentDetailPage } = await import("./page");
 
     await expect(

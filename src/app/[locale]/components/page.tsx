@@ -54,8 +54,7 @@ import {
   getBestKnownBuilderPublicMarketOfferPriceCents,
   type BuilderPublicMarketOffer,
 } from "@/features/builder/builder-public-market-offer";
-import { loadBestBuilderPublicMarketOffers } from "@/server/builder-public-market-offers";
-import { getBuilderPublicMarketOffersRuntime } from "@/server/builder-public-market-offers/builder-public-market-offers-runtime";
+import { loadBestMarketOffersSafely } from "@/server/builder-public-market-offers";
 import {
   FcEscStackCatalogCard,
   getActiveFcEscStacks,
@@ -860,25 +859,6 @@ async function DigitalVtxSystemCard({
   );
 }
 
-/** market resolves near-instantly (see getActiveMarketCountryCode) but
- * loadBestBuilderPublicMarketOffers is a real query — it must run
- * alongside the category catalog queries below, not after them, to avoid
- * two sequential network round-trip phases on every page load. */
-async function loadMarketOffersSafely(
-  market: Awaited<ReturnType<typeof getActiveMarketCountryCode>>,
-): Promise<Record<string, BuilderPublicMarketOffer>> {
-  try {
-    const runtime = getBuilderPublicMarketOffersRuntime();
-    return await loadBestBuilderPublicMarketOffers({
-      repository: runtime.repository,
-      market,
-    });
-  } catch {
-    // DATABASE_URL absent ou offres indisponibles — on continue sans offres
-    return {};
-  }
-}
-
 export default async function ComponentsPage() {
   const t = await getTranslations("Components");
   const activeMarket = await getActiveMarketCountryCode();
@@ -915,7 +895,7 @@ export default async function ComponentsPage() {
     getFcEscStacks({ market: activeMarket }),
     getDigitalVtxSystems(),
     getCatalogStats(),
-    loadMarketOffersSafely(activeMarket),
+    loadBestMarketOffersSafely(activeMarket),
   ]);
   const activeFcEscStacks = getActiveFcEscStacks(fcEscStacks);
   const catalogEntryCount = catalogStats.componentCount;
