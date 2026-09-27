@@ -183,6 +183,22 @@ export function createBuilderPublicMarketOfferPath(
   return `/out/offer/${encodeURIComponent(offer.id)}`;
 }
 
+/** A proposable offer with a known price but no merchant link (e.g. a price
+ * read on a retailer page with no affiliate programme, like the Cherry II
+ * MMCX): its price is shown and counted as indicative, so the page must say
+ * "indicative price, no merchant link" — never "no offer available". */
+export function isBuilderPublicMarketOfferIndicativeOnly(
+  offer: BuilderPublicMarketOffer | null | undefined,
+) {
+  return (
+    !!offer &&
+    offer.isActive &&
+    offer.availability !== "out-of-stock" &&
+    !offer.affiliateUrlAvailable &&
+    offer.priceCents !== null
+  );
+}
+
 export function indexBestBuilderPublicMarketOffers({
   offers,
   market,

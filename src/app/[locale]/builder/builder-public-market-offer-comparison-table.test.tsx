@@ -119,7 +119,7 @@ describe("comparateur de prix multi-offres", () => {
     expect(html).not.toContain("https://affiliate.example.test");
   });
 
-  it("marque une offre sans lien affilié comme indisponible plutôt que d'omettre le CTA", async () => {
+  it("indique « Pas de lien marchand » pour une offre disponible sans lien affilié, plutôt que « Indisponible »", async () => {
     const html = renderToStaticMarkup(
       await BuilderPublicMarketOfferComparisonTable({
         offers: [
@@ -132,7 +132,8 @@ describe("comparateur de prix multi-offres", () => {
       }),
     );
 
-    expect(html).toContain("Indisponible");
+    expect(html).toContain("Pas de lien marchand");
+    expect(html).not.toContain("Indisponible");
   });
 
   it("marque une offre en rupture comme indisponible même avec un lien affilié", async () => {

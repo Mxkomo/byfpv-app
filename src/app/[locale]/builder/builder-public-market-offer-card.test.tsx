@@ -142,14 +142,26 @@ describe("CTA des offres publiques", () => {
     expect(html).not.toContain("ne constitue pas un prix exact");
   });
 
-  it("n'affiche aucun CTA exploitable sans URL affiliée", async () => {
+  it("présente un prix sans URL affiliée comme indicatif, sans CTA", async () => {
     const html = renderToStaticMarkup(
       await BuilderPublicMarketOfferCard({
         offer: { ...offer, affiliateUrlAvailable: false },
       }),
     );
-    expect(html).toContain("Aucune offre disponible pour ce marché.");
+    expect(html).toContain("17,90");
+    expect(html).toContain("Prix indicatif, pas de lien marchand.");
+    expect(html).not.toContain("Aucune offre disponible pour ce marché.");
     expect(html).not.toContain('href="/out/offer/');
+  });
+
+  it("garde « Aucune offre disponible » pour une offre sans lien ni prix", async () => {
+    const html = renderToStaticMarkup(
+      await BuilderPublicMarketOfferCard({
+        offer: { ...offer, affiliateUrlAvailable: false, priceCents: null },
+      }),
+    );
+    expect(html).toContain("Aucune offre disponible pour ce marché.");
+    expect(html).not.toContain("Prix indicatif");
   });
 
   it("garde un seul CTA pour quatre moteurs et leur sous-total", () => {

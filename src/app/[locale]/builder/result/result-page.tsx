@@ -8,6 +8,7 @@ import { useState } from "react";
 import {
   createBuilderPublicMarketOfferPath,
   getExactBuilderPublicMarketOfferPriceCents,
+  isBuilderPublicMarketOfferIndicativeOnly,
   type BuilderPublicMarketOffer,
 } from "../../../../features/builder/builder-public-market-offer";
 import {
@@ -172,7 +173,9 @@ export function ResultLineCard({
         </a>
       ) : (
         <p className="mt-3 text-sm font-medium text-[var(--byfpv-muted)]">
-          {tOffer("noOfferForMarket")}
+          {isBuilderPublicMarketOfferIndicativeOnly(offer)
+            ? tOffer("indicativePriceNoLink")
+            : tOffer("noOfferForMarket")}
         </p>
       )}
     </article>

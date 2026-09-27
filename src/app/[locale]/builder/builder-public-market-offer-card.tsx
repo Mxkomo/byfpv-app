@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import {
   createBuilderPublicMarketOfferPath,
   formatBuilderPublicMarketOfferProviderLabel,
+  isBuilderPublicMarketOfferIndicativeOnly,
   type BuilderPublicMarketOffer,
 } from "../../../features/builder/builder-public-market-offer";
 import { formatComponentPrice } from "../../../features/builder/format-component-price";
@@ -110,7 +111,9 @@ export async function BuilderPublicMarketOfferCard({
           </a>
         ) : (
           <p className="max-w-56 text-sm font-semibold leading-6 text-[var(--byfpv-muted)]">
-            {t("noOfferForMarket")}
+            {isBuilderPublicMarketOfferIndicativeOnly(offer)
+              ? t("indicativePriceNoLink")
+              : t("noOfferForMarket")}
           </p>
         )}
       </div>

@@ -85,7 +85,14 @@ export async function BuilderPublicMarketOfferComparisonTable({
                       {t("viewOffer")}
                     </a>
                   ) : (
-                    <span className="text-[var(--byfpv-muted)]">{t("unavailable")}</span>
+                    // An out-of-stock offer is unavailable; an available
+                    // one without an affiliate URL simply has no merchant
+                    // link (its price is still a valid indication).
+                    <span className="text-[var(--byfpv-muted)]">
+                      {offer.availability === "out-of-stock"
+                        ? t("unavailable")
+                        : t("noMerchantLink")}
+                    </span>
                   )}
                 </td>
               </tr>

@@ -518,6 +518,7 @@
       },
       "offer": {
         "noOfferForMarket": "Aucune offre disponible pour ce marché.",
+        "indicativePriceNoLink": "Prix indicatif, pas de lien marchand.",
         "priceListing": "Prix de l’annonce",
         "priceVariant": "Prix de la variante",
         "price": "Prix",
@@ -541,6 +542,7 @@
         "price": "Prix",
         "link": "Lien",
         "unavailable": "Indisponible",
+        "noMerchantLink": "Pas de lien marchand",
         "viewOffer": "Voir l’offre",
         "unknownPrice": "Prix inconnu"
       },

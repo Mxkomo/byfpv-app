@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createBuilderPublicMarketOfferPath,
+  isBuilderPublicMarketOfferIndicativeOnly,
   selectBestBuilderPublicMarketOffer,
   type BuilderPublicMarketOffer,
 } from "./builder-public-market-offer";
@@ -123,5 +124,38 @@ describe("offres marchandes publiques du Builder", () => {
     expect(createBuilderPublicMarketOfferPath(offer())).toBe(
       "/out/offer/11111111-1111-4111-8111-111111111111",
     );
+  });
+});
+
+describe("isBuilderPublicMarketOfferIndicativeOnly", () => {
+  const base: BuilderPublicMarketOffer = {
+    id: "offer-1",
+    targetType: "component",
+    targetId: "component-1",
+    scope: "listing",
+    provider: "wrekd",
+    market: "FR",
+    currency: "EUR",
+    priceCents: 783,
+    originalPriceCents: null,
+    shippingPriceCents: null,
+    totalPriceCents: null,
+    sellerName: null,
+    availability: "unknown",
+    affiliateUrlAvailable: false,
+    isActive: true,
+    updatedAt: "2026-09-19T00:00:00.000Z",
+  };
+
+  it("is true for a proposable, priced offer without a merchant link (Cherry II MMCX)", () => {
+    expect(isBuilderPublicMarketOfferIndicativeOnly(base)).toBe(true);
+  });
+
+  it("is false when the offer has a link, no price, is out of stock or inactive, or is missing", () => {
+    expect(isBuilderPublicMarketOfferIndicativeOnly({ ...base, affiliateUrlAvailable: true })).toBe(false);
+    expect(isBuilderPublicMarketOfferIndicativeOnly({ ...base, priceCents: null })).toBe(false);
+    expect(isBuilderPublicMarketOfferIndicativeOnly({ ...base, availability: "out-of-stock" })).toBe(false);
+    expect(isBuilderPublicMarketOfferIndicativeOnly({ ...base, isActive: false })).toBe(false);
+    expect(isBuilderPublicMarketOfferIndicativeOnly(null)).toBe(false);
   });
 });
