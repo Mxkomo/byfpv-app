@@ -124,12 +124,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
   }
 
-  // Page de partage non localisée (toujours en français) : une seule URL.
   for (const build of builds.data ?? []) {
-    entries.push({
-      url: `${SITE_URL}/build/${encodeURIComponent(build.build_id)}`,
-      lastModified: build.updated_at,
-    });
+    entries.push(
+      ...localizedEntries(`/build/${encodeURIComponent(build.build_id)}`, {
+        lastModified: build.updated_at,
+      }),
+    );
   }
 
   return entries;

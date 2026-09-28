@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { getLocalizedPathname } from "../../../../i18n/pathnames";
 import { Link } from "../../../../i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../../i18n/navigation";
@@ -302,7 +303,8 @@ export function BuilderResultPage({
       return;
     }
 
-    await copyShareUrl(sharePath);
+    // Share in the visitor's language (/en/builder/result?… on English pages).
+    await copyShareUrl(getLocalizedPathname(locale, sharePath));
   };
 
   const handleImportSharedSelection = () => {

@@ -1222,6 +1222,11 @@
     "totalPrice": "Total price",
     "components": "Parts"
   },
+  "SharedBuild": {
+    "eyebrow": "Shared build",
+    "byLine": "By {username}",
+    "readOnlyNotice": "Read-only view. Open the Builder to create and save your own build."
+  },
   "BuilderCatalog": {
     "backToConfiguration": "Back to your build",
     "title": "Parts catalog",

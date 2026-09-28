@@ -92,8 +92,7 @@ async function resolveComponentAliasRedirect(request: NextRequest) {
 const handleI18nRouting = createMiddleware(routing);
 
 // Routes that intentionally live outside the [locale] segment: internal
-// tooling (/review), a public share link (/build) we deliberately keep
-// locale-neutral, machine endpoints (/api, /out) and the Supabase auth
+// tooling (/review), machine endpoints (/api, /out) and the Supabase auth
 // callback (its URL is registered in supabase/config.toml and in the
 // hosted project's dashboard — it must not move). next-intl's rewrite
 // must never touch these, or it tries to resolve them under [locale] and
@@ -101,7 +100,6 @@ const handleI18nRouting = createMiddleware(routing);
 const UNLOCALIZED_PATH_PREFIXES = [
   "/api",
   "/out",
-  "/build",
   "/review",
   "/health",
   "/auth/callback",
@@ -129,6 +127,18 @@ export function isMetadataImagePath(pathname: string) {
   return METADATA_IMAGE_PATH.test(pathname);
 }
 
+/** An unprefixed metadata image (e.g. /build/<id>/opengraph-image, the
+ * og:image of every build shared before /build moved under [locale]) has no
+ * route of its own: serve the default-locale one through an internal
+ * rewrite, never a redirect preview bots may not follow. */
+export function getUnprefixedMetadataImageRewritePath(pathname: string) {
+  if (!isMetadataImagePath(pathname) || splitLocalePrefix(pathname).prefix) {
+    return null;
+  }
+
+  return `/${routing.defaultLocale}${pathname}`;
+}
+
 async function handleProxyRequest(request: NextRequest): Promise<NextResponse> {
   const { rest } = splitLocalePrefix(request.nextUrl.pathname);
 
@@ -146,6 +156,20 @@ async function handleProxyRequest(request: NextRequest): Promise<NextResponse> {
   // before locale routing, since either path may short-circuit with a
   // redirect otherwise leaving the session stale.
   const supabaseResponse = await updateSupabaseSession(request);
+
+  const metadataImageRewritePath = getUnprefixedMetadataImageRewritePath(
+    request.nextUrl.pathname,
+  );
+
+  if (metadataImageRewritePath) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = metadataImageRewritePath;
+    const response = NextResponse.rewrite(destination);
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      response.cookies.set(cookie);
+    });
+    return response;
+  }
 
   if (
     isUnlocalizedPath(request.nextUrl.pathname) ||

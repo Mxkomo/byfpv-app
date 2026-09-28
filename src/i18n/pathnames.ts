@@ -23,13 +23,12 @@ export function getLocalizedPathname(locale: string, pathname: string) {
 
 /**
  * First segments of the routes that live outside src/app/[locale] and so
- * have no per-locale equivalent: the internal QA tool, the always-French
- * public share page, and the health probe. They still render the root
+ * have no per-locale equivalent: the internal QA tool and the health probe. They still render the root
  * layout (and therefore the language selector), so switching language from
  * one of them has to fall back to the target locale's home page instead of
  * building a /<locale>/<segment> URL that would 404.
  */
-const NON_LOCALIZED_ROUTE_SEGMENTS = new Set(["review", "build", "health"]);
+const NON_LOCALIZED_ROUTE_SEGMENTS = new Set(["review", "health"]);
 
 /** Strips a non-default locale prefix, so "/en/builder" -> "/builder" and
  * "/en" -> "/". Leaves default-locale (unprefixed) paths untouched, and

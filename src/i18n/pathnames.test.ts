@@ -82,9 +82,12 @@ describe("getLanguageSwitchPathname", () => {
   it("renvoie vers l’accueil depuis les routes non localisées", () => {
     expect(getLanguageSwitchPathname("/review", "en")).toBe("/en");
     expect(getLanguageSwitchPathname("/review/abc", "en")).toBe("/en");
-    expect(getLanguageSwitchPathname("/build/some-id", "en")).toBe("/en");
     expect(getLanguageSwitchPathname("/health", "en")).toBe("/en");
-    expect(getLanguageSwitchPathname("/build/some-id", "fr")).toBe("/");
+  });
+
+  it("garde le build partagé en changeant de langue (page localisée)", () => {
+    expect(getLanguageSwitchPathname("/build/some-id", "en")).toBe("/en/build/some-id");
+    expect(getLanguageSwitchPathname("/en/build/some-id", "fr")).toBe("/build/some-id");
   });
 
   it("préserve les segments profonds et encodés", () => {

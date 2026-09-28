@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { getLocalizedPathname } from "../../../../i18n/pathnames";
 import { Link } from "../../../../i18n/navigation";
 import { useRouter } from "../../../../i18n/navigation";
 import { useId, useState } from "react";
@@ -193,7 +194,8 @@ function SavedBuildCard({
     }
 
     setShareStatus("shared");
-    await copyShareUrl(`/build/${build.id}`);
+    // Share in the visitor's language: /build/<id> (fr) or /en/build/<id>.
+    await copyShareUrl(getLocalizedPathname(locale, `/build/${build.id}`));
   };
 
   return (

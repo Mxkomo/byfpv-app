@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { loadSharedBuildShare } from "../../share-card/share-card-data";
+import { loadSharedBuildShare } from "../../../share-card/share-card-data";
 import {
   buildShareMetadata,
   truncateShareDescription,
-} from "../../share-card/share-metadata";
+} from "../../../share-card/share-metadata";
 import { createClient } from "@/lib/supabase/server";
-import { loadBuilderCatalogs } from "../../[locale]/builder/load-builder-catalogs";
-import { parseCloudSavedBuildRecords } from "../../[locale]/builder/saved-builder-configurations-cloud-merge";
-import { BuildConfigDisplay } from "../build-config-display";
+import { loadBuilderCatalogs } from "../../builder/load-builder-catalogs";
+import { parseCloudSavedBuildRecords } from "../../builder/saved-builder-configurations-cloud-merge";
+import { BuildConfigDisplay } from "../../../build/build-config-display";
+import { getLocalizedPathname } from "../../../../i18n/pathnames";
+import { getLocalizedAlternates } from "../../../../i18n/alternates";
 
 const USER_SAVED_BUILDS_TABLE = "user_saved_builds";
 const PROFILES_TABLE = "profiles";
@@ -32,13 +34,13 @@ type PublicProfileRow = {
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ buildId: string }>;
+  params: Promise<{ locale: string; buildId: string }>;
 }): Promise<Metadata> {
-  const { buildId } = await params;
+  const { locale, buildId } = await params;
   const [build, t, tSite] = await Promise.all([
     loadSharedBuildShare(buildId),
-    getTranslations("ShareCard"),
-    getTranslations("SiteMeta"),
+    getTranslations({ locale, namespace: "ShareCard" }),
+    getTranslations({ locale, namespace: "SiteMeta" }),
   ]);
 
   if (!build) {
@@ -47,14 +49,13 @@ export async function generateMetadata({
 
   return {
     title: `${build.name} — ${t("buildTitleSuffix")} | ByFPV`,
-    // Page de partage non localisée (toujours en français) : une seule URL.
-    alternates: { canonical: `/build/${buildId}` },
+    alternates: getLocalizedAlternates(locale, `/build/${buildId}`),
     ...buildShareMetadata({
       title: build.name,
       description:
         truncateShareDescription(build.description) ??
         t("buildDescriptionFallback"),
-      path: `/build/${buildId}`,
+      path: getLocalizedPathname(locale, `/build/${buildId}`),
       ogLocale: tSite("ogLocale"),
     }),
   };
@@ -66,6 +67,7 @@ export default async function SharedBuildRoute({
   params: Promise<{ buildId: string }>;
 }) {
   const { buildId } = await params;
+  const t = await getTranslations("SharedBuild");
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -112,19 +114,18 @@ export default async function SharedBuildRoute({
       <section className="byfpv-builder-container flex flex-col gap-8">
         <header className="max-w-3xl">
           <p className="text-sm font-semibold text-[var(--byfpv-muted)]">
-            Configuration partagée
+            {t("eyebrow")}
           </p>
           <h1 className="mt-2 break-words text-4xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-5xl">
             {build.name}
           </h1>
           {authorUsername ? (
             <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
-              Par {authorUsername}
+              {t("byLine", { username: authorUsername })}
             </p>
           ) : null}
           <p className="mt-3 text-sm leading-6 text-[var(--byfpv-muted)]">
-            Vue en lecture seule. Ouvre le Builder pour créer et sauvegarder
-            ta propre configuration.
+            {t("readOnlyNotice")}
           </p>
           {data.description ? (
             <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--byfpv-text)]">

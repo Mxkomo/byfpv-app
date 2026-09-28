@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { isMetadataImagePath, proxy } from "./proxy";
+import {
+  getUnprefixedMetadataImageRewritePath,
+  isMetadataImagePath,
+  proxy,
+} from "./proxy";
 
 describe("proxy des routes de sélection Builder", () => {
   it("laisse la route native FC + ESC Stack atteindre l’App Router", () => {
@@ -24,7 +28,7 @@ describe("images Open Graph générées par fichier", () => {
     "/fr/community/527e162b-715f-4433-b033-763133531ae1/opengraph-image",
     "/en/builder/components/esc/iflight-blitz-e55s-esc/opengraph-image",
     "/fr/opengraph-image",
-    "/build/5aea2e44/opengraph-image",
+    "/en/build/5aea2e44/opengraph-image",
     "/fr/community/x/twitter-image",
   ])("sert %s sans redirection de locale", (pathname) => {
     expect(isMetadataImagePath(pathname)).toBe(true);
@@ -36,5 +40,26 @@ describe("images Open Graph générées par fichier", () => {
     "/fr/community",
   ])("laisse le routage de locale traiter %s", (pathname) => {
     expect(isMetadataImagePath(pathname)).toBe(false);
+  });
+});
+
+describe("images Open Graph sans préfixe de locale", () => {
+  it("sert l'image des builds partagés avant la localisation depuis la version FR", () => {
+    expect(
+      getUnprefixedMetadataImageRewritePath("/build/5aea2e44/opengraph-image"),
+    ).toBe("/fr/build/5aea2e44/opengraph-image");
+    expect(getUnprefixedMetadataImageRewritePath("/opengraph-image")).toBe(
+      "/fr/opengraph-image",
+    );
+  });
+
+  it("ne touche ni aux images déjà préfixées ni aux pages", () => {
+    expect(
+      getUnprefixedMetadataImageRewritePath("/en/build/5aea2e44/opengraph-image"),
+    ).toBeNull();
+    expect(
+      getUnprefixedMetadataImageRewritePath("/fr/build/5aea2e44/opengraph-image"),
+    ).toBeNull();
+    expect(getUnprefixedMetadataImageRewritePath("/build/5aea2e44")).toBeNull();
   });
 });

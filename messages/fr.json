@@ -1222,6 +1222,11 @@
     "totalPrice": "Prix total",
     "components": "Composants"
   },
+  "SharedBuild": {
+    "eyebrow": "Configuration partagée",
+    "byLine": "Par {username}",
+    "readOnlyNotice": "Vue en lecture seule. Ouvre le Builder pour créer et sauvegarder ta propre configuration."
+  },
   "BuilderCatalog": {
     "backToConfiguration": "Retour à la configuration",
     "title": "Catalogue des composants",
