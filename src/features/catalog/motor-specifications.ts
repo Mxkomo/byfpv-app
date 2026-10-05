@@ -36,6 +36,11 @@ export const MotorSpecificationsSchema = z
     // faux compatible/incompatible (voir Priorité 5,
     // src/features/compatibility/compatibility-verdict.ts).
     propeller_mount_type: nonEmptyText("propeller_mount_type").nullable(),
+    // Diamètre de l'arbre de fixation de l'hélice (côté hélice, celui qui
+    // traverse le moyeu : 5 pour un arbre M5), pas l'arbre interne du rotor.
+    // Une page qui donne les deux (« prop mounting shaft diameter: 5mm » et
+    // « Shaft Diameter: 4.0mm ») → 5. Décidé après le pilote de revue du
+    // 2026-10-05 (docs/review-semi-automatic-pilot-2026-10.md).
     shaft_diameter_mm: positiveNumber("shaft_diameter_mm"),
     motor_weight_grams: positiveNumber("motor_weight_grams"),
     min_battery_cells: positiveInteger("min_battery_cells"),

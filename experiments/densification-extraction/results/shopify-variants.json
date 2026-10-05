@@ -1,0 +1,1044 @@
+[
+  {
+    "id": "A1",
+    "url": "https://www.hglrc.com/products/2-5dbi-super-mini-5-8g-hammer-antenna.json",
+    "status": 200,
+    "vendor": "HGLRC",
+    "optionNames": [
+      "wire"
+    ],
+    "descriptionChars": 389,
+    "variantCount": 3,
+    "skuCount": 3,
+    "variants": [
+      {
+        "title": "SMA RHCP",
+        "sku": "Y.WG.02.00018",
+        "price": "6.88",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "sma"
+        }
+      },
+      {
+        "title": "IPEX RHCP （Soft）",
+        "sku": "Y.WG.02.00020",
+        "price": "6.88",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp"
+        }
+      },
+      {
+        "title": "IPEX LHCP（Soft）",
+        "sku": "Y.WG.02.00024",
+        "price": "6.88",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp"
+        }
+      }
+    ],
+    "targetVariants": [
+      "IPEX RHCP （Soft）"
+    ],
+    "axisResolution": [
+      {
+        "field": "polarization",
+        "truth": "rhcp",
+        "resolvedFromVariantTitle": "rhcp",
+        "outcome": "correct"
+      },
+      {
+        "field": "connector",
+        "truth": "u.fl",
+        "resolvedFromVariantTitle": null,
+        "outcome": "not-resolved"
+      }
+    ]
+  },
+  {
+    "id": "A2",
+    "url": "https://www.hglrc.com/products/2-5dbi-super-mini-5-8g-hammer-antenna.json",
+    "status": 200,
+    "vendor": "HGLRC",
+    "optionNames": [
+      "wire"
+    ],
+    "descriptionChars": 389,
+    "variantCount": 3,
+    "skuCount": 3,
+    "variants": [
+      {
+        "title": "SMA RHCP",
+        "sku": "Y.WG.02.00018",
+        "price": "6.88",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "sma"
+        }
+      },
+      {
+        "title": "IPEX RHCP （Soft）",
+        "sku": "Y.WG.02.00020",
+        "price": "6.88",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp"
+        }
+      },
+      {
+        "title": "IPEX LHCP（Soft）",
+        "sku": "Y.WG.02.00024",
+        "price": "6.88",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp"
+        }
+      }
+    ],
+    "targetVariants": [],
+    "axisResolution": [
+      {
+        "field": "polarization",
+        "truth": null,
+        "resolvedFromVariantTitle": null,
+        "outcome": "correct-null"
+      },
+      {
+        "field": "connector",
+        "truth": null,
+        "resolvedFromVariantTitle": null,
+        "outcome": "correct-null"
+      }
+    ]
+  },
+  {
+    "id": "A3",
+    "url": "https://www.hglrc.com/products/2-5dbi-super-mini-5-8g-hammer-antenna.json",
+    "status": 200,
+    "vendor": "HGLRC",
+    "optionNames": [
+      "wire"
+    ],
+    "descriptionChars": 389,
+    "variantCount": 3,
+    "skuCount": 3,
+    "variants": [
+      {
+        "title": "SMA RHCP",
+        "sku": "Y.WG.02.00018",
+        "price": "6.88",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "sma"
+        }
+      },
+      {
+        "title": "IPEX RHCP （Soft）",
+        "sku": "Y.WG.02.00020",
+        "price": "6.88",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp"
+        }
+      },
+      {
+        "title": "IPEX LHCP（Soft）",
+        "sku": "Y.WG.02.00024",
+        "price": "6.88",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp"
+        }
+      }
+    ],
+    "targetVariants": [
+      "SMA RHCP"
+    ],
+    "axisResolution": [
+      {
+        "field": "polarization",
+        "truth": "rhcp",
+        "resolvedFromVariantTitle": "rhcp",
+        "outcome": "correct"
+      },
+      {
+        "field": "connector",
+        "truth": "sma",
+        "resolvedFromVariantTitle": "sma",
+        "outcome": "correct"
+      }
+    ]
+  },
+  {
+    "id": "A4",
+    "url": "https://rushfpv.net/products/rushfpv-cherry2-cherry-antenna-ii-5-8g.json",
+    "status": 200,
+    "vendor": "RUSHFPV",
+    "optionNames": [
+      "MODEL",
+      "POLARIZATION"
+    ],
+    "descriptionChars": 179,
+    "variantCount": 12,
+    "skuCount": 0,
+    "variants": [
+      {
+        "title": "IPEX-1(UFL) Tube / LHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp",
+          "connector": "u.fl"
+        }
+      },
+      {
+        "title": "IPEX-1(UFL) Tube / RHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "u.fl"
+        }
+      },
+      {
+        "title": "IPEX-1(UFL) Without Tube / LHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp",
+          "connector": "u.fl"
+        }
+      },
+      {
+        "title": "IPEX-1(UFL) Without Tube / RHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "u.fl"
+        }
+      },
+      {
+        "title": "SMA / LHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp",
+          "connector": "sma"
+        }
+      },
+      {
+        "title": "SMA / RHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "sma"
+        }
+      },
+      {
+        "title": "SMA-JW / LHCP(PC)",
+        "sku": null,
+        "price": "9.50",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp",
+          "connector": "sma"
+        }
+      },
+      {
+        "title": "SMA-JW / RHCP(PC)",
+        "sku": null,
+        "price": "9.50",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "sma"
+        }
+      },
+      {
+        "title": "MMCX / LHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp",
+          "connector": "mmcx"
+        }
+      },
+      {
+        "title": "MMCX / RHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "mmcx"
+        }
+      },
+      {
+        "title": "MMCX-JW / LHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp",
+          "connector": "mmcx"
+        }
+      },
+      {
+        "title": "MMCX-JW / RHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "mmcx"
+        }
+      }
+    ],
+    "targetVariants": [
+      "IPEX-1(UFL) Tube / LHCP(PC)",
+      "IPEX-1(UFL) Tube / RHCP(PC)",
+      "IPEX-1(UFL) Without Tube / LHCP(PC)",
+      "IPEX-1(UFL) Without Tube / RHCP(PC)"
+    ],
+    "axisResolution": [
+      {
+        "field": "polarization",
+        "truth": null,
+        "resolvedFromVariantTitle": null,
+        "outcome": "correct-null"
+      },
+      {
+        "field": "connector",
+        "truth": "u.fl",
+        "resolvedFromVariantTitle": "u.fl",
+        "outcome": "correct"
+      }
+    ]
+  },
+  {
+    "id": "A5",
+    "url": "https://rushfpv.net/products/rushfpv-cherry2-cherry-antenna-ii-5-8g.json",
+    "status": 200,
+    "vendor": "RUSHFPV",
+    "optionNames": [
+      "MODEL",
+      "POLARIZATION"
+    ],
+    "descriptionChars": 179,
+    "variantCount": 12,
+    "skuCount": 0,
+    "variants": [
+      {
+        "title": "IPEX-1(UFL) Tube / LHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp",
+          "connector": "u.fl"
+        }
+      },
+      {
+        "title": "IPEX-1(UFL) Tube / RHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "u.fl"
+        }
+      },
+      {
+        "title": "IPEX-1(UFL) Without Tube / LHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp",
+          "connector": "u.fl"
+        }
+      },
+      {
+        "title": "IPEX-1(UFL) Without Tube / RHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "u.fl"
+        }
+      },
+      {
+        "title": "SMA / LHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp",
+          "connector": "sma"
+        }
+      },
+      {
+        "title": "SMA / RHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "sma"
+        }
+      },
+      {
+        "title": "SMA-JW / LHCP(PC)",
+        "sku": null,
+        "price": "9.50",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp",
+          "connector": "sma"
+        }
+      },
+      {
+        "title": "SMA-JW / RHCP(PC)",
+        "sku": null,
+        "price": "9.50",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "sma"
+        }
+      },
+      {
+        "title": "MMCX / LHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp",
+          "connector": "mmcx"
+        }
+      },
+      {
+        "title": "MMCX / RHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "mmcx"
+        }
+      },
+      {
+        "title": "MMCX-JW / LHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp",
+          "connector": "mmcx"
+        }
+      },
+      {
+        "title": "MMCX-JW / RHCP(PC)",
+        "sku": null,
+        "price": "8.99",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp",
+          "connector": "mmcx"
+        }
+      }
+    ],
+    "targetVariants": [
+      "MMCX / LHCP(PC)",
+      "MMCX / RHCP(PC)",
+      "MMCX-JW / LHCP(PC)",
+      "MMCX-JW / RHCP(PC)"
+    ],
+    "axisResolution": [
+      {
+        "field": "polarization",
+        "truth": null,
+        "resolvedFromVariantTitle": null,
+        "outcome": "correct-null"
+      },
+      {
+        "field": "connector",
+        "truth": "mmcx",
+        "resolvedFromVariantTitle": "mmcx",
+        "outcome": "correct"
+      }
+    ]
+  },
+  {
+    "id": "A6",
+    "url": "https://rushfpv.net/products/cherry-stubby-5-8g-antennalhcp-rhcp-pair.json",
+    "status": 200,
+    "vendor": "RUSHFPV",
+    "optionNames": [
+      "Model"
+    ],
+    "descriptionChars": 897,
+    "variantCount": 3,
+    "skuCount": 0,
+    "variants": [
+      {
+        "title": "RHCP Black (Inner needle)",
+        "sku": null,
+        "price": "11.00",
+        "available": null,
+        "parsed": {
+          "polarization": "rhcp"
+        }
+      },
+      {
+        "title": "LHCP White (Inner needle)",
+        "sku": null,
+        "price": "11.00",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp"
+        }
+      },
+      {
+        "title": "LHCP Black (Inner hole)",
+        "sku": null,
+        "price": "11.00",
+        "available": null,
+        "parsed": {
+          "polarization": "lhcp"
+        }
+      }
+    ],
+    "targetVariants": [
+      "LHCP White (Inner needle)",
+      "LHCP Black (Inner hole)"
+    ],
+    "axisResolution": [
+      {
+        "field": "polarization",
+        "truth": "lhcp",
+        "resolvedFromVariantTitle": "lhcp",
+        "outcome": "correct"
+      },
+      {
+        "field": "connector",
+        "truth": "sma",
+        "resolvedFromVariantTitle": null,
+        "outcome": "not-resolved"
+      }
+    ]
+  },
+  {
+    "id": "A8",
+    "url": "https://pyrodrone.com/products/foxeer-5-8g-lollipop-4-plus-2-6dbi-omni-antenna-2pcs-mmcx-60mm-rhcp-teal.json",
+    "status": 200,
+    "vendor": "Foxeer",
+    "optionNames": [
+      "Title"
+    ],
+    "descriptionChars": 973,
+    "variantCount": 1,
+    "skuCount": 1,
+    "variants": [
+      {
+        "title": "Default Title",
+        "sku": "D7-10693-R",
+        "price": "38.99",
+        "available": null,
+        "parsed": {}
+      }
+    ],
+    "targetVariants": null,
+    "axisResolution": [
+      {
+        "field": "polarization",
+        "truth": "rhcp",
+        "resolvedFromVariantTitle": null,
+        "outcome": "not-resolved"
+      },
+      {
+        "field": "connector",
+        "truth": "mmcx",
+        "resolvedFromVariantTitle": null,
+        "outcome": "not-resolved"
+      }
+    ]
+  },
+  {
+    "id": "A9",
+    "url": "https://www.racedayquads.com/products/foxeer-lollipop-v4-5-8ghz-straight-mmcx-antenna-2-pack-rhcp.json",
+    "status": 200,
+    "vendor": "FOXEER",
+    "optionNames": [
+      "Title"
+    ],
+    "descriptionChars": 700,
+    "variantCount": 1,
+    "skuCount": 1,
+    "variants": [
+      {
+        "title": "Default Title",
+        "sku": "FOXE-PA1469##RHCP_STRAIGHTMMCX",
+        "price": "28.79",
+        "available": null,
+        "parsed": {}
+      }
+    ],
+    "targetVariants": null,
+    "axisResolution": [
+      {
+        "field": "polarization",
+        "truth": "rhcp",
+        "resolvedFromVariantTitle": null,
+        "outcome": "not-resolved"
+      },
+      {
+        "field": "connector",
+        "truth": "mmcx",
+        "resolvedFromVariantTitle": null,
+        "outcome": "not-resolved"
+      }
+    ]
+  },
+  {
+    "id": "M1",
+    "url": "https://pyrodrone.com/products/t-motor-velox-v3-2207-1750kv-motor.json",
+    "status": 200,
+    "vendor": "T-Motor",
+    "optionNames": [
+      "Title"
+    ],
+    "descriptionChars": 903,
+    "variantCount": 1,
+    "skuCount": 1,
+    "variants": [
+      {
+        "title": "Default Title",
+        "sku": "O4-12163",
+        "price": "18.99",
+        "available": null,
+        "parsed": {}
+      }
+    ],
+    "targetVariants": null,
+    "axisResolution": [
+      {
+        "field": "kv",
+        "truth": 1750,
+        "resolvedFromVariantTitle": null,
+        "outcome": "not-resolved"
+      }
+    ]
+  },
+  {
+    "id": "M2",
+    "url": "https://wrekd.com/products/t-motor-velox-v3-v2207-fpv-drone-motor-choose-kv.json",
+    "status": 200,
+    "vendor": "T-Motor Hobby",
+    "optionNames": [
+      "KV"
+    ],
+    "descriptionChars": 3051,
+    "variantCount": 4,
+    "skuCount": 4,
+    "variants": [
+      {
+        "title": "1950KV / Green",
+        "sku": "126002",
+        "price": "9.82",
+        "available": null,
+        "parsed": {
+          "kv": 1950
+        }
+      },
+      {
+        "title": "1750KV / Purple",
+        "sku": "126001",
+        "price": "9.82",
+        "available": null,
+        "parsed": {
+          "kv": 1750
+        }
+      },
+      {
+        "title": "2050KV / Red",
+        "sku": "126003",
+        "price": "9.82",
+        "available": null,
+        "parsed": {
+          "kv": 2050
+        }
+      },
+      {
+        "title": "2550KV / Pink",
+        "sku": "126004",
+        "price": "9.82",
+        "available": null,
+        "parsed": {
+          "kv": 2550
+        }
+      }
+    ],
+    "targetVariants": [
+      "1750KV / Purple"
+    ],
+    "axisResolution": [
+      {
+        "field": "kv",
+        "truth": 1750,
+        "resolvedFromVariantTitle": 1750,
+        "outcome": "correct"
+      }
+    ]
+  },
+  {
+    "id": "M7",
+    "url": "https://emaxmodel.com/products/eamx-ecoiii-series-2207-3-6s-1700kv-1900kv-2400kv-brushless-motor-drone-motor-accessories.json",
+    "status": 200,
+    "vendor": "Emax",
+    "optionNames": [
+      "type"
+    ],
+    "descriptionChars": 104,
+    "variantCount": 3,
+    "skuCount": 3,
+    "variants": [
+      {
+        "title": "1700KV",
+        "sku": "0101096075",
+        "price": "14.99",
+        "available": null,
+        "parsed": {
+          "kv": 1700
+        }
+      },
+      {
+        "title": "1900KV",
+        "sku": "0101096076",
+        "price": "14.99",
+        "available": null,
+        "parsed": {
+          "kv": 1900
+        }
+      },
+      {
+        "title": "2400KV",
+        "sku": "0101096077",
+        "price": "14.99",
+        "available": null,
+        "parsed": {
+          "kv": 2400
+        }
+      }
+    ],
+    "targetVariants": [
+      "2400KV"
+    ],
+    "axisResolution": [
+      {
+        "field": "kv",
+        "truth": 2400,
+        "resolvedFromVariantTitle": 2400,
+        "outcome": "correct"
+      }
+    ]
+  },
+  {
+    "id": "V3",
+    "url": "https://rushfpv.net/products/tank-tiny-vtx.json",
+    "status": 200,
+    "vendor": "RUSHFPV",
+    "optionNames": [
+      "Channel"
+    ],
+    "descriptionChars": 703,
+    "variantCount": 2,
+    "skuCount": 0,
+    "variants": [
+      {
+        "title": "48CH",
+        "sku": null,
+        "price": "31.99",
+        "available": null,
+        "parsed": {}
+      },
+      {
+        "title": "37(US VERSION)",
+        "sku": null,
+        "price": "31.99",
+        "available": null,
+        "parsed": {}
+      }
+    ],
+    "targetVariants": null,
+    "axisResolution": [
+      {
+        "field": "connector",
+        "truth": "u.fl",
+        "resolvedFromVariantTitle": null,
+        "outcome": "not-resolved"
+      }
+    ]
+  },
+  {
+    "id": "V4",
+    "url": "https://rushfpv.net/products/tank-solo-vtx.json",
+    "status": 200,
+    "vendor": "RUSHFPV",
+    "optionNames": [
+      "Channel"
+    ],
+    "descriptionChars": 412,
+    "variantCount": 2,
+    "skuCount": 0,
+    "variants": [
+      {
+        "title": "48CH",
+        "sku": null,
+        "price": "45.99",
+        "available": null,
+        "parsed": {}
+      },
+      {
+        "title": "37CH(US VERSION)",
+        "sku": null,
+        "price": "45.99",
+        "available": null,
+        "parsed": {}
+      }
+    ],
+    "targetVariants": null,
+    "axisResolution": [
+      {
+        "field": "connector",
+        "truth": "mmcx",
+        "resolvedFromVariantTitle": null,
+        "outcome": "not-resolved"
+      }
+    ]
+  },
+  {
+    "id": "V6",
+    "url": "https://pyrodrone.com/products/walksnail-avatar-hd-mini-vtx-v3-vtx-only-for-walksnail-avatar-fatshark-dominator-hd-fpv-system.json",
+    "status": 200,
+    "vendor": "CADDX",
+    "optionNames": [
+      "Title"
+    ],
+    "descriptionChars": 1282,
+    "variantCount": 1,
+    "skuCount": 1,
+    "variants": [
+      {
+        "title": "Default Title",
+        "sku": "O12-12277",
+        "price": "100.99",
+        "available": null,
+        "parsed": {}
+      }
+    ],
+    "targetVariants": null,
+    "axisResolution": [
+      {
+        "field": "connector",
+        "truth": "u.fl",
+        "resolvedFromVariantTitle": null,
+        "outcome": "not-resolved"
+      }
+    ]
+  },
+  {
+    "id": "F1",
+    "url": "https://pyrodrone.com/products/speedybee-master-5-v2-5-fpv-freestyle-frame.json",
+    "status": 200,
+    "vendor": "SpeedyBee",
+    "optionNames": [
+      "Title"
+    ],
+    "descriptionChars": 2576,
+    "variantCount": 1,
+    "skuCount": 1,
+    "variants": [
+      {
+        "title": "Default Title",
+        "sku": "P7-12142",
+        "price": "89.99",
+        "available": null,
+        "parsed": {}
+      }
+    ],
+    "targetVariants": null,
+    "axisResolution": []
+  },
+  {
+    "id": "F2",
+    "url": "https://www.racedayquads.com/products/speedybee-master-5-5-freestyle-frame-kit.json",
+    "status": 200,
+    "vendor": "RUNCAM",
+    "optionNames": [
+      "Title"
+    ],
+    "descriptionChars": 2145,
+    "variantCount": 1,
+    "skuCount": 1,
+    "variants": [
+      {
+        "title": "Default Title",
+        "sku": "20862",
+        "price": "105.59",
+        "available": null,
+        "parsed": {}
+      }
+    ],
+    "targetVariants": null,
+    "axisResolution": []
+  },
+  {
+    "id": "C1",
+    "url": "https://www.hglrc.com/products/hglrc-specter-f722-lite-icm42688-gyro-integrated-elrs-2-4g-receiver-flight-control.json",
+    "status": 200,
+    "vendor": "HGLRC",
+    "optionNames": [
+      "Title"
+    ],
+    "descriptionChars": 1410,
+    "variantCount": 1,
+    "skuCount": 1,
+    "variants": [
+      {
+        "title": "Default Title",
+        "sku": "C.DZ.01.00041",
+        "price": "44.99",
+        "available": null,
+        "parsed": {}
+      }
+    ],
+    "targetVariants": null,
+    "axisResolution": [
+      {
+        "field": "gyro",
+        "truth": "ICM42688P",
+        "resolvedFromVariantTitle": null,
+        "outcome": "not-resolved"
+      }
+    ]
+  },
+  {
+    "id": "C2",
+    "url": "https://holybro.com/products/kakute-h7.json",
+    "status": 200,
+    "vendor": "PCBA",
+    "optionNames": [
+      "OPTIONS"
+    ],
+    "descriptionChars": 3256,
+    "variantCount": 2,
+    "skuCount": 2,
+    "variants": [
+      {
+        "title": "Kakute H7 V1.5 (ICM-42688-P)",
+        "sku": "11091",
+        "price": "62.00",
+        "available": null,
+        "parsed": {}
+      },
+      {
+        "title": "Kakute H7 V1.5 (ICM-42688-P) w/o Bluetooth",
+        "sku": "11091C",
+        "price": "55.00",
+        "available": null,
+        "parsed": {}
+      }
+    ],
+    "targetVariants": null,
+    "axisResolution": [
+      {
+        "field": "gyro",
+        "truth": "ICM42688P",
+        "resolvedFromVariantTitle": null,
+        "outcome": "not-resolved"
+      }
+    ]
+  },
+  {
+    "id": "C3",
+    "url": "https://www.diatone.us/products/mamba-mk4-f405mini-flight-control-20mm-m2.json",
+    "status": 200,
+    "vendor": "DIATONE OFFICIAL",
+    "optionNames": [
+      "GYRO"
+    ],
+    "descriptionChars": 289,
+    "variantCount": 2,
+    "skuCount": 2,
+    "variants": [
+      {
+        "title": "MPU6000",
+        "sku": "JH61219",
+        "price": "51.99",
+        "available": null,
+        "parsed": {
+          "gyro": "MPU6000"
+        }
+      },
+      {
+        "title": "ICM42688P",
+        "sku": "JH60908",
+        "price": "42.99",
+        "available": null,
+        "parsed": {
+          "gyro": "ICM42688P"
+        }
+      }
+    ],
+    "targetVariants": [
+      "ICM42688P"
+    ],
+    "axisResolution": [
+      {
+        "field": "gyro",
+        "truth": "ICM42688P",
+        "resolvedFromVariantTitle": "ICM42688P",
+        "outcome": "correct"
+      }
+    ]
+  },
+  {
+    "id": "C5",
+    "url": "https://holybro.com/products/tekko32-f4-metal-4in1-65a-esc-65a.json",
+    "status": 200,
+    "vendor": "PCBA",
+    "optionNames": [
+      "Title"
+    ],
+    "descriptionChars": 1768,
+    "variantCount": 1,
+    "skuCount": 1,
+    "variants": [
+      {
+        "title": "Default Title",
+        "sku": "31097",
+        "price": "94.99",
+        "available": null,
+        "parsed": {}
+      }
+    ],
+    "targetVariants": null,
+    "axisResolution": []
+  }
+]

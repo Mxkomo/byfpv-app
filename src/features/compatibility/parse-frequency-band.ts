@@ -85,3 +85,16 @@ export function frequencyBandRangesOverlap(
 ): boolean {
   return a.minGhz <= b.maxGhz && b.minGhz <= a.maxGhz;
 }
+
+/**
+ * Plage en MHz (format du champ `frequencyRangeMhz` de l'extraction et de la
+ * revue) → `frequency_band` du catalogue, relu à l'identique par
+ * `parseFrequencyBandGhz` : "5.8 GHz" pour une valeur seule, "4.9-5.3 GHz"
+ * pour une plage.
+ */
+export function formatFrequencyBandFromMhz(range: Readonly<{ minMhz: number; maxMhz: number }>): string {
+  const ghz = (mhz: number) => String(mhz / 1000);
+  return range.minMhz === range.maxMhz
+    ? `${ghz(range.minMhz)} GHz`
+    : `${ghz(range.minMhz)}-${ghz(range.maxMhz)} GHz`;
+}

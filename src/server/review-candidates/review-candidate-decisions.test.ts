@@ -1,0 +1,309 @@
+import { describe, expect, it } from "vitest";
+import { decideReviewField } from "./review-candidate-decisions";
+import { getReviewFieldDefinition } from "./review-candidate-fields";
+import type { ReviewCandidateDocument, ReviewCandidateField } from "./review-candidate-types";
+
+const kv = getReviewFieldDefinition("motor", "kv")!;
+const shaft = getReviewFieldDefinition("motor", "shaftDiameterMm")!;
+
+const document: ReviewCandidateDocument = {
+  id: "doc-1",
+  sourceKey: "N20",
+  url: "https://www.hglrc.com/products/specter-2306-5-1900kv",
+  domain: "www.hglrc.com",
+  role: "manufacturer",
+  httpStatus: 200,
+  text: "HGLRC SPECTER 2306.5-1900KV\nKV value: 1900KV\nOutput shaft: M5x13.2mm",
+  textSha256: "x",
+  fetchedAt: new Date("2026-10-04T00:00:00Z"),
+};
+
+const MOTOR = { category: "motor" as const, identity: { brand: "HGLRC", model: "Specter 2306.5" } };
+
+function field(overrides: Partial<ReviewCandidateField>): ReviewCandidateField {
+  return {
+    id: "f-1",
+    field: "kv",
+    position: 0,
+    compatibility: false,
+    consolidatedStatus: "proved-manufacturer",
+    consolidatedValue: 1900,
+    claims: [],
+    decision: null,
+    decidedValue: null,
+    humanQuote: null,
+    humanQuoteDocumentId: null,
+    humanQuoteVerified: null,
+    decidedAt: null,
+    ...overrides,
+  };
+}
+
+describe("decideReviewField", () => {
+  it("accepts a proved value", () => {
+    const result = decideReviewField({ candidate: MOTOR, definition: kv, field: field({}), documents: [document], action: { action: "accept" } });
+    expect(result).toMatchObject({ ok: true, write: { decision: "accepted", decidedValue: 1900 } });
+  });
+
+  it("refuses to accept when nothing is proved", () => {
+    const result = decideReviewField({ candidate: MOTOR,
+      definition: kv,
+      field: field({ consolidatedStatus: "missing", consolidatedValue: null }),
+      documents: [document],
+      action: { action: "accept" },
+    });
+    expect(result).toEqual({ ok: false, error: "nothing-proved" });
+  });
+
+  it("takes a rejected candidate only after explicit confirmation, as human-confirmed", () => {
+    const rejected = field({
+      field: "shaftDiameterMm",
+      consolidatedStatus: "rejected-candidate",
+      consolidatedValue: null,
+      claims: [
+        { documentId: "doc-1", value: 5, quote: "Output shaft: M5x13.2mm", quoteStart: 46, quoteEnd: 69, verdict: "rejected", reason: "recompute-failed" },
+      ],
+    });
+    expect(
+      decideReviewField({ candidate: MOTOR, definition: shaft, field: rejected, documents: [document], action: { action: "accept-candidate", claimIndex: 0, confirmed: false } }),
+    ).toEqual({ ok: false, error: "confirmation-required" });
+    expect(
+      decideReviewField({ candidate: MOTOR, definition: shaft, field: rejected, documents: [document], action: { action: "accept-candidate", claimIndex: 0, confirmed: true } }),
+    ).toMatchObject({ ok: true, write: { decision: "accepted", decidedValue: 5, humanQuoteVerified: false } });
+  });
+
+  it("verifies a correction against the source text", () => {
+    const missing = field({ consolidatedStatus: "missing", consolidatedValue: null });
+    expect(
+      decideReviewField({ candidate: MOTOR,
+        definition: kv,
+        field: missing,
+        documents: [document],
+        action: { action: "correct", rawValue: "1900", quote: "KV value: 1900KV", documentId: "doc-1", confirmed: false },
+      }),
+    ).toMatchObject({ ok: true, write: { decision: "corrected", decidedValue: 1900, humanQuoteVerified: true } });
+
+    expect(
+      decideReviewField({ candidate: MOTOR,
+        definition: kv,
+        field: missing,
+        documents: [document],
+        action: { action: "correct", rawValue: "1950", quote: "KV value: 1900KV", documentId: "doc-1", confirmed: false },
+      }),
+    ).toEqual({ ok: false, error: "value-differs", detail: "1900" });
+  });
+
+  it("never stores a correction whose quote is not in the source, even confirmed", () => {
+    const candidate = field({ field: "shaftDiameterMm", consolidatedStatus: "rejected-candidate", consolidatedValue: null });
+    for (const confirmed of [false, true]) {
+      expect(
+        decideReviewField({ candidate: MOTOR,
+          definition: shaft,
+          field: candidate,
+          documents: [document],
+          action: { action: "correct", rawValue: "5", quote: "Shaft diameter: 5mm", documentId: "doc-1", confirmed },
+        }),
+      ).toEqual({ ok: false, error: "quote-not-found" });
+    }
+  });
+
+  it("refuses a quote that reads another value, even confirmed", () => {
+    expect(
+      decideReviewField({ candidate: MOTOR,
+        definition: kv,
+        field: field({ consolidatedStatus: "missing", consolidatedValue: null }),
+        documents: [document],
+        action: { action: "correct", rawValue: "1950", quote: "KV value: 1900KV", documentId: "doc-1", confirmed: true },
+      }),
+    ).toEqual({ ok: false, error: "value-differs", detail: "1900" });
+  });
+
+  it("takes a quote present in the source but unreadable by the parser only after confirmation, as human-confirmed", () => {
+    const candidate = field({ field: "shaftDiameterMm", consolidatedStatus: "rejected-candidate", consolidatedValue: null });
+    const action = { action: "correct" as const, rawValue: "5", quote: "Output shaft: M5x13.2mm", documentId: "doc-1" };
+    expect(
+      decideReviewField({ candidate: MOTOR, definition: shaft, field: candidate, documents: [document], action: { ...action, confirmed: false } }),
+    ).toMatchObject({ ok: false, error: "quote-not-read" });
+    expect(
+      decideReviewField({ candidate: MOTOR, definition: shaft, field: candidate, documents: [document], action: { ...action, confirmed: true } }),
+    ).toMatchObject({ ok: true, write: { decidedValue: 5, humanQuote: "Output shaft: M5x13.2mm", humanQuoteDocumentId: "doc-1", humanQuoteVerified: false } });
+  });
+
+  it("offers no correction on a missing field unless a source line states the field, and never on confirmation alone", () => {
+    const missing = field({ field: "shaftDiameterMm", consolidatedStatus: "missing", consolidatedValue: null });
+    // "Output shaft: M5x13.2mm" is in the text but the parser does not read it.
+    expect(
+      decideReviewField({
+        candidate: MOTOR,
+        definition: shaft,
+        field: missing,
+        documents: [document],
+        action: { action: "correct", rawValue: "5", quote: "Output shaft: M5x13.2mm", documentId: "doc-1", confirmed: true },
+      }),
+    ).toEqual({ ok: false, error: "no-source-statement" });
+
+    const readable: ReviewCandidateDocument = { ...document, text: `${document.text}\nShaft diameter: 5mm` };
+    expect(
+      decideReviewField({
+        candidate: MOTOR,
+        definition: shaft,
+        field: missing,
+        documents: [readable],
+        action: { action: "correct", rawValue: "5", quote: "Shaft diameter: 5mm", documentId: "doc-1", confirmed: false },
+      }),
+    ).toMatchObject({ ok: true, write: { decision: "corrected", decidedValue: 5, humanQuoteVerified: true } });
+    expect(
+      decideReviewField({
+        candidate: MOTOR,
+        definition: shaft,
+        field: missing,
+        documents: [readable],
+        action: { action: "correct", rawValue: "5", quote: "Output shaft: M5x13.2mm", documentId: "doc-1", confirmed: true },
+      }),
+    ).toMatchObject({ ok: false, error: "quote-not-read" });
+  });
+
+  it("rejects an unreadable value or an unknown document", () => {
+    const missing = field({ consolidatedStatus: "missing", consolidatedValue: null });
+    expect(
+      decideReviewField({ candidate: MOTOR, definition: kv, field: missing, documents: [document], action: { action: "correct", rawValue: "abc", quote: "x", documentId: "doc-1", confirmed: true } }),
+    ).toEqual({ ok: false, error: "invalid-value" });
+    expect(
+      decideReviewField({ candidate: MOTOR, definition: kv, field: missing, documents: [document], action: { action: "correct", rawValue: "1900", quote: "x", documentId: "nope", confirmed: true } }),
+    ).toEqual({ ok: false, error: "unknown-document" });
+  });
+
+  it("records unknown and not-applicable without a value", () => {
+    expect(decideReviewField({ candidate: MOTOR, definition: kv, field: field({}), documents: [document], action: { action: "unknown" } })).toMatchObject({
+      ok: true,
+      write: { decision: "unknown", decidedValue: null },
+    });
+  });
+
+  describe("pipeline guards on what the reviewer asserts (antenna pilot)", () => {
+    const polarization = getReviewFieldDefinition("video-antenna", "polarization")!;
+    const momoda: ReviewCandidateDocument = {
+      ...document,
+      id: "doc-h23",
+      url: "https://newbeedrone.com/products/geprc-momoda2-4-9g-antenna",
+      text: "GEPRC Momoda2 4.9G antenna\nCenter Frequency：5.1GHz\nBandwidth：4.9GHz~5.3GHz\nPolarization：LHCP/RHCP\nGain：3dbi\nConnector: SMA",
+    };
+    const antenna = { category: "video-antenna" as const, identity: { brand: "GEPRC", model: "Momoda2" } };
+    const missing = field({ field: "polarization", consolidatedStatus: "missing", consolidatedValue: null });
+
+    it("refuses a value cut out of a line that lists several, even confirmed", () => {
+      for (const quote of ["Polarization：LHCP/RHCP", "LHCP/RHCP"]) {
+        expect(
+          decideReviewField({
+            candidate: antenna,
+            definition: polarization,
+            field: missing,
+            documents: [momoda],
+            action: { action: "correct", rawValue: "rhcp", quote, documentId: "doc-h23", confirmed: true },
+          }),
+        ).toMatchObject({ ok: false });
+      }
+    });
+
+    it("refuses to retain a candidate whose quote line lists several values", () => {
+      const cherry: ReviewCandidateDocument = {
+        ...document,
+        id: "doc-n07",
+        url: "https://rushfpv.net/products/cherry-antenna-ufl-lhcp-rhcp-pair",
+        text: "Cherry Antenna UFL (LHCP/RHCP PC)\nOption Polarization: LHCP | RHCP",
+      };
+      const rejected = field({
+        field: "polarization",
+        consolidatedStatus: "rejected-candidate",
+        consolidatedValue: null,
+        claims: [{ documentId: "doc-n07", value: "rhcp", quote: "Option Polarization: LHCP | RHCP", quoteStart: null, quoteEnd: null, verdict: "rejected", reason: "quote-ambiguous" }],
+      });
+      expect(
+        decideReviewField({
+          candidate: { category: "video-antenna", identity: { brand: "RushFPV", model: "Cherry Antenna UFL" } },
+          definition: polarization,
+          field: rejected,
+          documents: [cherry],
+          action: { action: "accept-candidate", claimIndex: 0, confirmed: true },
+        }),
+      ).toMatchObject({ ok: false, error: "quote-line-ambiguous" });
+    });
+
+    it("runs the attribution guards on a correction (box contents are another object)", () => {
+      const connector = getReviewFieldDefinition("video-antenna", "connector")!;
+      const page: ReviewCandidateDocument = {
+        ...momoda,
+        text: "GEPRC Momoda2 4.9G antenna\nGeneric product description line that makes the page long enough.\nPackage included:\n1 x MMCX pigtail adapter",
+      };
+      expect(
+        decideReviewField({
+          candidate: antenna,
+          definition: connector,
+          field: field({ field: "connector", consolidatedStatus: "missing", consolidatedValue: null }),
+          documents: [page],
+          action: { action: "correct", rawValue: "mmcx", quote: "1 x MMCX pigtail adapter", documentId: "doc-h23", confirmed: false },
+        }),
+      ).toMatchObject({ ok: false, error: "guard-rejected" });
+    });
+  });
+
+  describe("field vocabulary and frequency range (antenna pilot: the centre frequency 5100 retained as a band)", () => {
+    const frequency = getReviewFieldDefinition("video-antenna", "frequencyRangeMhz")!;
+    const antenna = { category: "video-antenna" as const, identity: { brand: "GEPRC", model: "Momoda2" } };
+    const momoda: ReviewCandidateDocument = {
+      ...document,
+      id: "doc-h23",
+      url: "https://newbeedrone.com/products/geprc-momoda2-4-9g-antenna",
+      text: "GEPRC Momoda2 4.9G antenna\nCenter Frequency：5.1GHz\nBandwidth：4.9GHz~5.3GHz\nConnector: SMA",
+    };
+    const missing = field({ field: "frequencyRangeMhz", consolidatedStatus: "missing", consolidatedValue: null });
+
+    it("refuses to retain an out-of-vocabulary candidate (a bare number is not a range), even confirmed", () => {
+      const rejected = field({
+        field: "frequencyRangeMhz",
+        consolidatedStatus: "rejected-candidate",
+        consolidatedValue: null,
+        claims: [{ documentId: "doc-h23", value: 5100, quote: "Center Frequency：5.1GHz", quoteStart: null, quoteEnd: null, verdict: "rejected", reason: "recompute-mismatch" }],
+      });
+      expect(
+        decideReviewField({ candidate: antenna, definition: frequency, field: rejected, documents: [momoda], action: { action: "accept-candidate", claimIndex: 0, confirmed: true } }),
+      ).toMatchObject({ ok: false, error: "out-of-vocabulary" });
+    });
+
+    it("refuses a range outside the field bounds", () => {
+      expect(
+        decideReviewField({
+          candidate: antenna,
+          definition: frequency,
+          field: missing,
+          documents: [momoda],
+          action: { action: "correct", rawValue: "100-20000", quote: "Bandwidth：4.9GHz~5.3GHz", documentId: "doc-h23", confirmed: false },
+        }),
+      ).toMatchObject({ ok: false, error: "out-of-vocabulary" });
+    });
+
+    it("never takes the centre frequency as the band", () => {
+      expect(
+        decideReviewField({
+          candidate: antenna,
+          definition: frequency,
+          field: missing,
+          documents: [momoda],
+          action: { action: "correct", rawValue: "5100", quote: "Center Frequency：5.1GHz", documentId: "doc-h23", confirmed: true },
+        }),
+      ).toMatchObject({ ok: false });
+    });
+
+    it("takes the stated bandwidth of a 4.9 GHz antenna as its range", () => {
+      expect(
+        decideReviewField({
+          candidate: antenna,
+          definition: frequency,
+          field: missing,
+          documents: [momoda],
+          action: { action: "correct", rawValue: "4900-5300", quote: "Bandwidth：4.9GHz~5.3GHz", documentId: "doc-h23", confirmed: false },
+        }),
+      ).toMatchObject({ ok: true, write: { decidedValue: { minMhz: 4900, maxMhz: 5300 }, humanQuoteVerified: true } });
+    });
+  });
+});

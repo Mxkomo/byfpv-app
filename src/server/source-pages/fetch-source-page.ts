@@ -1,0 +1,184 @@
+// Live, polite download of ONE source page for the review tool ("add a source
+// by URL"). Same rules as the densification collector
+// (experiments/densification-extraction/fetcher.ts), without its disk cache:
+//
+// - robots.txt of the origin is read first and honoured (User-agent: *,
+//   Allow/Disallow, Crawl-delay; 5xx = everything disallowed);
+// - at least MIN_DELAY_S between two requests to the same host (more if
+//   Crawl-delay asks for it), robots.txt included;
+// - identifiable User-Agent;
+// - a host that answers 403/429 is not contacted again by this process.
+//
+// Text: same extraction as the collector. A Shopify product URL is read from
+// /products/<handle>.json (title + body_html + options); anything else is the
+// main content of the HTML page.
+
+import { createHash } from "node:crypto";
+import { htmlToText, mainContentHtml } from "./html-text";
+import { isAllowedByRobots, parseRobots, type RobotsRules } from "./robots";
+import {
+  isShopifyProductUrl,
+  MAX_SOURCE_TEXT_CHARS,
+  shopifyJsonUrl,
+  shopifyProductText,
+  type ShopifyProductJson,
+} from "./shopify-product-text";
+
+export const SOURCE_PAGE_USER_AGENT = "ByFPVBot/0.1 (review tool; +https://www.byfpv.com)";
+const MIN_DELAY_S = 10;
+const ROBOTS_TTL_MS = 60 * 60 * 1000;
+const TIMEOUT_MS = 20_000;
+// Source pages are public web pages: never the machine or its network.
+const PRIVATE_HOST = /^(?:localhost|.*\.local|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|0\.|\[?::1\]?$|\[?f[cd][0-9a-f]{2}:)/i;
+
+export type FetchedSourcePage = Readonly<{
+  url: string;
+  fetchUrl: string;
+  kind: "shopify" | "html";
+  httpStatus: number;
+  text: string;
+  textSha256: string;
+  fetchedAt: Date;
+}>;
+
+export type SourcePageFetchErrorCode = "invalid-url" | "robots-disallowed" | "refused" | "http-error" | "network" | "empty-text";
+
+export class SourcePageFetchError extends Error {
+  constructor(
+    readonly code: SourcePageFetchErrorCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = "SourcePageFetchError";
+  }
+}
+
+type FetchLike = (url: string, init: { headers: Record<string, string>; redirect: "follow"; signal: AbortSignal }) => Promise<{
+  status: number;
+  text(): Promise<string>;
+}>;
+
+export type SourcePageFetcherDeps = {
+  fetch: FetchLike;
+  now: () => number;
+  sleep: (ms: number) => Promise<void>;
+};
+
+const defaultDeps: SourcePageFetcherDeps = {
+  fetch: (url, init) => fetch(url, init),
+  now: () => Date.now(),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
+
+function sha256(value: string) {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+export function createSourcePageFetcher(deps: SourcePageFetcherDeps = defaultDeps) {
+  const robotsByOrigin = new Map<string, { rules: RobotsRules; at: number }>();
+  const lastRequestAt = new Map<string, number>();
+  const refusedHosts = new Set<string>();
+
+  async function request(url: string, crawlDelayS: number | null) {
+    const host = new URL(url).host;
+    if (refusedHosts.has(host)) {
+      throw new SourcePageFetchError("refused", `${host} a refusé une requête précédente : il n’est plus contacté.`);
+    }
+    const delayMs = Math.max(MIN_DELAY_S, crawlDelayS ?? 0) * 1000;
+    const last = lastRequestAt.get(host);
+    if (last !== undefined) {
+      const remaining = last + delayMs - deps.now();
+      if (remaining > 0) await deps.sleep(remaining);
+    }
+    lastRequestAt.set(host, deps.now());
+
+    let response: Awaited<ReturnType<FetchLike>>;
+    try {
+      response = await deps.fetch(url, {
+        headers: { "user-agent": SOURCE_PAGE_USER_AGENT, accept: "text/html,application/json" },
+        redirect: "follow",
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (error) {
+      throw new SourcePageFetchError("network", `${url} : ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (response.status === 403 || response.status === 429) {
+      refusedHosts.add(host);
+      throw new SourcePageFetchError("refused", `${host} a répondu ${response.status} : arrêt, l’hôte n’est plus contacté.`);
+    }
+    return { status: response.status, body: await response.text() };
+  }
+
+  async function robotsFor(origin: string) {
+    const known = robotsByOrigin.get(origin);
+    if (known && deps.now() - known.at < ROBOTS_TTL_MS) return known.rules;
+    const response = await request(`${origin}/robots.txt`, null);
+    // 4xx robots.txt = no restriction; 5xx = the whole site is disallowed.
+    const rules: RobotsRules =
+      response.status === 200
+        ? parseRobots(response.body)
+        : response.status >= 500
+          ? { rules: [{ allow: false, path: "/" }], crawlDelayS: null }
+          : { rules: [], crawlDelayS: null };
+    robotsByOrigin.set(origin, { rules, at: deps.now() });
+    return rules;
+  }
+
+  async function allowedGet(url: string) {
+    const robots = await robotsFor(new URL(url).origin);
+    if (!isAllowedByRobots(robots, url)) {
+      throw new SourcePageFetchError("robots-disallowed", `robots.txt interdit ${url}.`);
+    }
+    return request(url, robots.crawlDelayS);
+  }
+
+  function page(url: string, fetchUrl: string, kind: "shopify" | "html", httpStatus: number, text: string): FetchedSourcePage {
+    if (!text.trim()) throw new SourcePageFetchError("empty-text", `Aucun texte lisible dans ${fetchUrl}.`);
+    return { url, fetchUrl, kind, httpStatus, text, textSha256: sha256(text), fetchedAt: new Date(deps.now()) };
+  }
+
+  return async function fetchSourcePage(rawUrl: string): Promise<FetchedSourcePage> {
+    let url: string;
+    try {
+      const parsed = new URL(rawUrl.trim());
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("protocol");
+      if (PRIVATE_HOST.test(parsed.hostname)) throw new Error("private host");
+      parsed.hash = "";
+      url = parsed.toString();
+    } catch {
+      throw new SourcePageFetchError("invalid-url", "URL invalide (page web publique en http ou https attendue).");
+    }
+
+    if (isShopifyProductUrl(url)) {
+      const fetchUrl = shopifyJsonUrl(url);
+      const response = await allowedGet(fetchUrl);
+      if (response.status === 200) {
+        try {
+          const { product } = JSON.parse(response.body) as ShopifyProductJson;
+          if (product?.title) return page(url, fetchUrl, "shopify", response.status, shopifyProductText(product));
+        } catch {
+          // Not a Shopify store after all: read the HTML page below.
+        }
+      }
+    }
+
+    const response = await allowedGet(url);
+    if (response.status !== 200) {
+      throw new SourcePageFetchError("http-error", `${url} a répondu ${response.status}.`);
+    }
+    return page(url, url, "html", response.status, htmlToText(mainContentHtml(response.body)).slice(0, MAX_SOURCE_TEXT_CHARS));
+  };
+}
+
+export type SourcePageFetcher = ReturnType<typeof createSourcePageFetcher>;
+
+declare global {
+  var byfpvSourcePageFetcher: SourcePageFetcher | undefined;
+}
+
+// One fetcher per server process, so the per-host delay and the refused
+// hosts hold across requests.
+export function getSourcePageFetcher() {
+  globalThis.byfpvSourcePageFetcher ??= createSourcePageFetcher();
+  return globalThis.byfpvSourcePageFetcher;
+}

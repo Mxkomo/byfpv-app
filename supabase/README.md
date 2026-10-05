@@ -330,7 +330,9 @@ Les spécifications techniques des moteurs utilisent les champs suivants :
 - `kv` : constante de vitesse du moteur ;
 - `mount_pattern_mm` : motif de montage du moteur en millimètres ;
 - `propeller_mount_type` : type de montage d'hélice compatible avec le moteur ;
-- `shaft_diameter_mm` : diamètre de l'axe en millimètres ;
+- `shaft_diameter_mm` : diamètre de l'arbre de fixation de l'hélice en
+  millimètres (côté hélice : 5 pour un arbre M5), pas l'arbre interne du
+  rotor quand la page donne les deux ;
 - `motor_weight_grams` : poids du moteur en grammes ;
 - `min_battery_cells` : nombre minimal de cellules batterie ;
 - `max_battery_cells` : nombre maximal de cellules batterie.

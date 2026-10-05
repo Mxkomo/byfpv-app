@@ -1,0 +1,164 @@
+import { describe, expect, it } from "vitest";
+import { parseSpecQuote, type SpecQuoteField } from "./spec-quote-parsers";
+
+// Quotes below are verbatim fragments of real manufacturer / retailer pages
+// collected by the densification prototype (2026-10-04).
+type Case = [SpecQuoteField, string, unknown];
+const AMBIGUOUS = Symbol("ambiguous");
+const NONE = Symbol("none");
+
+function check([field, quote, expected]: Case) {
+  const result = parseSpecQuote(field, quote);
+  if (expected === AMBIGUOUS) {
+    expect(result.kind).toBe("ambiguous");
+  } else if (expected === NONE) {
+    expect(result).toEqual({ kind: "none" });
+  } else {
+    expect(result).toEqual({ kind: "value", value: expected });
+  }
+}
+
+describe("parseSpecQuote: values stated once", () => {
+  it.each<Case>([
+    ["frequencyMhz", "Antenna II 5.8G", 5800],
+    ["frequencyMhz", "TBS Unify Pro32 Nano 5G8 V1.1", 5800],
+    ["frequencyMhz", "Communication Frequency 5.725-5.850GHz", 5800],
+    ["frequencyMhz", "Max Frequency Band: 5945MHz", 5800],
+    ["frequencyMhz", "Frequency range(MHz):5500-6000", 5800],
+    ["frequencyMhz", "Band Width: 5.5G~6GHz", 5800],
+    ["frequencyMhz", "Built-in receiver: ELRS 2.4Ghz R2", 2400],
+    ["frequencyRangeMhz", "Antenna II 5.8G", { minMhz: 5800, maxMhz: 5800 }],
+    ["frequencyRangeMhz", "TBS Unify Pro32 Nano 5G8 V1.1", { minMhz: 5800, maxMhz: 5800 }],
+    ["frequencyRangeMhz", "Communication Frequency 5.725-5.850GHz", { minMhz: 5725, maxMhz: 5850 }],
+    ["frequencyRangeMhz", "Frequency range(MHz):5500-6000", { minMhz: 5500, maxMhz: 6000 }],
+    ["frequencyRangeMhz", "Band Width: 5.5G~6GHz", { minMhz: 5500, maxMhz: 6000 }],
+    ["frequencyRangeMhz", "Bandwidth：4.9GHz~5.3GHz", { minMhz: 4900, maxMhz: 5300 }],
+    ["frequencyRangeMhz", "Frequency : 4900 MHz ~5900 MHz", { minMhz: 4900, maxMhz: 5900 }],
+    ["frequencyRangeMhz", "5.8G antenna, Frequency: 5650-5950MHz", { minMhz: 5650, maxMhz: 5950 }],
+    ["connector", "IPEX RHCP （Soft）", "u.fl"],
+    ["connector", "Antenna 1(IPEX)", "u.fl"],
+    ["connector", "IPEX-1(UFL) Tube", "u.fl"],
+    ["connector", "RF Connector : Secured U.FL", "u.fl"],
+    ["connector", "Antenna Connector: MMCX", "mmcx"],
+    ["connector", "MMCX-JW / RHCP(PC)", "mmcx"],
+    ["connector", "Input connector type:RPSMA", "rp-sma"],
+    ["connector", "Connector: SMA", "sma"],
+    ["polarization", "Polarization: RHCP", "rhcp"],
+    ["polarization", "LHCP White (Inner needle)", "lhcp"],
+    ["kv", "KV: 1750", 1750],
+    ["kv", "1960KV", 1960],
+    ["kv", "T-Motor Velox V3 2207 1750KV Motor", 1750],
+    ["statorDiameterMm", "Stator: 2207", 22],
+    ["statorHeightMm", "Stator: 2207", 7],
+    ["statorDiameterMm", "XING2 2207 4S 6S FPV Motor", 22],
+    ["statorDiameterMm", "Model: AE2207 V2 Motor", 22],
+    ["statorHeightMm", "SPECTER 2306.5-1900KV", 6.5],
+    ["statorDiameterMm", "T-Motor Velox V3 2207 1750KV Motor", 22],
+    ["shaftDiameterMm", "Shaft Diameter: 5mm", 5],
+    ["shaftDiameterMm", "5mm titanium alloy shaft", 5],
+    ["videoSystem", "Video System: Analog", "analog"],
+    ["videoSystem", "Walksnail Avatar HD Mini VTX V3", "walksnail"],
+    ["outputPowerMw", "Output Power : 25 / 100 / 400 / 500+ mW", 500],
+    ["outputPowerMw", "Power: PIT/25/100/200/ MAX 350 mW", 350],
+    ["outputPowerMw", "RF power : 25 mw /200 mw", 200],
+    ["outputPowerMw", "Up to 500mw+ of output power", 500],
+    ["outputPowerMw", "Power: PIT25/400/800/1600mW", 1600],
+    ["outputPowerMw", "5.8G 2.5W High Power", 2500],
+    ["supportedPropSizeIn", "Compatible propellers 5-5.1 inch", 5.1],
+    ["supportedPropSizeIn", "Recommended Prop：6-inch", 6],
+    ["supportedPropSizeIn", "SpeedyBee Master 5 V2 5\" FPV Freestyle Frame", 5],
+    ["wheelbaseMm", "Wheelbase: 226mm", 226],
+    ["wheelbaseMm", "226 Wheelbase", 226],
+    ["wheelbaseMm", "225mm wheelbase", 225],
+    ["motorMountPatternsMm", "Mounting holes for motors 16*16mm", ["16x16"]],
+    ["motorMountPatternsMm", "Motor Mounting Pattern: 12mm * 12mm / 16mm * 16mm", ["12x12", "16x16"]],
+    ["motorMountPatternsMm", "Motor Mounting: 16x16mm /Φ3mm", ["16x16"]],
+    ["stackMountPatternsMm", "FC mounting hole 30.5×30.5(M3) & 20×20mm (M3)", ["30.5x30.5", "20x20"]],
+    ["stackMountPatternsMm", "FC Mounting Pattern: 20mm * 20mm", ["20x20"]],
+    ["stackMountPatternsMm", "Stack mounting: 30.5mm (M3)", ["30.5x30.5"]],
+    ["stackMountPatternsMm", "Flight Stack Mounting: 20*20/Φ3mm", ["20x20"]],
+    ["cameraWidthsMm", "Camera Mounting Pattern: 19mm", [19]],
+    ["cameraWidthsMm", "Camera width: 19mm / 20mm", [19, 20]],
+    ["frameWeightGrams", "Weight: 172.4g ± 10g", 172.4],
+    ["frameWeightGrams", "Weight: 256g±10g", 256],
+    ["frameWeightGrams", "Weight About 140g (non-3D printed parts included)", 140],
+    ["frameFormat", "Frame Master 5 V2 with great Deadcat geometry", "deadcat"],
+    ["frameFormat", "Featuring a Squashed X structure", "squashed-x"],
+    ["mcu", "MCU: STM32F722", "F722"],
+    ["mcu", "MCU: 168MHz STM32F405RGT6", "F405"],
+    ["mcu", "MAMBA MK4 F405MINI Flight Control", "F405"],
+    ["mcu", "MCU - STM32H743 32-bit processor running at 480 MHz", "H743"],
+    ["gyro", "IMU: ICM42688-P (SPI)", "ICM42688P"],
+    ["gyro", "ICM-42688-P (V1.5)", "ICM42688P"],
+    ["gyro", "Gyroscope: ICM42688P", "ICM42688P"],
+    ["gyro", "MPU6000", "MPU6000"],
+    ["mountingPatternMm", "Mounting holes: 20×20mm, M3", { widthMm: 20, heightMm: 20 }],
+    ["mountingPatternMm", "Mounting: 30.5 x 30.5mm, Φ4mm with Grommets Φ3mm", { widthMm: 30.5, heightMm: 30.5 }],
+    ["mountingPatternMm", "Flight Control 20mm/M2", { widthMm: 20, heightMm: 20 }],
+    ["inputCellMin", "Battery input voltage: 3S - 8S", 3],
+    ["inputCellMax", "Battery input voltage: 3S - 8S", 8],
+    ["inputCellMin", "Input: 9~36V (3~8S LiPo)", 3],
+    ["inputCellMax", "Input: 9~36V (3~8S LiPo)", 8],
+    ["inputCellMax", "Operating voltage: 8.4V-25.2V (2-6S lipo)", 6],
+    ["inputCellMin", "4~6S", 4],
+    ["continuousCurrentA", "Continuous Current: 65A x4", 65],
+    ["continuousCurrentA", "Continuous Current: 55A * 4", 55],
+    ["burstCurrentA", "Burst Current: 75A x4", 75],
+    ["burstCurrentA", "Burst Current: 70(10 seconds)", 70],
+    ["architecture", "SpeedyBee BLS 55A 30x30 4-in-1 ESC", "4in1"],
+    // Out-of-sample defects found on the 69-source set (2026-10-04)
+    ["outputPowerMw", "Output power：PIT/25/400/800/1.6W", 1600],
+    ["stackMountPatternsMm", "Flight Controller Mounting Holes:30.5mm*30.5mm*M3/20mm*20mm*M3", ["30.5x30.5", "20x20"]],
+    ["motorMountPatternsMm", "Motor Mounting:12mm（M2）/16mm(M3)", ["12x12", "16x16"]],
+    ["motorMountPatternsMm", "Motor Mounting: 9/12mm（M2）", ["9x9", "12x12"]],
+    ["cameraWidthsMm", "Camera Spacing: 19/20mm", [19, 20]],
+    ["cameraWidthsMm", "Camera Mounting Holes: 19-20mm", [19, 20]],
+    ["mountingPatternMm", "Mounting Holes: Standard 30. 5 x 30.5", { widthMm: 30.5, heightMm: 30.5 }],
+    ["shaftDiameterMm", "Shaft diameter: 2mm", 2],
+    ["supportedPropSizeIn", "ACE 5“ Racing Frame", 5],
+  ])("%s ← %s", (...testCase) => check(testCase));
+});
+
+describe("parseSpecQuote: never resolves a quote that states several values", () => {
+  it.each<Case>([
+    ["connector", "Input connector type:RPSMA/SMA/UFL/MMCX/MMCX-L", AMBIGUOUS],
+    ["connector", "1x MMCX to SMA Pigtail", AMBIGUOUS],
+    ["polarization", "Polarization:RHCP/LHCP", AMBIGUOUS],
+    ["frequencyRangeMhz", "1.3G / 2.4G / 5.8G", AMBIGUOUS],
+    ["frequencyRangeMhz", "4.9G antenna, Bandwidth: 5.5G~6GHz", AMBIGUOUS],
+    ["kv", "KV: 1855KV / 2755KV", AMBIGUOUS],
+    ["kv", "KV: 1860kV/1960KV", AMBIGUOUS],
+    ["gyro", "IMU - MPU6000 (V1.3), ICM-42688-P (V1.5)", AMBIGUOUS],
+    ["wheelbaseMm", "Wheelbase: 223mm / 226mm", AMBIGUOUS],
+    ["wheelbaseMm", "Frame wheelbase: 236mm (DeadCat-default) / 239mm (True X-switchable)", AMBIGUOUS],
+    ["frameWeightGrams", "Weight: 410g±10g – 479g±10g", AMBIGUOUS],
+    ["frameFormat", "236mm (DeadCat-default) / 239mm (True X-switchable)", AMBIGUOUS],
+    ["outputPowerMw", "Power: PIT/25/400/800/MAX mW", AMBIGUOUS],
+    ["cameraWidthsMm", "Camera Mounting: 14mm-20mm", AMBIGUOUS],
+    ["statorDiameterMm", "2207 / 2306 motors", AMBIGUOUS],
+  ])("%s ← %s", (...testCase) => check(testCase));
+});
+
+describe("parseSpecQuote: refuses what is not the field", () => {
+  it.each<Case>([
+    ["kv", "Stator: 2207", NONE],
+    ["shaftDiameterMm", "In Diameter: 4mm", NONE],
+    ["shaftDiameterMm", "Out Diameter: 5mm", NONE],
+    ["shaftDiameterMm", "Shaft length: 3mm", NONE],
+    ["shaftDiameterMm", "Shaft Protruding Length: 13.5mm", NONE],
+    ["frameWeightGrams", "± 10g", NONE],
+    ["frequencyMhz", "Weight: 140g", NONE],
+    ["frequencyRangeMhz", "Weight: 140g", NONE],
+    ["frequencyRangeMhz", "Center Frequency：5.1GHz", NONE],
+    ["frequencyRangeMhz", "Max Frequency Band: 5945MHz", NONE],
+    ["continuousCurrentA", "Continuous current now reaches 220A across all channels", NONE],
+    ["continuousCurrentA", "BEC: 5V 2A", NONE],
+    ["burstCurrentA", "Continuous Current: 65A x4", NONE],
+    ["stackMountPatternsMm", "VTX Mounting: 25.5*25.5/Φ2mm", NONE],
+    ["motorMountPatternsMm", "Standard 5-inch motor mount", NONE],
+    ["frameFormat", "DC and wide X shapes", NONE],
+    ["inputCellMin", "Rated Voltage(Lipo): 6S", NONE],
+    ["statorDiameterMm", "1750KV", NONE],
+    ["mcu", "STM32G473", AMBIGUOUS],
+  ])("%s ← %s", (...testCase) => check(testCase));
+});

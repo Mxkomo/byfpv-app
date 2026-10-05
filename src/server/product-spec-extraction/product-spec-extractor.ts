@@ -813,9 +813,13 @@ function extractFrameSpecs(text: string): FrameSpecs {
       .map((match) => Number(match[1]))
       .filter((value) => Number.isFinite(value) && value > 0),
   );
+  // The words skipped between the label and the value must not be numbers:
+  // otherwise "Weight: 172.4g ± 10g" skips "172.4g ±" and reads the
+  // tolerance (10 g) as the weight. A value right after "±" / "-" is a
+  // tolerance, never a weight.
   const weightMatches = Array.from(
     text.matchAll(
-      /(?:frame\s+weight|weight|poids)(?:\s+\S+){0,2}\s+(\d{1,3}(?:\.\d)?)\s*(?:g|grams?|grammes?)\b|\b(\d{1,3}(?:\.\d)?)\s*(?:g|grams?|grammes?)(?:\s+\S+){0,2}\s+(?:frame\s+weight|weight|poids)\b/g,
+      /(?:frame\s+weight|weight|poids)(?:\s+(?![±-]?\d)\S+){0,2}\s+(\d{1,3}(?:\.\d)?)\s*(?:g|grams?|grammes?)\b|(?<![±-]\s?)\b(\d{1,3}(?:\.\d)?)\s*(?:g|grams?|grammes?)(?:\s+(?![±-]?\d)\S+){0,2}\s+(?:frame\s+weight|weight|poids)\b/g,
     ),
   );
   const frameWeights = uniqueNumbers(

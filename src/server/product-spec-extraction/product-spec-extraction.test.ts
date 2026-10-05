@@ -446,6 +446,21 @@ describe("product spec extraction frame", () => {
   it("n'invente aucun format lorsqu'il est absent", () => {
     expect(extract("frame", "5 inch freestyle frame").specs.frameFormat).toBeUndefined();
   });
+
+  it.each([
+    ["Weight: 172.4g ± 10g", 172.4],
+    ["Weight: 203.0g ± 10g", 203],
+    ["Weight: 256g±10g", 256],
+    ["Frame weight: 120g +/- 5g", 120],
+    ["Weight About 140g (non-3D printed parts included)", 140],
+    ["5 inch frame 133g weight", 133],
+  ] as const)("lit le poids %s sans prendre la tolérance pour le poids", (title, grams) => {
+    expect(extract("frame", title).specs.frameWeightGrams?.value).toBe(grams);
+  });
+
+  it("ne lit jamais une tolérance seule comme un poids", () => {
+    expect(extract("frame", "5 inch frame ± 10g weight").specs.frameWeightGrams).toBeUndefined();
+  });
 });
 
 describe("product spec extraction orchestrator and version", () => {

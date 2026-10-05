@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatFrequencyBandFromMhz,
   frequencyBandRangesOverlap,
   parseFrequencyBandGhz,
 } from "./parse-frequency-band";
@@ -62,5 +63,23 @@ describe("frequencyBandRangesOverlap", () => {
         { minGhz: 5.5, maxGhz: 6.0 },
       ),
     ).toBe(false);
+  });
+});
+
+describe("formatFrequencyBandFromMhz", () => {
+  it.each([
+    [{ minMhz: 5800, maxMhz: 5800 }, "5.8 GHz", { minGhz: 5.8, maxGhz: 5.8 }],
+    [{ minMhz: 5725, maxMhz: 5850 }, "5.725-5.85 GHz", { minGhz: 5.725, maxGhz: 5.85 }],
+    [{ minMhz: 4900, maxMhz: 5300 }, "4.9-5.3 GHz", { minGhz: 4.9, maxGhz: 5.3 }],
+    [{ minMhz: 1200, maxMhz: 1300 }, "1.2-1.3 GHz", { minGhz: 1.2, maxGhz: 1.3 }],
+  ])("%j → %s, read back unchanged by the compatibility engine", (range, band, ghz) => {
+    expect(formatFrequencyBandFromMhz(range)).toBe(band);
+    expect(parseFrequencyBandGhz(band)).toEqual(ghz);
+  });
+
+  it("keeps a 4.9 GHz antenna apart from a 5.8 GHz VTX", () => {
+    const antenna = parseFrequencyBandGhz(formatFrequencyBandFromMhz({ minMhz: 4900, maxMhz: 5300 }))!;
+    expect(frequencyBandRangesOverlap(antenna, parseFrequencyBandGhz("5.8 GHz")!)).toBe(false);
+    expect(frequencyBandRangesOverlap(antenna, parseFrequencyBandGhz("5.1 GHz")!)).toBe(true);
   });
 });

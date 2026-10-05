@@ -1,0 +1,156 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { notFound, redirect } from "next/navigation";
+import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
+import { decideReviewField, type ReviewFieldAction } from "@/server/review-candidates/review-candidate-decisions";
+import { getReviewFieldDefinition } from "@/server/review-candidates/review-candidate-fields";
+import { getReviewCandidateRepository } from "@/server/review-candidates/review-candidate-runtime";
+import { ReviewCandidateError, type ReviewCandidateDetail } from "@/server/review-candidates/review-candidate-types";
+import { getSourcePageFetcher, SourcePageFetchError } from "@/server/source-pages/fetch-source-page";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function text(formData: FormData, name: string) {
+  const value = formData.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function repositoryOr404() {
+  try {
+    return getReviewCandidateRepository();
+  } catch (error) {
+    if (error instanceof ProviderProductReviewUiAccessError) notFound();
+    throw error;
+  }
+}
+
+function candidateIdFrom(formData: FormData) {
+  const id = text(formData, "candidateId");
+  if (!UUID.test(id)) notFound();
+  return id;
+}
+
+function back(id: string, query: Record<string, string>, anchor?: string): never {
+  revalidatePath(`/review/candidates/${id}`);
+  revalidatePath("/review/candidates");
+  const search = new URLSearchParams(query).toString();
+  redirect(`/review/candidates/${id}${search ? `?${search}` : ""}${anchor ? `#${anchor}` : ""}`);
+}
+
+async function run(id: string, action: () => Promise<void>, anchor?: string) {
+  try {
+    await action();
+  } catch (error) {
+    if (error instanceof ReviewCandidateError) back(id, { error: error.code }, anchor);
+    throw error;
+  }
+}
+
+export async function startCandidateReviewAction(formData: FormData) {
+  const repository = repositoryOr404();
+  const id = candidateIdFrom(formData);
+  await run(id, () => repository.startReview(id));
+  back(id, {});
+}
+
+// A page added by the reviewer is the manufacturer's when its host is one of
+// the fiche's manufacturer sources or carries the brand name.
+function roleOf(detail: ReviewCandidateDetail, url: string): "manufacturer" | "retailer" {
+  const host = new URL(url).host;
+  const brand = String(detail.candidate.identity.brand ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const known = detail.documents.some((document) => document.role === "manufacturer" && document.domain === host);
+  return known || (brand.length >= 3 && host.replace(/[^a-z0-9.]/g, "").includes(brand)) ? "manufacturer" : "retailer";
+}
+
+export async function decideCandidateFieldAction(formData: FormData) {
+  const repository = repositoryOr404();
+  const id = candidateIdFrom(formData);
+  const fieldName = text(formData, "field");
+  const detail = await repository.getCandidate(id);
+  if (!detail) notFound();
+  const field = detail.fields.find((candidate) => candidate.field === fieldName);
+  const definition = getReviewFieldDefinition(detail.candidate.category, fieldName);
+  if (!field || !definition) back(id, { error: "unknown-field" });
+
+  const kind = text(formData, "action");
+  let action: ReviewFieldAction;
+  switch (kind) {
+    case "accept":
+    case "unknown":
+    case "not-applicable":
+      action = { action: kind };
+      break;
+    case "accept-candidate":
+      action = {
+        action: kind,
+        claimIndex: Number(text(formData, "claimIndex")),
+        confirmed: formData.get("confirmed") === "on",
+      };
+      break;
+    case "correct":
+      action = {
+        action: kind,
+        rawValue: text(formData, "value"),
+        quote: text(formData, "quote"),
+        documentId: text(formData, "documentId"),
+        confirmed: formData.get("confirmed") === "on",
+      };
+      break;
+    default:
+      back(id, { error: "invalid-action" });
+  }
+
+  const result = decideReviewField({ candidate: detail.candidate, definition, field, documents: detail.documents, action });
+  if (!result.ok) {
+    const draft =
+      action.action === "correct"
+        ? { value: action.rawValue, quote: action.quote, documentId: action.documentId, ...(action.confirmed ? { confirmed: "on" } : {}) }
+        : {};
+    back(id, { fieldError: result.error, field: fieldName, ...(result.detail ? { parsed: result.detail } : {}), ...draft }, `field-${fieldName}`);
+  }
+  await run(id, () => repository.decideField(id, fieldName, result.write), `field-${fieldName}`);
+  back(id, {}, `field-${fieldName}`);
+}
+
+// "Ajouter une source par URL", from a field card: the page is downloaded
+// politely, stored with the fiche's sources, and the reviewer comes back to
+// the field (where its lines are now offered if they state the field).
+export async function addCandidateSourceAction(formData: FormData) {
+  const repository = repositoryOr404();
+  const id = candidateIdFrom(formData);
+  const fieldName = text(formData, "field");
+  const sourceUrl = text(formData, "sourceUrl");
+  const detail = await repository.getCandidate(id);
+  if (!detail) notFound();
+
+  let added: string | null = null;
+  let failure = "";
+  try {
+    const page = await getSourcePageFetcher()(sourceUrl);
+    added = await repository.addDocument(id, { ...page, role: roleOf(detail, page.url) });
+  } catch (error) {
+    if (error instanceof SourcePageFetchError) failure = error.message;
+    else if (error instanceof ReviewCandidateError) back(id, { error: error.code });
+    else throw error;
+  }
+  if (!added) back(id, { fieldError: "source-fetch-failed", field: fieldName, detail: failure, sourceUrl }, `field-${fieldName}`);
+  back(id, { added: fieldName }, `field-${fieldName}`);
+}
+
+export async function resetCandidateFieldAction(formData: FormData) {
+  const repository = repositoryOr404();
+  const id = candidateIdFrom(formData);
+  const fieldName = text(formData, "field");
+  await run(id, () => repository.resetField(id, fieldName), `field-${fieldName}`);
+  back(id, {}, `field-${fieldName}`);
+}
+
+export async function finishCandidateReviewAction(formData: FormData) {
+  const repository = repositoryOr404();
+  const id = candidateIdFrom(formData);
+  const outcome = text(formData, "outcome") === "rejected" ? "rejected" : "validated";
+  const note = text(formData, "note") || null;
+  await run(id, () => repository.finishReview(id, outcome, note));
+  back(id, { finished: outcome });
+}
