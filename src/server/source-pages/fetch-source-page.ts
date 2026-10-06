@@ -14,6 +14,7 @@
 // main content of the HTML page.
 
 import { createHash } from "node:crypto";
+import { decodeBody } from "./decode-body";
 import { htmlToText, mainContentHtml } from "./html-text";
 import { isAllowedByRobots, parseRobots, type RobotsRules } from "./robots";
 import {
@@ -57,7 +58,8 @@ export class SourcePageFetchError extends Error {
 
 type FetchLike = (url: string, init: { headers: Record<string, string>; redirect: "follow"; signal: AbortSignal }) => Promise<{
   status: number;
-  text(): Promise<string>;
+  headers: { get(name: string): string | null };
+  arrayBuffer(): Promise<ArrayBuffer>;
 }>;
 
 export type SourcePageFetcherDeps = {
@@ -108,7 +110,7 @@ export function createSourcePageFetcher(deps: SourcePageFetcherDeps = defaultDep
       refusedHosts.add(host);
       throw new SourcePageFetchError("refused", `${host} a répondu ${response.status} : arrêt, l’hôte n’est plus contacté.`);
     }
-    return { status: response.status, body: await response.text() };
+    return { status: response.status, body: decodeBody(new Uint8Array(await response.arrayBuffer()), response.headers.get("content-type")) };
   }
 
   async function robotsFor(origin: string) {

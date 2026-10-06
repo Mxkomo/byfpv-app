@@ -12,6 +12,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { decodeBody } from "../../src/server/source-pages/decode-body";
 import { isAllowedByRobots, parseRobots, type RobotsRules } from "../../src/server/source-pages/robots";
 
 export const USER_AGENT =
@@ -94,7 +95,7 @@ async function rawFetch(url: string, crawlDelayS: number | null) {
     headers: { "user-agent": USER_AGENT, accept: "text/html,application/json" },
     redirect: "follow",
   });
-  const body = await response.text();
+  const body = decodeBody(new Uint8Array(await response.arrayBuffer()), response.headers.get("content-type"));
   const cached: CachedResponse = {
     url,
     status: response.status,

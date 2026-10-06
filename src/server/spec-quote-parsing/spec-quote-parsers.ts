@@ -157,7 +157,8 @@ export type FrequencyRangeMhz = { minMhz: number; maxMhz: number };
 const FREQUENCY_RANGE_BOUNDS_MHZ = [100, 10000] as const;
 const QUALIFIED_FREQUENCY =
   /\b(?:cent(?:er|re)|max(?:imum)?|min(?:imum)?|peak)\s*(?:frequency|freq\.?)?\s*(?:band)?\s*:?\s*\d+(?:\.\d+)?\s*(?:ghz|mhz|g)\b/g;
-const RANGE_WITH_UNIT = /\b(\d+(?:\.\d+)?)\s*(ghz|mhz|g)?\s*(?:-|~|to)\s*(\d+(?:\.\d+)?)\s*(ghz|mhz|g)\b/g;
+// Range separators: "-", "~", "to", and the French "à" ("5.5 à 6.1 GHz").
+const RANGE_WITH_UNIT = /\b(\d+(?:\.\d+)?)\s*(ghz|mhz|g)?\s*(?:-|~|to|à)\s*(\d+(?:\.\d+)?)\s*(ghz|mhz|g)\b/g;
 
 function inFrequencyBounds(mhz: number) {
   return Number.isFinite(mhz) && mhz >= FREQUENCY_RANGE_BOUNDS_MHZ[0] && mhz <= FREQUENCY_RANGE_BOUNDS_MHZ[1];
@@ -168,7 +169,7 @@ function inFrequencyBounds(mhz: number) {
 // the same statement and only the range is kept; otherwise the width stays
 // and reads as a second value (ambiguous, refused). Only this adjacent
 // "width + range" form, in either order, with or without parentheses.
-const RANGE_PARTS = String.raw`(\d+(?:\.\d+)?)\s*(ghz|mhz|g)?\s*(?:-|~|to)\s*(\d+(?:\.\d+)?)\s*(ghz|mhz|g)\b`;
+const RANGE_PARTS = String.raw`(\d+(?:\.\d+)?)\s*(ghz|mhz|g)?\s*(?:-|~|to|à)\s*(\d+(?:\.\d+)?)\s*(ghz|mhz|g)\b`;
 const WIDTH_THEN_RANGE = new RegExp(String.raw`\b(\d+(?:\.\d+)?)\s*(ghz|mhz)\s*[(,]?\s*${RANGE_PARTS}\s*\)?`, "g");
 const RANGE_THEN_WIDTH = new RegExp(String.raw`\b${RANGE_PARTS}\s*[(,]?\s*(\d+(?:\.\d+)?)\s*(ghz|mhz)\b\s*\)?`, "g");
 

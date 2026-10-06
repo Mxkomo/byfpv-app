@@ -14,7 +14,8 @@ function fakeWeb(pages: Record<string, { status: number; body: string }>) {
     fetch: async (url, init) => {
       calls.push({ url, at: clock, userAgent: init.headers["user-agent"]! });
       const page = pages[url] ?? { status: 404, body: "" };
-      return { status: page.status, text: async () => page.body };
+      const bytes = new TextEncoder().encode(page.body);
+      return { status: page.status, headers: { get: () => "text/html; charset=utf-8" }, arrayBuffer: async () => bytes.buffer };
     },
   };
   return { deps, calls, sleeps };

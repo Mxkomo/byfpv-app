@@ -43,6 +43,10 @@ const BLOCK_TAGS =
 export function htmlToText(html: string) {
   return decodeEntities(
     html
+      // A raw newline in the HTML source is whitespace, as in a browser: only
+      // block tags make lines ("<span>Bande Passante</span>\n<span>5.5 à 6.1
+      // GHz</span>" is one line of a spec list).
+      .replace(/\s+/g, " ")
       .replace(/<!--[\s\S]*?-->/g, " ")
       .replace(/<(script|style|noscript|svg|template|iframe)\b[\s\S]*?<\/\1>/gi, " ")
       .replace(/<\/t[dh]>\s*<t[dh]\b[^>]*>/gi, ": ")

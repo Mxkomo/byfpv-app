@@ -226,3 +226,32 @@ publication ne relie encore la revue au catalogue. Le contrat est posé côté
 revue (`review-candidate-provenance.ts` : provenance `proved` / `confirmed` /
 `unsourced`, et `compatibilityValue` qui renvoie `null` pour une valeur sans
 source). Le côté catalogue est à décider.
+
+## L020 (TrueRC Core 85 mm 90° RHCP) : source ajoutée non reconnue (2026-10-06)
+
+Deux sources ajoutées par URL, téléchargées et enregistrées (HTTP 200) :
+- `ajout-2` wrekd.com : même coquille « Bandwidth: 5.5Hz-6.1GHz » que la page
+  d'origine (texte du fabricant recopié). Elle ne peut pas servir.
+- `ajout-1` studiosport.fr : texte **corrompu à l'enregistrement**,
+  « Bande Passante / 5.5 � 6.1 GHz ». Trois causes, corrigées :
+  1. **Encodage** : la page est en ISO-8859-1 (en-tête et `<meta>`) et le
+     téléchargement décodait tout en UTF-8. `decode-body.ts` lit maintenant le
+     charset déclaré, pour l'outil de revue et pour le collecteur.
+  2. **Séparateur français** : « 5.5 à 6.1 GHz » est une plage ; le parseur ne
+     connaissait que « - », « ~ » et « to ». « Hz » n'est toujours jamais lu
+     comme « GHz » (tests sur « 5.5Hz-6.1GHz »).
+  3. **Saut de ligne du source HTML** : le libellé et la valeur sont deux
+     `<span>` de la même ligne de liste. Seules les balises de bloc font
+     maintenant des lignes, comme dans un navigateur. Sur l'évaluation,
+     14 textes sur 169 changent et les scores restent strictement identiques
+     (0 valeur fausse acceptée).
+
+  Le texte d'`ajout-1` a été retéléchargé (`refetch-source.ts`, refusé si une
+  décision cite la source) : « Bande Passante 5.5 à 6.1 GHz ».
+
+**Reste bloquant** : la correction depuis cette ligne est refusée par le
+garde-fou « page invalide (ne nomme pas la cible) ». Le modèle de la fiche est
+le titre complet du revendeur, « Core 5.8GHz 85mm MMCX 90° Antenna - Grey -
+RHCP », dont la page française n'écrit pas tous les mots (« Antenne Core 5.8
+MMCX90 85mm »). Avec un modèle court (« Core 5.8 85mm »), la correction passe,
+vérifiée par le parseur. Décision à prendre (voir le compte rendu).

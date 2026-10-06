@@ -38,6 +38,10 @@ describe("parseSpecQuote: values stated once", () => {
     // A band width next to the range it spans (BETAFPV Pagoda 2 page, real
     // lot of 2026-10-06), in the writings met: dash long or short, spaces,
     // MHz or GHz, with or without parentheses, width first or last.
+    // French separator "à" (studiosport.fr, lot antennes MMCX).
+    ["frequencyRangeMhz", "Bande Passante 5.5 à 6.1 GHz", { minMhz: 5500, maxMhz: 6100 }],
+    ["frequencyRangeMhz", "Bande passante : de 5,5 à 6,1 GHz", { minMhz: 5500, maxMhz: 6100 }],
+    ["frequencyRangeMhz", "Fréquence : 5650 à 5950 MHz", { minMhz: 5650, maxMhz: 5950 }],
     ["frequencyRangeMhz", "Bandwidth: 500 MHz (5.55 – 6.05 GHz)", { minMhz: 5550, maxMhz: 6050 }],
     ["frequencyRangeMhz", "Bandwidth: 500 MHz (5.55 - 6.05 GHz)", { minMhz: 5550, maxMhz: 6050 }],
     ["frequencyRangeMhz", "Bandwidth: 500MHz(5.55-6.05GHz)", { minMhz: 5550, maxMhz: 6050 }],
@@ -168,6 +172,10 @@ describe("parseSpecQuote: refuses what is not the field", () => {
     ["frequencyRangeMhz", "Bandwidth: 500 MHz", NONE],
     ["frequencyRangeMhz", "Bandwidth: 500 MHz, Center Frequency: 5.8GHz", NONE],
     ["frequencyRangeMhz", "Max Frequency Band: 5945MHz", NONE],
+    // "Hz" is never read as "GHz": the TrueRC typo stays a lone 6.1 GHz,
+    // never the range 5500-6100.
+    ["frequencyRangeMhz", "Bandwidth: 5.5Hz-6.1GHz", { minMhz: 6100, maxMhz: 6100 }],
+    ["frequencyRangeMhz", "Bande Passante 5.5 Hz à 6.1 GHz", { minMhz: 6100, maxMhz: 6100 }],
     ["continuousCurrentA", "Continuous current now reaches 220A across all channels", NONE],
     ["continuousCurrentA", "BEC: 5V 2A", NONE],
     ["burstCurrentA", "Continuous Current: 65A x4", NONE],
