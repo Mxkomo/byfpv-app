@@ -1,7 +1,10 @@
 // Runs the evaluation: rules-only baseline, then AI extraction + verifier
 // for each model, scored against dataset.json.
 //   node --import tsx experiments/densification-extraction/run-eval.ts [--models sonnet,opus] [--runs 1] [--concurrency 4]
-// Model outputs are cached in results/raw/, so re-running only re-scores.
+//     [--parsers quote] [--categories video-antenna] [--raw-tag extract-v3]
+// Model outputs are cached in results/raw/<model>/ (results/raw/<model>@<tag>/
+// with --raw-tag, so that a new prompt never re-reads older outputs), so
+// re-running only re-scores.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -78,8 +81,10 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
   return results;
 }
 
+let rawTag = "";
+
 async function cachedRun(model: "sonnet" | "opus", run: number, source: Source, doc: SourceDocument) {
-  const file = path.join(RESULTS, "raw", model, `${source.id}.r${run}.json`);
+  const file = path.join(RESULTS, "raw", rawTag ? `${model}@${rawTag}` : model, `${source.id}.r${run}.json`);
   try {
     return JSON.parse(await readFile(file, "utf8")) as ExtractionRun;
   } catch {
@@ -157,7 +162,8 @@ function consolidate(sources: Source[], fieldResults: FieldResult[]) {
     const category = group[0]!.category;
     const full = { "manufacturer-or-2": true, "two-sources": true };
     for (const field of COMPATIBILITY_FIELDS[category]) {
-      const results = group.map((source) => fieldResults.find((result) => result.id === source.id && result.field === field)!);
+      const results = group.flatMap((source) => fieldResults.filter((result) => result.id === source.id && result.field === field));
+      if (results.length === 0) continue;
       const truth = results.map((result) => result.truth).find((value) => value !== null && value !== undefined) ?? null;
       if (truth !== null) fieldsWithTruth += 1;
       const { status, value } = consolidateField(
@@ -203,8 +209,12 @@ async function main() {
   const runs = Number(arg("runs", "1"));
   const concurrency = Number(arg("concurrency", "4"));
   const parsers = arg("parsers", "legacy") as ParserSet;
+  const categories = arg("categories", "").split(",").filter(Boolean);
+  rawTag = arg("raw-tag", "");
   selectParsers(parsers);
-  const sources = JSON.parse(await readFile(path.join(DIR, "sources.json"), "utf8")) as Source[];
+  const sources = (JSON.parse(await readFile(path.join(DIR, "sources.json"), "utf8")) as Source[]).filter(
+    (source) => categories.length === 0 || categories.includes(source.category),
+  );
   const dataset = JSON.parse(await readFile(path.join(DIR, "dataset.json"), "utf8")) as { items: Item[] };
   const items = new Map(dataset.items.map((item) => [item.id, item]));
   const docs = new Map<string, SourceDocument>();
@@ -329,7 +339,10 @@ async function main() {
 
   await mkdir(RESULTS, { recursive: true });
   await writeFile(
-    path.join(RESULTS, parsers === "legacy" ? "summary.json" : `summary-${parsers}.json`),
+    path.join(
+      RESULTS,
+      `${parsers === "legacy" ? "summary" : `summary-${parsers}`}${rawTag ? `-${rawTag}` : ""}${categories.length ? `-${categories.join("+")}` : ""}.json`,
+    ),
     JSON.stringify(summary, null, 2),
   );
 
@@ -356,6 +369,14 @@ async function main() {
     )) {
       console.log(
         `${key} [${subset} ${data.sources} sources] raw ${data.raw.correct}/${data.raw.fieldsWithTruth} wrongProposed=${data.raw.falseAccepted} | guarded ${data.guarded.correct}/${data.guarded.fieldsWithTruth} recall=${data.guarded.recall.toFixed(2)} falseAccepted=${data.guarded.falseAccepted} correctNull=${data.guarded["correct-null"]}`,
+      );
+    }
+    const fields = (value as unknown as { fields: FieldResult[] }).fields;
+    for (const field of [...new Set(fields.map((result) => result.field))]) {
+      const t = tally(fields.filter((result) => result.field === field).map((result) => result.guarded));
+      const precision = t.correct + t.falseAccepted ? t.correct / (t.correct + t.falseAccepted) : 0;
+      console.log(
+        `${key} field ${field.padEnd(18)} guarded correct=${t.correct}/${t.fieldsWithTruth} precision=${precision.toFixed(2)} recall=${t.recall.toFixed(2)} falseAccepted=${t.falseAccepted} correctNull=${t["correct-null"]}`,
       );
     }
     console.log(`${key} variants ok=${value.variantChoices.filter((choice) => choice.ok).length}/${value.variantChoices.length}; misses strict ${JSON.stringify(value.missReasons.strict)} guarded ${JSON.stringify(value.missReasons.guarded)}`);

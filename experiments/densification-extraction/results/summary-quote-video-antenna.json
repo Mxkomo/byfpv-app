@@ -1,0 +1,5255 @@
+{
+  "generatedAt": "2026-10-06T08:54:56.677Z",
+  "parsers": "quote",
+  "sources": 31,
+  "components": 28,
+  "fields": 93,
+  "documents": [
+    {
+      "id": "A1",
+      "url": "https://www.hglrc.com/products/2-5dbi-super-mini-5-8g-hammer-antenna.json",
+      "status": 200,
+      "chars": 389,
+      "textSha256": "3284d61a1e4221ef445f30ef25f2dc2805fc6e3d1ef2c6527f5af3e3af2dac37",
+      "fetchedAt": "2026-10-04T10:33:30.626Z"
+    },
+    {
+      "id": "A2",
+      "url": "https://www.hglrc.com/products/2-5dbi-super-mini-5-8g-hammer-antenna.json",
+      "status": 200,
+      "chars": 389,
+      "textSha256": "3284d61a1e4221ef445f30ef25f2dc2805fc6e3d1ef2c6527f5af3e3af2dac37",
+      "fetchedAt": "2026-10-04T10:33:30.626Z"
+    },
+    {
+      "id": "A3",
+      "url": "https://www.hglrc.com/products/2-5dbi-super-mini-5-8g-hammer-antenna.json",
+      "status": 200,
+      "chars": 389,
+      "textSha256": "3284d61a1e4221ef445f30ef25f2dc2805fc6e3d1ef2c6527f5af3e3af2dac37",
+      "fetchedAt": "2026-10-04T10:33:30.626Z"
+    },
+    {
+      "id": "A4",
+      "url": "https://rushfpv.net/products/rushfpv-cherry2-cherry-antenna-ii-5-8g.json",
+      "status": 200,
+      "chars": 179,
+      "textSha256": "a74aa5efa30d6d2379805b6ebe8e11cd47064cfd476a5c1adba730358b84945f",
+      "fetchedAt": "2026-10-04T10:33:30.625Z"
+    },
+    {
+      "id": "A5",
+      "url": "https://rushfpv.net/products/rushfpv-cherry2-cherry-antenna-ii-5-8g.json",
+      "status": 200,
+      "chars": 179,
+      "textSha256": "a74aa5efa30d6d2379805b6ebe8e11cd47064cfd476a5c1adba730358b84945f",
+      "fetchedAt": "2026-10-04T10:33:30.625Z"
+    },
+    {
+      "id": "A6",
+      "url": "https://rushfpv.net/products/cherry-stubby-5-8g-antennalhcp-rhcp-pair.json",
+      "status": 200,
+      "chars": 897,
+      "textSha256": "e9d3589aa7273a1a6963c67b3a5d51167477981d121b6c0ee6922901256bf13d",
+      "fetchedAt": "2026-10-04T10:33:40.565Z"
+    },
+    {
+      "id": "A7",
+      "url": "https://www.lumenier.com/products/lumenier-axii-2-u-fl-5-8ghz-antenna-rhcp",
+      "status": 200,
+      "chars": 37,
+      "textSha256": "71e658ba52fe2a181e8d343acffc667da5e6f3c5372618f300f7085c66014c91",
+      "fetchedAt": "2026-10-04T10:33:30.870Z"
+    },
+    {
+      "id": "A8",
+      "url": "https://pyrodrone.com/products/foxeer-5-8g-lollipop-4-plus-2-6dbi-omni-antenna-2pcs-mmcx-60mm-rhcp-teal.json",
+      "status": 200,
+      "chars": 973,
+      "textSha256": "d48635a83d965f0fb3774f8aa22b66305d7d991cfa3efe0d972a4074d53a1182",
+      "fetchedAt": "2026-10-04T10:33:30.626Z"
+    },
+    {
+      "id": "A9",
+      "url": "https://www.racedayquads.com/products/foxeer-lollipop-v4-5-8ghz-straight-mmcx-antenna-2-pack-rhcp.json",
+      "status": 200,
+      "chars": 700,
+      "textSha256": "2392729ac7edcf809611ac325ab9bea39027e324a9526cf8f2268f38133d0246",
+      "fetchedAt": "2026-10-04T10:33:30.627Z"
+    },
+    {
+      "id": "N01",
+      "url": "https://www.hglrc.com/products/hglrc-patch-antenna-v1-lhcp-5-8g-directional-antenna.json",
+      "status": 200,
+      "chars": 53,
+      "textSha256": "d192f65d3e0e8f07c967acb24bfdad61862be23eab094585beaf8a14dfa308f2",
+      "fetchedAt": "2026-10-04T15:16:06.089Z"
+    },
+    {
+      "id": "N02",
+      "url": "https://www.hglrc.com/products/hglrc-5-8g-angle-mmcx-linear-2dbi-omni-directional-antenna-for-rc-drone.json",
+      "status": 200,
+      "chars": 383,
+      "textSha256": "bbe615c49572dfa97db726c01f3131a5ec1f9fd120992bd17344a17d30cf98d9",
+      "fetchedAt": "2026-10-04T15:16:15.801Z"
+    },
+    {
+      "id": "N03",
+      "url": "https://www.hglrc.com/products/80mm-5-8g-mmcx-j-linear-2dbi-fpv-omni-directional-antenna-for-rc-drone.json",
+      "status": 200,
+      "chars": 496,
+      "textSha256": "a3998f1cc84d8c4a9f24d6ea57a1e362be8c8b02025d388ff0ed91989202342a",
+      "fetchedAt": "2026-10-04T15:16:25.874Z"
+    },
+    {
+      "id": "N04",
+      "url": "https://www.hglrc.com/products/70mm-5-8g-2dbi-u-fl-ipex-ipx-omni-directional-linear-brass-fpv-antenna.json",
+      "status": 200,
+      "chars": 450,
+      "textSha256": "d6c92292b68f7694d902d6d3497244f1ec1d5f1eb7a50d6efadf18bb0aa12089",
+      "fetchedAt": "2026-10-04T15:16:36.066Z"
+    },
+    {
+      "id": "N05",
+      "url": "https://www.hglrc.com/products/hglrc-long-range-hammer-mini-rhcp-lhcp-2-5dbi-super-mini-5-8g-antenna-for-rc-drone.json",
+      "status": 200,
+      "chars": 444,
+      "textSha256": "23435bb8ae98705ff9c20b7e5bf2a272bad3aac286196cbc2afe443f0d41cad6",
+      "fetchedAt": "2026-10-04T15:16:45.651Z"
+    },
+    {
+      "id": "N07",
+      "url": "https://rushfpv.net/products/cherry-antenna-ufl-lhcp-rhcp-pair.json",
+      "status": 200,
+      "chars": 195,
+      "textSha256": "99ca13ca58f2ba7bd3601a15fb1d0dd241ebde9f33b24b586506f4432b8dc981",
+      "fetchedAt": "2026-10-04T15:16:05.856Z"
+    },
+    {
+      "id": "N08",
+      "url": "https://rushfpv.net/products/cherry-antenna-mmcx-lhcp-rhcp-pair.json",
+      "status": 200,
+      "chars": 289,
+      "textSha256": "2ee43fe2d9b535c4ee03a11ec96488b83480d967557dedcaad946891c97be511",
+      "fetchedAt": "2026-10-04T15:16:15.803Z"
+    },
+    {
+      "id": "N09",
+      "url": "https://rushfpv.net/products/rushfpv-cherry2-antenna-ii-sma-ultra-extended-lhcp-rhcp-pair.json",
+      "status": 200,
+      "chars": 95,
+      "textSha256": "ddd4793fc0ff5a0cee2b1dbffb01a2dc5709d5008265014e98f44dab58d23b8a",
+      "fetchedAt": "2026-10-04T15:16:25.874Z"
+    },
+    {
+      "id": "N10",
+      "url": "https://rushfpv.net/products/rushfpv-cherry2-antenna-y-type-5-8g-colorful-lhcp-rhcp-pc.json",
+      "status": 200,
+      "chars": 182,
+      "textSha256": "a909829ac41af2fd337860f006003cc336d5d747c84793cd6fa2c0acc3ef29a9",
+      "fetchedAt": "2026-10-04T15:16:35.740Z"
+    },
+    {
+      "id": "N11",
+      "url": "https://rushfpv.net/products/rushfpv-4-9g-mmcx-cherry2-antenna-ii.json",
+      "status": 200,
+      "chars": 107,
+      "textSha256": "ccc1cc24b5f62893778ad111434ebc27ada38acf269d1e5ed16218eff909f74c",
+      "fetchedAt": "2026-10-04T15:16:45.679Z"
+    },
+    {
+      "id": "N12",
+      "url": "https://www.diatone.us/products/mb5-8g-mmcx-bla-lhcp-130mm.json",
+      "status": 200,
+      "chars": 376,
+      "textSha256": "3b3a513a22405655ab26ce1c7d6aa947be9b03932c9cb181c4867a69fedc9369",
+      "fetchedAt": "2026-10-04T15:16:07.805Z"
+    },
+    {
+      "id": "H01a",
+      "url": "https://newbeedrone.com/products/tbs-5g8-patch-antenna-rhcp-sma.json",
+      "status": 200,
+      "chars": 1957,
+      "textSha256": "f5a5ef5e64018c88a2791327f0a5595e8a8bd4723bcdda2935fc30a1fdf6fcc5",
+      "fetchedAt": "2026-10-04T15:49:53.228Z"
+    },
+    {
+      "id": "H01b",
+      "url": "https://www.team-blacksheep.com/products/product:1792",
+      "status": 200,
+      "chars": 4928,
+      "textSha256": "4b8ef8108ba0eeb1906ccb11aee1d4bdc39db3334c5fa6d4823bc73a46b63105",
+      "fetchedAt": "2026-10-04T15:49:54.422Z"
+    },
+    {
+      "id": "H02a",
+      "url": "https://newbeedrone.com/products/foxeer-micro-lollipop-antenna-rhcp-u-fl.json",
+      "status": 200,
+      "chars": 1746,
+      "textSha256": "7b34888dd9003012b3b24361335639b9c5cbd2609456816fdf5d28b3af48cdc6",
+      "fetchedAt": "2026-10-04T15:50:03.113Z"
+    },
+    {
+      "id": "H02b",
+      "url": "https://pyrodrone.com/products/foxeer-micro-lollipop-fpv-antenna-5-8g-2-5dbi-high-gain-u-fl-rhcp.json",
+      "status": 200,
+      "chars": 908,
+      "textSha256": "74b83fbd01ca794362439286a5bb9b70e62bae5c0eb2ef4567886a14610f307f",
+      "fetchedAt": "2026-10-04T15:49:53.173Z"
+    },
+    {
+      "id": "H02c",
+      "url": "https://www.racedayquads.com/products/foxeer-micro-lollipop-5-8ghz-u-fl-antenna-2-pack-rhcp-or-lhcp-choose-your-color.json",
+      "status": 200,
+      "chars": 918,
+      "textSha256": "c29793f33d609aafc3e7476ff409e4d0dfda75bb6923994c9fb349eb89cb30f0",
+      "fetchedAt": "2026-10-04T15:49:53.209Z"
+    },
+    {
+      "id": "H20",
+      "url": "https://newbeedrone.com/products/flywoo-lds-5-8ghz-sma-antenna-80mm-170mm-lhcp.json",
+      "status": 200,
+      "chars": 1000,
+      "textSha256": "ec812766cbf36461f251d66bf6a5829b54b8a66cfbcd14872494ba797081fa1b",
+      "fetchedAt": "2026-10-04T15:51:43.157Z"
+    },
+    {
+      "id": "H21",
+      "url": "https://newbeedrone.com/products/pre-ordergeprc-momoda2-5-8g-dual-antenna.json",
+      "status": 200,
+      "chars": 3527,
+      "textSha256": "9e499eeb5077969984a93da796f5c8ecda5aa0447fe0e028237fd6d7084b4d9a",
+      "fetchedAt": "2026-10-04T15:51:53.233Z"
+    },
+    {
+      "id": "H22",
+      "url": "https://newbeedrone.com/products/speedybee-5-8-ghz-antenna-v2-sma.json",
+      "status": 200,
+      "chars": 1351,
+      "textSha256": "bff58baaca6529a467fa668321c185113b74e8818bfec9ebbb8a8cab1c333a45",
+      "fetchedAt": "2026-10-04T15:52:03.190Z"
+    },
+    {
+      "id": "H23",
+      "url": "https://newbeedrone.com/products/geprc-momoda2-4-9g-antenna.json",
+      "status": 200,
+      "chars": 2523,
+      "textSha256": "2631b131bd9179fed9679ce6c0ba512501eaddb2ba10fe453daa580d9dd51c3c",
+      "fetchedAt": "2026-10-04T15:52:13.142Z"
+    },
+    {
+      "id": "H50",
+      "url": "https://www.hglrc.com/products/hglrc-5-8ghz-omnidirectional-fpv-antenna-high-gain-long-range-for-fpv-drones-compatible-with-sma-ipex-mmcx-connectors.json",
+      "status": 200,
+      "chars": 262,
+      "textSha256": "9be185cfa8199e0dd5895d1d51a1ad0a6daa5117aabe54ca0870d95b4f22b4b2",
+      "fetchedAt": "2026-10-04T15:49:53.674Z"
+    },
+    {
+      "id": "H51",
+      "url": "https://www.hglrc.com/products/hglrc-mini-hammer-antenna-v2.json",
+      "status": 200,
+      "chars": 540,
+      "textSha256": "7219e8d75837ea79dbeca6e772af9720609b109665af7258aebf061db9e7bc71",
+      "fetchedAt": "2026-10-04T15:50:03.086Z"
+    }
+  ],
+  "baseline": {
+    "correct": 46,
+    "correct-null": 14,
+    "missed": 33,
+    "wrong-value": 0,
+    "unsupported": 0,
+    "falseAccepted": 0,
+    "fieldsWithTruth": 79,
+    "recall": 0.5822784810126582,
+    "falseAccepts": []
+  },
+  "models": {
+    "opus.r1": {
+      "resolvedModels": [
+        "claude-opus-5-5"
+      ],
+      "errors": [],
+      "raw": {
+        "correct": 59,
+        "correct-null": 14,
+        "missed": 2,
+        "wrong-value": 18,
+        "unsupported": 0,
+        "falseAccepted": 18,
+        "fieldsWithTruth": 79,
+        "recall": 0.7468354430379747
+      },
+      "base": {
+        "correct": 58,
+        "correct-null": 14,
+        "missed": 4,
+        "wrong-value": 17,
+        "unsupported": 0,
+        "falseAccepted": 17,
+        "fieldsWithTruth": 79,
+        "recall": 0.7341772151898734
+      },
+      "strict": {
+        "correct": 48,
+        "correct-null": 14,
+        "missed": 14,
+        "wrong-value": 17,
+        "unsupported": 0,
+        "falseAccepted": 17,
+        "fieldsWithTruth": 79,
+        "recall": 0.6075949367088608
+      },
+      "guarded": {
+        "correct": 51,
+        "correct-null": 14,
+        "missed": 28,
+        "wrong-value": 0,
+        "unsupported": 0,
+        "falseAccepted": 0,
+        "fieldsWithTruth": 79,
+        "recall": 0.6455696202531646
+      },
+      "consolidation": {
+        "all": {
+          "components": 28,
+          "componentsWithCompatibilityFields": 28,
+          "multiSourceComponents": 2,
+          "compatibilityFieldsWithTruth": 48,
+          "statuses": {
+            "proved-manufacturer": 24,
+            "proved-2-sources": 1,
+            "proved-1": 4,
+            "conflict": 0,
+            "missing": 27
+          },
+          "policies": {
+            "manufacturer-or-2": {
+              "published": 25,
+              "correct": 25,
+              "wrong": []
+            },
+            "two-sources": {
+              "published": 1,
+              "correct": 1,
+              "wrong": []
+            }
+          },
+          "componentsFullyPublishable": {
+            "manufacturer-or-2": 5,
+            "two-sources": 0
+          }
+        },
+        "original": {
+          "components": 9,
+          "componentsWithCompatibilityFields": 9,
+          "multiSourceComponents": 0,
+          "compatibilityFieldsWithTruth": 15,
+          "statuses": {
+            "proved-manufacturer": 7,
+            "proved-2-sources": 0,
+            "proved-1": 2,
+            "conflict": 0,
+            "missing": 9
+          },
+          "policies": {
+            "manufacturer-or-2": {
+              "published": 7,
+              "correct": 7,
+              "wrong": []
+            },
+            "two-sources": {
+              "published": 0,
+              "correct": 0,
+              "wrong": []
+            }
+          },
+          "componentsFullyPublishable": {
+            "manufacturer-or-2": 2,
+            "two-sources": 0
+          }
+        },
+        "ext69": {
+          "components": 11,
+          "componentsWithCompatibilityFields": 11,
+          "multiSourceComponents": 0,
+          "compatibilityFieldsWithTruth": 17,
+          "statuses": {
+            "proved-manufacturer": 12,
+            "proved-2-sources": 0,
+            "proved-1": 0,
+            "conflict": 0,
+            "missing": 10
+          },
+          "policies": {
+            "manufacturer-or-2": {
+              "published": 12,
+              "correct": 12,
+              "wrong": []
+            },
+            "two-sources": {
+              "published": 0,
+              "correct": 0,
+              "wrong": []
+            }
+          },
+          "componentsFullyPublishable": {
+            "manufacturer-or-2": 1,
+            "two-sources": 0
+          }
+        },
+        "heldOut2": {
+          "components": 8,
+          "componentsWithCompatibilityFields": 8,
+          "multiSourceComponents": 2,
+          "compatibilityFieldsWithTruth": 16,
+          "statuses": {
+            "proved-manufacturer": 5,
+            "proved-2-sources": 1,
+            "proved-1": 2,
+            "conflict": 0,
+            "missing": 8
+          },
+          "policies": {
+            "manufacturer-or-2": {
+              "published": 6,
+              "correct": 6,
+              "wrong": []
+            },
+            "two-sources": {
+              "published": 1,
+              "correct": 1,
+              "wrong": []
+            }
+          },
+          "componentsFullyPublishable": {
+            "manufacturer-or-2": 2,
+            "two-sources": 0
+          }
+        }
+      },
+      "bySubset": {
+        "original": {
+          "sources": 9,
+          "raw": {
+            "correct": 14,
+            "correct-null": 7,
+            "missed": 0,
+            "wrong-value": 6,
+            "unsupported": 0,
+            "falseAccepted": 6,
+            "fieldsWithTruth": 20,
+            "recall": 0.7
+          },
+          "strict": {
+            "correct": 11,
+            "correct-null": 7,
+            "missed": 3,
+            "wrong-value": 6,
+            "unsupported": 0,
+            "falseAccepted": 6,
+            "fieldsWithTruth": 20,
+            "recall": 0.55
+          },
+          "guarded": {
+            "correct": 14,
+            "correct-null": 7,
+            "missed": 6,
+            "wrong-value": 0,
+            "unsupported": 0,
+            "falseAccepted": 0,
+            "fieldsWithTruth": 20,
+            "recall": 0.7
+          }
+        },
+        "ext69": {
+          "sources": 11,
+          "raw": {
+            "correct": 22,
+            "correct-null": 6,
+            "missed": 0,
+            "wrong-value": 5,
+            "unsupported": 0,
+            "falseAccepted": 5,
+            "fieldsWithTruth": 27,
+            "recall": 0.8148148148148148
+          },
+          "strict": {
+            "correct": 20,
+            "correct-null": 6,
+            "missed": 2,
+            "wrong-value": 5,
+            "unsupported": 0,
+            "falseAccepted": 5,
+            "fieldsWithTruth": 27,
+            "recall": 0.7407407407407407
+          },
+          "guarded": {
+            "correct": 21,
+            "correct-null": 6,
+            "missed": 6,
+            "wrong-value": 0,
+            "unsupported": 0,
+            "falseAccepted": 0,
+            "fieldsWithTruth": 27,
+            "recall": 0.7777777777777778
+          }
+        },
+        "heldOut2": {
+          "sources": 11,
+          "raw": {
+            "correct": 23,
+            "correct-null": 1,
+            "missed": 2,
+            "wrong-value": 7,
+            "unsupported": 0,
+            "falseAccepted": 7,
+            "fieldsWithTruth": 32,
+            "recall": 0.71875
+          },
+          "strict": {
+            "correct": 17,
+            "correct-null": 1,
+            "missed": 9,
+            "wrong-value": 6,
+            "unsupported": 0,
+            "falseAccepted": 6,
+            "fieldsWithTruth": 32,
+            "recall": 0.53125
+          },
+          "guarded": {
+            "correct": 16,
+            "correct-null": 1,
+            "missed": 16,
+            "wrong-value": 0,
+            "unsupported": 0,
+            "falseAccepted": 0,
+            "fieldsWithTruth": 32,
+            "recall": 0.5
+          }
+        }
+      },
+      "missReasons": {
+        "base": {
+          "quote-ambiguous": 1,
+          "model-null": 2,
+          "recompute-failed": 1
+        },
+        "strict": {
+          "variant-unresolved": 5,
+          "quote-ambiguous": 1,
+          "model-null": 2,
+          "variant-axis-ambiguous": 5,
+          "recompute-failed": 1
+        },
+        "guarded": {
+          "page-conflict": 17,
+          "quote-ambiguous": 1,
+          "model-null": 2,
+          "variant-axis-ambiguous": 5,
+          "other-object": 2,
+          "recompute-failed": 1
+        }
+      },
+      "rawWrongCaught": 1,
+      "falseAccepts": {
+        "base": [
+          {
+            "id": "A1",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Super Mini 5.8G",
+            "quoteLine": "HGLRC mini Hammer Antenna  RHCP/LHCP SMA/RP-SMA/MMCX/IPEX 2.5dBi Super Mini 5.8G For RC FPV Drone",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "A2",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "2.5dBi Super Mini 5.8G",
+            "quoteLine": "HGLRC mini Hammer Antenna  RHCP/LHCP SMA/RP-SMA/MMCX/IPEX 2.5dBi Super Mini 5.8G For RC FPV Drone",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "A3",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "2.5dBi Super Mini 5.8G",
+            "quoteLine": "HGLRC mini Hammer Antenna  RHCP/LHCP SMA/RP-SMA/MMCX/IPEX 2.5dBi Super Mini 5.8G For RC FPV Drone",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "A6",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5600,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Cherry STUBBY 5.8G Antenna",
+            "quoteLine": "Cherry STUBBY 5.8G Antenna(LHCP/RHCP PC)",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "A8",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Foxeer 5.8G Lollipop 4 Plus",
+            "quoteLine": "Foxeer 5.8G Lollipop 4 Plus 2.6dBi Omni Antenna 2pcs - MMCX 60mm RHCP Teal",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "A9",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Foxeer Lollipop V4 5.8GHz",
+            "quoteLine": "Foxeer Lollipop V4 5.8GHz MMCX Antenna 2 Pack - RHCP - Black",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "N02",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 4900,
+              "maxMhz": 5900
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "ANGLE MMCX 5.8Ghz Antenna",
+            "quoteLine": "1 x ANGLE MMCX 5.8Ghz Antenna",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "N03",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 4900,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "5.8G",
+            "quoteLine": "80mm 5.8G MMCX Linear 2dBi Omni Directional Antenna For RC Drone",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "N04",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 4900,
+              "maxMhz": 5900
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "70mm 5.8G 2dBi",
+            "quoteLine": "70mm 5.8G 2dBi IPEX IPX Omni Directional Linear Brass FPV Antenna",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "N05",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Super Mini 5.8G Antenna",
+            "quoteLine": "HGLRC Long Range Hammer Mini  RHCP/LHCP 2.5dBi Super Mini 5.8G Antenna For RC Drone",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "N12",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "5.8G MMCX Bla LHCP 130mm",
+            "quoteLine": "Mamba Ultra Antenna  5.8G MMCX Bla LHCP 130mm(1/PCS)",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "H01a",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5700,
+              "maxMhz": 5900
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "operates on the 5.8 GHz frequency",
+            "quoteLine": "Boost your FPV capabilities with the TBS 5G8 Patch Antenna RHCP SMA , designed for superior signal strength and clarity in your drone's video transmission. This high-gain antenna operates on the 5.8 GHz frequency, specifically utilizing Right-Hand Circular Polarization (RHCP) to minimize interference and enhance reception quality. Ideal for long-range flights, the TBS Patch Antenna offers a focused beam pattern, allowing you to maintain a strong connection even at greater distances.",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "H02b",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Foxeer Micro Lollipop FPV Antenna 5.8G",
+            "quoteLine": "Foxeer Micro Lollipop FPV Antenna 5.8G 2.5dBi High Gain - u.Fl - RHCP",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "H02c",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Foxeer Micro Lollipop 5.8GHz U.FL Antenna",
+            "quoteLine": "Foxeer Micro Lollipop 5.8GHz U.FL Antenna 2 Pack - RHCP - Choose Your Color",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "H20",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5300,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Flywoo LDS 5.8GHz SMA Antenna",
+            "quoteLine": "Flywoo LDS 5.8GHz SMA Antenna - 80mm/170mm LHCP",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "H21",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5300,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Operating at 5.8 GHz",
+            "quoteLine": "The GEPRC Momoda2 5.8G DUAL Antenna is engineered to deliver enhanced signal stability and superior range for FPV enthusiasts. Operating at 5.8 GHz, this dual-band antenna provides excellent signal reception, ensuring clear and uninterrupted video transmission in a variety of flying conditions. Whether you're navigating tight racing tracks or exploring wide open spaces, the Momoda2 5.8G Antenna optimizes your FPV experience with reliable connectivity.",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "H22",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "SpeedyBee 5.8 GHz Antenna V2 SMA",
+            "quoteLine": "SpeedyBee 5.8 GHz Antenna V2 SMA",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          }
+        ],
+        "strict": [
+          {
+            "id": "A1",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Super Mini 5.8G",
+            "quoteLine": "HGLRC mini Hammer Antenna  RHCP/LHCP SMA/RP-SMA/MMCX/IPEX 2.5dBi Super Mini 5.8G For RC FPV Drone",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "A2",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "2.5dBi Super Mini 5.8G",
+            "quoteLine": "HGLRC mini Hammer Antenna  RHCP/LHCP SMA/RP-SMA/MMCX/IPEX 2.5dBi Super Mini 5.8G For RC FPV Drone",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "A3",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "2.5dBi Super Mini 5.8G",
+            "quoteLine": "HGLRC mini Hammer Antenna  RHCP/LHCP SMA/RP-SMA/MMCX/IPEX 2.5dBi Super Mini 5.8G For RC FPV Drone",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "A6",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5600,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Cherry STUBBY 5.8G Antenna",
+            "quoteLine": "Cherry STUBBY 5.8G Antenna(LHCP/RHCP PC)",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "A8",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Foxeer 5.8G Lollipop 4 Plus",
+            "quoteLine": "Foxeer 5.8G Lollipop 4 Plus 2.6dBi Omni Antenna 2pcs - MMCX 60mm RHCP Teal",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "A9",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Foxeer Lollipop V4 5.8GHz",
+            "quoteLine": "Foxeer Lollipop V4 5.8GHz MMCX Antenna 2 Pack - RHCP - Black",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "N02",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 4900,
+              "maxMhz": 5900
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "ANGLE MMCX 5.8Ghz Antenna",
+            "quoteLine": "1 x ANGLE MMCX 5.8Ghz Antenna",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "N03",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 4900,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "5.8G",
+            "quoteLine": "80mm 5.8G MMCX Linear 2dBi Omni Directional Antenna For RC Drone",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "N04",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 4900,
+              "maxMhz": 5900
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "70mm 5.8G 2dBi",
+            "quoteLine": "70mm 5.8G 2dBi IPEX IPX Omni Directional Linear Brass FPV Antenna",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "N05",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Super Mini 5.8G Antenna",
+            "quoteLine": "HGLRC Long Range Hammer Mini  RHCP/LHCP 2.5dBi Super Mini 5.8G Antenna For RC Drone",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "N12",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "5.8G MMCX Bla LHCP 130mm",
+            "quoteLine": "Mamba Ultra Antenna  5.8G MMCX Bla LHCP 130mm(1/PCS)",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "H01a",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5700,
+              "maxMhz": 5900
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "operates on the 5.8 GHz frequency",
+            "quoteLine": "Boost your FPV capabilities with the TBS 5G8 Patch Antenna RHCP SMA , designed for superior signal strength and clarity in your drone's video transmission. This high-gain antenna operates on the 5.8 GHz frequency, specifically utilizing Right-Hand Circular Polarization (RHCP) to minimize interference and enhance reception quality. Ideal for long-range flights, the TBS Patch Antenna offers a focused beam pattern, allowing you to maintain a strong connection even at greater distances.",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "H02b",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Foxeer Micro Lollipop FPV Antenna 5.8G",
+            "quoteLine": "Foxeer Micro Lollipop FPV Antenna 5.8G 2.5dBi High Gain - u.Fl - RHCP",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "H02c",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Foxeer Micro Lollipop 5.8GHz U.FL Antenna",
+            "quoteLine": "Foxeer Micro Lollipop 5.8GHz U.FL Antenna 2 Pack - RHCP - Choose Your Color",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "H20",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5300,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Flywoo LDS 5.8GHz SMA Antenna",
+            "quoteLine": "Flywoo LDS 5.8GHz SMA Antenna - 80mm/170mm LHCP",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "H21",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5300,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "Operating at 5.8 GHz",
+            "quoteLine": "The GEPRC Momoda2 5.8G DUAL Antenna is engineered to deliver enhanced signal stability and superior range for FPV enthusiasts. Operating at 5.8 GHz, this dual-band antenna provides excellent signal reception, ensuring clear and uninterrupted video transmission in a variety of flying conditions. Whether you're navigating tight racing tracks or exploring wide open spaces, the Momoda2 5.8G Antenna optimizes your FPV experience with reliable connectivity.",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          },
+          {
+            "id": "H22",
+            "category": "video-antenna",
+            "field": "frequencyRangeMhz",
+            "truth": {
+              "minMhz": 5500,
+              "maxMhz": 6000
+            },
+            "proposed": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "quote": "SpeedyBee 5.8 GHz Antenna V2 SMA",
+            "quoteLine": "SpeedyBee 5.8 GHz Antenna V2 SMA",
+            "base": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "strict": {
+              "value": {
+                "minMhz": 5800,
+                "maxMhz": 5800
+              },
+              "reason": null,
+              "outcome": "wrong-value"
+            },
+            "guarded": {
+              "value": null,
+              "reason": "page-conflict",
+              "outcome": "missed"
+            },
+            "rawOutcome": "wrong-value"
+          }
+        ],
+        "guarded": []
+      },
+      "rawWrong": [
+        {
+          "id": "A1",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Super Mini 5.8G",
+          "quoteLine": "HGLRC mini Hammer Antenna  RHCP/LHCP SMA/RP-SMA/MMCX/IPEX 2.5dBi Super Mini 5.8G For RC FPV Drone",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "A2",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "2.5dBi Super Mini 5.8G",
+          "quoteLine": "HGLRC mini Hammer Antenna  RHCP/LHCP SMA/RP-SMA/MMCX/IPEX 2.5dBi Super Mini 5.8G For RC FPV Drone",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "A3",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "2.5dBi Super Mini 5.8G",
+          "quoteLine": "HGLRC mini Hammer Antenna  RHCP/LHCP SMA/RP-SMA/MMCX/IPEX 2.5dBi Super Mini 5.8G For RC FPV Drone",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "A6",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5600,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Cherry STUBBY 5.8G Antenna",
+          "quoteLine": "Cherry STUBBY 5.8G Antenna(LHCP/RHCP PC)",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "A8",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Foxeer 5.8G Lollipop 4 Plus",
+          "quoteLine": "Foxeer 5.8G Lollipop 4 Plus 2.6dBi Omni Antenna 2pcs - MMCX 60mm RHCP Teal",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "A9",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Foxeer Lollipop V4 5.8GHz",
+          "quoteLine": "Foxeer Lollipop V4 5.8GHz MMCX Antenna 2 Pack - RHCP - Black",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "N02",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 4900,
+            "maxMhz": 5900
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "ANGLE MMCX 5.8Ghz Antenna",
+          "quoteLine": "1 x ANGLE MMCX 5.8Ghz Antenna",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "N03",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 4900,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "5.8G",
+          "quoteLine": "80mm 5.8G MMCX Linear 2dBi Omni Directional Antenna For RC Drone",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "N04",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 4900,
+            "maxMhz": 5900
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "70mm 5.8G 2dBi",
+          "quoteLine": "70mm 5.8G 2dBi IPEX IPX Omni Directional Linear Brass FPV Antenna",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "N05",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Super Mini 5.8G Antenna",
+          "quoteLine": "HGLRC Long Range Hammer Mini  RHCP/LHCP 2.5dBi Super Mini 5.8G Antenna For RC Drone",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "N12",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "5.8G MMCX Bla LHCP 130mm",
+          "quoteLine": "Mamba Ultra Antenna  5.8G MMCX Bla LHCP 130mm(1/PCS)",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H01a",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5700,
+            "maxMhz": 5900
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "operates on the 5.8 GHz frequency",
+          "quoteLine": "Boost your FPV capabilities with the TBS 5G8 Patch Antenna RHCP SMA , designed for superior signal strength and clarity in your drone's video transmission. This high-gain antenna operates on the 5.8 GHz frequency, specifically utilizing Right-Hand Circular Polarization (RHCP) to minimize interference and enhance reception quality. Ideal for long-range flights, the TBS Patch Antenna offers a focused beam pattern, allowing you to maintain a strong connection even at greater distances.",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H02b",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Foxeer Micro Lollipop FPV Antenna 5.8G",
+          "quoteLine": "Foxeer Micro Lollipop FPV Antenna 5.8G 2.5dBi High Gain - u.Fl - RHCP",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H02c",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Foxeer Micro Lollipop 5.8GHz U.FL Antenna",
+          "quoteLine": "Foxeer Micro Lollipop 5.8GHz U.FL Antenna 2 Pack - RHCP - Choose Your Color",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H20",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5300,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Flywoo LDS 5.8GHz SMA Antenna",
+          "quoteLine": "Flywoo LDS 5.8GHz SMA Antenna - 80mm/170mm LHCP",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H21",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5300,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Operating at 5.8 GHz",
+          "quoteLine": "The GEPRC Momoda2 5.8G DUAL Antenna is engineered to deliver enhanced signal stability and superior range for FPV enthusiasts. Operating at 5.8 GHz, this dual-band antenna provides excellent signal reception, ensuring clear and uninterrupted video transmission in a variety of flying conditions. Whether you're navigating tight racing tracks or exploring wide open spaces, the Momoda2 5.8G Antenna optimizes your FPV experience with reliable connectivity.",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H22",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "SpeedyBee 5.8 GHz Antenna V2 SMA",
+          "quoteLine": "SpeedyBee 5.8 GHz Antenna V2 SMA",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H23",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 4900,
+            "maxMhz": 5300
+          },
+          "proposed": 5100,
+          "quote": "Center Frequency：5.1GHz",
+          "quoteLine": "Center Frequency：5.1GHz",
+          "base": {
+            "value": null,
+            "reason": "recompute-failed",
+            "outcome": "missed"
+          },
+          "strict": {
+            "value": null,
+            "reason": "recompute-failed",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "recompute-failed",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        }
+      ],
+      "variantChoices": [
+        {
+          "id": "A1",
+          "chosen": "IPEX RHCP （Soft）",
+          "expected": [
+            "IPEX RHCP （Soft）"
+          ],
+          "ok": true
+        },
+        {
+          "id": "A2",
+          "chosen": null,
+          "expected": [],
+          "ok": true
+        },
+        {
+          "id": "A3",
+          "chosen": "SMA RHCP",
+          "expected": [
+            "SMA RHCP"
+          ],
+          "ok": true
+        },
+        {
+          "id": "A4",
+          "chosen": null,
+          "expected": [
+            "IPEX-1(UFL) Tube / LHCP(PC)",
+            "IPEX-1(UFL) Tube / RHCP(PC)",
+            "IPEX-1(UFL) Without Tube / LHCP(PC)",
+            "IPEX-1(UFL) Without Tube / RHCP(PC)"
+          ],
+          "ok": false
+        },
+        {
+          "id": "A5",
+          "chosen": null,
+          "expected": [
+            "MMCX / LHCP(PC)",
+            "MMCX / RHCP(PC)",
+            "MMCX-JW / LHCP(PC)",
+            "MMCX-JW / RHCP(PC)"
+          ],
+          "ok": false
+        },
+        {
+          "id": "A6",
+          "chosen": null,
+          "expected": [
+            "LHCP White (Inner needle)",
+            "LHCP Black (Inner hole)"
+          ],
+          "ok": false
+        },
+        {
+          "id": "N05",
+          "chosen": "LHCP IPEX",
+          "expected": [
+            "LHCP IPEX"
+          ],
+          "ok": true
+        },
+        {
+          "id": "N07",
+          "chosen": null,
+          "expected": [
+            "RHCP / Standard",
+            "RHCP / Extended"
+          ],
+          "ok": false
+        },
+        {
+          "id": "N08",
+          "chosen": null,
+          "expected": [
+            "LHCP / Straight",
+            "LHCP / Angle",
+            "LHCP / Angle Extended"
+          ],
+          "ok": false
+        },
+        {
+          "id": "N09",
+          "chosen": "RHCP",
+          "expected": [
+            "RHCP"
+          ],
+          "ok": true
+        },
+        {
+          "id": "N10",
+          "chosen": "Y type IPEX-1(UFL) / LHCP(PC) / Cherry Red",
+          "expected": [
+            "Y type IPEX-1(UFL) / LHCP(PC) / Cherry Red",
+            "Y type IPEX-1(UFL) / LHCP(PC) / Black",
+            "Y type IPEX-1(UFL) / LHCP(PC) / Blue",
+            "Y type IPEX-1(UFL) / LHCP(PC) / Purple"
+          ],
+          "ok": true
+        },
+        {
+          "id": "H20",
+          "chosen": "SMA 80mm",
+          "expected": [
+            "SMA 80mm"
+          ],
+          "ok": true
+        },
+        {
+          "id": "H21",
+          "chosen": "RHCP 170mm",
+          "expected": [
+            "RHCP 170mm"
+          ],
+          "ok": true
+        },
+        {
+          "id": "H50",
+          "chosen": "SMA RHCP（150MM）",
+          "expected": [
+            "SMA RHCP（150MM）"
+          ],
+          "ok": true
+        },
+        {
+          "id": "H51",
+          "chosen": "IPEX RHCP 130mm(compatible with rekon35 V2 analog)",
+          "expected": [
+            "IPEX RHCP 130mm(compatible with rekon35 V2 analog)"
+          ],
+          "ok": true
+        }
+      ],
+      "cost": {
+        "calls": 31,
+        "totalUsd": 0.6407512,
+        "perSourceUsd": 0.020669393548387097,
+        "avgDurationMs": 4828.322580645161,
+        "maxDurationMs": 11900,
+        "avgInputTokens": 2,
+        "avgOutputTokens": 423.2258064516129,
+        "avgThinkingTokens": 195.48387096774192
+      },
+      "fields": [
+        {
+          "id": "A1",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Super Mini 5.8G",
+          "quoteLine": "HGLRC mini Hammer Antenna  RHCP/LHCP SMA/RP-SMA/MMCX/IPEX 2.5dBi Super Mini 5.8G For RC FPV Drone",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "A1",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "IPEX RHCP （Soft）",
+          "quoteLine": "Option wire: SMA RHCP | IPEX RHCP （Soft） | IPEX LHCP（Soft）",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "A1",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "u.fl",
+          "proposed": "u.fl",
+          "quote": "IPEX RHCP （Soft）",
+          "quoteLine": "Option wire: SMA RHCP | IPEX RHCP （Soft） | IPEX LHCP（Soft）",
+          "base": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "A2",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "2.5dBi Super Mini 5.8G",
+          "quoteLine": "HGLRC mini Hammer Antenna  RHCP/LHCP SMA/RP-SMA/MMCX/IPEX 2.5dBi Super Mini 5.8G For RC FPV Drone",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "A2",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "A2",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "A3",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "2.5dBi Super Mini 5.8G",
+          "quoteLine": "HGLRC mini Hammer Antenna  RHCP/LHCP SMA/RP-SMA/MMCX/IPEX 2.5dBi Super Mini 5.8G For RC FPV Drone",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "A3",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "SMA RHCP",
+          "quoteLine": "Option wire: SMA RHCP | IPEX RHCP （Soft） | IPEX LHCP（Soft）",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "A3",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "sma",
+          "proposed": "sma",
+          "quote": "SMA RHCP",
+          "quoteLine": "Option wire: SMA RHCP | IPEX RHCP （Soft） | IPEX LHCP（Soft）",
+          "base": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "A4",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Cherry2  Antenna II 5.8G",
+          "quoteLine": "RUSHFPV Cherry2  Antenna II 5.8G (LHCP/RHCP PC)",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "A4",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "A4",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "u.fl",
+          "proposed": "u.fl",
+          "quote": "IPEX-1(UFL)",
+          "quoteLine": "Option MODEL: IPEX-1(UFL) Tube | IPEX-1(UFL) Without Tube | SMA | SMA-JW | MMCX | MMCX-JW",
+          "base": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": null,
+            "reason": "variant-unresolved",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "A5",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Antenna II 5.8G",
+          "quoteLine": "RUSHFPV Cherry2  Antenna II 5.8G (LHCP/RHCP PC)",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "A5",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "A5",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "mmcx",
+          "proposed": "mmcx",
+          "quote": "MMCX",
+          "quoteLine": "Option MODEL: IPEX-1(UFL) Tube | IPEX-1(UFL) Without Tube | SMA | SMA-JW | MMCX | MMCX-JW",
+          "base": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": null,
+            "reason": "variant-unresolved",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "A6",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5600,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Cherry STUBBY 5.8G Antenna",
+          "quoteLine": "Cherry STUBBY 5.8G Antenna(LHCP/RHCP PC)",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "A6",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "lhcp",
+          "proposed": "lhcp",
+          "quote": "LHCP: Internally threaded internal bore",
+          "quoteLine": "LHCP: Internally threaded internal bore, suitable for DJI fpv v2",
+          "base": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": null,
+            "reason": "variant-unresolved",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "A6",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "sma",
+          "proposed": "sma",
+          "quote": "Connector: SMA",
+          "quoteLine": "Connector: SMA",
+          "base": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "A7",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "A7",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "A7",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "A8",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Foxeer 5.8G Lollipop 4 Plus",
+          "quoteLine": "Foxeer 5.8G Lollipop 4 Plus 2.6dBi Omni Antenna 2pcs - MMCX 60mm RHCP Teal",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "A8",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "Polarization: RHCP",
+          "quoteLine": "Polarization: RHCP",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "A8",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "mmcx",
+          "proposed": "mmcx",
+          "quote": "Connector & Length: MMCX / 60mm",
+          "quoteLine": "Connector & Length: MMCX / 60mm *Overall Length)",
+          "base": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "A9",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Foxeer Lollipop V4 5.8GHz",
+          "quoteLine": "Foxeer Lollipop V4 5.8GHz MMCX Antenna 2 Pack - RHCP - Black",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "A9",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "Polarization: RHCP",
+          "quoteLine": "Polarization: RHCP",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "A9",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "mmcx",
+          "proposed": "mmcx",
+          "quote": "5.8GHz MMCX Antenna",
+          "quoteLine": "Foxeer Lollipop V4 5.8GHz MMCX Antenna 2 Pack - RHCP - Black",
+          "base": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N01",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "5.8G",
+          "quoteLine": "HGLRC Patch Antenna V1 LHCP 5.8G Directional Antenna",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N01",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "lhcp",
+          "proposed": "lhcp",
+          "quote": "LHCP",
+          "quoteLine": "HGLRC Patch Antenna V1 LHCP 5.8G Directional Antenna",
+          "base": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N01",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "N02",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 4900,
+            "maxMhz": 5900
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "ANGLE MMCX 5.8Ghz Antenna",
+          "quoteLine": "1 x ANGLE MMCX 5.8Ghz Antenna",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "N02",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "linear",
+          "proposed": "linear",
+          "quote": "HGLRC 5.8G ANGLE MMCX Linear 2dBi",
+          "quoteLine": "HGLRC 5.8G ANGLE MMCX Linear 2dBi Omni Directional Antenna For RC Drone",
+          "base": {
+            "value": "linear",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "linear",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "linear",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N02",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "mmcx",
+          "proposed": "mmcx",
+          "quote": "Connector : MMCX",
+          "quoteLine": "Connector : MMCX",
+          "base": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N03",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 4900,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "5.8G",
+          "quoteLine": "80mm 5.8G MMCX Linear 2dBi Omni Directional Antenna For RC Drone",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "N03",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "linear",
+          "proposed": "linear",
+          "quote": "Polarization : Linear",
+          "quoteLine": "Polarization : Linear",
+          "base": {
+            "value": "linear",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "linear",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "linear",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N03",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "mmcx",
+          "proposed": "mmcx",
+          "quote": "Connector : MMCX-J",
+          "quoteLine": "Connector : MMCX-J",
+          "base": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N04",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 4900,
+            "maxMhz": 5900
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "70mm 5.8G 2dBi",
+          "quoteLine": "70mm 5.8G 2dBi IPEX IPX Omni Directional Linear Brass FPV Antenna",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "N04",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "linear",
+          "proposed": "linear",
+          "quote": "Omni Directional Linear Brass FPV Antenna",
+          "quoteLine": "70mm 5.8G 2dBi IPEX IPX Omni Directional Linear Brass FPV Antenna",
+          "base": {
+            "value": "linear",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "linear",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "linear",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N04",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "u.fl",
+          "proposed": "u.fl",
+          "quote": "Connector : IPEX",
+          "quoteLine": "Connector : IPEX",
+          "base": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N05",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Super Mini 5.8G Antenna",
+          "quoteLine": "HGLRC Long Range Hammer Mini  RHCP/LHCP 2.5dBi Super Mini 5.8G Antenna For RC Drone",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "N05",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "lhcp",
+          "proposed": "lhcp",
+          "quote": "LHCP IPEX",
+          "quoteLine": "Option Quantity: RHCP IPEX | RHCP SMA | LHCP IPEX | LHCP MMCX-ANGLE | LHCP SMA",
+          "base": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N05",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "u.fl",
+          "proposed": "u.fl",
+          "quote": "LHCP IPEX",
+          "quoteLine": "Option Quantity: RHCP IPEX | RHCP SMA | LHCP IPEX | LHCP MMCX-ANGLE | LHCP SMA",
+          "base": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N07",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "N07",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "Option Polarization: LHCP | RHCP",
+          "quoteLine": "Option Polarization: LHCP | RHCP",
+          "base": {
+            "value": null,
+            "reason": "quote-ambiguous",
+            "outcome": "missed"
+          },
+          "strict": {
+            "value": null,
+            "reason": "quote-ambiguous",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "quote-ambiguous",
+            "outcome": "missed"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N07",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "u.fl",
+          "proposed": "u.fl",
+          "quote": "Cherry Antenna UFL",
+          "quoteLine": "Cherry Antenna UFL (LHCP/RHCP PC)",
+          "base": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N08",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "N08",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "lhcp",
+          "proposed": "lhcp",
+          "quote": "Option Polarization: LHCP",
+          "quoteLine": "Option Polarization: LHCP | RHCP",
+          "base": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": null,
+            "reason": "variant-unresolved",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N08",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "mmcx",
+          "proposed": "mmcx",
+          "quote": "Cherry Antenna MMCX",
+          "quoteLine": "Cherry Antenna MMCX (LHCP/RHCP PC)",
+          "base": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N09",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "N09",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "RHCP",
+          "quoteLine": "RUSHFPV CHERRY2 ANTENNA II SMA ULTRA Extended  (LHCP/RHCP PC)",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N09",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "sma",
+          "proposed": "sma",
+          "quote": "CHERRY2 ANTENNA II SMA ULTRA Extended",
+          "quoteLine": "RUSHFPV CHERRY2 ANTENNA II SMA ULTRA Extended  (LHCP/RHCP PC)",
+          "base": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N10",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "N10",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "lhcp",
+          "proposed": "lhcp",
+          "quote": "LHCP(PC)",
+          "quoteLine": "Option POLARIZATION: RHCP(PC) | LHCP(PC)",
+          "base": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N10",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "u.fl",
+          "proposed": "u.fl",
+          "quote": "Option MODEL: Y type IPEX-1(UFL)",
+          "quoteLine": "Option MODEL: Y type IPEX-1(UFL)",
+          "base": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N11",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 4900,
+            "maxMhz": 4900
+          },
+          "proposed": {
+            "minMhz": 4900,
+            "maxMhz": 4900
+          },
+          "quote": "4.9G",
+          "quoteLine": "RUSHFPV 4.9G MMCX CHERRY2 ANTENNA II",
+          "base": {
+            "value": {
+              "minMhz": 4900,
+              "maxMhz": 4900
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 4900,
+              "maxMhz": 4900
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": {
+              "minMhz": 4900,
+              "maxMhz": 4900
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N11",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "N11",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "mmcx",
+          "proposed": "mmcx",
+          "quote": "4.9G MMCX",
+          "quoteLine": "RUSHFPV 4.9G MMCX CHERRY2 ANTENNA II",
+          "base": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N12",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "5.8G MMCX Bla LHCP 130mm",
+          "quoteLine": "Mamba Ultra Antenna  5.8G MMCX Bla LHCP 130mm(1/PCS)",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "N12",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "lhcp",
+          "proposed": "lhcp",
+          "quote": "Polarization method Polarization: LHCP",
+          "quoteLine": "Polarization method Polarization: LHCP",
+          "base": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "N12",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "mmcx",
+          "proposed": "mmcx",
+          "quote": "Input connector type: MMCX",
+          "quoteLine": "Input connector type: MMCX",
+          "base": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "mmcx",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H01a",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5700,
+            "maxMhz": 5900
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "operates on the 5.8 GHz frequency",
+          "quoteLine": "Boost your FPV capabilities with the TBS 5G8 Patch Antenna RHCP SMA , designed for superior signal strength and clarity in your drone's video transmission. This high-gain antenna operates on the 5.8 GHz frequency, specifically utilizing Right-Hand Circular Polarization (RHCP) to minimize interference and enhance reception quality. Ideal for long-range flights, the TBS Patch Antenna offers a focused beam pattern, allowing you to maintain a strong connection even at greater distances.",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H01a",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "Right-Hand Circular Polarization (RHCP)",
+          "quoteLine": "Boost your FPV capabilities with the TBS 5G8 Patch Antenna RHCP SMA , designed for superior signal strength and clarity in your drone's video transmission. This high-gain antenna operates on the 5.8 GHz frequency, specifically utilizing Right-Hand Circular Polarization (RHCP) to minimize interference and enhance reception quality. Ideal for long-range flights, the TBS Patch Antenna offers a focused beam pattern, allowing you to maintain a strong connection even at greater distances.",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H01a",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "sma",
+          "proposed": "sma",
+          "quote": "SMA connector",
+          "quoteLine": "Constructed from durable materials, the TBS 5G8 Patch Antenna is built to withstand the rigors of outdoor flying. Its lightweight design ensures minimal impact on your drone’s performance, while the SMA connector allows for easy installation and compatibility with a wide range of FPV equipment. Whether you're racing, freestyling, or filming, this antenna is an essential upgrade for pilots looking to enhance their video feed quality and flight reliability.",
+          "base": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H01b",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5700,
+            "maxMhz": 5900
+          },
+          "proposed": {
+            "minMhz": 5700,
+            "maxMhz": 5900
+          },
+          "quote": "5700 - 5900 MHz",
+          "quoteLine": "5700 - 5900 MHz",
+          "base": {
+            "value": {
+              "minMhz": 5700,
+              "maxMhz": 5900
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5700,
+              "maxMhz": 5900
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": {
+              "minMhz": 5700,
+              "maxMhz": 5900
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H01b",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "TBS 5G8 RHCP Patch Antenna (SMA)",
+          "quoteLine": "TBS 5G8 RHCP Patch Antenna (SMA)",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H01b",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "sma",
+          "proposed": "sma",
+          "quote": "TBS 5G8 RHCP Patch Antenna (SMA)",
+          "quoteLine": "TBS 5G8 RHCP Patch Antenna (SMA)",
+          "base": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H02a",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "missed"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "missed"
+          },
+          "rawOutcome": "missed"
+        },
+        {
+          "id": "H02a",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "Right-Hand Circular Polarization (RHCP)",
+          "quoteLine": "The Foxeer Micro Lollipop Antenna RHCP U.FL is a compact yet powerful antenna designed for FPV enthusiasts seeking high performance in a lightweight package. This antenna features Right-Hand Circular Polarization (RHCP), which significantly enhances signal quality and reduces multipath interference, ensuring a clear and stable video feed during your flights.",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": null,
+            "reason": "variant-axis-ambiguous",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "variant-axis-ambiguous",
+            "outcome": "missed"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H02a",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "u.fl",
+          "proposed": "u.fl",
+          "quote": "Its U.FL connector",
+          "quoteLine": "Crafted with premium materials, the Micro Lollipop Antenna is engineered to withstand the rigors of outdoor flying, providing durability without adding unnecessary weight to your drone. Its U.FL connector makes installation seamless and secure, allowing for easy integration with various FPV systems. Whether you're racing, freestyling, or exploring new terrains, the Foxeer Micro Lollipop Antenna delivers exceptional range and clarity, enhancing your overall FPV experience. Upgrade your drone setup with this reliable antenna and enjoy the benefits of superior connectivity on every flight.",
+          "base": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": null,
+            "reason": "variant-unresolved",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H02b",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Foxeer Micro Lollipop FPV Antenna 5.8G",
+          "quoteLine": "Foxeer Micro Lollipop FPV Antenna 5.8G 2.5dBi High Gain - u.Fl - RHCP",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H02b",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "u.Fl - RHCP",
+          "quoteLine": "Foxeer Micro Lollipop FPV Antenna 5.8G 2.5dBi High Gain - u.Fl - RHCP",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": null,
+            "reason": "variant-axis-ambiguous",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "variant-axis-ambiguous",
+            "outcome": "missed"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H02b",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "u.fl",
+          "proposed": "u.fl",
+          "quote": "2.5dBi High Gain - u.Fl",
+          "quoteLine": "Foxeer Micro Lollipop FPV Antenna 5.8G 2.5dBi High Gain - u.Fl - RHCP",
+          "base": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": null,
+            "reason": "variant-axis-ambiguous",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "variant-axis-ambiguous",
+            "outcome": "missed"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H02c",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Foxeer Micro Lollipop 5.8GHz U.FL Antenna",
+          "quoteLine": "Foxeer Micro Lollipop 5.8GHz U.FL Antenna 2 Pack - RHCP - Choose Your Color",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H02c",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "Antenna 2 Pack - RHCP",
+          "quoteLine": "Foxeer Micro Lollipop 5.8GHz U.FL Antenna 2 Pack - RHCP - Choose Your Color",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": null,
+            "reason": "variant-axis-ambiguous",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "variant-axis-ambiguous",
+            "outcome": "missed"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H02c",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "u.fl",
+          "proposed": "u.fl",
+          "quote": "Connector: u.Fl",
+          "quoteLine": "Connector: u.Fl",
+          "base": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H20",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5300,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Flywoo LDS 5.8GHz SMA Antenna",
+          "quoteLine": "Flywoo LDS 5.8GHz SMA Antenna - 80mm/170mm LHCP",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H20",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "lhcp",
+          "proposed": "lhcp",
+          "quote": "Polarization: LHCP",
+          "quoteLine": "Polarization: LHCP",
+          "base": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "lhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H20",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "sma",
+          "proposed": "sma",
+          "quote": "Option Size: SMA 80mm",
+          "quoteLine": "Option Size: SMA 80mm | SMA 170mm",
+          "base": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "other-object",
+            "outcome": "missed"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H21",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5300,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "Operating at 5.8 GHz",
+          "quoteLine": "The GEPRC Momoda2 5.8G DUAL Antenna is engineered to deliver enhanced signal stability and superior range for FPV enthusiasts. Operating at 5.8 GHz, this dual-band antenna provides excellent signal reception, ensuring clear and uninterrupted video transmission in a variety of flying conditions. Whether you're navigating tight racing tracks or exploring wide open spaces, the Momoda2 5.8G Antenna optimizes your FPV experience with reliable connectivity.",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H21",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "RHCP 170mm",
+          "quoteLine": "Option size: RHCP 170mm | LHCP 170mm",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H21",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "sma",
+          "proposed": "sma",
+          "quote": "Connector Type: SMA",
+          "quoteLine": "Connector Type: SMA",
+          "base": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H22",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5500,
+            "maxMhz": 6000
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "SpeedyBee 5.8 GHz Antenna V2 SMA",
+          "quoteLine": "SpeedyBee 5.8 GHz Antenna V2 SMA",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "wrong-value"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "page-conflict",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H22",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "Polarization: RHCP",
+          "quoteLine": "Polarization: RHCP",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H22",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "sma",
+          "proposed": "sma",
+          "quote": "Its SMA connector",
+          "quoteLine": "The SpeedyBee 5.8 GHz Antenna V2 SMA is engineered for optimal performance in FPV racing and freestyle flying. This high-gain antenna enhances signal strength and clarity, ensuring a reliable video feed from your drone to your goggles or monitor. Designed with a robust construction, the SpeedyBee antenna is lightweight yet durable, making it an excellent choice for high-speed flights and challenging conditions. Its SMA connector allows for easy installation and compatibility with various FPV systems, providing you with the best possible experience in the air.",
+          "base": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": null,
+            "reason": "variant-axis-ambiguous",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "variant-axis-ambiguous",
+            "outcome": "missed"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H23",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 4900,
+            "maxMhz": 5300
+          },
+          "proposed": 5100,
+          "quote": "Center Frequency：5.1GHz",
+          "quoteLine": "Center Frequency：5.1GHz",
+          "base": {
+            "value": null,
+            "reason": "recompute-failed",
+            "outcome": "missed"
+          },
+          "strict": {
+            "value": null,
+            "reason": "recompute-failed",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "recompute-failed",
+            "outcome": "missed"
+          },
+          "rawOutcome": "wrong-value"
+        },
+        {
+          "id": "H23",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": null,
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "correct-null"
+          },
+          "rawOutcome": "correct-null"
+        },
+        {
+          "id": "H23",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "sma",
+          "proposed": "sma",
+          "quote": "Connector Types：SMA",
+          "quoteLine": "Connector Types：SMA",
+          "base": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H50",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "proposed": {
+            "minMhz": 5800,
+            "maxMhz": 5800
+          },
+          "quote": "HGLRC 5.8GHz Omnidirectional FPV Antenna",
+          "quoteLine": "HGLRC 5.8GHz Omnidirectional FPV Antenna – High Gain Long Range for FPV Drones, Compatible with SMA / IPEX / MMCX Connectors",
+          "base": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": {
+              "minMhz": 5800,
+              "maxMhz": 5800
+            },
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H50",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "SMA RHCP（150MM）",
+          "quoteLine": "Option Size: IPEX RHCP（250MM） | IPEX LHCP（250MM） | MMCX RHCP（250MM） | SMA RHCP（150MM） | SMA LHCP（150MM） | SMA RHCP（90MM） | SMA LHCP（9MM）",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H50",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "sma",
+          "proposed": "sma",
+          "quote": "SMA RHCP（150MM）",
+          "quoteLine": "Option Size: IPEX RHCP（250MM） | IPEX LHCP（250MM） | MMCX RHCP（250MM） | SMA RHCP（150MM） | SMA LHCP（150MM） | SMA RHCP（90MM） | SMA LHCP（9MM）",
+          "base": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "sma",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H51",
+          "category": "video-antenna",
+          "field": "frequencyRangeMhz",
+          "truth": {
+            "minMhz": 5000,
+            "maxMhz": 6000
+          },
+          "proposed": null,
+          "quote": null,
+          "quoteLine": null,
+          "base": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "missed"
+          },
+          "strict": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "missed"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "no-claim",
+            "outcome": "missed"
+          },
+          "rawOutcome": "missed"
+        },
+        {
+          "id": "H51",
+          "category": "video-antenna",
+          "field": "polarization",
+          "truth": "rhcp",
+          "proposed": "rhcp",
+          "quote": "IPEX RHCP 130mm",
+          "quoteLine": "Option Size: IPEX LHCP 130mm(compatible with rekon35 V2 HD) | IPEX RHCP 130mm(compatible with rekon35 V2 analog) | IPEX RHC 45mm(compatible with Wind5 Lite V2)",
+          "base": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "rhcp",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": null,
+            "reason": "other-object",
+            "outcome": "missed"
+          },
+          "rawOutcome": "correct"
+        },
+        {
+          "id": "H51",
+          "category": "video-antenna",
+          "field": "connector",
+          "truth": "u.fl",
+          "proposed": "u.fl",
+          "quote": "Connector Type: IPEX",
+          "quoteLine": "Connector Type: IPEX",
+          "base": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "strict": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "guarded": {
+            "value": "u.fl",
+            "reason": null,
+            "outcome": "correct"
+          },
+          "rawOutcome": "correct"
+        }
+      ]
+    }
+  }
+}
