@@ -343,4 +343,36 @@ describe("decideReviewField", () => {
       expect(decide(target, [cherry], getReviewFieldDefinition("video-antenna", "frequencyRangeMhz")!)).toEqual({ ok: false, error: "no-target-variant" });
     });
   });
+
+  describe("band width written next to its range (BETAFPV Pagoda 2, real lot)", () => {
+    const frequency = getReviewFieldDefinition("video-antenna", "frequencyRangeMhz")!;
+    const pagoda = { category: "video-antenna" as const, identity: { brand: "BETAFPV", model: "Pagoda 2 5.8G FPV Antenna (2PCS)", variant: { connector: "sma" } } };
+    const page = (line: string): ReviewCandidateDocument => ({
+      ...document,
+      id: "doc-l034",
+      url: "https://betafpv.com/products/pagoda-2-5-8g-fpv-antenna-2pcs",
+      text: `Pagoda 2 5.8G FPV Antenna (2PCS)\nGain: 2.2 dBi\n${line}\nPolarization: RHCP`,
+    });
+    const candidate = (line: string) =>
+      field({
+        field: "frequencyRangeMhz",
+        consolidatedStatus: "rejected-candidate",
+        consolidatedValue: null,
+        claims: [{ documentId: "doc-l034", value: { minMhz: 5550, maxMhz: 6050 }, quote: line, quoteStart: null, quoteEnd: null, verdict: "rejected", reason: "quote-ambiguous" }],
+      });
+
+    it("retains the range when the width equals max − min", () => {
+      const line = "Bandwidth: 500 MHz (5.55 – 6.05 GHz)";
+      expect(
+        decideReviewField({ candidate: pagoda, definition: frequency, field: candidate(line), documents: [page(line)], action: { action: "accept-candidate", claimIndex: 0, confirmed: true } }),
+      ).toMatchObject({ ok: true, write: { decidedValue: { minMhz: 5550, maxMhz: 6050 } } });
+    });
+
+    it("still refuses a line whose width contradicts the range, even confirmed", () => {
+      const line = "Bandwidth: 400 MHz (5.55 – 6.05 GHz)";
+      expect(
+        decideReviewField({ candidate: pagoda, definition: frequency, field: candidate(line), documents: [page(line)], action: { action: "accept-candidate", claimIndex: 0, confirmed: true } }),
+      ).toMatchObject({ ok: false, error: "quote-line-ambiguous" });
+    });
+  });
 });

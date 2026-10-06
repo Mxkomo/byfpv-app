@@ -95,3 +95,27 @@ preuve dans sa ligne, les titres de variantes, ce que le pipeline proposait et
 toutes les lignes des sources qui énoncent le champ. Je relirai chaque cas
 contre la source enregistrée et je rendrai le taux d'erreur par type de
 décision.
+
+## Correctif pendant la revue (2026-10-06) : « Bandwidth: 500 MHz (5.55 – 6.05 GHz) »
+
+La page BETAFPV Pagoda 2 (L033, L034) écrit la bande avec sa largeur. Le
+garde-fou « plusieurs valeurs sur la ligne » voyait aussi « 500 MHz » et
+refusait la plage. Le parseur reconnaît maintenant ce seul cas : une largeur
+écrite à côté de la plage qu'elle couvre, dans un ordre ou dans l'autre, avec
+ou sans parenthèses. Si la largeur égale max − min (tolérance 1 %), la plage
+est la valeur. Si elle ne correspond pas, la ligne reste refusée. Une largeur
+seule sous 1 GHz (« Bandwidth: 500 MHz ») n'est plus lue comme une bande, et
+une fréquence centrale ne l'est toujours pas.
+
+Réévaluation du lot (`import-review-candidates.ts … --apply --reevaluate`) :
+seules les colonnes du pipeline sont recalculées. Une empreinte des décisions,
+des statuts de fiche et du journal, identique avant et après, montre que rien
+d'autre n'a bougé ; une sauvegarde a été prise avant.
+
+- **2 fiches, 2 champs** : bande des Pagoda 2 RP-SMA (L033) et SMA (L034),
+  « refusé » → « prouvé — fabricant » 5550–6050 MHz.
+- Aucun autre champ ne change : les 9 bandes TrueRC « 5.5Hz-6.1GHz » restent
+  refusées.
+- Le lot compte maintenant 87 champs prouvés (85 avant) et 43 candidats (45).
+- Rejeu des pilotes : 29/29, aucune erreur acceptée. Évaluation des antennes
+  inchangée (bande 24/26, 0 valeur fausse acceptée).

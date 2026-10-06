@@ -35,6 +35,17 @@ describe("parseSpecQuote: values stated once", () => {
     ["frequencyRangeMhz", "Bandwidth：4.9GHz~5.3GHz", { minMhz: 4900, maxMhz: 5300 }],
     ["frequencyRangeMhz", "Frequency : 4900 MHz ~5900 MHz", { minMhz: 4900, maxMhz: 5900 }],
     ["frequencyRangeMhz", "5.8G antenna, Frequency: 5650-5950MHz", { minMhz: 5650, maxMhz: 5950 }],
+    // A band width next to the range it spans (BETAFPV Pagoda 2 page, real
+    // lot of 2026-10-06), in the writings met: dash long or short, spaces,
+    // MHz or GHz, with or without parentheses, width first or last.
+    ["frequencyRangeMhz", "Bandwidth: 500 MHz (5.55 – 6.05 GHz)", { minMhz: 5550, maxMhz: 6050 }],
+    ["frequencyRangeMhz", "Bandwidth: 500 MHz (5.55 - 6.05 GHz)", { minMhz: 5550, maxMhz: 6050 }],
+    ["frequencyRangeMhz", "Bandwidth: 500MHz(5.55-6.05GHz)", { minMhz: 5550, maxMhz: 6050 }],
+    ["frequencyRangeMhz", "Bandwidth: 500 MHz 5.55–6.05 GHz", { minMhz: 5550, maxMhz: 6050 }],
+    ["frequencyRangeMhz", "Bandwidth: 500 MHz (5550 – 6050 MHz)", { minMhz: 5550, maxMhz: 6050 }],
+    ["frequencyRangeMhz", "Bandwidth: 0.5 GHz (5.55 – 6.05 GHz)", { minMhz: 5550, maxMhz: 6050 }],
+    ["frequencyRangeMhz", "Bandwidth: 5.55 – 6.05 GHz (500 MHz)", { minMhz: 5550, maxMhz: 6050 }],
+    ["frequencyRangeMhz", "Bandwidth: 5.5-6.0GHz, 500MHz", { minMhz: 5500, maxMhz: 6000 }],
     ["connector", "IPEX RHCP （Soft）", "u.fl"],
     ["connector", "Antenna 1(IPEX)", "u.fl"],
     ["connector", "IPEX-1(UFL) Tube", "u.fl"],
@@ -126,6 +137,9 @@ describe("parseSpecQuote: never resolves a quote that states several values", ()
     ["polarization", "Polarization:RHCP/LHCP", AMBIGUOUS],
     ["frequencyRangeMhz", "1.3G / 2.4G / 5.8G", AMBIGUOUS],
     ["frequencyRangeMhz", "4.9G antenna, Bandwidth: 5.5G~6GHz", AMBIGUOUS],
+    // A width that does not match the range is a second, conflicting value.
+    ["frequencyRangeMhz", "Bandwidth: 400 MHz (5.55 – 6.05 GHz)", AMBIGUOUS],
+    ["frequencyRangeMhz", "Bandwidth: 5.55 – 6.05 GHz (600 MHz)", AMBIGUOUS],
     ["kv", "KV: 1855KV / 2755KV", AMBIGUOUS],
     ["kv", "KV: 1860kV/1960KV", AMBIGUOUS],
     ["gyro", "IMU - MPU6000 (V1.3), ICM-42688-P (V1.5)", AMBIGUOUS],
@@ -150,6 +164,9 @@ describe("parseSpecQuote: refuses what is not the field", () => {
     ["frequencyMhz", "Weight: 140g", NONE],
     ["frequencyRangeMhz", "Weight: 140g", NONE],
     ["frequencyRangeMhz", "Center Frequency：5.1GHz", NONE],
+    // A width alone, or with a centre frequency, is never a band.
+    ["frequencyRangeMhz", "Bandwidth: 500 MHz", NONE],
+    ["frequencyRangeMhz", "Bandwidth: 500 MHz, Center Frequency: 5.8GHz", NONE],
     ["frequencyRangeMhz", "Max Frequency Band: 5945MHz", NONE],
     ["continuousCurrentA", "Continuous current now reaches 220A across all channels", NONE],
     ["continuousCurrentA", "BEC: 5V 2A", NONE],

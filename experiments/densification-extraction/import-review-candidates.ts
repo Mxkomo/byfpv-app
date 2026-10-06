@@ -4,6 +4,10 @@
 //
 //   node --conditions=react-server --import tsx experiments/densification-extraction/import-review-candidates.ts \
 //     --batch pilote-moteurs-2026-10 --ids N20,N21,…   [--model opus --run 1] [--apply]
+//   --reevaluate (with --apply): for fiches ALREADY in the batch, recompute
+//     the pipeline's columns only (consolidated status/value, candidate
+//     claims) with the current verifier; the reviewer's decisions, the fiche
+//     status and the event log are never touched.
 //   or, for a real lot built by discover-antennas.ts (all its sources):
 //     --batch lot-antennes-mmcx-2026-10 --lot antennes-mmcx-2026-10 --raw-tag extract-v3 [--apply]
 //
@@ -41,6 +45,15 @@ function arg(name: string, fallback: string | null = null) {
   return index >= 0 ? process.argv[index + 1]! : fallback;
 }
 
+// jsonb reorders object keys: compare values key-order-insensitively.
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson((value as Record<string, unknown>)[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
 async function main() {
   const batch = arg("batch");
   const lot = arg("lot");
@@ -48,6 +61,8 @@ async function main() {
   const model = arg("model", "opus")!;
   const run = arg("run", "1")!;
   const apply = process.argv.includes("--apply");
+  const reevaluate = process.argv.includes("--reevaluate");
+  const changes: string[] = [];
   selectParsers("quote");
   const all = JSON.parse(
     await readFile(lot ? path.join(DIR, "lots", `${lot}.json`) : path.join(DIR, "sources.json"), "utf8"),
@@ -131,6 +146,49 @@ async function main() {
         const existing = await transaction`
           select id from private.review_candidates where batch = ${batch} and target_label = ${label}
         `;
+        if (existing.length && reevaluate) {
+          const candidateId = existing[0]!.id as string;
+          const docs = (await transaction`
+            select id, source_key from private.review_candidate_documents where candidate_id = ${candidateId}
+          `) as Array<{ id: string; source_key: string }>;
+          const documentIdOf = new Map(docs.map((doc) => [doc.source_key, doc.id]));
+          const [{ status }] = (await transaction`select status from private.review_candidates where id = ${candidateId}`) as Array<{ status: string }>;
+          for (const field of fields) {
+            const [before] = (await transaction`
+              select consolidated_status, consolidated_value, claims, decision, decided_value
+              from private.review_candidate_fields where candidate_id = ${candidateId} and field = ${field.definition.field}
+            `) as Array<{ consolidated_status: string; consolidated_value: unknown; claims: unknown[]; decision: string | null; decided_value: unknown }>;
+            if (!before) continue;
+            const claims = field.claims.map((claim) => ({
+              documentId: documentIdOf.get(claim.sourceId),
+              value: claim.value,
+              quote: claim.quote,
+              quoteStart: claim.quoteStart,
+              quoteEnd: claim.quoteEnd,
+              verdict: claim.verdict,
+              reason: claim.reason,
+            }));
+            const same =
+              before.consolidated_status === field.status &&
+              stableJson(before.consolidated_value ?? null) === stableJson(field.value ?? null) &&
+              JSON.stringify(before.claims.map((claim) => [(claim as { verdict: string }).verdict, (claim as { reason: string | null }).reason])) ===
+                JSON.stringify(claims.map((claim) => [claim.verdict, claim.reason]));
+            if (same) continue;
+            await transaction`
+              update private.review_candidate_fields
+              set consolidated_status = ${field.status},
+                  consolidated_value = ${field.value === null ? null : transaction.json(field.value as never)},
+                  claims = ${transaction.json(claims as never)}
+              where candidate_id = ${candidateId} and field = ${field.definition.field}
+            `;
+            const line = `${label} [fiche ${status}] · ${field.definition.field} : ${before.consolidated_status} → ${field.status} ${JSON.stringify(field.value)}${
+              before.decision ? ` — décision déjà prise conservée : ${before.decision} ${JSON.stringify(before.decided_value)}` : " — sans décision"
+            }`;
+            changes.push(line);
+            console.log(`  ↻ ${line}`);
+          }
+          return;
+        }
         if (existing.length) {
           console.log("  déjà importée, laissée telle quelle");
           return;
@@ -176,6 +234,7 @@ async function main() {
         console.log(`  importée (${candidate!.id})`);
       });
     }
+    if (reevaluate) console.log(`\nRéévaluation : ${changes.length} champ(s) modifié(s)`);
   } finally {
     await sql.end();
   }

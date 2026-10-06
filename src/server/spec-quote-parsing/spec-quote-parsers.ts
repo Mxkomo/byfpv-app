@@ -163,8 +163,40 @@ function inFrequencyBounds(mhz: number) {
   return Number.isFinite(mhz) && mhz >= FREQUENCY_RANGE_BOUNDS_MHZ[0] && mhz <= FREQUENCY_RANGE_BOUNDS_MHZ[1];
 }
 
+// "Bandwidth: 500 MHz (5.55 – 6.05 GHz)": a band WIDTH written next to the
+// range it spans. When the width equals max − min (rounding tolerance), it is
+// the same statement and only the range is kept; otherwise the width stays
+// and reads as a second value (ambiguous, refused). Only this adjacent
+// "width + range" form, in either order, with or without parentheses.
+const RANGE_PARTS = String.raw`(\d+(?:\.\d+)?)\s*(ghz|mhz|g)?\s*(?:-|~|to)\s*(\d+(?:\.\d+)?)\s*(ghz|mhz|g)\b`;
+const WIDTH_THEN_RANGE = new RegExp(String.raw`\b(\d+(?:\.\d+)?)\s*(ghz|mhz)\s*[(,]?\s*${RANGE_PARTS}\s*\)?`, "g");
+const RANGE_THEN_WIDTH = new RegExp(String.raw`\b${RANGE_PARTS}\s*[(,]?\s*(\d+(?:\.\d+)?)\s*(ghz|mhz)\b\s*\)?`, "g");
+
+function widthMatchesRange(width: string, widthUnit: string, low: string, lowUnit: string | undefined, high: string, highUnit: string) {
+  const widthMhz = toMhz(num(width), widthUnit);
+  const span = toMhz(num(high), highUnit) - toMhz(num(low), lowUnit ?? highUnit);
+  return Number.isFinite(widthMhz) && span > 0 && Math.abs(widthMhz - span) <= Math.max(1, widthMhz * 0.01);
+}
+
+function dropConsistentBandWidths(text: string) {
+  return text
+    .replace(WIDTH_THEN_RANGE, (whole, width: string, widthUnit: string, low: string, lowUnit: string | undefined, high: string, highUnit: string) =>
+      widthMatchesRange(width, widthUnit, low, lowUnit, high, highUnit) ? ` ${low}${lowUnit ?? ""}-${high}${highUnit} ` : whole,
+    )
+    .replace(RANGE_THEN_WIDTH, (whole, low: string, lowUnit: string | undefined, high: string, highUnit: string, width: string, widthUnit: string) =>
+      widthMatchesRange(width, widthUnit, low, lowUnit, high, highUnit) ? ` ${low}${lowUnit ?? ""}-${high}${highUnit} ` : whole,
+    );
+}
+
+// "Bandwidth: 500 MHz" with no range on the line: a width, not a band (no
+// video band is below 1 GHz). With a range, dropConsistentBandWidths decides.
+const LONE_BAND_WIDTH = /\bband\s*-?\s*width\s*:?\s*(\d+(?:\.\d+)?)\s*mhz\b/g;
+
 function parseFrequencyRange(quote: string): SpecQuoteParse {
-  const text = quote.replace(QUALIFIED_FREQUENCY, " ");
+  let text = dropConsistentBandWidths(quote.replace(QUALIFIED_FREQUENCY, " "));
+  if (!new RegExp(RANGE_WITH_UNIT.source).test(text)) {
+    text = text.replace(LONE_BAND_WIDTH, (whole, width: string) => (num(width) < 1000 ? " " : whole));
+  }
   const ranges: FrequencyRangeMhz[] = [];
   const points: number[] = [];
   const addRange = (low: number, high: number) => {
