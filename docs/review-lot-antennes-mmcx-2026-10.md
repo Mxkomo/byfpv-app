@@ -282,3 +282,7 @@ vérifiée par le parseur. Décision à prendre (voir le compte rendu).
 - **Fiches qui restent bloquées par ce garde-fou : aucune.** Les 47 sources
   enregistrées du lot nomment leur cible, et la correction de la bande de
   L020 depuis studiosport.fr passe : 5500–6100, citation vérifiée.
+
+**À faire à la publication revue → catalogue** (décision du 2026-10-06) :
+définir le format des noms affichés du catalogue. Les fiches affichent encore
+le titre de la boutique (`target_label`), alors que le modèle est déjà court.
