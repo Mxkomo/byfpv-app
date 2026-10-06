@@ -167,10 +167,11 @@ export function decideReviewField(input: {
         write: {
           decision: "accepted",
           decidedValue: pin.value,
-          humanQuote: `Variante Shopify : ${pin.titles.join(" ; ")}`,
+          humanQuote:
+            pin.from === "variants" ? `Variante Shopify : ${pin.titles.join(" ; ")}` : `Titre du produit Shopify : ${pin.titles[0]}`,
           humanQuoteDocumentId: pin.documentId,
           humanQuoteVerified: true,
-          eventPayload: { action: "accept-variant", variantTitles: pin.titles },
+          eventPayload: { action: "accept-variant", from: pin.from, variantTitles: pin.titles },
         },
       };
     }

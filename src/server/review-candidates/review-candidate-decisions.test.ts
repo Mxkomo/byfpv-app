@@ -375,4 +375,50 @@ describe("decideReviewField", () => {
       ).toMatchObject({ ok: false, error: "quote-line-ambiguous" });
     });
   });
+
+  describe("target variant from the product title (listing sold in one polarization)", () => {
+    const polarization = getReviewFieldDefinition("video-antenna", "polarization")!;
+    const blaze = (title: string, variantTitles: string[] | null): ReviewCandidateDocument => ({
+      ...document,
+      id: "doc-l018",
+      url: "https://newbeedrone.com/products/truerc-blaze-5-8-singularity-mmcx-90-deg-antenna-lhcp",
+      text: `${title}\nWith its Left-Hand Circular Polarization (LHCP) , the Blaze antenna minimizes interference\nPolarization: RHCP or LHCP`,
+      variantTitles,
+    });
+    const target = { category: "video-antenna" as const, identity: { brand: "TrueRC", model: "Blaze 5.8 Singularity MMCX 90 Deg. Antenna LHCP", variant: { connector: "mmcx", polarization: "lhcp" } } };
+    const undecided = field({ field: "polarization", consolidatedStatus: "rejected-candidate", consolidatedValue: null });
+    const decide = (documents: ReviewCandidateDocument[], candidate: { category: "video-antenna"; identity: Record<string, unknown> } = target) =>
+      decideReviewField({ candidate, definition: polarization, field: undecided, documents, action: { action: "accept-variant" } });
+
+    it("retains the polarization the product title states when no variant title carries one", () => {
+      expect(decide([blaze("TrueRC Blaze 5.8 Singularity MMCX 90 Deg. Antenna LHCP", ["White", "Green", "Blue", "Red"])])).toMatchObject({
+        ok: true,
+        write: { decidedValue: "lhcp", humanQuote: "Titre du produit Shopify : TrueRC Blaze 5.8 Singularity MMCX 90 Deg. Antenna LHCP" },
+      });
+      expect(decide([blaze("CHERRY ANTENNA RPSMA (LHCP PC)", ["Default Title"])])).toMatchObject({ ok: true, write: { decidedValue: "lhcp" } });
+    });
+
+    it("refuses a title stating both polarizations, or none", () => {
+      expect(decide([blaze("Cherry Antenna UFL (LHCP/RHCP PC)", ["Default Title"])])).toEqual({ ok: false, error: "no-target-variant" });
+      expect(decide([blaze("GEPRC Momoda2 4.9G Antenna", ["Default Title"])])).toEqual({ ok: false, error: "no-target-variant" });
+    });
+
+    it("refuses a title contradicting the fiche's key, and never reads an HTML page's first line", () => {
+      expect(decide([blaze("TrueRC Blaze 5.8 Singularity MMCX 90 Deg. Antenna RHCP", ["White", "Green"])])).toEqual({ ok: false, error: "no-target-variant" });
+      expect(decide([blaze("TrueRC Blaze 5.8 Singularity MMCX 90 Deg. Antenna LHCP", null)])).toEqual({ ok: false, error: "no-target-variant" });
+    });
+
+    it("lets variant titles that carry the field win over the product title", () => {
+      expect(decide([blaze("Antenna LHCP", ["RHCP / Standard", "RHCP / Extended"])])).toEqual({ ok: false, error: "no-target-variant" });
+    });
+
+    it("needs the fiche's key to name the field", () => {
+      expect(
+        decide([blaze("TrueRC Blaze 5.8 Singularity MMCX 90 Deg. Antenna LHCP", ["White"])], {
+          category: "video-antenna",
+          identity: { brand: "TrueRC", model: "Blaze", variant: { connector: "mmcx" } },
+        }),
+      ).toEqual({ ok: false, error: "no-target-variant" });
+    });
+  });
 });

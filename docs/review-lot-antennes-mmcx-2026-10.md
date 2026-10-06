@@ -162,3 +162,41 @@ Proposition, à confirmer avant toute modification :
    Elle s'ajoute au vocabulaire de la revue et de l'extraction ; au catalogue,
    la polarisation est un texte libre que le moteur de compatibilité n'utilise
    pas.
+
+## Polarisation non détectée : diagnostic par fiche (2026-10-06)
+
+Fiches dont la polarisation n'est pas prouvée, classées selon les trois cas :
+
+- **Cas 1, la source ne la mentionne pas** : « Inconnu » est la bonne décision.
+  - **L010** Maple Wireless : seulement fréquence et connecteurs.
+  - **L029** TrueRC D-POLE : « dipole design », sans polarisation écrite, et le
+    gain est en dBic.
+  - **L041** Cherry2 4.9G : titre et option seulement.
+  - **L042** « Circular Polar » : circulaire, sans le sens (RHCP ou LHCP).
+
+  Sur ces 4 fiches, l'écran ne propose ni « Corriger » ni la variante : c'est
+  voulu.
+- **Cas 2, la polarisation est dans le titre du produit Shopify mais la
+  décision « variante de la fiche » n'était pas proposée** : L005, L006, L018,
+  L019, L043. Leurs variantes structurées ne portent pas de polarisation
+  (« Default Title » ou couleurs), et la décision ne lisait que les titres de
+  variantes.
+  - **Corrigé** : quand aucune variante ne porte le champ, la décision lit le
+    titre du produit (JSON produit), seulement s'il énonce une seule valeur et
+    qu'elle égale la clé de la fiche. Les titres de variantes restent
+    prioritaires quand ils portent le champ.
+  - Restent refusés : un titre à deux polarisations (« LHCP/RHCP »), un titre
+    sans polarisation, un titre contraire à la clé, une page HTML.
+  - « Retenir le candidat » (avec la case) marchait déjà sur ces fiches.
+    « Corriger » par le titre reste refusé par le garde-fou d'axe de variante,
+    parce que la page écrit aussi « Polarization: LHCP or RHCP » pour la gamme.
+- **Cas 3, forme que le parseur ne relit pas** : aucune dans le lot. Les lignes
+  non lues sont :
+  - « circular polarization » sans le sens ;
+  - « Choose Polarization » ;
+  - « Clear indication of polarization direction » ;
+  - « Polarization : Vertical » de la Pagoda 2, qui écrit RHCP ailleurs.
+
+Rejeu des pilotes : 29/29, aucune erreur acceptée. Réévaluation `--reevaluate` :
+0 champ modifié (le correctif touche la décision de revue, pas ce que le
+pipeline prouve) ; empreinte des décisions, statuts et journal identique.

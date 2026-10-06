@@ -243,7 +243,9 @@ function FieldCard({
                 Retenir {formatReviewFieldValue(definition, variantPin.value)} (variante de la fiche)
               </button>
               <span>
-                Lu dans les variantes structurées de {documentsById.get(variantPin.documentId)?.domain} :{" "}
+                {variantPin.from === "variants"
+                  ? `Lu dans les variantes structurées de ${documentsById.get(variantPin.documentId)?.domain} : `
+                  : `Lu dans le titre du produit (${documentsById.get(variantPin.documentId)?.domain}), ses variantes ne portant pas ce champ : `}
                 {variantPin.titles.map((title) => `« ${title} »`).join(", ")}
               </span>
             </form>

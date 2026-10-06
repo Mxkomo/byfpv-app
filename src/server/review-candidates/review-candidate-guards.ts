@@ -90,14 +90,32 @@ export function fieldStatements(field: SpecQuoteField, documents: readonly Revie
   );
 }
 
-export type TargetVariantPin = Readonly<{ value: unknown; documentId: string; titles: readonly string[] }>;
+export type TargetVariantPin = Readonly<{
+  value: unknown;
+  documentId: string;
+  titles: readonly string[];
+  // "variants": read from the structured variant titles; "product-title":
+  // from the Shopify product title, when no variant title carries the field.
+  from: "variants" | "product-title";
+}>;
+
+function parsedValue(field: string, text: string) {
+  const parsed = parseSpecQuote(field as SpecQuoteField, text);
+  return parsed.kind === "value" ? parsed.value : undefined;
+}
 
 // "Target variant" decision (after the antenna pilot: a right "rhcp" whose
 // only quote was the option list "LHCP | RHCP"). On a variant-axis field, the
-// value is read from a source's structured variant titles that match the
-// target's variant key — never chosen by the reviewer. Every source with
-// structured variants that pins the field must agree, and the pin must equal
-// the target key's own value for the field when it has one.
+// value is read from a source's STRUCTURED Shopify data — never chosen by
+// the reviewer:
+//   - the variant titles that match the target's variant key, when they
+//     carry the field (pinVariantValue, the verifier's own rule);
+//   - otherwise the product title (product JSON, first line of the stored
+//     Shopify text) when NO variant title carries the field: a listing sold in
+//     one polarization ("… Antenna LHCP", variants "White | Green | …"). Only
+//     when the title states exactly one value and the target key names it.
+// Every source that pins the field must agree, and the pin must equal the
+// target key's own value for the field when it has one.
 export function targetVariantPin(input: {
   category: ReviewCandidateCategory;
   field: string;
@@ -108,13 +126,20 @@ export function targetVariantPin(input: {
   const key = targetIdentity(input.identity)?.variant;
   if (!definition?.variantAxis || !key || Object.keys(key).length === 0) return null;
   selectParsers("quote");
-  const pins = input.documents.flatMap((document) => {
-    const pin = document.variantTitles?.length ? pinVariantValue(input.category, input.field, document.variantTitles, key) : null;
-    return pin ? [{ value: pin.value, documentId: document.id, titles: pin.titles }] : [];
+  const pins = input.documents.flatMap((document): TargetVariantPin[] => {
+    const titles = document.variantTitles;
+    if (!titles?.length) return [];
+    if (titles.some((title) => parsedValue(input.field, title) !== undefined)) {
+      const pin = pinVariantValue(input.category, input.field, titles, key);
+      return pin ? [{ value: pin.value, documentId: document.id, titles: pin.titles, from: "variants" }] : [];
+    }
+    const productTitle = document.text.split("\n")[0]?.trim() ?? "";
+    const value = parsedValue(input.field, productTitle);
+    if (value === undefined || !(input.field in key)) return [];
+    return [{ value, documentId: document.id, titles: [productTitle], from: "product-title" }];
   });
   const first = pins[0];
   if (!first || pins.some((pin) => !sameValue(pin.value, first.value))) return null;
   if (input.field in key && !sameValue(key[input.field], first.value)) return null;
   return first;
 }
-
