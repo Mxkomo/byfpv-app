@@ -1,0 +1,952 @@
+[
+ {
+  "id": "L001",
+  "slug": "antennes-mmcx-2026-10:rushfpv-cherry2-antenna-y-type-5-8g-lhcp-rhcp-pair:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "RushFPV CHERRY2 ANTENNA Y-Type 5.8G (LHCP/RHCP PC), MMCX, LHCP",
+  "url": "https://rushfpv.net/products/rushfpv-cherry2-antenna-y-type-5-8g-lhcp-rhcp-pair",
+  "kind": "shopify",
+  "identity": {
+   "brand": "RushFPV",
+   "model": "CHERRY2 ANTENNA Y-Type 5.8G (LHCP/RHCP PC)",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://rushfpv.net",
+  "variantTitles": [
+   "Y type MMCX-JW / LHCP(PC)"
+  ]
+ },
+ {
+  "id": "L002",
+  "slug": "antennes-mmcx-2026-10:rushfpv-cherry2-antenna-y-type-5-8g-lhcp-rhcp-pair:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "RushFPV CHERRY2 ANTENNA Y-Type 5.8G (LHCP/RHCP PC), MMCX, RHCP",
+  "url": "https://rushfpv.net/products/rushfpv-cherry2-antenna-y-type-5-8g-lhcp-rhcp-pair",
+  "kind": "shopify",
+  "identity": {
+   "brand": "RushFPV",
+   "model": "CHERRY2 ANTENNA Y-Type 5.8G (LHCP/RHCP PC)",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://rushfpv.net",
+  "variantTitles": [
+   "Y type MMCX-JW / RHCP(PC)"
+  ]
+ },
+ {
+  "id": "L003",
+  "slug": "antennes-mmcx-2026-10:flyfishrc-osprey-5-8ghz-90mm-mmcx-90-degree-antenna-rhcp-90mm:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "Flyfish RC Osprey 5.8Ghz 90mm MMCX 90 Degree Antenna - RHCP 90mm, MMCX, RHCP",
+  "url": "https://pyrodrone.com/products/flyfishrc-osprey-5-8ghz-90mm-mmcx-90-degree-antenna-rhcp-90mm",
+  "kind": "shopify",
+  "identity": {
+   "brand": "Flyfish",
+   "model": "RC Osprey 5.8Ghz 90mm MMCX 90 Degree Antenna - RHCP 90mm",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://pyrodrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L004",
+  "slug": "antennes-mmcx-2026-10:foxeer-lollipop-v4-omnidirectional-antenna-1:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "Foxeer Lollipop V4 Omnidirectional Antenna, MMCX, LHCP",
+  "url": "https://newbeedrone.com/products/foxeer-lollipop-v4-omnidirectional-antenna-1",
+  "kind": "shopify",
+  "identity": {
+   "brand": "Foxeer",
+   "model": "Lollipop V4 Omnidirectional Antenna",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://newbeedrone.com",
+  "variantTitles": [
+   "MMCX Straight / LHCP / Black",
+   "MMCX-TS / LHCP / Black",
+   "MMCX-TL / LHCP / Black",
+   "MMCX 90 Degree / LHCP / Black"
+  ]
+ },
+ {
+  "id": "L005",
+  "slug": "antennes-mmcx-2026-10:geprc-peano-5-8ghz-90-degree-mmcx-antenna-lhcp-2-pcs:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "GEPRC Peano 5.8GHz 90 Degree MMCX Antenna - LHCP - (2 Pcs.), MMCX, LHCP",
+  "url": "https://pyrodrone.com/products/geprc-peano-5-8ghz-90-degree-mmcx-antenna-lhcp-2-pcs",
+  "kind": "shopify",
+  "identity": {
+   "brand": "GEPRC",
+   "model": "Peano 5.8GHz 90 Degree MMCX Antenna - LHCP - (2 Pcs.)",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://pyrodrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L006",
+  "slug": "antennes-mmcx-2026-10:geprc-peano-5-8ghz-90-degree-mmcx-antenna-rhcp:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "GEPRC Peano 5.8GHz 90 Degree MMCX Antenna - RHCP - (2 Pcs.), MMCX, RHCP",
+  "url": "https://pyrodrone.com/products/geprc-peano-5-8ghz-90-degree-mmcx-antenna-rhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "GEPRC",
+   "model": "Peano 5.8GHz 90 Degree MMCX Antenna - RHCP - (2 Pcs.)",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://pyrodrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L007",
+  "slug": "antennes-mmcx-2026-10:geprc-peano-5-8ghz-antenna:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "GEPRC Peano 5.8GHz Antenna, MMCX, LHCP",
+  "url": "https://newbeedrone.com/products/geprc-peano-5-8ghz-antenna",
+  "kind": "shopify",
+  "identity": {
+   "brand": "GEPRC",
+   "model": "Peano 5.8GHz Antenna",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://newbeedrone.com",
+  "variantTitles": [
+   "LHCP / MMCX (110mm)"
+  ]
+ },
+ {
+  "id": "L008",
+  "slug": "antennes-mmcx-2026-10:geprc-peano-5-8ghz-antenna:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "GEPRC Peano 5.8GHz Antenna, MMCX, RHCP",
+  "url": "https://newbeedrone.com/products/geprc-peano-5-8ghz-antenna",
+  "kind": "shopify",
+  "identity": {
+   "brand": "GEPRC",
+   "model": "Peano 5.8GHz Antenna",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://newbeedrone.com",
+  "variantTitles": [
+   "RHCP / MMCX (110mm)"
+  ]
+ },
+ {
+  "id": "L009",
+  "slug": "antennes-mmcx-2026-10:lumenier-axii-2-mmcx-5-8ghz-antenna-choose-polarization:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "Lumenier AXII 2 MMCX 5.8GHz Antenna - Choose Polarization, MMCX, LHCP",
+  "url": "https://www.racedayquads.com/products/lumenier-axii-2-mmcx-5-8ghz-antenna-choose-polarization",
+  "kind": "shopify",
+  "identity": {
+   "brand": "Lumenier",
+   "model": "AXII 2 MMCX 5.8GHz Antenna - Choose Polarization",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://www.racedayquads.com",
+  "variantTitles": [
+   "LHCP"
+  ]
+ },
+ {
+  "id": "L010",
+  "slug": "antennes-mmcx-2026-10:maple-wireless-dji-digital-air-unit-tx-antenna:mmcx:na",
+  "category": "video-antenna",
+  "target": "Maple Wireless DJI Digital Air Unit TX Antenna, MMCX",
+  "url": "https://newbeedrone.com/products/maple-wireless-dji-digital-air-unit-tx-antenna",
+  "kind": "shopify",
+  "identity": {
+   "brand": "Maple Wireless",
+   "model": "DJI Digital Air Unit TX Antenna",
+   "variant": {
+    "connector": "mmcx"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://newbeedrone.com",
+  "variantTitles": [
+   "MMCX-L-8.2CM",
+   "MMCX-L-12CM",
+   "MMCX-L-14CM"
+  ]
+ },
+ {
+  "id": "L011",
+  "slug": "antennes-mmcx-2026-10:rushfpv-cherry-antenna-mmcx-j-straight-lhcp:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "RushFPV Cherry Antenna MMCX-J Straight MMCX Connector LHCP, MMCX, LHCP",
+  "url": "https://newbeedrone.com/products/rushfpv-cherry-antenna-mmcx-j-straight-lhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "RushFPV",
+   "model": "Cherry Antenna MMCX-J Straight MMCX Connector LHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://newbeedrone.com",
+  "variantTitles": [
+   "LHCP"
+  ]
+ },
+ {
+  "id": "L012",
+  "slug": "antennes-mmcx-2026-10:rushfpv-cherry-antenna-mmcx-j-straight-rhcp:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "RushFPV Cherry Antenna MMCX-J Straight MMCX Connector RHCP, MMCX, RHCP",
+  "url": "https://newbeedrone.com/products/rushfpv-cherry-antenna-mmcx-j-straight-rhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "RushFPV",
+   "model": "Cherry Antenna MMCX-J Straight MMCX Connector RHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://newbeedrone.com",
+  "variantTitles": [
+   "RHCP"
+  ]
+ },
+ {
+  "id": "L013",
+  "slug": "antennes-mmcx-2026-10:rushfpv-cherry-antenna-mmcx-jw-lhcp:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "RushFPV Cherry Antenna MMCX-JW LHCP, MMCX, LHCP",
+  "url": "https://newbeedrone.com/products/rushfpv-cherry-antenna-mmcx-jw-lhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "RushFPV",
+   "model": "Cherry Antenna MMCX-JW LHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://newbeedrone.com",
+  "variantTitles": [
+   "LHCP"
+  ]
+ },
+ {
+  "id": "L014",
+  "slug": "antennes-mmcx-2026-10:rushfpv-cherry-antenna-mmcx-jw-rhcp:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "RushFPV Cherry Antenna MMCX-JW RHCP, MMCX, RHCP",
+  "url": "https://newbeedrone.com/products/rushfpv-cherry-antenna-mmcx-jw-rhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "RushFPV",
+   "model": "Cherry Antenna MMCX-JW RHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://newbeedrone.com",
+  "variantTitles": [
+   "RHCP"
+  ]
+ },
+ {
+  "id": "L015",
+  "slug": "antennes-mmcx-2026-10:tbs-airscrew-5-8ghz-mmcx-antenna-rhcp:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "TBS Airscrew 5.8GHz MMCX Antenna - RHCP, MMCX, RHCP",
+  "url": "https://www.racedayquads.com/products/tbs-airscrew-5-8ghz-mmcx-antenna-rhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TBS",
+   "model": "Airscrew 5.8GHz MMCX Antenna - RHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://www.racedayquads.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L016",
+  "slug": "antennes-mmcx-2026-10:tbs-triumph-pro-lhcp-mmcx:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "TBS TRIUMPH PRO - LHCP (MMCX), MMCX, LHCP",
+  "url": "https://newbeedrone.com/products/tbs-triumph-pro-lhcp-mmcx",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TBS",
+   "model": "TRIUMPH PRO - LHCP (MMCX)",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://newbeedrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L017",
+  "slug": "antennes-mmcx-2026-10:tbs-triumph-pro-rhcp-mmcx:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "TBS TRIUMPH PRO - RHCP (MMCX), MMCX, RHCP",
+  "url": "https://newbeedrone.com/products/tbs-triumph-pro-rhcp-mmcx",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TBS",
+   "model": "TRIUMPH PRO - RHCP (MMCX)",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://newbeedrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L018",
+  "slug": "antennes-mmcx-2026-10:truerc-blaze-5-8-singularity-mmcx-90-deg-antenna-lhcp:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "TrueRC Blaze 5.8 Singularity MMCX 90 Deg. Antenna LHCP, MMCX, LHCP",
+  "url": "https://newbeedrone.com/products/truerc-blaze-5-8-singularity-mmcx-90-deg-antenna-lhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TrueRC",
+   "model": "Blaze 5.8 Singularity MMCX 90 Deg. Antenna LHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://newbeedrone.com",
+  "variantTitles": [
+   "White",
+   "Green",
+   "Blue",
+   "Red"
+  ]
+ },
+ {
+  "id": "L019",
+  "slug": "antennes-mmcx-2026-10:truerc-blaze-5-8-singularity-mmcx-90-deg-long-antenna-lhcp:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "TrueRC Blaze 5.8 Singularity MMCX 90 Deg. Long Antenna LHCP, MMCX, LHCP",
+  "url": "https://newbeedrone.com/products/truerc-blaze-5-8-singularity-mmcx-90-deg-long-antenna-lhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TrueRC",
+   "model": "Blaze 5.8 Singularity MMCX 90 Deg. Long Antenna LHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://newbeedrone.com",
+  "variantTitles": [
+   "White",
+   "Green",
+   "Blue",
+   "Red"
+  ]
+ },
+ {
+  "id": "L020",
+  "slug": "antennes-mmcx-2026-10:truerc-core-5-8ghz-85mm-mmcx-90-antenna-grey-rhcp:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "TrueRC Core 5.8GHz 85mm MMCX 90° Antenna - Grey - RHCP, MMCX, RHCP",
+  "url": "https://www.racedayquads.com/products/truerc-core-5-8ghz-85mm-mmcx-90-antenna-grey-rhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TrueRC",
+   "model": "Core 5.8GHz 85mm MMCX 90° Antenna - Grey - RHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://www.racedayquads.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L021",
+  "slug": "antennes-mmcx-2026-10:truerc-core-5-8ghz-90-mmcx-125mm-fpv-antenna-rhcp-1:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "TrueRC CORE 5.8GHz 90°-MMCX 125mm FPV Antenna - LHCP, MMCX, LHCP",
+  "url": "https://pyrodrone.com/products/truerc-core-5-8ghz-90-mmcx-125mm-fpv-antenna-rhcp-1",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TrueRC",
+   "model": "CORE 5.8GHz 90°-MMCX 125mm FPV Antenna - LHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://pyrodrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L022",
+  "slug": "antennes-mmcx-2026-10:truerc-core-5-8ghz-90-mmcx-85mm-fpv-antenna-lhcp:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "TrueRC CORE 5.8GHz 90°-MMCX 85mm FPV Antenna - LHCP, MMCX, LHCP",
+  "url": "https://pyrodrone.com/products/truerc-core-5-8ghz-90-mmcx-85mm-fpv-antenna-lhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TrueRC",
+   "model": "CORE 5.8GHz 90°-MMCX 85mm FPV Antenna - LHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://pyrodrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L023",
+  "slug": "antennes-mmcx-2026-10:truerc-core-5-8ghz-mmcx-85mm-fpv-antenna-lhcp:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "TrueRC CORE 5.8GHz MMCX 85mm FPV Antenna - LHCP, MMCX, LHCP",
+  "url": "https://pyrodrone.com/products/truerc-core-5-8ghz-mmcx-85mm-fpv-antenna-lhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TrueRC",
+   "model": "CORE 5.8GHz MMCX 85mm FPV Antenna - LHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://pyrodrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L024",
+  "slug": "antennes-mmcx-2026-10:truerc-core-5-8ghz-mmcx-85mm-fpv-antenna-rhcp:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "TrueRC CORE 5.8GHz MMCX 85mm FPV Antenna - RHCP, MMCX, RHCP",
+  "url": "https://pyrodrone.com/products/truerc-core-5-8ghz-mmcx-85mm-fpv-antenna-rhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TrueRC",
+   "model": "CORE 5.8GHz MMCX 85mm FPV Antenna - RHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://pyrodrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L025",
+  "slug": "antennes-mmcx-2026-10:truerc-core-5-8ghz-side-feed-90-mmcx-85mm-fpv-antenna-lhcp:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "TrueRC CORE 5.8GHz Side Feed 90°-MMCX 85mm FPV Antenna - LHCP, MMCX, LHCP",
+  "url": "https://pyrodrone.com/products/truerc-core-5-8ghz-side-feed-90-mmcx-85mm-fpv-antenna-lhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TrueRC",
+   "model": "CORE 5.8GHz Side Feed 90°-MMCX 85mm FPV Antenna - LHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://pyrodrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L026",
+  "slug": "antennes-mmcx-2026-10:truerc-core-5-8ghz-side-feed-90-mmcx-85mm-fpv-antenna-rhcp:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "TrueRC CORE 5.8GHz Side Feed 90°-MMCX 85mm FPV Antenna - RHCP, MMCX, RHCP",
+  "url": "https://pyrodrone.com/products/truerc-core-5-8ghz-side-feed-90-mmcx-85mm-fpv-antenna-rhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TrueRC",
+   "model": "CORE 5.8GHz Side Feed 90°-MMCX 85mm FPV Antenna - RHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://pyrodrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L027",
+  "slug": "antennes-mmcx-2026-10:truerc-core-5-8ghz-side-feed-mmcx-85mm-fpv-antenna-lhcp:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "TrueRC CORE 5.8GHz Side Feed MMCX 85mm FPV Antenna - LHCP, MMCX, LHCP",
+  "url": "https://pyrodrone.com/products/truerc-core-5-8ghz-side-feed-mmcx-85mm-fpv-antenna-lhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TrueRC",
+   "model": "CORE 5.8GHz Side Feed MMCX 85mm FPV Antenna - LHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://pyrodrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L028",
+  "slug": "antennes-mmcx-2026-10:truerc-core-5-8ghz-side-feed-mmcx-85mm-fpv-antenna-ehcp:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "TrueRC CORE 5.8GHz Side Feed MMCX 85mm FPV Antenna - RHCP, MMCX, RHCP",
+  "url": "https://pyrodrone.com/products/truerc-core-5-8ghz-side-feed-mmcx-85mm-fpv-antenna-ehcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TrueRC",
+   "model": "CORE 5.8GHz Side Feed MMCX 85mm FPV Antenna - RHCP",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://pyrodrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L029",
+  "slug": "antennes-mmcx-2026-10:truerc-d-pole-mmcx-5g-1:mmcx:na",
+  "category": "video-antenna",
+  "target": "TrueRC D-POLE-MMCX 5G, MMCX",
+  "url": "https://newbeedrone.com/products/truerc-d-pole-mmcx-5g-1",
+  "kind": "shopify",
+  "identity": {
+   "brand": "TrueRC",
+   "model": "D-POLE-MMCX 5G",
+   "variant": {
+    "connector": "mmcx"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://newbeedrone.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L030",
+  "slug": "antennes-mmcx-2026-10:xilo-axii-mmcx-5-8ghz-antenna-choose-polarization:mmcx:lhcp",
+  "category": "video-antenna",
+  "target": "XILO AXII MMCX 5.8GHz Antenna - Choose Polarization, MMCX, LHCP",
+  "url": "https://www.racedayquads.com/products/xilo-axii-mmcx-5-8ghz-antenna-choose-polarization",
+  "kind": "shopify",
+  "identity": {
+   "brand": "XILO",
+   "model": "AXII MMCX 5.8GHz Antenna - Choose Polarization",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://www.racedayquads.com",
+  "variantTitles": [
+   "LHCP"
+  ]
+ },
+ {
+  "id": "L031",
+  "slug": "antennes-mmcx-2026-10:xilo-axii-mmcx-5-8ghz-antenna-choose-polarization:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "XILO AXII MMCX 5.8GHz Antenna - Choose Polarization, MMCX, RHCP",
+  "url": "https://www.racedayquads.com/products/xilo-axii-mmcx-5-8ghz-antenna-choose-polarization",
+  "kind": "shopify",
+  "identity": {
+   "brand": "XILO",
+   "model": "AXII MMCX 5.8GHz Antenna - Choose Polarization",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://www.racedayquads.com",
+  "variantTitles": [
+   "RHCP"
+  ]
+ },
+ {
+  "id": "L032",
+  "slug": "antennes-mmcx-2026-10:xilo-axii-straight-mmcx-5-8ghz-antenna-rhcp:mmcx:rhcp",
+  "category": "video-antenna",
+  "target": "XILO AXII Straight MMCX 5.8GHz Antenna (RHCP), MMCX, RHCP",
+  "url": "https://www.racedayquads.com/products/xilo-axii-straight-mmcx-5-8ghz-antenna-rhcp",
+  "kind": "shopify",
+  "identity": {
+   "brand": "XILO",
+   "model": "AXII Straight MMCX 5.8GHz Antenna (RHCP)",
+   "variant": {
+    "connector": "mmcx",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://www.racedayquads.com",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L033",
+  "slug": "antennes-mmcx-2026-10:pagoda-2-5-8g-fpv-antenna-2-pcs:rp-sma:na",
+  "category": "video-antenna",
+  "target": "BETAFPV Pagoda 2 5.8G FPV Antenna (2PCS), RP-SMA",
+  "url": "https://betafpv.com/products/pagoda-2-5-8g-fpv-antenna-2-pcs",
+  "kind": "shopify",
+  "identity": {
+   "brand": "BETAFPV",
+   "model": "Pagoda 2 5.8G FPV Antenna (2PCS)",
+   "variant": {
+    "connector": "rp-sma"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://betafpv.com",
+  "variantTitles": [
+   "RP-SMA Male"
+  ]
+ },
+ {
+  "id": "L034",
+  "slug": "antennes-mmcx-2026-10:pagoda-2-5-8g-fpv-antenna-2-pcs:sma:na",
+  "category": "video-antenna",
+  "target": "BETAFPV Pagoda 2 5.8G FPV Antenna (2PCS), SMA",
+  "url": "https://betafpv.com/products/pagoda-2-5-8g-fpv-antenna-2-pcs",
+  "kind": "shopify",
+  "identity": {
+   "brand": "BETAFPV",
+   "model": "Pagoda 2 5.8G FPV Antenna (2PCS)",
+   "variant": {
+    "connector": "sma"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://betafpv.com",
+  "variantTitles": [
+   "SMA Male"
+  ]
+ },
+ {
+  "id": "L035",
+  "slug": "antennes-mmcx-2026-10:mamba-ultras-5-8g-antenna:sma:lhcp",
+  "category": "video-antenna",
+  "target": "Diatone Mamba Ultras 5.8G Antenna, SMA, LHCP",
+  "url": "https://www.diatone.us/products/mamba-ultras-5-8g-antenna",
+  "kind": "shopify",
+  "identity": {
+   "brand": "Diatone",
+   "model": "Mamba Ultras 5.8G Antenna",
+   "variant": {
+    "connector": "sma",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://www.diatone.us",
+  "variantTitles": [
+   "SMA/LHCP/Bla/Length 65mm"
+  ]
+ },
+ {
+  "id": "L036",
+  "slug": "antennes-mmcx-2026-10:mamba-ultras-5-8g-antenna:sma:rhcp",
+  "category": "video-antenna",
+  "target": "Diatone Mamba Ultras 5.8G Antenna, SMA, RHCP",
+  "url": "https://www.diatone.us/products/mamba-ultras-5-8g-antenna",
+  "kind": "shopify",
+  "identity": {
+   "brand": "Diatone",
+   "model": "Mamba Ultras 5.8G Antenna",
+   "variant": {
+    "connector": "sma",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://www.diatone.us",
+  "variantTitles": [
+   "SMA/RHCP/White/Length 65mm"
+  ]
+ },
+ {
+  "id": "L037",
+  "slug": "antennes-mmcx-2026-10:mamba-ultras-5-8g-antenna:u.fl:lhcp",
+  "category": "video-antenna",
+  "target": "Diatone Mamba Ultras 5.8G Antenna, U.FL, LHCP",
+  "url": "https://www.diatone.us/products/mamba-ultras-5-8g-antenna",
+  "kind": "shopify",
+  "identity": {
+   "brand": "Diatone",
+   "model": "Mamba Ultras 5.8G Antenna",
+   "variant": {
+    "connector": "u.fl",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://www.diatone.us",
+  "variantTitles": [
+   "UFL(ipex)/LHCP/Bla/Length:the pipe 90mm/ the outside wire 45mm"
+  ]
+ },
+ {
+  "id": "L038",
+  "slug": "antennes-mmcx-2026-10:mamba-ultras-5-8g-antenna:u.fl:rhcp",
+  "category": "video-antenna",
+  "target": "Diatone Mamba Ultras 5.8G Antenna, U.FL, RHCP",
+  "url": "https://www.diatone.us/products/mamba-ultras-5-8g-antenna",
+  "kind": "shopify",
+  "identity": {
+   "brand": "Diatone",
+   "model": "Mamba Ultras 5.8G Antenna",
+   "variant": {
+    "connector": "u.fl",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://www.diatone.us",
+  "variantTitles": [
+   "UFL(ipex)/RHCP/White/Length:the pipe 90mm/the outside wire 45mm"
+  ]
+ },
+ {
+  "id": "L039",
+  "slug": "antennes-mmcx-2026-10:hglrc-5-8g-hammer-dual-antenna:sma:lhcp",
+  "category": "video-antenna",
+  "target": "HGLRC 5.8G Hammer Dual Antenna, SMA, LHCP",
+  "url": "https://www.hglrc.com/products/hglrc-5-8g-hammer-dual-antenna",
+  "kind": "shopify",
+  "identity": {
+   "brand": "HGLRC",
+   "model": "5.8G Hammer Dual Antenna",
+   "variant": {
+    "connector": "sma",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://www.hglrc.com",
+  "variantTitles": [
+   "SMA LHCP"
+  ]
+ },
+ {
+  "id": "L040",
+  "slug": "antennes-mmcx-2026-10:hglrc-5-8g-hammer-dual-antenna:sma:rhcp",
+  "category": "video-antenna",
+  "target": "HGLRC 5.8G Hammer Dual Antenna, SMA, RHCP",
+  "url": "https://www.hglrc.com/products/hglrc-5-8g-hammer-dual-antenna",
+  "kind": "shopify",
+  "identity": {
+   "brand": "HGLRC",
+   "model": "5.8G Hammer Dual Antenna",
+   "variant": {
+    "connector": "sma",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://www.hglrc.com",
+  "variantTitles": [
+   "SMA RHCP"
+  ]
+ },
+ {
+  "id": "L041",
+  "slug": "antennes-mmcx-2026-10:cherry2-4-9g-sma-antenna:sma:na",
+  "category": "video-antenna",
+  "target": "RushFPV 4.9G SMA CHERRY2 ANTENNA II, SMA",
+  "url": "https://rushfpv.net/products/cherry2-4-9g-sma-antenna",
+  "kind": "shopify",
+  "identity": {
+   "brand": "RushFPV",
+   "model": "4.9G SMA CHERRY2 ANTENNA II",
+   "variant": {
+    "connector": "sma"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://rushfpv.net",
+  "variantTitles": [
+   "4.9G sma antenna"
+  ]
+ },
+ {
+  "id": "L042",
+  "slug": "antennes-mmcx-2026-10:4-9g-circular-polar-antenna:sma:na",
+  "category": "video-antenna",
+  "target": "RushFPV 4.9G SMA Circular Polar Antenna, SMA",
+  "url": "https://rushfpv.net/products/4-9g-circular-polar-antenna",
+  "kind": "shopify",
+  "identity": {
+   "brand": "RushFPV",
+   "model": "4.9G SMA Circular Polar Antenna",
+   "variant": {
+    "connector": "sma"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://rushfpv.net",
+  "variantTitles": [
+   "4.9G Circular polar  antenna"
+  ]
+ },
+ {
+  "id": "L043",
+  "slug": "antennes-mmcx-2026-10:cherry-antenna-rpsma-lhcp-rhcp-pair:rp-sma:lhcp",
+  "category": "video-antenna",
+  "target": "RushFPV CHERRY ANTENNA RPSMA (LHCP PC), RP-SMA, LHCP",
+  "url": "https://rushfpv.net/products/cherry-antenna-rpsma-lhcp-rhcp-pair",
+  "kind": "shopify",
+  "identity": {
+   "brand": "RushFPV",
+   "model": "CHERRY ANTENNA RPSMA (LHCP PC)",
+   "variant": {
+    "connector": "rp-sma",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://rushfpv.net",
+  "variantTitles": [
+   "Default Title"
+  ]
+ },
+ {
+  "id": "L044",
+  "slug": "antennes-mmcx-2026-10:rushfpv-cherry2-antenna-y-type-5-8g-lhcp-rhcp-pair:u.fl:lhcp",
+  "category": "video-antenna",
+  "target": "RushFPV CHERRY2 ANTENNA Y-Type 5.8G (LHCP/RHCP PC), U.FL, LHCP",
+  "url": "https://rushfpv.net/products/rushfpv-cherry2-antenna-y-type-5-8g-lhcp-rhcp-pair",
+  "kind": "shopify",
+  "identity": {
+   "brand": "RushFPV",
+   "model": "CHERRY2 ANTENNA Y-Type 5.8G (LHCP/RHCP PC)",
+   "variant": {
+    "connector": "u.fl",
+    "polarization": "lhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://rushfpv.net",
+  "variantTitles": [
+   "Y type IPEX-1(UFL) / LHCP(PC)"
+  ]
+ },
+ {
+  "id": "L045",
+  "slug": "antennes-mmcx-2026-10:rushfpv-cherry2-antenna-y-type-5-8g-lhcp-rhcp-pair:u.fl:rhcp",
+  "category": "video-antenna",
+  "target": "RushFPV CHERRY2 ANTENNA Y-Type 5.8G (LHCP/RHCP PC), U.FL, RHCP",
+  "url": "https://rushfpv.net/products/rushfpv-cherry2-antenna-y-type-5-8g-lhcp-rhcp-pair",
+  "kind": "shopify",
+  "identity": {
+   "brand": "RushFPV",
+   "model": "CHERRY2 ANTENNA Y-Type 5.8G (LHCP/RHCP PC)",
+   "variant": {
+    "connector": "u.fl",
+    "polarization": "rhcp"
+   }
+  },
+  "lot": "antennes-mmcx-2026-10",
+  "store": "https://rushfpv.net",
+  "variantTitles": [
+   "Y type IPEX-1(UFL) / RHCP(PC)"
+  ]
+ }
+]

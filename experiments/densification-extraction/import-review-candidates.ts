@@ -4,6 +4,8 @@
 //
 //   node --conditions=react-server --import tsx experiments/densification-extraction/import-review-candidates.ts \
 //     --batch pilote-moteurs-2026-10 --ids N20,N21,…   [--model opus --run 1] [--apply]
+//   or, for a real lot built by discover-antennas.ts (all its sources):
+//     --batch lot-antennes-mmcx-2026-10 --lot antennes-mmcx-2026-10 --raw-tag extract-v3 [--apply]
 //
 // Per source: the cached model output, the quote parsers, the strict verifier
 // and the attribution guards (same as run-eval --parsers quote). Per
@@ -41,14 +43,17 @@ function arg(name: string, fallback: string | null = null) {
 
 async function main() {
   const batch = arg("batch");
-  const ids = arg("ids")?.split(",").map((id) => id.trim()).filter(Boolean) ?? [];
+  const lot = arg("lot");
+  const rawTag = arg("raw-tag");
   const model = arg("model", "opus")!;
   const run = arg("run", "1")!;
   const apply = process.argv.includes("--apply");
-  if (!batch || ids.length === 0) throw new Error("--batch and --ids are required");
-
   selectParsers("quote");
-  const all = JSON.parse(await readFile(path.join(DIR, "sources.json"), "utf8")) as Source[];
+  const all = JSON.parse(
+    await readFile(lot ? path.join(DIR, "lots", `${lot}.json`) : path.join(DIR, "sources.json"), "utf8"),
+  ) as Source[];
+  const ids = lot ? all.map((source) => source.id) : (arg("ids")?.split(",").map((id) => id.trim()).filter(Boolean) ?? []);
+  if (!batch || ids.length === 0) throw new Error("--batch and --ids (or --lot) are required");
   const sources = ids.map((id) => {
     const source = all.find((candidate) => candidate.id === id);
     if (!source) throw new Error(`unknown source ${id}`);
@@ -71,7 +76,7 @@ async function main() {
         documents.set(source.id, await loadDocument(source.url, source.kind));
         runs.set(
           source.id,
-          JSON.parse(await readFile(path.join(DIR, "results", "raw", model, `${source.id}.r${run}.json`), "utf8")) as ExtractionRun,
+          JSON.parse(await readFile(path.join(DIR, "results", "raw", rawTag ? `${model}@${rawTag}` : model, `${source.id}.r${run}.json`), "utf8")) as ExtractionRun,
         );
       }
 

@@ -79,6 +79,8 @@ async function main() {
       for (const field of fields) {
         decisions[field.decision ?? "none"] = (decisions[field.decision ?? "none"] ?? 0) + 1;
         // Component truth: first source stating a value for this field.
+        // A real lot has no ground truth: only pilots are scored.
+        if (!candidate.identity.sourceIds.some((id) => truthBySource.has(id))) continue;
         const truths = candidate.identity.sourceIds.map((id) => truthBySource.get(id)?.[field.field] ?? null);
         const truth = truths.find((value) => value !== null) ?? null;
         const value = field.decision === "accepted" || field.decision === "corrected" ? field.decided_value : null;
