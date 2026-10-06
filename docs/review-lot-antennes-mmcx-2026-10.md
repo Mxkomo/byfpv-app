@@ -286,3 +286,33 @@ vérifiée par le parseur. Décision à prendre (voir le compte rendu).
 **À faire à la publication revue → catalogue** (décision du 2026-10-06) :
 définir le format des noms affichés du catalogue. Les fiches affichent encore
 le titre de la boutique (`target_label`), alors que le modèle est déjà court.
+
+## Ajout de source par URL : plantage de l'écran (2026-10-06)
+
+- **Cause du plantage** : l'outil de téléchargement était gardé en mémoire
+  d'un rechargement à chaud à l'autre (pour respecter le délai par site).
+  Après la modification du jour (décodage du charset), le serveur de dev
+  utilisait encore l'ancienne version. Ses erreurs n'étaient plus reconnues
+  par `instanceof` et remontaient en erreur d'exécution.
+  - Corrigé : seul l'état (robots.txt, délais, sites qui ont refusé) reste en
+    mémoire ; le code est reconstruit à chaque appel.
+  - Les erreurs de téléchargement sont reconnues par leur nom et leur code ;
+    toute autre erreur pendant un téléchargement devient une erreur de
+    téléchargement.
+  - Chaque cas a son message clair dans le formulaire, l'URL restant saisie :
+    pas de texte, réponse vide, 403/429, robots.txt, délai dépassé, réseau,
+    erreur HTTP, URL invalide, corps illisible. Un test par cas.
+- **Diagnostic de drone-fpv-racer.com** (page Core 5.8 MMCX90 125 mm LHCP) :
+  - **ni JavaScript, ni page d'erreur : un blocage silencieux** ;
+  - robots.txt autorise la page, mais le site, derrière Cloudflare, répond
+    **HTTP 200 avec un corps vide** (0 caractère : pas de HTML, pas de
+    `<title>`) à notre robot identifié ;
+  - aucun rendu JavaScript n'y changerait rien, et se faire passer pour un
+    navigateur est exclu ;
+  - message : « Le site a répondu sans aucun contenu : il filtre probablement
+    les robots… ».
+- **« Retenir » n'est plus proposé** quand le serveur le refuserait de toute
+  façon (coquille « 5.5Hz », ligne à plusieurs valeurs, hors vocabulaire). La
+  raison s'affiche avec les deux voies : source par URL ou « Inconnu ».
+- Vérifié au navigateur par de vrais clics, sur une copie jetable du lot.
+  Rejeu des pilotes 33/33 ; suite complète des tests verte.

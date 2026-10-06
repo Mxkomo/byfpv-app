@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
-import { REVIEW_FIELD_DECISION_ERROR_MESSAGES } from "@/server/review-candidates/review-candidate-decisions";
+import { decideReviewField, REVIEW_FIELD_DECISION_ERROR_MESSAGES } from "@/server/review-candidates/review-candidate-decisions";
 import {
   formatReviewFieldValue,
   getReviewFieldDefinition,
-  inReviewFieldVocabulary,
   type ReviewFieldDefinition,
 } from "@/server/review-candidates/review-candidate-fields";
 import { quoteContext } from "@/server/review-candidates/review-candidate-quotes";
@@ -133,6 +132,22 @@ function FieldCard({
   const id = detail.candidate.id;
   const documentsById = new Map(detail.documents.map((document) => [document.id, document]));
   const proved = field.consolidatedValue !== null && field.consolidatedValue !== undefined;
+  // "Retenir" is only offered when the server would accept it once confirmed:
+  // a candidate whose line is known to be refused (the "5.5Hz-6.1GHz" typo, a
+  // line listing several values, a value out of the field's vocabulary) shows
+  // the reason instead.
+  const retainRefusal = (claimIndex: number) => {
+    const result = decideReviewField({
+      candidate: detail.candidate,
+      definition,
+      field,
+      documents: detail.documents,
+      action: { action: "accept-candidate", claimIndex, confirmed: true },
+    });
+    if (result.ok) return null;
+    const message = REVIEW_FIELD_DECISION_ERROR_MESSAGES[result.error];
+    return `${message}${result.detail ? ` (${result.error === "out-of-vocabulary" ? "" : "valeur relue : "}${result.detail})` : ""}`;
+  };
   // Nothing found by the pipeline: a correction only from a stored line the
   // parser reads for this field (same rule as the server).
   const missing = field.consolidatedStatus === "missing";
@@ -175,9 +190,10 @@ function FieldCard({
           {field.claims.map((claim, index) => (
             <div key={index} className="grid gap-2">
               <Evidence claim={claim} document={documentsById.get(claim.documentId)} />
-              {inReview && field.decision === null && claim.verdict === "rejected" && claim.value !== null && !inReviewFieldVocabulary(detail.candidate.category, field.field, claim.value) ? (
+              {inReview && field.decision === null && claim.verdict === "rejected" && claim.value !== null && retainRefusal(index) ? (
                 <p className="text-sm text-[var(--byfpv-muted)]">
-                  {formatReviewFieldValue(definition, claim.value)} est hors du vocabulaire du champ : ce candidat ne peut pas être retenu.
+                  <span className="font-semibold text-amber-300">Ce candidat ne peut pas être retenu :</span> {retainRefusal(index)} Voies possibles :
+                  ajouter par URL une page qui énonce la valeur (ci-dessous), ou choisir « Inconnu ».
                 </p>
               ) : inReview && field.decision === null && claim.verdict === "rejected" && claim.value !== null ? (
                 <form action={decideCandidateFieldAction} className="flex flex-wrap items-center gap-3 text-sm text-[var(--byfpv-muted)]">

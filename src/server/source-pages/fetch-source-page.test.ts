@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { createSourcePageFetcher, SOURCE_PAGE_USER_AGENT, type SourcePageFetcherDeps } from "./fetch-source-page";
+import {
+  createSourcePageFetcher,
+  newSourcePageFetcherState,
+  SOURCE_PAGE_FETCH_MESSAGES,
+  SOURCE_PAGE_USER_AGENT,
+  sourcePageFetchFailure,
+  type SourcePageFetcherDeps,
+} from "./fetch-source-page";
 
-function fakeWeb(pages: Record<string, { status: number; body: string }>) {
+type FakePage = { status: number; body: string } | { throws: Error } | { unreadable: true };
+
+function fakeWeb(pages: Record<string, FakePage>) {
   let clock = 1_000_000;
   const calls: Array<{ url: string; at: number; userAgent: string }> = [];
   const sleeps: number[] = [];
@@ -14,6 +23,10 @@ function fakeWeb(pages: Record<string, { status: number; body: string }>) {
     fetch: async (url, init) => {
       calls.push({ url, at: clock, userAgent: init.headers["user-agent"]! });
       const page = pages[url] ?? { status: 404, body: "" };
+      if ("throws" in page) throw page.throws;
+      if ("unreadable" in page) {
+        return { status: 200, headers: { get: () => "text/html" }, arrayBuffer: async () => Promise.reject(new Error("socket hang up")) };
+      }
       const bytes = new TextEncoder().encode(page.body);
       return { status: page.status, headers: { get: () => "text/html; charset=utf-8" }, arrayBuffer: async () => bytes.buffer };
     },
@@ -96,4 +109,57 @@ describe("fetchSourcePage", () => {
     }
     await expect(fetchSourcePage("https://empty.example/a")).rejects.toMatchObject({ code: "empty-text" });
   });
+
+  describe("every download failure has a code and a message for the form", () => {
+    const failure = async (pages: Record<string, FakePage>, url: string) => {
+      const web = fakeWeb({ "https://shop.example/robots.txt": { status: 404, body: "" }, ...pages });
+      try {
+        await createSourcePageFetcher(web.deps)(url);
+        return null;
+      } catch (error) {
+        return sourcePageFetchFailure(error);
+      }
+    };
+
+    it.each([
+      ["empty-response", { "https://shop.example/a": { status: 200, body: "   " } }, "https://shop.example/a"],
+      ["empty-text", { "https://shop.example/a": { status: 200, body: "<main><img src=a.jpg></main>" } }, "https://shop.example/a"],
+      ["refused", { "https://shop.example/a": { status: 403, body: "" } }, "https://shop.example/a"],
+      ["refused", { "https://shop.example/a": { status: 429, body: "" } }, "https://shop.example/a"],
+      ["http-error", {}, "https://shop.example/missing"],
+      ["timeout", { "https://shop.example/a": { throws: Object.assign(new Error("aborted"), { name: "TimeoutError" }) } }, "https://shop.example/a"],
+      ["network", { "https://shop.example/a": { throws: new TypeError("fetch failed") } }, "https://shop.example/a"],
+      ["unexpected", { "https://shop.example/a": { unreadable: true } }, "https://shop.example/a"],
+      ["invalid-url", {}, "ftp://shop.example/a"],
+    ] as const)("%s", async (code, pages, url) => {
+      const result = await failure(pages as Record<string, FakePage>, url);
+      expect(result).toMatchObject({ code, message: SOURCE_PAGE_FETCH_MESSAGES[code] });
+    });
+
+    it("robots.txt disallow", async () => {
+      const web = fakeWeb({ "https://shop.example/robots.txt": { status: 200, body: "User-agent: *\nDisallow: /" } });
+      await expect(createSourcePageFetcher(web.deps)("https://shop.example/a")).rejects.toSatisfy(
+        (error: unknown) => sourcePageFetchFailure(error)?.code === "robots-disallowed",
+      );
+    });
+
+    it("recognizes an error thrown by an older copy of the module (hot reload), and nothing else", () => {
+      const stale = Object.assign(new Error("Aucun texte lisible"), { name: "SourcePageFetchError", code: "empty-text" });
+      expect(sourcePageFetchFailure(stale)).toMatchObject({ code: "empty-text", message: SOURCE_PAGE_FETCH_MESSAGES["empty-text"] });
+      expect(sourcePageFetchFailure(Object.assign(new Error("x"), { name: "SourcePageFetchError", code: "brand-new" }))).toMatchObject({ code: "unexpected" });
+      expect(sourcePageFetchFailure(new Error("database down"))).toBeNull();
+    });
+
+    it("keeps delays and refused hosts across fetcher instances sharing one state", async () => {
+      const web = fakeWeb({ "https://shop.example/robots.txt": { status: 404, body: "" }, "https://shop.example/a": { status: 403, body: "" } });
+      const state = newSourcePageFetcherState();
+      await expect(createSourcePageFetcher(web.deps, state)("https://shop.example/a")).rejects.toBeDefined();
+      const calls = web.calls.length;
+      await expect(createSourcePageFetcher(web.deps, state)("https://shop.example/b")).rejects.toSatisfy(
+        (error: unknown) => sourcePageFetchFailure(error)?.code === "refused",
+      );
+      expect(web.calls).toHaveLength(calls);
+    });
+  });
 });
+

@@ -44,7 +44,31 @@ export type FetchedSourcePage = Readonly<{
   variantTitles: readonly string[] | null;
 }>;
 
-export type SourcePageFetchErrorCode = "invalid-url" | "robots-disallowed" | "refused" | "http-error" | "network" | "empty-text";
+export type SourcePageFetchErrorCode =
+  | "invalid-url"
+  | "robots-disallowed"
+  | "refused"
+  | "http-error"
+  | "network"
+  | "timeout"
+  | "empty-response"
+  | "empty-text"
+  | "unexpected";
+
+// What the reviewer reads in the form, per failure.
+export const SOURCE_PAGE_FETCH_MESSAGES: Record<SourcePageFetchErrorCode, string> = {
+  "invalid-url": "URL invalide : il faut l’adresse d’une page web publique (http ou https).",
+  "robots-disallowed": "Le site interdit aux robots de lire cette page (robots.txt) : elle ne peut pas servir de source.",
+  refused: "Le site a refusé l’accès (403/429) : il n’est plus contacté, cherchez la valeur sur une autre page.",
+  "http-error": "La page n’a pas pu être lue (erreur HTTP) : vérifiez l’URL.",
+  network: "Le site n’a pas pu être joint (erreur réseau) : réessayez plus tard ou utilisez une autre page.",
+  timeout: "Le site n’a pas répondu à temps : réessayez plus tard ou utilisez une autre page.",
+  "empty-response":
+    "Le site a répondu sans aucun contenu : il filtre probablement les robots. Cette page ne peut pas servir de source ; utilisez-en une autre.",
+  "empty-text":
+    "La page ne contient aucun texte lisible (contenu affiché par JavaScript ou en image) : elle ne peut pas servir de source.",
+  unexpected: "Le téléchargement a échoué de façon inattendue : réessayez ou utilisez une autre page.",
+};
 
 export class SourcePageFetchError extends Error {
   constructor(
@@ -78,10 +102,18 @@ function sha256(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
 
-export function createSourcePageFetcher(deps: SourcePageFetcherDeps = defaultDeps) {
-  const robotsByOrigin = new Map<string, { rules: RobotsRules; at: number }>();
-  const lastRequestAt = new Map<string, number>();
-  const refusedHosts = new Set<string>();
+export type SourcePageFetcherState = {
+  robotsByOrigin: Map<string, { rules: RobotsRules; at: number }>;
+  lastRequestAt: Map<string, number>;
+  refusedHosts: Set<string>;
+};
+
+export function newSourcePageFetcherState(): SourcePageFetcherState {
+  return { robotsByOrigin: new Map(), lastRequestAt: new Map(), refusedHosts: new Set() };
+}
+
+export function createSourcePageFetcher(deps: SourcePageFetcherDeps = defaultDeps, state: SourcePageFetcherState = newSourcePageFetcherState()) {
+  const { robotsByOrigin, lastRequestAt, refusedHosts } = state;
 
   async function request(url: string, crawlDelayS: number | null) {
     const host = new URL(url).host;
@@ -104,6 +136,10 @@ export function createSourcePageFetcher(deps: SourcePageFetcherDeps = defaultDep
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (error) {
+      const name = (error as { name?: string } | null)?.name;
+      if (name === "TimeoutError" || name === "AbortError") {
+        throw new SourcePageFetchError("timeout", `${url} : pas de réponse en ${TIMEOUT_MS / 1000} s.`);
+      }
       throw new SourcePageFetchError("network", `${url} : ${error instanceof Error ? error.message : String(error)}`);
     }
     if (response.status === 403 || response.status === 429) {
@@ -148,7 +184,18 @@ export function createSourcePageFetcher(deps: SourcePageFetcherDeps = defaultDep
     return { url, fetchUrl, kind, httpStatus, text, textSha256: sha256(text), fetchedAt: new Date(deps.now()), variantTitles };
   }
 
+  // Any other failure while downloading (a body that cannot be read, a
+  // malformed response…) is a download failure too, never a crash.
   return async function fetchSourcePage(rawUrl: string): Promise<FetchedSourcePage> {
+    try {
+      return await download(rawUrl);
+    } catch (error) {
+      if (sourcePageFetchFailure(error)) throw error;
+      throw new SourcePageFetchError("unexpected", error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  async function download(rawUrl: string): Promise<FetchedSourcePage> {
     let url: string;
     try {
       const parsed = new URL(rawUrl.trim());
@@ -180,19 +227,36 @@ export function createSourcePageFetcher(deps: SourcePageFetcherDeps = defaultDep
     if (response.status !== 200) {
       throw new SourcePageFetchError("http-error", `${url} a répondu ${response.status}.`);
     }
+    // 200 with no body at all: a bot filter (Cloudflare in front of
+    // drone-fpv-racer.com, 2026-10-06), not a page without text.
+    if (!response.body.trim()) {
+      throw new SourcePageFetchError("empty-response", `${url} a répondu 200 sans aucun contenu.`);
+    }
     return page(url, url, "html", response.status, htmlToText(mainContentHtml(response.body)).slice(0, MAX_SOURCE_TEXT_CHARS));
-  };
+  }
 }
 
 export type SourcePageFetcher = ReturnType<typeof createSourcePageFetcher>;
 
-declare global {
-  var byfpvSourcePageFetcher: SourcePageFetcher | undefined;
+// A download failure, recognized by name and code rather than by instanceof:
+// after a hot reload, an error thrown by an older copy of this module is not
+// an instance of the newer class (dev server, 2026-10-06), and must still
+// reach the form instead of crashing the screen.
+export function sourcePageFetchFailure(error: unknown): { code: SourcePageFetchErrorCode; message: string; detail: string } | null {
+  const candidate = error as { name?: unknown; code?: unknown; message?: unknown } | null;
+  if (!candidate || candidate.name !== "SourcePageFetchError" || typeof candidate.code !== "string") return null;
+  const code = (candidate.code in SOURCE_PAGE_FETCH_MESSAGES ? candidate.code : "unexpected") as SourcePageFetchErrorCode;
+  return { code, message: SOURCE_PAGE_FETCH_MESSAGES[code], detail: typeof candidate.message === "string" ? candidate.message : "" };
 }
 
-// One fetcher per server process, so the per-host delay and the refused
-// hosts hold across requests.
+// The per-host delay, robots.txt and refused hosts hold for the whole server
+// process; the CODE is rebuilt on every call, so a hot reload never leaves an
+// older fetcher running.
+declare global {
+  var byfpvSourcePageFetcherState: SourcePageFetcherState | undefined;
+}
+
 export function getSourcePageFetcher() {
-  globalThis.byfpvSourcePageFetcher ??= createSourcePageFetcher();
-  return globalThis.byfpvSourcePageFetcher;
+  globalThis.byfpvSourcePageFetcherState ??= newSourcePageFetcherState();
+  return createSourcePageFetcher(defaultDeps, globalThis.byfpvSourcePageFetcherState);
 }

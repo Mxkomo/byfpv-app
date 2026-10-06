@@ -7,7 +7,7 @@ import { decideReviewField, type ReviewFieldAction } from "@/server/review-candi
 import { getReviewFieldDefinition } from "@/server/review-candidates/review-candidate-fields";
 import { getReviewCandidateRepository } from "@/server/review-candidates/review-candidate-runtime";
 import { ReviewCandidateError, type ReviewCandidateDetail } from "@/server/review-candidates/review-candidate-types";
-import { getSourcePageFetcher, SourcePageFetchError } from "@/server/source-pages/fetch-source-page";
+import { getSourcePageFetcher, sourcePageFetchFailure } from "@/server/source-pages/fetch-source-page";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -130,17 +130,31 @@ export async function addCandidateSourceAction(formData: FormData) {
   const detail = await repository.getCandidate(id);
   if (!detail) notFound();
 
+  // Every download failure (no text, empty answer, 403/429, robots.txt,
+  // timeout, network, unreadable body…) comes back in the form with the URL
+  // still typed, never as a runtime error (recognized by name and code, not
+  // instanceof: see sourcePageFetchFailure).
   let added: string | null = null;
-  let failure = "";
+  let failure: { message: string; detail: string } | null = null;
   try {
     const page = await getSourcePageFetcher()(sourceUrl);
     added = await repository.addDocument(id, { ...page, role: roleOf(detail, page.url) });
   } catch (error) {
-    if (error instanceof SourcePageFetchError) failure = error.message;
-    else if (error instanceof ReviewCandidateError) back(id, { error: error.code });
-    else throw error;
+    failure = sourcePageFetchFailure(error);
+    if (!failure) {
+      if (error instanceof ReviewCandidateError || (error as { name?: string } | null)?.name === "ReviewCandidateError") {
+        back(id, { error: (error as ReviewCandidateError).code });
+      }
+      throw error;
+    }
   }
-  if (!added) back(id, { fieldError: "source-fetch-failed", field: fieldName, detail: failure, sourceUrl }, `field-${fieldName}`);
+  if (!added) {
+    back(
+      id,
+      { fieldError: "source-fetch-failed", field: fieldName, detail: `${failure?.message ?? ""} (${failure?.detail ?? ""})`, sourceUrl },
+      `field-${fieldName}`,
+    );
+  }
   back(id, { added: fieldName }, `field-${fieldName}`);
 }
 
