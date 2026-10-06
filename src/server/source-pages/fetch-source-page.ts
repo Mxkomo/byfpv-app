@@ -39,6 +39,8 @@ export type FetchedSourcePage = Readonly<{
   text: string;
   textSha256: string;
   fetchedAt: Date;
+  // Structured variant titles of a Shopify product (JSON), null otherwise.
+  variantTitles: readonly string[] | null;
 }>;
 
 export type SourcePageFetchErrorCode = "invalid-url" | "robots-disallowed" | "refused" | "http-error" | "network" | "empty-text";
@@ -132,9 +134,16 @@ export function createSourcePageFetcher(deps: SourcePageFetcherDeps = defaultDep
     return request(url, robots.crawlDelayS);
   }
 
-  function page(url: string, fetchUrl: string, kind: "shopify" | "html", httpStatus: number, text: string): FetchedSourcePage {
+  function page(
+    url: string,
+    fetchUrl: string,
+    kind: "shopify" | "html",
+    httpStatus: number,
+    text: string,
+    variantTitles: readonly string[] | null = null,
+  ): FetchedSourcePage {
     if (!text.trim()) throw new SourcePageFetchError("empty-text", `Aucun texte lisible dans ${fetchUrl}.`);
-    return { url, fetchUrl, kind, httpStatus, text, textSha256: sha256(text), fetchedAt: new Date(deps.now()) };
+    return { url, fetchUrl, kind, httpStatus, text, textSha256: sha256(text), fetchedAt: new Date(deps.now()), variantTitles };
   }
 
   return async function fetchSourcePage(rawUrl: string): Promise<FetchedSourcePage> {
@@ -155,7 +164,10 @@ export function createSourcePageFetcher(deps: SourcePageFetcherDeps = defaultDep
       if (response.status === 200) {
         try {
           const { product } = JSON.parse(response.body) as ShopifyProductJson;
-          if (product?.title) return page(url, fetchUrl, "shopify", response.status, shopifyProductText(product));
+          if (product?.title) {
+            const titles = (product.variants ?? []).map((variant) => variant.title);
+            return page(url, fetchUrl, "shopify", response.status, shopifyProductText(product), titles);
+          }
         } catch {
           // Not a Shopify store after all: read the HTML page below.
         }

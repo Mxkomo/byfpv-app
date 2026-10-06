@@ -32,6 +32,8 @@ export type ReviewCandidateDocument = Readonly<{
   text: string;
   textSha256: string;
   fetchedAt: Date;
+  // Structured Shopify variant titles (product JSON), null for an HTML page.
+  variantTitles: readonly string[] | null;
 }>;
 
 export type ReviewCandidateField = Readonly<{

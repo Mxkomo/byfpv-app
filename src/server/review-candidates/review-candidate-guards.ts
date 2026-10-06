@@ -15,27 +15,22 @@ import { normalizeQuote, parseSpecQuote, type SpecQuoteField } from "../spec-quo
 import type { TargetIdentity } from "../spec-quote-verification/attribution-guards";
 import { sameValue } from "../spec-quote-verification/fields";
 import type { VerifiableDocument } from "../spec-quote-verification/verifiable-document";
-import { checkPlacement, selectParsers } from "../spec-quote-verification/verifier";
+import { CATEGORY_FIELDS } from "../spec-quote-verification/fields";
+import { checkPlacement, pinVariantValue, selectParsers } from "../spec-quote-verification/verifier";
 import type { ReviewCandidateCategory } from "./review-candidate-fields";
 import type { ReviewCandidateDocument } from "./review-candidate-types";
 
 // A stored source as the verifier reads it. A Shopify text starts with the
-// product title and lists its options as "Option <name>: a | b" lines: each
-// option value stands for a variant title, enough to pin a variant-axis value
-// on the target's own variant key, as the pipeline does with the structured
-// variants.
+// product title; its variants are the STRUCTURED titles stored with it
+// (product JSON), never rebuilt from the text.
 export function verifiableDocument(document: ReviewCandidateDocument): VerifiableDocument {
   const shopify = isShopifyProductUrl(document.url);
-  const optionValues = document.text
-    .split("\n")
-    .flatMap((line) => /^Option [^:]+: (.+)$/.exec(line)?.[1]?.split(" | ") ?? [])
-    .map((title) => ({ title }));
   return {
     kind: shopify ? "shopify" : "html",
     status: document.httpStatus,
     title: shopify ? (document.text.split("\n")[0] ?? "") : "",
     text: document.text,
-    ...(shopify && optionValues.length ? { shopify: { variants: optionValues } } : {}),
+    ...(document.variantTitles?.length ? { shopify: { variants: document.variantTitles.map((title) => ({ title })) } } : {}),
   };
 }
 
@@ -94,3 +89,32 @@ export function fieldStatements(field: SpecQuoteField, documents: readonly Revie
     }),
   );
 }
+
+export type TargetVariantPin = Readonly<{ value: unknown; documentId: string; titles: readonly string[] }>;
+
+// "Target variant" decision (after the antenna pilot: a right "rhcp" whose
+// only quote was the option list "LHCP | RHCP"). On a variant-axis field, the
+// value is read from a source's structured variant titles that match the
+// target's variant key — never chosen by the reviewer. Every source with
+// structured variants that pins the field must agree, and the pin must equal
+// the target key's own value for the field when it has one.
+export function targetVariantPin(input: {
+  category: ReviewCandidateCategory;
+  field: string;
+  documents: readonly ReviewCandidateDocument[];
+  identity: Record<string, unknown>;
+}): TargetVariantPin | null {
+  const definition = CATEGORY_FIELDS[input.category].find((candidate) => candidate.name === input.field);
+  const key = targetIdentity(input.identity)?.variant;
+  if (!definition?.variantAxis || !key || Object.keys(key).length === 0) return null;
+  selectParsers("quote");
+  const pins = input.documents.flatMap((document) => {
+    const pin = document.variantTitles?.length ? pinVariantValue(input.category, input.field, document.variantTitles, key) : null;
+    return pin ? [{ value: pin.value, documentId: document.id, titles: pin.titles }] : [];
+  });
+  const first = pins[0];
+  if (!first || pins.some((pin) => !sameValue(pin.value, first.value))) return null;
+  if (input.field in key && !sameValue(key[input.field], first.value)) return null;
+  return first;
+}
+

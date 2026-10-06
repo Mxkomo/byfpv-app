@@ -140,10 +140,11 @@ async function main() {
           const doc = documents.get(source.id)!;
           const [row] = await transaction`
             insert into private.review_candidate_documents
-              (candidate_id, source_key, url, domain, role, http_status, text, text_sha256, fetched_at)
+              (candidate_id, source_key, url, domain, role, http_status, text, text_sha256, fetched_at, variant_titles)
             values (${candidate!.id}, ${source.id}, ${source.url}, ${new URL(source.url).host},
                     ${isManufacturerSource(source.identity.brand, source.url) ? "manufacturer" : "retailer"},
-                    ${doc.status}, ${doc.text}, ${doc.textSha256}, ${doc.fetchedAt})
+                    ${doc.status}, ${doc.text}, ${doc.textSha256}, ${doc.fetchedAt},
+                    ${doc.shopify ? transaction.json(doc.shopify.variants.map((variant) => variant.title) as never) : null})
             returning id
           `;
           documentIds.set(source.id, row!.id);

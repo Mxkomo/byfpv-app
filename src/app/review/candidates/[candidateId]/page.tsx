@@ -10,7 +10,7 @@ import {
   type ReviewFieldDefinition,
 } from "@/server/review-candidates/review-candidate-fields";
 import { quoteContext } from "@/server/review-candidates/review-candidate-quotes";
-import { fieldStatements } from "@/server/review-candidates/review-candidate-guards";
+import { fieldStatements, targetVariantPin } from "@/server/review-candidates/review-candidate-guards";
 import { getReviewCandidateRepository } from "@/server/review-candidates/review-candidate-runtime";
 import type {
   ReviewCandidateClaim,
@@ -137,6 +137,10 @@ function FieldCard({
   // parser reads for this field (same rule as the server).
   const missing = field.consolidatedStatus === "missing";
   const statements = missing ? fieldStatements(definition.field, detail.documents) : [];
+  const variantPin =
+    inReview && field.decision === null && !proved
+      ? targetVariantPin({ category: detail.candidate.category, field: field.field, documents: detail.documents, identity: detail.candidate.identity })
+      : null;
   const correctionDocuments = missing
     ? detail.documents.filter((document) => statements.some((statement) => statement.documentId === document.id))
     : detail.documents;
@@ -231,6 +235,19 @@ function FieldCard({
         </div>
       ) : inReview ? (
         <div className="mt-4 grid gap-3">
+          {variantPin ? (
+            <form action={decideCandidateFieldAction} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--byfpv-border)] p-3 text-sm text-[var(--byfpv-muted)]">
+              {hidden}
+              <input type="hidden" name="action" value="accept-variant" />
+              <button type="submit" className={SECONDARY}>
+                Retenir {formatReviewFieldValue(definition, variantPin.value)} (variante de la fiche)
+              </button>
+              <span>
+                Lu dans les variantes structurées de {documentsById.get(variantPin.documentId)?.domain} :{" "}
+                {variantPin.titles.map((title) => `« ${title} »`).join(", ")}
+              </span>
+            </form>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             {proved ? (
               <form action={decideCandidateFieldAction}>

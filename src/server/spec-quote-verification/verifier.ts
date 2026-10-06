@@ -110,6 +110,31 @@ export function pageMentionedValues(category: EvalCategory, field: string, text:
   return values;
 }
 
+// The value a field takes on the target's variant, read from the source's
+// STRUCTURED variant titles (Shopify product JSON): the variants whose titles
+// match the target's variant key (each key field either absent from the title
+// or equal; at least one present) must all give the same value for the field.
+// Null when no variant matches or they disagree. Used by the verifier and by
+// the review tool's "target variant" decision.
+export function pinVariantValue(
+  category: EvalCategory,
+  field: string,
+  variantTitles: readonly string[],
+  key: Record<string, unknown>,
+): { value: unknown; titles: string[] } | null {
+  const entries = Object.entries(key);
+  const matching = variantTitles.filter(
+    (title) =>
+      entries.every(([keyField, expected]) => {
+        const parsed = parseField(category, keyField, title);
+        return parsed === undefined || sameValue(parsed, expected);
+      }) && entries.some(([keyField]) => parseField(category, keyField, title) !== undefined),
+  );
+  const pinned = matching.map((title) => parseField(category, field, title));
+  if (matching.length === 0 || pinned.some((value) => value === undefined || !sameValue(value, pinned[0]))) return null;
+  return { value: pinned[0], titles: matching };
+}
+
 function variantCheck(
   category: EvalCategory,
   def: FieldDef,
@@ -133,19 +158,8 @@ function variantCheck(
         // No single variant named by the model: keep the variants whose
         // titles match the target's own variant key; they must all give the
         // same value for this field.
-        const key = Object.entries(identity.variant);
-        const candidates = variants.filter((variant) =>
-          key.every(([field, expected]) => {
-            const parsed = parseField(category, field, variant.title);
-            return parsed === undefined || sameValue(parsed, expected);
-          }) && key.some(([field]) => parseField(category, field, variant.title) !== undefined),
-        );
-        const pinned = candidates.map((variant) => parseField(category, def.name, variant.title));
-
-        if (candidates.length > 0 && pinned.every((value) => value !== undefined && sameValue(value, claimed))) {
-          return null;
-        }
-        return { accepted: false, reason: "variant-unresolved" };
+        const pin = pinVariantValue(category, def.name, variants.map((variant) => variant.title), identity.variant);
+        return pin && sameValue(pin.value, claimed) ? null : { accepted: false, reason: "variant-unresolved" };
       }
 
       if (!target) return { accepted: false, reason: "variant-unresolved" };

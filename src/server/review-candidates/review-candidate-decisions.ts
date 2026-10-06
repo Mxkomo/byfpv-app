@@ -18,6 +18,9 @@
 //                     pipeline's guards (review-candidate-guards.ts). There is no free-text
 //                     "unverified" correction (pilot of 2026-10-05: 13/13 of
 //                     them had a quote absent from the source);
+//   accept-variant    on a variant axis, the value the source's STRUCTURED
+//                     variant titles give the target's variant key
+//                     (targetVariantPin) — computed, never typed or chosen;
 //   unknown / not-applicable.
 
 import {
@@ -26,7 +29,7 @@ import {
   type ReviewCandidateCategory,
   type ReviewFieldDefinition,
 } from "./review-candidate-fields";
-import { checkQuoteLine, checkReviewerPlacement, fieldStatements } from "./review-candidate-guards";
+import { checkQuoteLine, checkReviewerPlacement, fieldStatements, targetVariantPin } from "./review-candidate-guards";
 import { verifyReviewerQuote } from "./review-candidate-quotes";
 import { rejectionReasonLabel } from "./review-candidate-rejection-reasons";
 import { CATEGORY_FIELDS, describeFieldVocabulary, inFieldVocabulary } from "../spec-quote-verification/fields";
@@ -35,6 +38,7 @@ import type { ReviewCandidateDocument, ReviewCandidateField, ReviewFieldDecision
 export type ReviewFieldAction =
   | { action: "accept" }
   | { action: "accept-candidate"; claimIndex: number; confirmed: boolean }
+  | { action: "accept-variant" }
   | { action: "correct"; rawValue: string; quote: string; documentId: string; confirmed: boolean }
   | { action: "unknown" }
   | { action: "not-applicable" };
@@ -56,6 +60,7 @@ export type ReviewFieldDecisionError =
   | "quote-line-differs"
   | "guard-rejected"
   | "no-source-statement"
+  | "no-target-variant"
   | "source-fetch-failed";
 
 export const REVIEW_FIELD_DECISION_ERROR_MESSAGES: Record<ReviewFieldDecisionError, string> = {
@@ -78,6 +83,8 @@ export const REVIEW_FIELD_DECISION_ERROR_MESSAGES: Record<ReviewFieldDecisionErr
     "La ligne de la citation énonce plusieurs valeurs pour ce champ (ex. « LHCP/RHCP ») : elle ne prouve pas celle de la cible, même confirmée.",
   "quote-line-differs": "La ligne de la citation énonce une autre valeur pour ce champ.",
   "guard-rejected": "Refusée par les garde-fous du pipeline :",
+  "no-target-variant":
+    "Aucune variante structurée de la source (titres de variantes Shopify) ne fixe ce champ pour la variante de la fiche.",
   "no-source-statement":
     "Aucune source enregistrée n’énonce ce champ sous une forme que le programme relit : choisissez « Inconnu », ou ajoutez par son URL la page qui l’énonce.",
   "source-fetch-failed": "La page n’a pas pu être ajoutée comme source.",
@@ -142,6 +149,28 @@ export function decideReviewField(input: {
           humanQuoteDocumentId: claim.documentId,
           humanQuoteVerified: false,
           eventPayload: { action: "accept-candidate", claimIndex: action.claimIndex, rejectedBecause: claim.reason },
+        },
+      };
+    }
+    case "accept-variant": {
+      const pin = targetVariantPin({
+        category: input.candidate.category,
+        field: definition.field,
+        documents: input.documents,
+        identity: input.candidate.identity,
+      });
+      if (!pin) return { ok: false, error: "no-target-variant" };
+      const vocabulary = outOfVocabulary(pin.value);
+      if (vocabulary) return vocabulary;
+      return {
+        ok: true,
+        write: {
+          decision: "accepted",
+          decidedValue: pin.value,
+          humanQuote: `Variante Shopify : ${pin.titles.join(" ; ")}`,
+          humanQuoteDocumentId: pin.documentId,
+          humanQuoteVerified: true,
+          eventPayload: { action: "accept-variant", variantTitles: pin.titles },
         },
       };
     }

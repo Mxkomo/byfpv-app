@@ -77,6 +77,7 @@ export async function decideCandidateFieldAction(formData: FormData) {
   let action: ReviewFieldAction;
   switch (kind) {
     case "accept":
+    case "accept-variant":
     case "unknown":
     case "not-applicable":
       action = { action: kind };

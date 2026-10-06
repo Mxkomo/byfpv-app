@@ -16,6 +16,7 @@ const document: ReviewCandidateDocument = {
   text: "HGLRC SPECTER 2306.5-1900KV\nKV value: 1900KV\nOutput shaft: M5x13.2mm",
   textSha256: "x",
   fetchedAt: new Date("2026-10-04T00:00:00Z"),
+  variantTitles: null,
 };
 
 const MOTOR = { category: "motor" as const, identity: { brand: "HGLRC", model: "Specter 2306.5" } };
@@ -304,6 +305,42 @@ describe("decideReviewField", () => {
           action: { action: "correct", rawValue: "4900-5300", quote: "Bandwidth：4.9GHz~5.3GHz", documentId: "doc-h23", confirmed: false },
         }),
       ).toMatchObject({ ok: true, write: { decidedValue: { minMhz: 4900, maxMhz: 5300 }, humanQuoteVerified: true } });
+    });
+  });
+
+  describe("target variant decision (Cherry: rhcp quoted only by the option list)", () => {
+    const polarization = getReviewFieldDefinition("video-antenna", "polarization")!;
+    const cherry: ReviewCandidateDocument = {
+      ...document,
+      id: "doc-n07",
+      url: "https://rushfpv.net/products/cherry-antenna-ufl-lhcp-rhcp-pair",
+      text: "Cherry Antenna UFL (LHCP/RHCP PC)\nOption Polarization: LHCP | RHCP\nOption Length: Standard | Extended",
+      variantTitles: ["LHCP / Standard", "LHCP / Extended", "RHCP / Standard", "RHCP / Extended"],
+    };
+    const target = { category: "video-antenna" as const, identity: { brand: "RushFPV", model: "Cherry Antenna UFL", variant: { connector: "u.fl", polarization: "rhcp" } } };
+    const undecided = field({ field: "polarization", consolidatedStatus: "rejected-candidate", consolidatedValue: null });
+    const decide = (candidate: typeof target | { category: "video-antenna"; identity: Record<string, unknown> }, documents: ReviewCandidateDocument[], definition = polarization) =>
+      decideReviewField({ candidate, definition, field: undecided, documents, action: { action: "accept-variant" } });
+
+    it("retains the value the structured variant titles give the target's variant", () => {
+      expect(decide(target, [cherry])).toMatchObject({
+        ok: true,
+        write: { decision: "accepted", decidedValue: "rhcp", humanQuoteDocumentId: "doc-n07", humanQuoteVerified: true },
+      });
+    });
+
+    it("refuses without structured variants (text option lines are not enough)", () => {
+      expect(decide(target, [{ ...cherry, variantTitles: null }])).toEqual({ ok: false, error: "no-target-variant" });
+      expect(decide(target, [{ ...cherry, variantTitles: ["Default Title"] }])).toEqual({ ok: false, error: "no-target-variant" });
+    });
+
+    it("refuses when the fiche has no variant key, or the variants disagree with it", () => {
+      expect(decide({ category: "video-antenna", identity: { brand: "GEPRC", model: "Momoda2" } }, [cherry])).toEqual({ ok: false, error: "no-target-variant" });
+      expect(decide(target, [{ ...cherry, variantTitles: ["LHCP / Standard", "LHCP / Extended"] }])).toEqual({ ok: false, error: "no-target-variant" });
+    });
+
+    it("only applies to a variant axis", () => {
+      expect(decide(target, [cherry], getReviewFieldDefinition("video-antenna", "frequencyRangeMhz")!)).toEqual({ ok: false, error: "no-target-variant" });
     });
   });
 });

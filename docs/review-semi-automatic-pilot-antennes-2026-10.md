@@ -133,3 +133,23 @@ node --env-file=.env.local --conditions=react-server --import tsx experiments/de
 - Le rejeu a trouvé un défaut du point 6, corrigé (`b5ed404`) : une fréquence
   seule comprise dans la bande énoncée (« 4.9 GHz frequency ») était lue comme
   un conflit.
+
+## Décision « variante cible » (2026-10-06)
+
+Sur un axe de variante (polarisation, connecteur…), une ligne qui liste
+plusieurs options reste refusée comme citation. En revanche, la valeur peut
+être retenue par « Retenir … (variante de la fiche) » quand les **titres de
+variantes structurés** de la source (JSON produit Shopify, enregistrés avec le
+texte : colonne `variant_titles`, migration `20261006120000`) la fixent pour
+la clé de variante de la fiche. Le relecteur ne choisit ni ne saisit la valeur.
+Les sources qui fixent le champ doivent toutes s'accorder, et la valeur doit
+égaler celle de la clé de la fiche quand elle en a une.
+
+Rejeu (lot jetable `rejeu-erreurs-2026-10-06`) : **29/29**, aucune erreur
+acceptée. La polarisation de la Cherry est récupérée (variantes « RHCP /
+Standard », « RHCP / Extended »). Sont refusées : la Momoda2 4.9G (« Default
+Title »), la bande (ce n'est pas un axe de variante) et la mini Hammer V2, par
+prudence, parce qu'un de ses titres (« IPEX RHC 45mm ») ne se relit pas.
+Vérifié au navigateur par un vrai clic. Les documents des deux pilotes
+enregistrés avant la migration n'ont pas de titres de variantes : la décision
+ne s'y applique qu'après réimport.

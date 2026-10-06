@@ -117,11 +117,11 @@ export function createPostgresReviewCandidateRepository({ sql }: { sql: Sql }) {
       if (!row) return null;
       const events = await eventRows([row.id]);
       const documents = (await sql`
-        select id, source_key, url, domain, role, http_status, text, text_sha256, fetched_at
+        select id, source_key, url, domain, role, http_status, text, text_sha256, fetched_at, variant_titles
         from private.review_candidate_documents where candidate_id = ${id} order by source_key
       `) as Array<{
         id: string; source_key: string; url: string; domain: string; role: "manufacturer" | "retailer";
-        http_status: number; text: string; text_sha256: string; fetched_at: Date;
+        http_status: number; text: string; text_sha256: string; fetched_at: Date; variant_titles: string[] | null;
       }>;
       const fields = (await sql`
         select id, field, position, compatibility, consolidated_status, consolidated_value, claims,
@@ -147,6 +147,7 @@ export function createPostgresReviewCandidateRepository({ sql }: { sql: Sql }) {
             text: document.text,
             textSha256: document.text_sha256,
             fetchedAt: document.fetched_at,
+            variantTitles: document.variant_titles,
           }),
         ),
         fields: fields.map(
@@ -222,7 +223,15 @@ export function createPostgresReviewCandidateRepository({ sql }: { sql: Sql }) {
     // stored twice for a fiche.
     async addDocument(
       id: string,
-      page: { url: string; role: "manufacturer" | "retailer"; httpStatus: number; text: string; textSha256: string; fetchedAt: Date },
+      page: {
+        url: string;
+        role: "manufacturer" | "retailer";
+        httpStatus: number;
+        text: string;
+        textSha256: string;
+        fetchedAt: Date;
+        variantTitles: readonly string[] | null;
+      },
     ): Promise<string> {
       return sql.begin(async (transaction) => {
         const [row] = (await transaction`
@@ -240,9 +249,10 @@ export function createPostgresReviewCandidateRepository({ sql }: { sql: Sql }) {
         `) as Array<{ count: number }>;
         const [inserted] = (await transaction`
           insert into private.review_candidate_documents
-            (candidate_id, source_key, url, domain, role, http_status, text, text_sha256, fetched_at)
+            (candidate_id, source_key, url, domain, role, http_status, text, text_sha256, fetched_at, variant_titles)
           values (${id}, ${`ajout-${count + 1}`}, ${page.url}, ${new URL(page.url).host}, ${page.role},
-                  ${page.httpStatus}, ${page.text}, ${page.textSha256}, ${page.fetchedAt})
+                  ${page.httpStatus}, ${page.text}, ${page.textSha256}, ${page.fetchedAt},
+                  ${page.variantTitles ? transaction.json([...page.variantTitles] as JSONValue) : null})
           returning id
         `) as Array<{ id: string }>;
         return inserted!.id;

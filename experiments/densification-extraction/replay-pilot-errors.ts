@@ -20,7 +20,7 @@ type Case = {
   field: string;
   // Source of the quote: a substring of the document URL.
   source?: string;
-  action: "correct" | "accept-candidate" | "accept";
+  action: "correct" | "accept-candidate" | "accept-variant" | "accept";
   value?: string;
   quote?: string;
   expect: "refused" | "accepted";
@@ -53,7 +53,13 @@ const CASES: Case[] = [
   // Side effect, not an error of the pilot: a right value (rhcp, the target's
   // variant) whose only quote is the option list.
   { pilot: "antennes", label: "RushFPV Cherry Antenna UFL, RHCP", field: "polarization", action: "accept-candidate", expect: "refused", why: "effet de bord : valeur juste, mais citée par la liste d'options « LHCP | RHCP »" },
+  // Target variant decision: computed from the source's structured variant
+  // titles, never chosen by the reviewer.
+  { pilot: "antennes", label: "GEPRC Momoda2 4.9G antenna", field: "polarization", action: "accept-variant", expect: "refused", why: "variante cible : pas de variante structurée (« Default Title »)" },
+  { pilot: "antennes", label: "RushFPV Cherry Antenna UFL, RHCP", field: "frequencyRangeMhz", action: "accept-variant", expect: "refused", why: "variante cible : la bande n'est pas un axe de variante" },
+  { pilot: "antennes", label: "HGLRC mini Hammer Antenna V2, IPEX RHCP 130mm", field: "polarization", action: "accept-variant", expect: "refused", why: "variante cible : variantes discordantes (« IPEX RHC 45mm » illisible) — prudence" },
   // Positive controls.
+  { pilot: "antennes", label: "RushFPV Cherry Antenna UFL, RHCP", field: "polarization", action: "accept-variant", expect: "accepted", why: "contrôle : polarisation de la Cherry récupérée par ses variantes « RHCP / … »" },
   { pilot: "antennes", label: "TBS 5G8 Patch Antenna RHCP SMA", field: "frequencyRangeMhz", action: "accept", expect: "accepted", why: "contrôle : plage prouvée 5700-5900" },
   { pilot: "antennes", label: "GEPRC Momoda2 4.9G antenna", field: "frequencyRangeMhz", source: "newbeedrone", action: "correct", value: "4900-5300", quote: "Bandwidth：4.9GHz~5.3GHz", expect: "accepted", why: "contrôle : la vraie bande d'une antenne 4,9 GHz" },
   { pilot: "antennes", label: "HGLRC mini Hammer Antenna V2, IPEX RHCP 130mm", field: "frequencyRangeMhz", source: "hglrc", action: "correct", value: "5000-6000", quote: "Frequency Range(MHz): 5000-6000", expect: "accepted", why: "contrôle : champ manquant, ligne de source relue" },
@@ -89,6 +95,8 @@ async function main() {
       } else if (testCase.action === "accept-candidate") {
         const claimIndex = field.claims.findIndex((claim) => claim.verdict === "rejected");
         action = { action: "accept-candidate", claimIndex, confirmed: true };
+      } else if (testCase.action === "accept-variant") {
+        action = { action: "accept-variant" };
       } else {
         action = { action: "accept" };
       }
