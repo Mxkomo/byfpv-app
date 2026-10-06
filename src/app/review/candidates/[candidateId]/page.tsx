@@ -113,7 +113,7 @@ function Evidence({ claim, document }: { claim: ReviewCandidateClaim; document: 
 
 type FieldError = { code: string; parsed?: string; detail?: string };
 // What the reviewer typed in the correction form, sent back with an error.
-type CorrectionDraft = { value: string; quote: string; documentId: string; confirmed: boolean; sourceUrl: string };
+type CorrectionDraft = { value: string; quote: string; documentId: string; confirmed: boolean; sourceUrl: string; justification: string };
 
 function FieldCard({
   detail,
@@ -210,10 +210,16 @@ function FieldCard({
 
       {field.decision ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[var(--byfpv-surface-raised)] p-3 text-sm">
-          <ReviewBadge tone={field.decision === "accepted" || field.decision === "corrected" ? "success" : "neutral"}>
+          <ReviewBadge tone={field.decision === "accepted" || field.decision === "corrected" ? "success" : field.decision === "unsourced" ? "warning" : "neutral"}>
             {DECISION_LABELS[field.decision]}
           </ReviewBadge>
           <span className="font-semibold text-[var(--byfpv-text)]">{formatReviewFieldValue(definition, field.decidedValue)}</span>
+          {field.decision === "unsourced" ? (
+            <span className="text-amber-300">
+              Justification : « {field.unsourcedJustification} » — valeur non vérifiée : à publier comme telle, et comme donnée manquante pour
+              le moteur de compatibilité.
+            </span>
+          ) : null}
           {field.humanQuote ? (
             <span className="text-[var(--byfpv-muted)]">
               « {field.humanQuote} » —{" "}
@@ -331,6 +337,33 @@ function FieldCard({
               </form>
             </details>
           )}
+          {missing ? (
+            <details className="rounded-xl border border-amber-300/40 p-3" open={draft !== null && draft.justification !== ""}>
+              <summary className="cursor-pointer text-sm font-semibold text-amber-300">Valeur sans source (non vérifiée)</summary>
+              <p className="mt-2 text-xs text-[var(--byfpv-muted)]">
+                Dernier recours, quand aucune source enregistrée ni ajoutée n’énonce ce champ. La valeur sera enregistrée comme « non
+                sourcée » et comptée par lot pour être remplacée dès qu’une source est trouvée. À la publication, elle devra être affichée
+                comme non vérifiée et traitée comme une donnée manquante par le moteur de compatibilité.
+              </p>
+              <form action={decideCandidateFieldAction} className="mt-3 grid gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
+                {hidden}
+                <input type="hidden" name="action" value="unsourced" />
+                <label className="grid gap-1 text-xs font-semibold text-[var(--byfpv-muted)]">
+                  Valeur{definition.options ? ` (${definition.options.join(", ")})` : ""}
+                  <input name="value" required className={INPUT} autoComplete="off" defaultValue={draft?.justification ? draft.value : undefined} />
+                </label>
+                <label className="grid gap-1 text-xs font-semibold text-[var(--byfpv-muted)]">
+                  Justification : d’où vient la valeur ? (obligatoire)
+                  <textarea name="justification" required minLength={10} rows={2} className={INPUT} defaultValue={draft?.justification} />
+                </label>
+                <div className="sm:col-span-2">
+                  <button type="submit" className={SECONDARY}>
+                    Enregistrer comme non sourcée
+                  </button>
+                </div>
+              </form>
+            </details>
+          ) : null}
           <details className="rounded-xl border border-[var(--byfpv-border)] p-3" open={draft !== null && draft.sourceUrl !== ""}>
             <summary className="cursor-pointer text-sm font-semibold text-[var(--byfpv-text)]">Ajouter une source par URL</summary>
             <form action={addCandidateSourceAction} className="mt-3 grid gap-3">
@@ -376,13 +409,15 @@ export default async function ReviewCandidatePage({
       ? { field: param("field")!, code: param("fieldError")!, parsed: param("parsed"), detail: param("detail") }
       : null;
   const draft: CorrectionDraft | null =
-    fieldError && (param("value") !== undefined || param("quote") !== undefined || param("sourceUrl") !== undefined)
+    fieldError &&
+    (param("value") !== undefined || param("quote") !== undefined || param("sourceUrl") !== undefined || param("justification") !== undefined)
       ? {
           value: param("value") ?? "",
           quote: param("quote") ?? "",
           documentId: param("documentId") ?? "",
           confirmed: param("confirmed") === "on",
           sourceUrl: param("sourceUrl") ?? "",
+          justification: param("justification") ?? "",
         }
       : null;
   const siblings = await repository.listCandidates(candidate.batch);

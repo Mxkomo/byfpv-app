@@ -63,6 +63,7 @@ export default async function ReviewCandidatesPage({
                 }`}
               >
                 {candidate.batch} · {candidate.done}/{candidate.total}
+                {candidate.unsourced ? ` · ${candidate.unsourced} sans source` : ""}
               </Link>
             ))}
           </nav>

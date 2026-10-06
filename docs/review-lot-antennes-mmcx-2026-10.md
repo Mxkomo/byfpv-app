@@ -200,3 +200,29 @@ Fiches dont la polarisation n'est pas prouvée, classées selon les trois cas :
 Rejeu des pilotes : 29/29, aucune erreur acceptée. Réévaluation `--reevaluate` :
 0 champ modifié (le correctif touche la décision de revue, pas ce que le
 pipeline prouve) ; empreinte des décisions, statuts et journal identique.
+
+## « Valeur sans source » (2026-10-06)
+
+Option de dernier recours, sur un **champ manquant** seulement :
+- **Saisie** : valeur, plus une justification obligatoire (10 caractères au
+  moins). Le vocabulaire du champ est contrôlé.
+- **Enregistrement** : décision `unsourced`, distincte de « Validé » et de
+  « Corrigé ». La justification a sa propre colonne (migration
+  `20261006130000`), et le journal garde `provenance: "unsourced"`.
+- **Affichage** : badge « Sans source (non vérifiée) » sur la fiche.
+- **Compteur par lot** : sur la page des lots ; liste à auditer et à
+  remplacer avec `unsourced-values.ts [--batch …]`.
+- **Contrôle par échantillon** : `audit-lot-sample.ts` y met toujours toutes
+  les valeurs sans source.
+- **Refusée** sur un champ prouvé ou qui a un candidat, et sans justification.
+
+Rejeu des pilotes : 33/33. Aucune erreur ne devient une valeur prouvée ; la
+valeur de l'image de la Hamo, avec sa justification, est enregistrée comme
+« non sourcée ». Vérifié au navigateur par de vrais clics.
+
+**Pas encore fait (point 3)** : sur le site, signaler ces valeurs comme non
+vérifiées et les donner au moteur de compatibilité comme manquantes. Aucune
+publication ne relie encore la revue au catalogue. Le contrat est posé côté
+revue (`review-candidate-provenance.ts` : provenance `proved` / `confirmed` /
+`unsourced`, et `compatibilityValue` qui renvoie `null` pour une valeur sans
+source). Le côté catalogue est à décider.

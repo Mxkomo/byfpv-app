@@ -83,6 +83,7 @@ async function main() {
         if (!candidate.identity.sourceIds.some((id) => truthBySource.has(id))) continue;
         const truths = candidate.identity.sourceIds.map((id) => truthBySource.get(id)?.[field.field] ?? null);
         const truth = truths.find((value) => value !== null) ?? null;
+        // An unsourced value is never counted as proved: it scores as null.
         const value = field.decision === "accepted" || field.decision === "corrected" ? field.decided_value : null;
         if (matchesTruth(value, truth)) agree += 1;
         else {

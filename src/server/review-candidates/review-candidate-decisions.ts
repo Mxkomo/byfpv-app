@@ -21,6 +21,12 @@
 //   accept-variant    on a variant axis, the value the source's STRUCTURED
 //                     variant titles give the target's variant key
 //                     (targetVariantPin) — computed, never typed or chosen;
+//   unsourced         a value WITHOUT a source, only on a field the pipeline
+//                     found nothing for, with a mandatory justification
+//                     (where the value comes from). Field vocabulary checked;
+//                     stored as decision "unsourced", never as a proved or
+//                     corrected value, to be shown as unverified and treated
+//                     as missing data by the compatibility engine;
 //   unknown / not-applicable.
 
 import {
@@ -39,6 +45,7 @@ export type ReviewFieldAction =
   | { action: "accept" }
   | { action: "accept-candidate"; claimIndex: number; confirmed: boolean }
   | { action: "accept-variant" }
+  | { action: "unsourced"; rawValue: string; justification: string }
   | { action: "correct"; rawValue: string; quote: string; documentId: string; confirmed: boolean }
   | { action: "unknown" }
   | { action: "not-applicable" };
@@ -61,6 +68,8 @@ export type ReviewFieldDecisionError =
   | "guard-rejected"
   | "no-source-statement"
   | "no-target-variant"
+  | "unsourced-not-missing"
+  | "justification-required"
   | "source-fetch-failed";
 
 export const REVIEW_FIELD_DECISION_ERROR_MESSAGES: Record<ReviewFieldDecisionError, string> = {
@@ -83,6 +92,9 @@ export const REVIEW_FIELD_DECISION_ERROR_MESSAGES: Record<ReviewFieldDecisionErr
     "La ligne de la citation énonce plusieurs valeurs pour ce champ (ex. « LHCP/RHCP ») : elle ne prouve pas celle de la cible, même confirmée.",
   "quote-line-differs": "La ligne de la citation énonce une autre valeur pour ce champ.",
   "guard-rejected": "Refusée par les garde-fous du pipeline :",
+  "unsourced-not-missing":
+    "« Valeur sans source » n’est possible que sur un champ que le pipeline n’a pas trouvé ; ici, validez, retenez ou corrigez depuis la source.",
+  "justification-required": "Justification obligatoire (10 caractères au moins) : d’où vient cette valeur ?",
   "no-target-variant":
     "Aucune variante structurée de la source (titres de variantes Shopify) ne fixe ce champ pour la variante de la fiche.",
   "no-source-statement":
@@ -220,6 +232,27 @@ export function decideReviewField(input: {
           humanQuoteDocumentId: document.id,
           humanQuoteVerified: verdict.verified,
           eventPayload: { action: "correct", verified: verdict.verified, ...(verdict.verified ? {} : { reason: verdict.reason }) },
+        },
+      };
+    }
+    case "unsourced": {
+      if (field.consolidatedStatus !== "missing") return { ok: false, error: "unsourced-not-missing" };
+      const value = parseReviewFieldInput(definition, action.rawValue);
+      if (value === null) return { ok: false, error: "invalid-value" };
+      const vocabulary = outOfVocabulary(value);
+      if (vocabulary) return vocabulary;
+      const justification = action.justification.trim();
+      if (justification.length < 10) return { ok: false, error: "justification-required" };
+      return {
+        ok: true,
+        write: {
+          decision: "unsourced",
+          decidedValue: value,
+          humanQuote: null,
+          humanQuoteDocumentId: null,
+          humanQuoteVerified: null,
+          unsourcedJustification: justification,
+          eventPayload: { action: "unsourced", provenance: "unsourced", justification },
         },
       };
     }

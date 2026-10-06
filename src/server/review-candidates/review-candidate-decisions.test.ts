@@ -35,6 +35,7 @@ function field(overrides: Partial<ReviewCandidateField>): ReviewCandidateField {
     humanQuote: null,
     humanQuoteDocumentId: null,
     humanQuoteVerified: null,
+    unsourcedJustification: null,
     decidedAt: null,
     ...overrides,
   };
@@ -419,6 +420,48 @@ describe("decideReviewField", () => {
           identity: { brand: "TrueRC", model: "Blaze", variant: { connector: "mmcx" } },
         }),
       ).toEqual({ ok: false, error: "no-target-variant" });
+    });
+  });
+
+  describe("value without a source (last resort, kept apart)", () => {
+    const frequency = getReviewFieldDefinition("video-antenna", "frequencyRangeMhz")!;
+    const antenna = { category: "video-antenna" as const, identity: { brand: "TrueRC", model: "D-POLE-MMCX 5G" } };
+    const missing = field({ field: "frequencyRangeMhz", consolidatedStatus: "missing", consolidatedValue: null });
+    const decide = (overrides: Partial<ReviewCandidateField>, rawValue: string, justification: string) =>
+      decideReviewField({
+        candidate: antenna,
+        definition: frequency,
+        field: { ...missing, ...overrides },
+        documents: [document],
+        action: { action: "unsourced", rawValue, justification },
+      });
+
+    it("stores a justified value on a missing field as 'unsourced', never as proved or corrected", () => {
+      expect(decide({}, "5000-6000", "Fiche technique PDF du fabricant, page 2 (non téléchargeable)")).toMatchObject({
+        ok: true,
+        write: {
+          decision: "unsourced",
+          decidedValue: { minMhz: 5000, maxMhz: 6000 },
+          humanQuote: null,
+          humanQuoteVerified: null,
+          unsourcedJustification: "Fiche technique PDF du fabricant, page 2 (non téléchargeable)",
+          eventPayload: { action: "unsourced", provenance: "unsourced" },
+        },
+      });
+    });
+
+    it("requires a justification of at least 10 characters", () => {
+      expect(decide({}, "5800", "  vu  ")).toEqual({ ok: false, error: "justification-required" });
+    });
+
+    it("keeps the field vocabulary", () => {
+      expect(decide({}, "100-20000", "Valeur relevée sur l'emballage du produit")).toMatchObject({ ok: false, error: "out-of-vocabulary" });
+    });
+
+    it("is refused on a field that has a proved value or a candidate", () => {
+      for (const consolidatedStatus of ["proved-1", "rejected-candidate"] as const) {
+        expect(decide({ consolidatedStatus }, "5800", "Valeur relevée sur l'emballage du produit")).toEqual({ ok: false, error: "unsourced-not-missing" });
+      }
     });
   });
 });

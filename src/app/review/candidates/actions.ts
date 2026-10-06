@@ -89,6 +89,9 @@ export async function decideCandidateFieldAction(formData: FormData) {
         confirmed: formData.get("confirmed") === "on",
       };
       break;
+    case "unsourced":
+      action = { action: kind, rawValue: text(formData, "value"), justification: text(formData, "justification") };
+      break;
     case "correct":
       action = {
         action: kind,
@@ -104,10 +107,12 @@ export async function decideCandidateFieldAction(formData: FormData) {
 
   const result = decideReviewField({ candidate: detail.candidate, definition, field, documents: detail.documents, action });
   if (!result.ok) {
-    const draft =
+    const draft: Record<string, string> =
       action.action === "correct"
         ? { value: action.rawValue, quote: action.quote, documentId: action.documentId, ...(action.confirmed ? { confirmed: "on" } : {}) }
-        : {};
+        : action.action === "unsourced"
+          ? { value: action.rawValue, justification: action.justification }
+          : {};
     back(id, { fieldError: result.error, field: fieldName, ...(result.detail ? { parsed: result.detail } : {}), ...draft }, `field-${fieldName}`);
   }
   await run(id, () => repository.decideField(id, fieldName, result.write), `field-${fieldName}`);

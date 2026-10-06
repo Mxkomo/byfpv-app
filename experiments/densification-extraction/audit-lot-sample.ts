@@ -73,12 +73,17 @@ async function main() {
     }
 
     const hand = decisions.filter(({ field, action }) =>
-      action === "correct" || action === "accept-candidate" || action === "accept-variant" || (field.decision === "unknown" && field.claims.length > 0),
+      action === "correct" ||
+      action === "accept-candidate" ||
+      action === "accept-variant" ||
+      action === "unsourced" ||
+      (field.decision === "unknown" && field.claims.length > 0),
     );
     const proved = decisions.filter(({ action }) => action === "accept");
-    const sample = [
-      ...shuffle(hand, next).slice(0, Math.ceil(size / 2)),
-    ];
+    // Every unsourced value is always in the sample, then the other hand
+    // decisions up to half the sample.
+    const unsourced = hand.filter(({ action }) => action === "unsourced");
+    const sample = [...unsourced, ...shuffle(hand.filter(({ action }) => action !== "unsourced"), next).slice(0, Math.max(0, Math.ceil(size / 2) - unsourced.length))];
     sample.push(...shuffle(proved, next).slice(0, size - sample.length));
 
     const counts = Object.entries(
@@ -98,6 +103,7 @@ async function main() {
       console.log(`#${index + 1} ${detail.candidate.targetLabel} · ${label}`);
       console.log(`   décision : ${action} → ${JSON.stringify(field.decidedValue)}   (pipeline : ${field.consolidatedStatus} ${JSON.stringify(field.consolidatedValue)})`);
       console.log(`   clé de variante de la fiche : ${JSON.stringify(detail.candidate.identity.variant ?? null)}`);
+      if (field.unsourcedJustification) console.log(`   SANS SOURCE — justification : « ${field.unsourcedJustification} »`);
       if (field.humanQuote) console.log(`   preuve : « ${field.humanQuote} »${line && line !== field.humanQuote ? `\n   ligne  : « ${line.slice(0, 200)} »` : ""}`);
       for (const claim of field.claims) console.log(`   candidat : ${JSON.stringify(claim.value)} ${claim.verdict}${claim.reason ? ` (${claim.reason})` : ""} « ${claim.quote.slice(0, 120)} »`);
       const statements = fieldStatements(field.field as Parameters<typeof fieldStatements>[0], detail.documents);

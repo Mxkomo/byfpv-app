@@ -10,7 +10,9 @@ export type ReviewFieldStatus =
   | "conflict"
   | "missing";
 
-export type ReviewFieldDecision = "accepted" | "corrected" | "unknown" | "not-applicable";
+// "unsourced": a value typed WITHOUT a source, on a field the pipeline found
+// nothing for, with a mandatory justification — never a proved value.
+export type ReviewFieldDecision = "accepted" | "corrected" | "unknown" | "not-applicable" | "unsourced";
 
 export type ReviewCandidateClaim = Readonly<{
   documentId: string;
@@ -49,6 +51,7 @@ export type ReviewCandidateField = Readonly<{
   humanQuote: string | null;
   humanQuoteDocumentId: string | null;
   humanQuoteVerified: boolean | null;
+  unsourcedJustification: string | null;
   decidedAt: Date | null;
 }>;
 
@@ -79,6 +82,7 @@ export type ReviewFieldDecisionWrite = Readonly<{
   humanQuote: string | null;
   humanQuoteDocumentId: string | null;
   humanQuoteVerified: boolean | null;
+  unsourcedJustification?: string | null;
   eventPayload: Record<string, unknown>;
 }>;
 

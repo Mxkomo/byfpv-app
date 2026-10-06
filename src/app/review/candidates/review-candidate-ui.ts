@@ -40,6 +40,7 @@ export const DECISION_LABELS: Record<ReviewFieldDecision, string> = {
   corrected: "Corrigé",
   unknown: "Inconnu",
   "not-applicable": "Non applicable",
+  unsourced: "Sans source (non vérifiée)",
 };
 
 export { rejectionReasonLabel } from "@/server/review-candidates/review-candidate-rejection-reasons";

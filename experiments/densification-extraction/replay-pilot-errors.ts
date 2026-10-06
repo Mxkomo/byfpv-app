@@ -20,10 +20,12 @@ type Case = {
   field: string;
   // Source of the quote: a substring of the document URL.
   source?: string;
-  action: "correct" | "accept-candidate" | "accept-variant" | "accept";
+  action: "correct" | "accept-candidate" | "accept-variant" | "accept" | "unsourced";
   value?: string;
   quote?: string;
-  expect: "refused" | "accepted";
+  justification?: string;
+  // "unsourced": recorded, but as a value WITHOUT a source (never proved).
+  expect: "refused" | "accepted" | "unsourced";
   why: string;
 };
 
@@ -58,6 +60,13 @@ const CASES: Case[] = [
   { pilot: "antennes", label: "GEPRC Momoda2 4.9G antenna", field: "polarization", action: "accept-variant", expect: "refused", why: "variante cible : pas de variante structurée (« Default Title »)" },
   { pilot: "antennes", label: "RushFPV Cherry Antenna UFL, RHCP", field: "frequencyRangeMhz", action: "accept-variant", expect: "refused", why: "variante cible : la bande n'est pas un axe de variante" },
   { pilot: "antennes", label: "HGLRC mini Hammer Antenna V2, IPEX RHCP 130mm", field: "polarization", action: "accept-variant", expect: "refused", why: "variante cible : variantes discordantes (« IPEX RHC 45mm » illisible) — prudence" },
+  // "Valeur sans source": the last resort never turns an error into a proved
+  // value — refused off a missing field or without a justification, and
+  // otherwise recorded apart as unsourced.
+  { pilot: "moteurs", label: "Axisflying AF223 2203.5, 2910KV", field: "statorHeightMm", action: "unsourced", value: "3", justification: "Stator Size: 22 x 3 mm lu sur la page", expect: "refused", why: "sans source : refusé sur un champ prouvé" },
+  { pilot: "antennes", label: "RushFPV Cherry Antenna UFL, RHCP", field: "frequencyRangeMhz", action: "unsourced", value: "5800", justification: "d", expect: "refused", why: "sans source : justification « d » refusée" },
+  { pilot: "moteurs", label: "Hamo Hobby 2207, 1950KV", field: "shaftDiameterMm", action: "unsourced", value: "5", justification: "Shaft Diameter (mm): Φ5mm lu sur l'image de description", expect: "unsourced", why: "sans source : valeur de l'image, enregistrée comme non sourcée" },
+  { pilot: "antennes", label: "RushFPV Cherry Antenna UFL, RHCP", field: "polarization", action: "unsourced", value: "rhcp", justification: "Valeur de la liste d'options", expect: "refused", why: "sans source : refusé, le champ a un candidat" },
   // Positive controls.
   { pilot: "antennes", label: "RushFPV Cherry Antenna UFL, RHCP", field: "polarization", action: "accept-variant", expect: "accepted", why: "contrôle : polarisation de la Cherry récupérée par ses variantes « RHCP / … »" },
   { pilot: "antennes", label: "TBS 5G8 Patch Antenna RHCP SMA", field: "frequencyRangeMhz", action: "accept", expect: "accepted", why: "contrôle : plage prouvée 5700-5900" },
@@ -95,6 +104,8 @@ async function main() {
       } else if (testCase.action === "accept-candidate") {
         const claimIndex = field.claims.findIndex((claim) => claim.verdict === "rejected");
         action = { action: "accept-candidate", claimIndex, confirmed: true };
+      } else if (testCase.action === "unsourced") {
+        action = { action: "unsourced", rawValue: testCase.value!, justification: testCase.justification! };
       } else if (testCase.action === "accept-variant") {
         action = { action: "accept-variant" };
       } else {
@@ -102,7 +113,7 @@ async function main() {
       }
 
       const result = decideReviewField({ candidate: detail.candidate, definition, field, documents: detail.documents, action });
-      const outcome = result.ok ? "accepted" : "refused";
+      const outcome = !result.ok ? "refused" : result.write.decision === "unsourced" ? "unsourced" : "accepted";
       const ok = outcome === testCase.expect;
       if (!ok) failures += 1;
       const detailText = result.ok ? JSON.stringify(result.write.decidedValue) : `${result.error}${result.detail ? ` (${result.detail})` : ""}`;
