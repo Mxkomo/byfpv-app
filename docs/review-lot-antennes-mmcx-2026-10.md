@@ -119,3 +119,46 @@ d'autre n'a bougé ; une sauvegarde a été prise avant.
 - Le lot compte maintenant 87 champs prouvés (85 avant) et 43 candidats (45).
 - Rejeu des pilotes : 29/29, aucune erreur acceptée. Évaluation des antennes
   inchangée (bande 24/26, 0 valeur fausse acceptée).
+
+## Polarisation : une fiche par variante ? (vérification du 2026-10-06, rien modifié)
+
+`polarization-audit.ts --batch lot-antennes-mmcx-2026-10` (lecture seule) :
+
+- **25 fiches** ont une source qui cite plusieurs polarisations. **Toutes les
+  25 représentent déjà une seule polarisation** : `discover-antennas.ts` crée
+  une cible par couple (connecteur, polarisation) lu dans les titres de
+  variantes structurés.
+  - **17 fiches**, clé tirée de variantes structurées qui offrent les deux
+    polarisations, une fiche chacune : Diatone Mamba Ultras L035–L038, Foxeer
+    Lollipop V4 L004 (seule la LHCP, la RHCP est au catalogue), GEPRC Peano
+    L007/L008, HGLRC Hammer Dual L039/L040, Lumenier AXII 2 L009 (LHCP seule,
+    même raison), RushFPV Cherry2 Y-Type L001/L002/L044/L045, XILO AXII
+    L030/L031.
+  - **4 fiches**, clé tirée d'une variante structurée unique : la page vend
+    une seule polarisation (RushFPV Cherry MMCX-J/JW, L011–L014). Le texte dit
+    « Polarization: LHCP or RHCP » pour la gamme.
+  - **4 fiches**, clé tirée du titre du produit (variante « Default Title » ou
+    couleurs), même cas d'une page par polarisation : GEPRC Peano 90° L005/L006,
+    TrueRC Blaze L018/L019, Cherry RPSMA L043.
+- **0 fiche sans polarisation** alors que sa source en cite plusieurs.
+- **0 pack mixte** (une RHCP + une LHCP annoncées comme telles), ni dans ce
+  lot, ni dans les 7 flux produits lus (Peano « 2 Pcs. » = 2 × LHCP ou
+  2 × RHCP ; Pagoda 2 « set of 2 » = 2 × RHCP).
+
+Proposition, à confirmer avant toute modification :
+1. **Lot** : aucune fiche à scinder. Vos décisions restent telles quelles.
+2. **Import futur** (`discover-antennas.ts`) : il scinde déjà par
+   polarisation quand les variantes ou le titre la donnent. Sur les 7 flux,
+   **un seul produit** passerait entre les mailles : polarisation absente des
+   variantes et du titre, mais citée deux fois dans le texte (RushFPV 3.3G,
+   déjà écarté par le filtre de bande vidéo). Garde-fou proposé : ne pas créer
+   de fiche sans polarisation quand la source en cite plusieurs et que les
+   données structurées ne tranchent pas (cible signalée, pas importée). Test
+   unitaire sur une fonction extraite de la découverte.
+3. **Pack mixte** : valeur `rhcp+lhcp`, affichée « RHCP + LHCP (pack) ». Elle
+   n'est créée qu'à la découverte, et seulement quand la page décrit
+   explicitement une antenne de chaque (« 1x RHCP + 1x LHCP », « one RHCP and
+   one LHCP »). Le parseur ne la lit jamais d'une simple liste « RHCP/LHCP ».
+   Elle s'ajoute au vocabulaire de la revue et de l'extraction ; au catalogue,
+   la polarisation est un texte libre que le moteur de compatibilité n'utilise
+   pas.
