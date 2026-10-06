@@ -255,3 +255,30 @@ le titre complet du revendeur, « Core 5.8GHz 85mm MMCX 90° Antenna - Grey -
 RHCP », dont la page française n'écrit pas tous les mots (« Antenne Core 5.8
 MMCX90 85mm »). Avec un modèle court (« Core 5.8 85mm »), la correction passe,
 vérifiée par le parseur. Décision à prendre (voir le compte rendu).
+
+## Modèles courts et écriture des nombres (2026-10-06)
+
+- **Modèle d'une fiche = identité du produit**, pas le titre de la boutique
+  (`short-model.ts`, utilisé par `discover-antennas.ts` pour les prochains
+  lots) : on garde la marque, la famille, la génération, la longueur, l'angle
+  et l'alimentation, ainsi que « MMCX-J » (droit) et « MMCX-JW » (coudé), qui
+  distinguent deux produits. Le connecteur et la polarisation sortent du
+  modèle, puisqu'ils sont dans la clé de variante, et le garde-fou continue de
+  les vérifier. Exemple : « Core 5.8GHz 85mm MMCX 90° Antenna - Grey - RHCP »
+  → « Core 5.8GHz 85mm 90° ». Les 45 fiches du lot sont raccourcies, dans la
+  base et dans le fichier du lot, sans toucher aux décisions : empreinte
+  identique, `--reevaluate` donne 0 champ modifié.
+- **Normalisation de l'écriture des nombres et des unités**, pour nommer la
+  cible seulement (« la page nomme-t-elle la cible ? ») :
+  - « 5.8 GHz » = « 5.8G » = « 5G8 » = « 5.8GHz », et un décimal nu « 5.8 »
+    vaut « 5.8GHz » ;
+  - « 85 mm » = « 85mm » ;
+  - « 90° » = « 90 deg » = « 90 degree ».
+
+  Un entier nu ne vaut jamais un nombre avec unité. Avant, « 90° » était
+  satisfait par le prix « 16,90 € » de la page studiosport ; il l'est
+  maintenant par « connecteur MMCX à 90° ». Évaluation strictement identique
+  (0 valeur fausse acceptée), rejeu des pilotes 33/33.
+- **Fiches qui restent bloquées par ce garde-fou : aucune.** Les 47 sources
+  enregistrées du lot nomment leur cible, et la correction de la bande de
+  L020 depuis studiosport.fr passe : 5500–6100, citation vérifiée.

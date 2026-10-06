@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkAttribution, type TargetIdentity } from "./attribution-guards";
+import { checkAttribution, pageValidity, type TargetIdentity } from "./attribution-guards";
 import type { VerifiableDocument } from "./verifiable-document";
 import type { EvalCategory } from "./fields";
 
@@ -186,6 +186,27 @@ describe("checkAttribution", () => {
       ok: false,
       reason: "page-conflict",
     });
+  });
+});
+
+describe("pageValidity: writing of numbers and units in the target's name", () => {
+  const page = (text: string) => doc(`${text}${PADDING}${PADDING}`);
+  const core = { brand: "TrueRC", model: "Core 5.8GHz 85mm 90°" };
+
+  it("reads 5.8 GHz / 5.8G / 5G8 / a bare 5.8 as 5.8GHz, 85 mm as 85mm, 90 degree as 90°", () => {
+    for (const text of ["Antenne Core 5.8 GHz 85 mm 90 degree", "CORE 5G8 85mm 90 deg.", "Core 5.8 coudée 90° 85mm", "core 5.8g 85 mm 90-degree"]) {
+      expect(pageValidity(page(text), core)).toBe(true);
+    }
+  });
+
+  it("never takes a price or a bare integer for a number with a unit", () => {
+    expect(pageValidity(page("Antenne Core 5.8 MMCX90 85mm\n16,90 €"), core)).toBe(false);
+    expect(pageValidity(page("Antenne Core 5.8 85 90"), core)).toBe(false);
+  });
+
+  it("still requires connector writings that tell products apart", () => {
+    expect(pageValidity(page("RushFPV Cherry Antenna MMCX-J Straight"), { brand: "RushFPV", model: "Cherry MMCX-JW" })).toBe(false);
+    expect(pageValidity(page("RushFPV Cherry Antenna MMCX-JW LHCP"), { brand: "RushFPV", model: "Cherry MMCX-JW" })).toBe(true);
   });
 });
 

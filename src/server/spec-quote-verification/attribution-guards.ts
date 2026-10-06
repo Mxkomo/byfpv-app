@@ -135,6 +135,34 @@ function forTargetVersion(line: string, identity: TargetIdentity) {
     .join(",");
 }
 
+// Writing of numbers and units, for naming the target only: "5.8 GHz",
+// "5.8G", "5G8" → "5.8ghz"; "85 mm" → "85mm"; "90°", "90 deg", "90 degree"
+// → "90deg". Nothing else is normalized (connectors, polarizations and words
+// are compared as written).
+function namingText(value: string) {
+  return normalizeQuote(value)
+    .replace(/\b(\d)g(\d)\b/g, "$1.$2ghz")
+    .replace(/\b(\d+(?:\.\d+)?)\s*(?:ghz|g)\b/g, "$1ghz")
+    .replace(/\b(\d+(?:\.\d+)?)\s*mhz\b/g, "$1mhz")
+    .replace(/\b(\d+(?:\.\d+)?)\s*mm\b/g, "$1mm")
+    .replace(/\b(\d+)\s*(?:°|-?\s*deg(?:rees?)?\b\.?)/g, "$1deg ");
+}
+
+// A model token is written on the page as is, or — for a frequency with a
+// decimal ("5.8ghz") — as the bare decimal "5.8". A bare integer never stands
+// for a number with a unit (a price "16,90 €" is not "90°").
+function namesToken(text: string, token: string) {
+  if (hasToken(text, token)) return true;
+  const frequency = /^(\d+\.\d+)ghz$/.exec(token);
+  return frequency ? new RegExp(`(?:^|[^a-z0-9.])${frequency[1]!.replace(".", "\\.")}(?![0-9a-z])`).test(text) : false;
+}
+
+function namesModel(text: string, identity: TargetIdentity) {
+  const normalized = namingText(text);
+  const model = namingText(identity.model);
+  return tokens(model).every((token) => namesToken(normalized, token)) || compact(normalized).includes(compact(model));
+}
+
 export function pageValidity(doc: VerifiableDocument, identity: TargetIdentity) {
   const text = normalizeQuote(doc.text);
   if (doc.status !== 200 || INVALID_PAGE.test(text)) return false;
@@ -144,11 +172,7 @@ export function pageValidity(doc: VerifiableDocument, identity: TargetIdentity) 
   if (text.length < 60) return false;
   // Every model token must be written, either as a word or glued to its
   // neighbours ("Mamba MK4 F405 Mini" is written "MK4 F405MINI").
-  const compact = (value: string) => normalizeQuote(value).replace(/[^a-z0-9.]+/g, "");
-  return (
-    tokens(identity.model).every((token) => hasToken(text, token)) ||
-    compact(text).includes(compact(identity.model))
-  );
+  return namesModel(doc.text, identity);
 }
 
 function compact(value: string) {
@@ -157,11 +181,7 @@ function compact(value: string) {
 
 // The text names the target model (every model token, or the model glued).
 function namesTarget(text: string, identity: TargetIdentity) {
-  const normalized = normalizeQuote(text);
-  return (
-    tokens(identity.model).every((token) => hasToken(normalized, token)) ||
-    compact(normalized).includes(compact(identity.model))
-  );
+  return namesModel(text, identity);
 }
 
 function sentenceAround(line: string, needle: string) {

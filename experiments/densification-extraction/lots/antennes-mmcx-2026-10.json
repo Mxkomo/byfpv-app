@@ -8,7 +8,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "RushFPV",
-   "model": "CHERRY2 ANTENNA Y-Type 5.8G (LHCP/RHCP PC)",
+   "model": "CHERRY2 Y-Type 5.8G",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -29,7 +29,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "RushFPV",
-   "model": "CHERRY2 ANTENNA Y-Type 5.8G (LHCP/RHCP PC)",
+   "model": "CHERRY2 Y-Type 5.8G",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -50,7 +50,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "Flyfish",
-   "model": "RC Osprey 5.8Ghz 90mm MMCX 90 Degree Antenna - RHCP 90mm",
+   "model": "Osprey 5.8Ghz 90mm 90 Degree",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -71,7 +71,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "Foxeer",
-   "model": "Lollipop V4 Omnidirectional Antenna",
+   "model": "Lollipop V4",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -95,7 +95,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "GEPRC",
-   "model": "Peano 5.8GHz 90 Degree MMCX Antenna - LHCP - (2 Pcs.)",
+   "model": "Peano 5.8GHz 90 Degree",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -116,7 +116,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "GEPRC",
-   "model": "Peano 5.8GHz 90 Degree MMCX Antenna - RHCP - (2 Pcs.)",
+   "model": "Peano 5.8GHz 90 Degree",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -137,7 +137,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "GEPRC",
-   "model": "Peano 5.8GHz Antenna",
+   "model": "Peano 5.8GHz",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -158,7 +158,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "GEPRC",
-   "model": "Peano 5.8GHz Antenna",
+   "model": "Peano 5.8GHz",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -179,7 +179,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "Lumenier",
-   "model": "AXII 2 MMCX 5.8GHz Antenna - Choose Polarization",
+   "model": "AXII 2 5.8GHz",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -200,7 +200,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "Maple Wireless",
-   "model": "DJI Digital Air Unit TX Antenna",
+   "model": "DJI Digital Air Unit TX",
    "variant": {
     "connector": "mmcx"
    }
@@ -222,7 +222,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "RushFPV",
-   "model": "Cherry Antenna MMCX-J Straight MMCX Connector LHCP",
+   "model": "Cherry MMCX-J Straight",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -243,7 +243,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "RushFPV",
-   "model": "Cherry Antenna MMCX-J Straight MMCX Connector RHCP",
+   "model": "Cherry MMCX-J Straight",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -264,7 +264,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "RushFPV",
-   "model": "Cherry Antenna MMCX-JW LHCP",
+   "model": "Cherry MMCX-JW",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -285,7 +285,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "RushFPV",
-   "model": "Cherry Antenna MMCX-JW RHCP",
+   "model": "Cherry MMCX-JW",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -306,7 +306,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TBS",
-   "model": "Airscrew 5.8GHz MMCX Antenna - RHCP",
+   "model": "Airscrew 5.8GHz",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -327,7 +327,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TBS",
-   "model": "TRIUMPH PRO - LHCP (MMCX)",
+   "model": "TRIUMPH PRO",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -348,7 +348,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TBS",
-   "model": "TRIUMPH PRO - RHCP (MMCX)",
+   "model": "TRIUMPH PRO",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -369,7 +369,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TrueRC",
-   "model": "Blaze 5.8 Singularity MMCX 90 Deg. Antenna LHCP",
+   "model": "Blaze 5.8 Singularity 90 Deg",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -393,7 +393,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TrueRC",
-   "model": "Blaze 5.8 Singularity MMCX 90 Deg. Long Antenna LHCP",
+   "model": "Blaze 5.8 Singularity 90 Deg Long",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -417,7 +417,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TrueRC",
-   "model": "Core 5.8GHz 85mm MMCX 90° Antenna - Grey - RHCP",
+   "model": "Core 5.8GHz 85mm 90°",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -438,7 +438,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TrueRC",
-   "model": "CORE 5.8GHz 90°-MMCX 125mm FPV Antenna - LHCP",
+   "model": "CORE 5.8GHz 90° 125mm",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -459,7 +459,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TrueRC",
-   "model": "CORE 5.8GHz 90°-MMCX 85mm FPV Antenna - LHCP",
+   "model": "CORE 5.8GHz 90° 85mm",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -480,7 +480,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TrueRC",
-   "model": "CORE 5.8GHz MMCX 85mm FPV Antenna - LHCP",
+   "model": "CORE 5.8GHz 85mm",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -501,7 +501,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TrueRC",
-   "model": "CORE 5.8GHz MMCX 85mm FPV Antenna - RHCP",
+   "model": "CORE 5.8GHz 85mm",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -522,7 +522,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TrueRC",
-   "model": "CORE 5.8GHz Side Feed 90°-MMCX 85mm FPV Antenna - LHCP",
+   "model": "CORE 5.8GHz Side Feed 90° 85mm",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -543,7 +543,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TrueRC",
-   "model": "CORE 5.8GHz Side Feed 90°-MMCX 85mm FPV Antenna - RHCP",
+   "model": "CORE 5.8GHz Side Feed 90° 85mm",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -564,7 +564,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TrueRC",
-   "model": "CORE 5.8GHz Side Feed MMCX 85mm FPV Antenna - LHCP",
+   "model": "CORE 5.8GHz Side Feed 85mm",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -585,7 +585,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TrueRC",
-   "model": "CORE 5.8GHz Side Feed MMCX 85mm FPV Antenna - RHCP",
+   "model": "CORE 5.8GHz Side Feed 85mm",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -606,7 +606,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "TrueRC",
-   "model": "D-POLE-MMCX 5G",
+   "model": "D-POLE 5G",
    "variant": {
     "connector": "mmcx"
    }
@@ -626,7 +626,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "XILO",
-   "model": "AXII MMCX 5.8GHz Antenna - Choose Polarization",
+   "model": "AXII 5.8GHz",
    "variant": {
     "connector": "mmcx",
     "polarization": "lhcp"
@@ -647,7 +647,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "XILO",
-   "model": "AXII MMCX 5.8GHz Antenna - Choose Polarization",
+   "model": "AXII 5.8GHz",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -668,7 +668,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "XILO",
-   "model": "AXII Straight MMCX 5.8GHz Antenna (RHCP)",
+   "model": "AXII Straight 5.8GHz",
    "variant": {
     "connector": "mmcx",
     "polarization": "rhcp"
@@ -689,7 +689,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "BETAFPV",
-   "model": "Pagoda 2 5.8G FPV Antenna (2PCS)",
+   "model": "Pagoda 2 5.8G",
    "variant": {
     "connector": "rp-sma"
    }
@@ -709,7 +709,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "BETAFPV",
-   "model": "Pagoda 2 5.8G FPV Antenna (2PCS)",
+   "model": "Pagoda 2 5.8G",
    "variant": {
     "connector": "sma"
    }
@@ -729,7 +729,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "Diatone",
-   "model": "Mamba Ultras 5.8G Antenna",
+   "model": "Mamba Ultras 5.8G",
    "variant": {
     "connector": "sma",
     "polarization": "lhcp"
@@ -750,7 +750,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "Diatone",
-   "model": "Mamba Ultras 5.8G Antenna",
+   "model": "Mamba Ultras 5.8G",
    "variant": {
     "connector": "sma",
     "polarization": "rhcp"
@@ -771,7 +771,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "Diatone",
-   "model": "Mamba Ultras 5.8G Antenna",
+   "model": "Mamba Ultras 5.8G",
    "variant": {
     "connector": "u.fl",
     "polarization": "lhcp"
@@ -792,7 +792,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "Diatone",
-   "model": "Mamba Ultras 5.8G Antenna",
+   "model": "Mamba Ultras 5.8G",
    "variant": {
     "connector": "u.fl",
     "polarization": "rhcp"
@@ -813,7 +813,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "HGLRC",
-   "model": "5.8G Hammer Dual Antenna",
+   "model": "5.8G Hammer Dual",
    "variant": {
     "connector": "sma",
     "polarization": "lhcp"
@@ -834,7 +834,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "HGLRC",
-   "model": "5.8G Hammer Dual Antenna",
+   "model": "5.8G Hammer Dual",
    "variant": {
     "connector": "sma",
     "polarization": "rhcp"
@@ -855,7 +855,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "RushFPV",
-   "model": "4.9G SMA CHERRY2 ANTENNA II",
+   "model": "4.9G CHERRY2 II",
    "variant": {
     "connector": "sma"
    }
@@ -875,7 +875,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "RushFPV",
-   "model": "4.9G SMA Circular Polar Antenna",
+   "model": "4.9G Circular Polar",
    "variant": {
     "connector": "sma"
    }
@@ -895,7 +895,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "RushFPV",
-   "model": "CHERRY ANTENNA RPSMA (LHCP PC)",
+   "model": "CHERRY",
    "variant": {
     "connector": "rp-sma",
     "polarization": "lhcp"
@@ -916,7 +916,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "RushFPV",
-   "model": "CHERRY2 ANTENNA Y-Type 5.8G (LHCP/RHCP PC)",
+   "model": "CHERRY2 Y-Type 5.8G",
    "variant": {
     "connector": "u.fl",
     "polarization": "lhcp"
@@ -937,7 +937,7 @@
   "kind": "shopify",
   "identity": {
    "brand": "RushFPV",
-   "model": "CHERRY2 ANTENNA Y-Type 5.8G (LHCP/RHCP PC)",
+   "model": "CHERRY2 Y-Type 5.8G",
    "variant": {
     "connector": "u.fl",
     "polarization": "rhcp"

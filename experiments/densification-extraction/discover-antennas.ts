@@ -18,6 +18,7 @@ import { isLocalProductIngestionDatabase, loadProductIngestionDatabaseConfig } f
 import { htmlToText } from "../../src/server/source-pages/html-text";
 import { normalizeQuote, parseSpecQuote, type FrequencyRangeMhz } from "../../src/server/spec-quote-parsing/spec-quote-parsers";
 import { FetchRefusedError, politeFetch } from "./fetcher";
+import { shortModel } from "./short-model";
 
 const DIR = import.meta.dirname;
 
@@ -206,7 +207,8 @@ async function main() {
       }
 
       for (const group of groups.values()) {
-        const model = title.replace(new RegExp(`^\\s*${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*`, "i"), "").trim();
+        // The product's identity, not the shop title (short-model.ts).
+        const model = shortModel(title, brand);
         const family = familyKey(brand, model, group.connector, group.polarization);
         if (seenFamilies.has(family)) {
           duplicates.push(`${brand} ${title} (${new URL(store.origin).host})`);
