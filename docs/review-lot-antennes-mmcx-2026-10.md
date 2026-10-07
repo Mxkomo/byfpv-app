@@ -344,3 +344,55 @@ le titre de la boutique (`target_label`), alors que le modèle est déjà court.
 
   Déjà décidées par vous, sans changement : L018, L019 (5400–6300), L021,
   L022 (corrigées 5500–6100). Déjà prouvée : L029.
+
+## Résultats de la revue (2026-10-07)
+
+**Temps** (`pilot-report.ts`, et temps actif mesuré dans le journal : pauses de
+plus de 5 min retirées) :
+
+| Mesure | Médiane | Moyenne | Total |
+|---|---:|---:|---:|
+| Brut | 10 s | 2 413 s | — |
+| Actif | 9 s | 32 s | 24 min |
+| 35 fiches sans incident | 8 s | 16 s | — |
+| Estimation §7.4 | — | 23 s | 17 min |
+
+La moyenne brute est faussée par L021, restée ouverte 28 h, et par les fiches
+qui attendaient un correctif : L009, L020–L023, L033/L034, L041/L042. Hors
+incidents, la revue va deux fois plus vite que l'estimation.
+
+**Décisions** : 129 au total.
+- 124 valeurs gardées : 84 validées, 24 candidats retenus (dont 7 bandes
+  TrueRC via l'erratum), 16 variantes de la fiche ;
+- 2 corrections vérifiées ;
+- 2 « Inconnu », dont 1 automatique ;
+- 1 sans source ;
+- 4 sources ajoutées par URL, 2 fiches rejetées (Maple Wireless,
+  Cherry2 4.9G).
+
+**Contrôle par échantillon** (`audit-lot-sample.ts --size 25 --seed 2026`,
+chaque décision relue contre sa source) :
+
+| Type | Échantillon | Conformes | Erreurs |
+|---|---:|---:|---:|
+| Valeur prouvée validée | 12 | 12 | 0 |
+| Candidat retenu (dont 3 via erratum) | 5 | 5 | 0 |
+| Variante de la fiche | 6 | 6 | 0 |
+| Correction | 1 | 1 | 0 |
+| Sans source | 1 | non vérifiable | — |
+
+0 erreur sur 24 décisions vérifiables, soit un taux d'erreur réel sous 12 %
+environ (95 %). La valeur sans source de la D-POLE (L029, « lhcp ») n'est pas
+vérifiable : la justification ne dit pas d'où elle vient, et la page parle d'un
+« dipole », normalement linéaire. Elle repassera en « Inconnu » (décision du
+relecteur).
+
+**Lecture du poids prise pour une fréquence** (corrigée) : un « g » nu n'est une
+fréquence que pour les bandes écrites ainsi (1.2/1.3, 2.4, 3.3, 4.9–6.0), et
+jamais sur une ligne de poids (« Weight: 2.6g », « 1.6g~1.8g »).
+- Évaluation identique, rejeu 33/33, réévaluation du lot : 0 champ modifié.
+- Le rejet de la bande XILO AXII venait en fait d'une autre ligne : « FPV 5GHz
+  band from 5.5GHz-6.0GHz », où le « 5GHz » contredit la plage. Ce rejet est
+  légitime.
+- Limite connue : un tableau de poids sans libellé, « 5.6g /MMCX-TL », tombe
+  encore dans la bande 5.8.

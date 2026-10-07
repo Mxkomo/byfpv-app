@@ -128,16 +128,35 @@ function frequencyMentionsMhz(text: string): number[] {
   return values.filter((value) => Number.isFinite(value) && value > 0);
 }
 
+// A bare "g" (not "ghz") is a frequency only for the usual RF bands written
+// that way ("5.8g", "2.4g", "1.3g", "4.9g", "5.5g~6ghz"); any other "Xg" is a
+// weight ("2.6g", "1.6g~1.8g", "140g").
+const BARE_G_BANDS: ReadonlyArray<readonly [number, number]> = [
+  [1.2, 1.3],
+  [2.4, 2.4],
+  [3.3, 3.3],
+  [4.9, 6.0],
+];
+
 function toMhz(value: number, unit: string) {
   if (unit === "mhz") return value;
-  // bare "g" is only a frequency unit for small numbers ("5.8g"), never a
-  // weight like "140g".
-  if (unit === "g" && value >= 10) return Number.NaN;
+  if (unit === "g" && !BARE_G_BANDS.some(([low, high]) => value >= low && value <= high)) return Number.NaN;
   return Math.round(value * 1000);
 }
 
+// A line labelled as a weight never states a frequency through a bare "g"
+// ("Weight: 2.6g", "Poids : 1.6g~1.8g").
+const WEIGHT_LINE = /\b(?:weight|poids|masse|grams?|grammes?)\b/;
+
+function withoutWeights(text: string) {
+  return text
+    .split("\n")
+    .map((line) => (WEIGHT_LINE.test(line) ? line.replace(/\b\d+(?:\.\d+)?\s*g\b(?!hz)/g, " ") : line))
+    .join("\n");
+}
+
 function parseFrequency(text: string): SpecQuoteParse {
-  const bands = frequencyMentionsMhz(text).map(
+  const bands = frequencyMentionsMhz(withoutWeights(text)).map(
     (mhz) => BANDS.find((band) => mhz >= band.min && mhz <= band.max)?.center ?? null,
   );
   if (bands.some((band) => band === null)) {
@@ -194,7 +213,7 @@ function dropConsistentBandWidths(text: string) {
 const LONE_BAND_WIDTH = /\bband\s*-?\s*width\s*:?\s*(\d+(?:\.\d+)?)\s*mhz\b/g;
 
 function parseFrequencyRange(quote: string): SpecQuoteParse {
-  let text = dropConsistentBandWidths(quote.replace(QUALIFIED_FREQUENCY, " "));
+  let text = dropConsistentBandWidths(withoutWeights(quote).replace(QUALIFIED_FREQUENCY, " "));
   if (!new RegExp(RANGE_WITH_UNIT.source).test(text)) {
     text = text.replace(LONE_BAND_WIDTH, (whole, width: string) => (num(width) < 1000 ? " " : whole));
   }

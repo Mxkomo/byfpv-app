@@ -28,6 +28,8 @@ describe("parseSpecQuote: values stated once", () => {
     ["frequencyMhz", "Band Width: 5.5G~6GHz", 5800],
     ["frequencyMhz", "Built-in receiver: ELRS 2.4Ghz R2", 2400],
     ["frequencyRangeMhz", "Antenna II 5.8G", { minMhz: 5800, maxMhz: 5800 }],
+    ["frequencyRangeMhz", "Weight: 2.6g, Frequency: 5.8GHz", { minMhz: 5800, maxMhz: 5800 }],
+    ["frequencyRangeMhz", "1.3G video antenna", { minMhz: 1300, maxMhz: 1300 }],
     ["frequencyRangeMhz", "TBS Unify Pro32 Nano 5G8 V1.1", { minMhz: 5800, maxMhz: 5800 }],
     ["frequencyRangeMhz", "Communication Frequency 5.725-5.850GHz", { minMhz: 5725, maxMhz: 5850 }],
     ["frequencyRangeMhz", "Frequency range(MHz):5500-6000", { minMhz: 5500, maxMhz: 6000 }],
@@ -168,6 +170,13 @@ describe("parseSpecQuote: refuses what is not the field", () => {
     ["frequencyMhz", "Weight: 140g", NONE],
     ["frequencyRangeMhz", "Weight: 140g", NONE],
     ["frequencyRangeMhz", "Center Frequency：5.1GHz", NONE],
+    // Weights written with a bare "g" are never frequencies (XILO AXII page,
+    // real lot): labelled, or a value outside the bands written "Xg".
+    ["frequencyRangeMhz", "Weight: 2.6g", NONE],
+    ["frequencyRangeMhz", "Weight: 1.6g~1.8g", NONE],
+    ["frequencyRangeMhz", "Poids : 5.8g", NONE],
+    ["frequencyRangeMhz", "3.7g /MMCX-TS", NONE],
+    ["frequencyMhz", "Weight: 2.6g", NONE],
     // A width alone, or with a centre frequency, is never a band.
     ["frequencyRangeMhz", "Bandwidth: 500 MHz", NONE],
     ["frequencyRangeMhz", "Bandwidth: 500 MHz, Center Frequency: 5.8GHz", NONE],
