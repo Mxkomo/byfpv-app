@@ -22,11 +22,16 @@ const booleanValue = (fieldName: string) =>
 
 export const VideoAntennaSpecificationsSchema = z
   .object({
-    antenna_type: nonEmptyText("antenna_type"),
+    // Nullable (2026-10-07) : la revue semi-automatique publie des antennes
+    // dont seuls la bande, le connecteur et la polarisation sont prouvés ;
+    // type, gain et longueur ne sont pas toujours publiés par les sources.
+    // Aucune valeur inventée plutôt que de bloquer la publication ; aucun
+    // n'est consommé par une vérification de compatibilité.
+    antenna_type: nonEmptyText("antenna_type").nullable(),
     frequency_band: nonEmptyText("frequency_band"),
     polarization: nonEmptyText("polarization"),
     connector_type: nonEmptyText("connector_type"),
-    gain_dbi: positiveNumber("gain_dbi"),
+    gain_dbi: positiveNumber("gain_dbi").nullable(),
     // Nullable : impédance et VSWR sont des caractéristiques mesurées en
     // laboratoire, rarement publiées par les vendeurs AliExpress sur les
     // antennes d'entrée/milieu de gamme — aucune valeur inventée plutôt que
@@ -50,7 +55,8 @@ export const VideoAntennaSpecificationsSchema = z
     // coaxial séparé) — seules les variantes MMCX/U.FL ont un pigtail
     // documenté. Non consommé par une vérification de compatibilité.
     cable_length_mm: positiveNumber("cable_length_mm").nullable(),
-    antenna_length_mm: positiveNumber("antenna_length_mm"),
+    // Nullable : même raison que antenna_type ci-dessus.
+    antenna_length_mm: positiveNumber("antenna_length_mm").nullable(),
     // Nullable : le "style de montage" (au sens fixation du corps de
     // l'antenne, distinct du connecteur RF) n'est jamais documenté par les
     // fabricants d'antennes FPV compactes — même raison que ci-dessus.

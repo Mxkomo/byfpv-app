@@ -1176,7 +1176,13 @@ function getVideoAntennaOptions(
         { labelKey: "polarization", value: option.videoAntenna.specifications.polarization },
       ],
       secondaryDetails: [
-        { labelKey: "gain", value: `${option.videoAntenna.specifications.gain_dbi} dBi` },
+        {
+          labelKey: "gain",
+          value:
+            option.videoAntenna.specifications.gain_dbi === null
+              ? t("SpecValue.notSpecified")
+              : `${option.videoAntenna.specifications.gain_dbi} dBi`,
+        },
         {
           labelKey: "vswr",
           value:
@@ -1184,7 +1190,13 @@ function getVideoAntennaOptions(
               ? t("SpecValue.notSpecified")
               : String(option.videoAntenna.specifications.vswr),
         },
-        { labelKey: "weight", value: `${option.videoAntenna.specifications.antenna_weight_grams} g` },
+        {
+          labelKey: "weight",
+          value:
+            option.videoAntenna.specifications.antenna_weight_grams === null
+              ? t("SpecValue.notSpecified")
+              : `${option.videoAntenna.specifications.antenna_weight_grams} g`,
+        },
       ],
     }),
   );

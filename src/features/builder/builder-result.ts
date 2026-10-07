@@ -32,6 +32,7 @@ import { checkMotorBatteryCompatibility } from "../compatibility/motor-battery-c
 import { checkMotorPropellerCompatibility } from "../compatibility/motor-propeller-compatibility";
 import { checkVideoTransmitterFpvCameraCompatibility } from "../compatibility/video-transmitter-fpv-camera-compatibility";
 import { checkVideoTransmitterVideoAntennaCompatibility } from "../compatibility/video-transmitter-video-antenna-compatibility";
+import { withUnsourcedAsMissing } from "../catalog/specification-provenance";
 import {
   classifyCompatibilityResult,
   type CompatibilityStatus,
@@ -912,7 +913,11 @@ function getCompatibilityChecks(
             "Émetteur vidéo - Antenne vidéo",
             checkVideoTransmitterVideoAntennaCompatibility(
               components.videoTransmitter.specifications,
-              components.videoAntenna.specifications,
+              // An unsourced value is missing data for the engine.
+              withUnsourcedAsMissing(
+                components.videoAntenna.specifications,
+                components.videoAntenna.specificationProvenance,
+              ) as Parameters<typeof checkVideoTransmitterVideoAntennaCompatibility>[1],
             ),
             t,
           ),

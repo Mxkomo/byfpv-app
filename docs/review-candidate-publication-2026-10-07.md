@@ -1,0 +1,102 @@
+# Publication revue → catalogue (antennes) — conception et mise en œuvre (2026-10-07)
+
+**Local uniquement.** Le cloud n'est jamais écrit : le script prépare un fichier
+SQL à appliquer à la main, après la migration publique qu'il liste.
+
+## Ce qui est publié
+
+- **Source** : les fiches **validées** d'un lot de revue (`private.review_candidates`).
+- **Nom affiché** = marque + modèle court (`identity.model`, produit par
+  `short-model.ts`) + connecteur + polarisation. Pas de couleur ni de
+  « Antenna - ». Exemple : « TrueRC » + « Core 5.8GHz 85mm 90° MMCX RHCP ». Le
+  slug est tiré du même nom (« 90° » → « 90deg »).
+- **Spécifications** (schéma catalogue `VideoAntennaSpecificationsSchema`) :
+  - `frequency_band` vient de la plage revue, au format lu par le moteur de
+    compatibilité (`formatFrequencyBandFromMhz`) ;
+  - `connector_type` et `polarization` viennent des valeurs revues ;
+  - tous les autres champs restent `null`. Décision du 2026-10-07 :
+    `antenna_type`, `gain_dbi` et `antenna_length_mm` deviennent nullables,
+    comme impédance, VSWR et poids, plutôt que d'inventer une valeur. Aucun
+    n'est utilisé par le moteur de compatibilité, et l'affichage montre
+    « Non communiqué » ou omet la ligne.
+- **Provenance** (contrat `review-candidate-provenance.ts`) : nouvelle colonne
+  publique `components.specification_provenance` (migration
+  `20261007130000`).
+  - Valeur **sans source** → `{provenance: "unsourced", justification}`. Le
+    site l'affiche avec le badge « non vérifiée », et le Builder la donne au
+    moteur comme **manquante** (`withUnsourcedAsMissing`).
+  - Valeur lue via un **erratum** → `{provenance: "erratum", erratumId,
+    proofUrl, proofQuote}`. Elle est utilisable, avec le badge « erratum
+    documenté » qui renvoie à la preuve.
+  - Valeur prouvée ou confirmée : aucune entrée.
+- **Lien fiche → composant** : `private.review_candidate_publications`
+  (migration `20261007140000`) ; une fiche n'est jamais publiée deux fois.
+
+## Garde-fous (`planReviewCandidatePublication`, testés)
+
+1. **Fiche validée** uniquement, et catégorie antenne vidéo.
+2. **Schéma** : bande, connecteur et polarisation obligatoires. Un champ revu
+   « Inconnu » bloque la fiche.
+3. **Cohérence** : une valeur gardée ne contredit pas la clé de variante de la
+   fiche.
+4. **Doublons** :
+   - même slug qu'un composant existant ;
+   - même antenne déjà au catalogue, avec la règle de famille de la
+     découverte (`catalog-duplicates.ts`, partagée) : même marque, même
+     connecteur, pas d'autre polarisation, et tous les mots de famille du
+     modèle du catalogue présents ;
+   - **dans le lot**, seul un nom identique compte : la règle de famille
+     ignore les longueurs et aurait fusionné Core 85 mm / 125 mm, « Side
+     Feed », « Long », « Straight ».
+5. **Image** : l'image de la variante de la fiche (JSON produit Shopify,
+   `image_id` de la variante), sinon l'image principale.
+   - L'URL doit être en https sur un hôte autorisé par la CSP : liste unique
+     `src/lib/catalog-image-hosts.ts`, lue aussi par `next.config.ts`.
+   - Elle est vérifiée par une requête HEAD polie (robots.txt, 10 s par
+     hôte) : 200 et un type `image/*`.
+
+## Lot `lot-antennes-mmcx-2026-10` (publié en local le 2026-10-07)
+
+`scripts/publish-review-batch.ts --batch lot-antennes-mmcx-2026-10 --skip L029 --apply` :
+
+- **40 antennes publiées**, dont 9 bandes TrueRC avec la provenance
+  « erratum ».
+- **5 bloquées** :
+  - 2 fiches rejetées (Maple Wireless, Cherry2 4.9G) ;
+  - 2 polarisations « Inconnu » (Peano 90° LHCP, 4.9G Circular), le schéma
+    exigeant la polarisation ;
+  - la D-POLE (L029), écartée à la demande : le relecteur la repasse en
+    « Inconnu ».
+- **SQL cloud préparé, non appliqué** :
+  `scripts/cloud/publish-lot-antennes-mmcx-2026-10.sql`.
+
+**Ordre de déploiement** :
+1. migration `20261007130000` sur le cloud ;
+2. déploiement du code (il lit `specification_provenance`) ;
+3. insertion des 40 composants.
+
+## Vérification au navigateur (Firefox sans tête, vrais clics, en français)
+
+- Catalogue (`/components`) : les antennes publiées apparaissent avec leur
+  image et leur nom court.
+- Fiche détail : la bande d'une TrueRC Core porte le badge « erratum
+  documenté ».
+- Builder : configuration complète avec un VTX **MMCX** (Foxeer Reaper
+  Extreme 2.5W), puis l'étape antenne :
+  - antennes MMCX (XILO AXII, Cherry MMCX-JW, TBS Airscrew, TrueRC CORE dont
+    la bande vient de l'erratum) → **Compatible**, « Le VTX et l'antenne
+    vidéo utilisent la bande 5.8GHz et le connecteur MMCX » ;
+  - antennes SMA et U.FL (Pagoda 2 SMA, Mamba Ultras U.FL) →
+    **Incompatible**, « Le connecteur d'antenne du VTX (MMCX) diffère du
+    connecteur de l'antenne vidéo ».
+- Valeur sans source → « données manquantes » : couvert par un test unitaire
+  avec le vrai moteur (aucune n'est publiée dans ce lot).
+
+## Limites connues
+
+- La casse vient des titres des boutiques : « TrueRC CORE … » à côté de
+  « TrueRC Core … ».
+- La marque Flyfish RC est enregistrée « Flyfish » (marque fournisseur de la
+  boutique).
+- Pas encore de bouton de publication dans l'écran de revue : le script fait
+  la publication.

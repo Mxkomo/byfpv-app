@@ -23,8 +23,11 @@ const VARIANT_WORDS = /^(?:sma|rp-?sma|mmcx|u\.?fl|ipex(?:-?1)?|ipx|rhcp|lhcp)$/
 export function shortModel(title: string, brand: string) {
   let text = title.replace(/[​-‏⁠﻿]/g, "");
   text = text.replace(new RegExp(`\\b${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), " ");
-  // The rest of a two-word brand ("Flyfish RC Osprey" sold by vendor "Flyfish").
+  // The rest of a two-word brand ("Flyfish RC Osprey" sold by vendor "Flyfish"),
+  // or the brand glued to it ("FlyFishRC Osprey").
   text = text.replace(/^\s*rc\b/i, " ");
+  const brandKey = brand.toLowerCase().replace(/[^a-z0-9]/g, "");
+  text = text.replace(/^\s*(\S+)/, (word) => (brandKey && word.trim().toLowerCase().replace(/[^a-z0-9]/g, "").startsWith(brandKey) ? " " : word));
   for (const phrase of SHOP_PHRASES) text = text.replace(phrase, " ");
   // "(LHCP/RHCP PC)", "LHCP(PC)": polarization lists in brackets.
   text = text.replace(/\((?:[^()]*\b(?:rhcp|lhcp)\b[^()]*)\)/gi, " ");

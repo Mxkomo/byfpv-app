@@ -1,3 +1,4 @@
+import type { SpecificationProvenance, SpecificationProvenanceEntry } from "@/features/catalog/specification-provenance";
 import {
   getBuilderComponentRoute,
   isBuilderComponentRouteSlug,
@@ -38,6 +39,9 @@ export type BuilderComponentSpecificationRow = {
    * components' specs into one component's detail page. */
   groupKey?: "fc" | "esc";
   value: string;
+  /** A value that is not plainly proved (specification-provenance.ts):
+   * "unsourced" is shown as unverified, "erratum" with its proof. */
+  provenance?: SpecificationProvenanceEntry;
 };
 
 export type BuilderComponentDetail = {
@@ -156,6 +160,28 @@ function row(
   return typeof value === "boolean"
     ? { key, labelKey, value: formattedValue, booleanValue: value }
     : { key, labelKey, value: formattedValue };
+}
+
+// Row key → specification field, for the provenance badge.
+const VIDEO_ANTENNA_ROW_FIELDS: Readonly<Record<string, string>> = {
+  type: "antenna_type",
+  "frequency-band": "frequency_band",
+  polarization: "polarization",
+  connector: "connector_type",
+  gain: "gain_dbi",
+  "antenna-length": "antenna_length_mm",
+};
+
+function withProvenance(
+  provenance: SpecificationProvenance | undefined,
+  fields: Readonly<Record<string, string>>,
+  specificationRows: BuilderComponentSpecificationRow[],
+) {
+  if (!provenance) return specificationRows;
+  return specificationRows.map((specificationRow) => {
+    const entry = provenance[fields[specificationRow.key] ?? ""];
+    return entry ? { ...specificationRow, provenance: entry } : specificationRow;
+  });
 }
 
 function rows(
@@ -501,14 +527,15 @@ export function getBuilderComponentSpecificationRows(
       ]);
     }
     case "video-antenna": {
-      const spec = (component as CatalogVideoAntenna).specifications;
+      const antenna = component as CatalogVideoAntenna;
+      const spec = antenna.specifications;
 
-      return rows([
+      return withProvenance(antenna.specificationProvenance, VIDEO_ANTENNA_ROW_FIELDS, rows([
         row("type", "type", spec.antenna_type),
         row("frequency-band", "frequencyBand", spec.frequency_band),
         row("polarization", "polarization", spec.polarization),
         row("connector", "connector", spec.connector_type),
-        row("gain", "gain", `${spec.gain_dbi} dBi`),
+        row("gain", "gain", spec.gain_dbi === null ? null : `${spec.gain_dbi} dBi`),
         row(
           "impedance",
           "impedance",
@@ -527,11 +554,15 @@ export function getBuilderComponentSpecificationRows(
           "cableLength",
           spec.cable_length_mm === null ? null : `${spec.cable_length_mm} mm`,
         ),
-        row("antenna-length", "antennaLength", `${spec.antenna_length_mm} mm`),
+        row(
+          "antenna-length",
+          "antennaLength",
+          spec.antenna_length_mm === null ? null : `${spec.antenna_length_mm} mm`,
+        ),
         row("mounting-style", "mount", spec.mounting_style),
         row("weather-resistant", "weatherResistant", spec.weather_resistant),
-        row("weight", "weight", `${spec.antenna_weight_grams} g`),
-      ]);
+        row("weight", "weight", spec.antenna_weight_grams === null ? null : `${spec.antenna_weight_grams} g`),
+      ]));
     }
     case "digital-vtx-system": {
       const spec = (component as CatalogDigitalVtxSystem).specifications;

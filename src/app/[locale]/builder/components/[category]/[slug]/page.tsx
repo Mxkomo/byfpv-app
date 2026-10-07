@@ -269,6 +269,24 @@ export default async function BuilderComponentDetailPage({
                   {row.booleanValue === undefined
                     ? row.value
                     : tSpecValue(row.booleanValue ? "yes" : "no")}
+                  {row.provenance?.provenance === "unsourced" ? (
+                    <span
+                      className="ml-2 rounded border border-amber-300/50 px-1.5 py-0.5 text-xs font-semibold text-amber-300"
+                      title={row.provenance.justification ?? undefined}
+                    >
+                      {tSpecValue("unverified")}
+                    </span>
+                  ) : row.provenance?.provenance === "erratum" ? (
+                    <a
+                      href={row.provenance.proofUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="ml-2 rounded border border-sky-300/50 px-1.5 py-0.5 text-xs font-semibold text-sky-300 hover:underline"
+                      title={`« ${row.provenance.proofQuote} »`}
+                    >
+                      {tSpecValue("documentedErratum")}
+                    </a>
+                  ) : null}
                 </dd>
               </div>
             ))}

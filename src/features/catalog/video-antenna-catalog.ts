@@ -1,4 +1,5 @@
 import { ZodError } from "zod";
+import { parseSpecificationProvenance, type SpecificationProvenance } from "./specification-provenance";
 import {
   VideoAntennaSpecificationsSchema,
   type VideoAntennaSpecifications,
@@ -13,6 +14,9 @@ export type CatalogVideoAntenna = {
   imageUrl: string | null;
   priceCents: number | null;
   specifications: VideoAntennaSpecifications;
+  // Non-proved values (unsourced, documented erratum): see
+  // specification-provenance.ts.
+  specificationProvenance?: SpecificationProvenance;
 };
 
 export type ComponentVideoAntennaRow = {
@@ -24,6 +28,7 @@ export type ComponentVideoAntennaRow = {
   image_url: string | null;
   price_cents: number | null;
   specifications: unknown;
+  specification_provenance?: unknown;
 };
 
 export class VideoAntennaSpecificationsValidationError extends Error {
@@ -60,6 +65,7 @@ export function mapVideoAntennaRow(
     imageUrl: row.image_url,
     priceCents: row.price_cents,
     specifications: parsedSpecifications.data,
+    specificationProvenance: parseSpecificationProvenance(row.specification_provenance),
   };
 }
 

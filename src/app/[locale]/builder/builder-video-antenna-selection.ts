@@ -1,3 +1,4 @@
+import { withUnsourcedAsMissing } from "@/features/catalog/specification-provenance";
 import type { CatalogVideoAntenna } from "../../../features/catalog/video-antenna-catalog";
 import type { CatalogVideoTransmitter } from "../../../features/catalog/video-transmitter-catalog";
 import {
@@ -49,7 +50,10 @@ export function getVideoAntennaBuilderOptions(
   return videoAntennas.map((videoAntenna) => {
     const compatibility = checkVideoTransmitterVideoAntennaCompatibility(
       videoTransmitter.specifications,
-      videoAntenna.specifications,
+      // An unsourced value is missing data for the engine.
+      withUnsourcedAsMissing(videoAntenna.specifications, videoAntenna.specificationProvenance) as Parameters<
+        typeof checkVideoTransmitterVideoAntennaCompatibility
+      >[1],
     );
     const compatibilityStatus = classifyCompatibilityResult(compatibility);
     const isCompatible = compatibilityStatus !== "incompatible";
@@ -130,11 +134,14 @@ export function getVideoAntennaSummaryValues(
 ) {
   return {
     model: videoAntenna.model,
-    type: videoAntenna.specifications.antenna_type,
+    type: videoAntenna.specifications.antenna_type ?? "Non communiqué",
     frequency: videoAntenna.specifications.frequency_band,
     polarization: videoAntenna.specifications.polarization,
     connector: videoAntenna.specifications.connector_type,
-    gain: `${videoAntenna.specifications.gain_dbi} dBi`,
+    gain:
+      videoAntenna.specifications.gain_dbi === null
+        ? "Non communiqué"
+        : `${videoAntenna.specifications.gain_dbi} dBi`,
     impedance:
       videoAntenna.specifications.impedance_ohms === null
         ? "Non communiqué"
@@ -143,14 +150,26 @@ export function getVideoAntennaSummaryValues(
       videoAntenna.specifications.vswr === null
         ? "Non communiqué"
         : String(videoAntenna.specifications.vswr),
-    maxInputPower: `${videoAntenna.specifications.max_input_power_watts} W`,
-    cableLength: `${videoAntenna.specifications.cable_length_mm} mm`,
-    antennaLength: `${videoAntenna.specifications.antenna_length_mm} mm`,
+    maxInputPower:
+      videoAntenna.specifications.max_input_power_watts === null
+        ? "Non communiqué"
+        : `${videoAntenna.specifications.max_input_power_watts} W`,
+    cableLength:
+      videoAntenna.specifications.cable_length_mm === null
+        ? "Non communiqué"
+        : `${videoAntenna.specifications.cable_length_mm} mm`,
+    antennaLength:
+      videoAntenna.specifications.antenna_length_mm === null
+        ? "Non communiqué"
+        : `${videoAntenna.specifications.antenna_length_mm} mm`,
     mountingStyle: videoAntenna.specifications.mounting_style,
     weatherResistant: videoAntenna.specifications.weather_resistant
       ? "Oui"
       : "Non",
-    weight: `${videoAntenna.specifications.antenna_weight_grams} g`,
+    weight:
+      videoAntenna.specifications.antenna_weight_grams === null
+        ? "Non communiqué"
+        : `${videoAntenna.specifications.antenna_weight_grams} g`,
   };
 }
 

@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { CATALOG_IMAGE_HOSTS } from "./src/lib/catalog-image-hosts.ts";
 
 const withNextIntl = createNextIntlPlugin();
 
@@ -11,21 +12,9 @@ const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
   : null;
 
-// Hosts actually used by catalog images (components.image_url,
-// component_bundles.image_url, as of 2026-09-24): AliExpress CDN for
-// almost all of them, and a few manufacturer/retailer sites. A component
-// imported with an image from a new host will show no image until that
-// host is added here.
-const CATALOG_IMAGE_HOSTS = [
-  "https://*.aliexpress-media.com",
-  "https://*.alicdn.com",
-  "https://cdn.shopify.com",
-  "https://rushfpv.net",
-  "https://pyrodrone.com",
-  "https://www.racedayquads.com",
-  "https://wrekd.com",
-  "https://www.rotorama.com",
-];
+// Hosts actually used by catalog images: one list shared with the
+// publication guard (src/lib/catalog-image-hosts.ts).
+
 
 const contentSecurityPolicy = [
   "default-src 'self'",

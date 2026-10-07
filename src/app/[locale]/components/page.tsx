@@ -799,7 +799,7 @@ async function VideoAntennaCard({
         { label: tSpecs("frequency"), value: specifications.frequency_band },
         { label: tSpecs("connector"), value: specifications.connector_type },
         { label: tSpecs("polarization"), value: specifications.polarization },
-        { label: tSpecs("gain"), value: `${specifications.gain_dbi} dBi` },
+        ...(specifications.gain_dbi === null ? [] : [{ label: tSpecs("gain"), value: `${specifications.gain_dbi} dBi` }]),
       ]}
     />
   );

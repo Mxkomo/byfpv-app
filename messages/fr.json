@@ -1212,6 +1212,8 @@
     "unknownPrice": "Prix inconnu",
     "yes": "Oui",
     "no": "Non",
+    "unverified": "non vérifiée",
+    "documentedErratum": "erratum documenté",
     "dischargeRates": "{continuous} continu / {burst} burst"
   },
   "BuildConfigDisplay": {

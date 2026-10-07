@@ -17,6 +17,7 @@ import postgres from "postgres";
 import { isLocalProductIngestionDatabase, loadProductIngestionDatabaseConfig } from "../../src/server/product-ingestion/database-config";
 import { htmlToText } from "../../src/server/source-pages/html-text";
 import { normalizeQuote, parseSpecQuote, type FrequencyRangeMhz } from "../../src/server/spec-quote-parsing/spec-quote-parsers";
+import { catalogAntennaIdentity, findCatalogDuplicate, type CatalogAntennaIdentity } from "../../src/server/review-candidate-publication/catalog-duplicates";
 import { FetchRefusedError, politeFetch } from "./fetcher";
 import { shortModel } from "./short-model";
 
@@ -107,26 +108,6 @@ function brandOf(title: string, vendor: string, storeBrand: string | null) {
 // Words that describe the variant, not the product family.
 const VARIANT_WORDS = new Set(["mmcx", "sma", "rp", "rpsma", "ufl", "u.fl", "ipex", "ipx", "rhcp", "lhcp", "linear", "5.8g", "5.8ghz", "5.8", "ghz", "antenna", "antennas"]);
 
-type CatalogAntenna = { brand: string; model: string; connector: string; polarization: string | null };
-
-// In the catalog when a component of the same brand has all its family
-// tokens in the product title, the same connector, and no other polarization.
-function inCatalog(catalog: CatalogAntenna[], brand: string, title: string, connector: string, polarization: string | null) {
-  const titleTokens = new Set(tokens(title));
-  return catalog.find((component) => {
-    if (normalizeQuote(component.brand) !== normalizeQuote(brand)) return false;
-    if (single<string>("connector", component.connector) !== connector) return false;
-    if (component.polarization && polarization && component.polarization !== polarization) return false;
-    const words = tokens(component.model).filter((token) => !VARIANT_WORDS.has(token) && !/^\d+mm$/.test(token));
-    // A lone digit is part of how a family is written ("Lollipop 4 V4" is
-    // sold as "Lollipop V4") — unless it is what tells the family apart
-    // ("AXII 2" vs "AXII Duality").
-    const named = words.filter((token) => !/^\d$/.test(token));
-    const family = named.length >= 2 ? named : words;
-    return family.length > 0 && family.every((token) => titleTokens.has(token));
-  });
-}
-
 async function fetchProducts(origin: string, maxPages: number): Promise<ShopifyProduct[]> {
   const products: ShopifyProduct[] = [];
   for (let page = 1; page <= maxPages; page += 1) {
@@ -156,16 +137,15 @@ async function main() {
   const config = loadProductIngestionDatabaseConfig(process.env);
   if (!isLocalProductIngestionDatabase(config)) throw new Error("local database expected");
   const sql = postgres(config.databaseUrl, { max: 1 });
-  let catalog: CatalogAntenna[];
+  let catalog: CatalogAntennaIdentity[];
   try {
     await sql`set default_transaction_read_only = on`;
     const rows = (await sql`
-      select c.brand, c.model, coalesce(c.specifications->>'connector_type', '') as connector,
-             c.specifications->>'polarization' as polarization
+      select c.brand, c.model, c.specifications
       from public.components c join public.component_categories k on k.id = c.category_id
       where k.slug = 'video-antenna' and c.brand <> 'ByFPV Demo'
-    `) as Array<{ brand: string; model: string; connector: string; polarization: string | null }>;
-    catalog = rows.map((row) => ({ ...row, polarization: row.polarization ? single<string>("polarization", row.polarization) : single<string>("polarization", row.model) }));
+    `) as Array<{ brand: string; model: string; specifications: Record<string, unknown> }>;
+    catalog = rows.map(catalogAntennaIdentity);
   } finally {
     await sql.end();
   }
@@ -214,7 +194,7 @@ async function main() {
           duplicates.push(`${brand} ${title} (${new URL(store.origin).host})`);
           continue;
         }
-        const match = inCatalog(catalog, brand, title, group.connector, group.polarization);
+        const match = findCatalogDuplicate(catalog, { brand, name: title, connector: group.connector, polarization: group.polarization });
         if (match) {
           excluded.push(`${brand} ${title} [${group.connector}${group.polarization ? ` ${group.polarization}` : ""}] ≈ catalogue « ${match.brand} ${match.model} »`);
           continue;
