@@ -100,3 +100,50 @@ SQL à appliquer à la main, après la migration publique qu'il liste.
   boutique).
 - Pas encore de bouton de publication dans l'écran de revue : le script fait
   la publication.
+
+## Rattachement des offres AliExpress (annonces)
+
+L'accès SKU de l'API affiliée n'est pas accordé : une offre est rattachée **au
+niveau de l'annonce** (`component_market_offers.offer_scope = 'listing'`,
+marché FR, EUR) et affichée « Prix de l'annonce ».
+
+- **Recherche** (`scripts/match-antenna-offers.ts --batch … [--apply] [--keep 3]`) :
+  API affiliée, mots-clés du plus précis au plus large (nom complet, puis
+  marque + mots de famille, puis + « antenna »), 1 s entre deux appels. Local
+  uniquement ; simulation sans `--apply`.
+- **Score** (`src/server/offer-matching/antenna-offer-matching.ts`, testé), sur
+  le titre de l'annonce :
+  - marque obligatoire ;
+  - famille : part des mots de famille du modèle présents (0,5). Un mot collé
+    suivi d'un chiffre ne compte pas (« Cherry2 » n'est pas « Cherry ») ;
+  - connecteur : seul 0,25 ; parmi d'autres ou absent 0,1 ; un autre
+    seulement → écartée ;
+  - polarisation : même règle ;
+  - écartées aussi : bande annoncée incompatible (« Cherry II 4.9G »),
+    émetteur (puissance en W/mW dans le titre), combo/kit/bundle.
+- **Décision** :
+  - **automatique** seulement si l'annonce nomme exactement l'antenne (tous
+    les mots de famille, connecteur seul, polarisation seule, bande
+    compatible ou absente, pas d'autre génération « II », « V2 ») et score ≥ 0,85 ;
+  - **à valider** à partir de 0,55 (annonce multi-variantes, par exemple) ;
+  - sinon écartée.
+- **Stockage** : `private.component_offer_matches` (migration
+  `20261007150000`), décision `auto | to-validate`, statut
+  `pending | accepted | rejected`. Valider insère l'offre (sans écraser une
+  offre existante) et marque le rapprochement accepté.
+- **Écran de validation** : `/review/offers` (même accès que `/review`) —
+  compteurs, puis par antenne les annonces proposées avec titre, détail du
+  score, prix, et boutons Valider / Rejeter.
+
+### Résultat pour `lot-antennes-mmcx-2026-10` (2026-10-07)
+
+- **3 rattachements automatiques** : Diatone Mamba Ultras U.FL RHCP, XILO AXII
+  RHCP (×2).
+- **38 rapprochements à valider**.
+- **22 antennes sans annonce** retenue.
+- Vérifié au navigateur (vrais clics) : valider une proposition fait passer
+  les compteurs de 38/0 à 37/1, et la fiche de l'antenne affiche « Prix de
+  l'annonce 86,39 € ». La XILO AXII (auto) affiche « Prix de l'annonce
+  17,99 € ». La proposition de test a ensuite été remise en attente : la file
+  est intacte (38 à valider, 3 automatiques).
+- Aucune offre n'est écrite dans le cloud.

@@ -1,0 +1,40 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { notFound, redirect } from "next/navigation";
+import { getOfferMatches } from "@/server/offer-matching/offer-matches-runtime";
+import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function matchesOr404() {
+  try {
+    return getOfferMatches();
+  } catch (error) {
+    if (error instanceof ProviderProductReviewUiAccessError) notFound();
+    throw error;
+  }
+}
+
+function matchIdFrom(formData: FormData) {
+  const id = formData.get("matchId");
+  if (typeof id !== "string" || !UUID.test(id)) notFound();
+  return id;
+}
+
+// Validating a match attaches the listing to the component (listing level).
+export async function acceptOfferMatchAction(formData: FormData) {
+  const matches = matchesOr404();
+  const id = matchIdFrom(formData);
+  await matches.attach(id);
+  revalidatePath("/review/offers");
+  redirect(`/review/offers#match-${id}`);
+}
+
+export async function rejectOfferMatchAction(formData: FormData) {
+  const matches = matchesOr404();
+  const id = matchIdFrom(formData);
+  await matches.reject(id);
+  revalidatePath("/review/offers");
+  redirect("/review/offers");
+}
