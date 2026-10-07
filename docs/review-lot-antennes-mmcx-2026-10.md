@@ -316,3 +316,31 @@ le titre de la boutique (`target_label`), alors que le modèle est déjà court.
   raison s'affiche avec les deux voies : source par URL ou « Inconnu ».
 - Vérifié au navigateur par de vrais clics, sur une copie jetable du lot.
   Rejeu des pilotes 33/33 ; suite complète des tests verte.
+
+## Erratum documenté TrueRC « 5.5Hz-6.1GHz » (2026-10-07)
+
+- **Table versionnée** `src/server/spec-quote-verification/errata.ts`. Une
+  entrée = la chaîne exacte, la marque, le champ, l'écriture corrigée, la
+  valeur et la preuve (URL + citation d'une source qui écrit la bonne
+  valeur). Entrée 1 : TrueRC, « 5.5Hz-6.1GHz » → 5500–6100 MHz ; preuve
+  studiosport.fr, « Bande Passante 5.5 à 6.1 GHz » (source ajoutée sur L020).
+  Un test vérifie que l'écriture corrigée et la citation de preuve se relisent
+  toutes deux à la valeur de l'entrée.
+- **Application stricte** : chaîne exacte (casse et espaces compris), marque de
+  la fiche et champ, jamais par analogie. « 5.5Hz » chez une autre marque,
+  « 5.5 Hz-6.1GHz », « 5.5hz-6.1ghz » ou « 5.5Hz-6.0GHz » ne sont pas
+  corrigés (tests).
+- **Côté revue seulement** : le vérificateur du pipeline n'utilise pas les
+  erratums. Une valeur retenue ou corrigée à travers un erratum garde son
+  identifiant (colonne `erratum_id`, migration `20261007120000`) et sa preuve,
+  dans la fiche et dans l'historique, avec la provenance `erratum`
+  (`review-candidate-provenance.ts`). Elle reste utilisable par le moteur de
+  compatibilité : la preuve tient lieu de source.
+- Évaluation inchangée ; rejeu des pilotes 33/33 ; réévaluation du lot :
+  0 champ du pipeline modifié, décisions identiques.
+- **Bandes TrueRC du lot** : 7 deviennent retenables.
+  - L023 (en cours) et L024–L028 (en attente) ;
+  - L020, que vous aviez rejetée, après réouverture.
+
+  Déjà décidées par vous, sans changement : L018, L019 (5400–6300), L021,
+  L022 (corrigées 5500–6100). Déjà prouvée : L029.

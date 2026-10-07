@@ -27,6 +27,11 @@
 //                     stored as decision "unsourced", never as a proved or
 //                     corrected value, to be shown as unverified and treated
 //                     as missing data by the compatibility engine;
+//   documented erratum  on a retained candidate or a correction, a brand's
+//                     exact writing mistake listed in errata.ts ("5.5Hz-6.1GHz"
+//                     on a TrueRC fiche) is read as its corrected writing; the
+//                     decision keeps the erratum id and its proof (provenance
+//                     "erratum documenté"). Exact string and brand only;
 //   unknown / not-applicable.
 
 import {
@@ -38,6 +43,7 @@ import {
 import { checkQuoteLine, checkReviewerPlacement, fieldStatements, targetVariantPin } from "./review-candidate-guards";
 import { verifyReviewerQuote } from "./review-candidate-quotes";
 import { rejectionReasonLabel } from "./review-candidate-rejection-reasons";
+import { applyErratum, findErratum, type Erratum } from "../spec-quote-verification/errata";
 import { CATEGORY_FIELDS, describeFieldVocabulary, inFieldVocabulary } from "../spec-quote-verification/fields";
 import type { ReviewCandidateDocument, ReviewCandidateField, ReviewFieldDecisionWrite } from "./review-candidate-types";
 
@@ -102,6 +108,10 @@ export const REVIEW_FIELD_DECISION_ERROR_MESSAGES: Record<ReviewFieldDecisionErr
   "source-fetch-failed": "La page n’a pas pu être ajoutée comme source.",
 };
 
+function erratumPayload(erratum: Erratum) {
+  return { id: erratum.id, version: erratum.addedOn, exact: erratum.exact, value: erratum.value, proof: erratum.proof };
+}
+
 function formatParsed(definition: ReviewFieldDefinition, parsed: unknown) {
   return Array.isArray(parsed) && definition.kind !== "pattern-list" && definition.kind !== "number-list"
     ? parsed.map((value) => formatReviewFieldValue(definition, value)).join(" / ")
@@ -150,7 +160,10 @@ export function decideReviewField(input: {
       // A confirmation overrides the pipeline's rejection, never a quote
       // whose line states several values.
       const claimDocument = input.documents.find((document) => document.id === claim.documentId);
-      const line = claimDocument ? checkQuoteLine(definition.field, claim.value, claim.quote, claimDocument.text) : null;
+      const claimLines = claimDocument?.text.split("\n").filter((candidate) => candidate.includes(claim.quote)).join("\n") ?? "";
+      const erratum = findErratum({ brand: input.candidate.identity.brand, field: definition.field, text: `${claim.quote}\n${claimLines}` });
+      const read = (text: string) => (erratum ? applyErratum(text, erratum) : text);
+      const line = claimDocument ? checkQuoteLine(definition.field, claim.value, read(claim.quote), read(claimDocument.text)) : null;
       if (line) return { ok: false, error: line.reason, detail: formatParsed(definition, line.parsed) };
       return {
         ok: true,
@@ -160,7 +173,13 @@ export function decideReviewField(input: {
           humanQuote: claim.quote,
           humanQuoteDocumentId: claim.documentId,
           humanQuoteVerified: false,
-          eventPayload: { action: "accept-candidate", claimIndex: action.claimIndex, rejectedBecause: claim.reason },
+          erratumId: erratum?.id ?? null,
+          eventPayload: {
+            action: "accept-candidate",
+            claimIndex: action.claimIndex,
+            rejectedBecause: claim.reason,
+            ...(erratum ? { provenance: "erratum", erratum: erratumPayload(erratum) } : {}),
+          },
         },
       };
     }
@@ -199,7 +218,13 @@ export function decideReviewField(input: {
       // never on confirmation alone.
       const missing = field.consolidatedStatus === "missing";
       if (missing && fieldStatements(definition.field, [document]).length === 0) return { ok: false, error: "no-source-statement" };
-      const verdict = verifyReviewerQuote({ field: definition.field, value, quote: action.quote, documentText: document.text });
+      // A documented erratum in the quote: read the quote and its page as
+      // corrected (presence is unchanged: the same exact string is replaced
+      // on both sides).
+      const erratum = findErratum({ brand: input.candidate.identity.brand, field: definition.field, text: action.quote });
+      const read = (text: string) => (erratum ? applyErratum(text, erratum) : text);
+      const readDocument = erratum ? { ...document, text: read(document.text) } : document;
+      const verdict = verifyReviewerQuote({ field: definition.field, value, quote: read(action.quote), documentText: readDocument.text });
       // Only a quote the parser cannot read can be confirmed by hand; one that
       // states several values never proves the target's.
       const humanReadable = !verdict.verified && verdict.reason === "quote-not-read" && !missing;
@@ -212,14 +237,14 @@ export function decideReviewField(input: {
       }
       // Same guards as a model claim: the quote's whole line, then bounds,
       // variant pinning and attribution.
-      const line = checkQuoteLine(definition.field, value, action.quote, document.text);
+      const line = checkQuoteLine(definition.field, value, read(action.quote), readDocument.text);
       if (line) return { ok: false, error: line.reason, detail: formatParsed(definition, line.parsed) };
       const placement = checkReviewerPlacement({
         category: input.candidate.category,
         field: definition.field,
         value,
-        quote: action.quote,
-        document,
+        quote: read(action.quote),
+        document: readDocument,
         identity: input.candidate.identity,
       });
       if (placement) return { ok: false, error: "guard-rejected", detail: rejectionReasonLabel(placement.reason) ?? placement.reason };
@@ -231,7 +256,13 @@ export function decideReviewField(input: {
           humanQuote: action.quote.trim(),
           humanQuoteDocumentId: document.id,
           humanQuoteVerified: verdict.verified,
-          eventPayload: { action: "correct", verified: verdict.verified, ...(verdict.verified ? {} : { reason: verdict.reason }) },
+          erratumId: erratum?.id ?? null,
+          eventPayload: {
+            action: "correct",
+            verified: verdict.verified,
+            ...(verdict.verified ? {} : { reason: verdict.reason }),
+            ...(erratum ? { provenance: "erratum", erratum: erratumPayload(erratum) } : {}),
+          },
         },
       };
     }

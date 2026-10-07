@@ -18,6 +18,12 @@ describe("reviewValueProvenance / compatibilityValue", () => {
     expect(compatibilityValue({ ...base, decision: "accepted" })).toBe("mmcx");
   });
 
+  it("keeps a documented erratum distinct, and usable", () => {
+    const field = { ...base, decision: "accepted" as const, humanQuote: "Bandwidth: 5.5Hz-6.1GHz", humanQuoteVerified: false, erratumId: "truerc-bandwidth-5.5hz-6.1ghz" };
+    expect(reviewValueProvenance(field)).toBe("erratum");
+    expect(compatibilityValue(field)).toBe("mmcx");
+  });
+
   it("has no value for unknown / not applicable / undecided", () => {
     for (const decision of ["unknown", "not-applicable", null] as const) {
       expect(compatibilityValue({ ...base, decision })).toBeNull();

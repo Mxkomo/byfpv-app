@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
 import { decideReviewField, REVIEW_FIELD_DECISION_ERROR_MESSAGES } from "@/server/review-candidates/review-candidate-decisions";
+import { ERRATA, findErratum } from "@/server/spec-quote-verification/errata";
 import {
   formatReviewFieldValue,
   getReviewFieldDefinition,
@@ -136,6 +137,7 @@ function FieldCard({
   // a candidate whose line is known to be refused (the "5.5Hz-6.1GHz" typo, a
   // line listing several values, a value out of the field's vocabulary) shows
   // the reason instead.
+  const claimErratum = (quote: string) => findErratum({ brand: detail.candidate.identity.brand, field: field.field, text: quote });
   const retainRefusal = (claimIndex: number) => {
     const result = decideReviewField({
       candidate: detail.candidate,
@@ -206,7 +208,15 @@ function FieldCard({
                   </label>
                   <button type="submit" className={SECONDARY}>
                     Retenir {formatReviewFieldValue(definition, claim.value)}
+                    {claimErratum(claim.quote) ? " (erratum documenté)" : ""}
                   </button>
+                  {claimErratum(claim.quote) ? (
+                    <span className="basis-full text-xs text-sky-300">
+                      « {claimErratum(claim.quote)!.exact} » est une coquille documentée de {claimErratum(claim.quote)!.brand}, lue «{" "}
+                      {claimErratum(claim.quote)!.corrected} ». Preuve : « {claimErratum(claim.quote)!.proof.quote} » (
+                      {claimErratum(claim.quote)!.proof.url}).
+                    </span>
+                  ) : null}
                 </form>
               ) : null}
             </div>
@@ -230,6 +240,12 @@ function FieldCard({
             {DECISION_LABELS[field.decision]}
           </ReviewBadge>
           <span className="font-semibold text-[var(--byfpv-text)]">{formatReviewFieldValue(definition, field.decidedValue)}</span>
+          {field.erratumId ? (
+            <span className="text-sky-300">
+              Erratum documenté ({field.erratumId}) — preuve : « {ERRATA.find((erratum) => erratum.id === field.erratumId)?.proof.quote} »,{" "}
+              {ERRATA.find((erratum) => erratum.id === field.erratumId)?.proof.url}
+            </span>
+          ) : null}
           {field.decision === "unsourced" ? (
             <span className="text-amber-300">
               Justification : « {field.unsourcedJustification} » — valeur non vérifiée : à publier comme telle, et comme donnée manquante pour

@@ -36,6 +36,7 @@ function field(overrides: Partial<ReviewCandidateField>): ReviewCandidateField {
     humanQuoteDocumentId: null,
     humanQuoteVerified: null,
     unsourcedJustification: null,
+    erratumId: null,
     decidedAt: null,
     ...overrides,
   };
@@ -464,4 +465,56 @@ describe("decideReviewField", () => {
       }
     });
   });
+
+  describe("documented erratum (TrueRC 'Bandwidth: 5.5Hz-6.1GHz')", () => {
+    const frequency = getReviewFieldDefinition("video-antenna", "frequencyRangeMhz")!;
+    const page = (line: string, brand = "TrueRC"): ReviewCandidateDocument => ({
+      ...document,
+      id: "doc-l021",
+      url: `https://pyrodrone.com/products/${brand.toLowerCase()}-core-5-8ghz-90-mmcx-125mm-fpv-antenna-lhcp`,
+      text: `${brand} CORE 5.8GHz 90°-MMCX 125mm FPV Antenna - LHCP\nGain: 1.9dBic\n${line}\nConnector: MMCX`,
+    });
+    const fiche = (brand = "TrueRC") => ({ category: "video-antenna" as const, identity: { brand, model: "CORE 5.8GHz 90° 125mm", variant: { connector: "mmcx", polarization: "lhcp" } } });
+    const candidate = (line: string) =>
+      field({
+        field: "frequencyRangeMhz",
+        consolidatedStatus: "rejected-candidate",
+        consolidatedValue: null,
+        claims: [{ documentId: "doc-l021", value: { minMhz: 5500, maxMhz: 6100 }, quote: line, quoteStart: null, quoteEnd: null, verdict: "rejected", reason: "recompute-mismatch" }],
+      });
+    const retain = (line: string, brand = "TrueRC") =>
+      decideReviewField({ candidate: fiche(brand), definition: frequency, field: candidate(line), documents: [page(line, brand)], action: { action: "accept-candidate", claimIndex: 0, confirmed: true } });
+
+    it("retains the TrueRC range through the erratum, with its id and proof", () => {
+      expect(retain("Bandwidth: 5.5Hz-6.1GHz")).toMatchObject({
+        ok: true,
+        write: {
+          decision: "accepted",
+          decidedValue: { minMhz: 5500, maxMhz: 6100 },
+          erratumId: "truerc-bandwidth-5.5hz-6.1ghz",
+          eventPayload: { provenance: "erratum", erratum: { id: "truerc-bandwidth-5.5hz-6.1ghz", proof: { quote: "Bande Passante 5.5 à 6.1 GHz" } } },
+        },
+      });
+    });
+
+    it("refuses the same string on another brand, and neighbouring strings on TrueRC", () => {
+      expect(retain("Bandwidth: 5.5Hz-6.1GHz", "Foxeer")).toMatchObject({ ok: false, error: "quote-line-differs" });
+      for (const line of ["Bandwidth: 5.5Hz-6.0GHz", "Bandwidth: 5.5 Hz-6.1GHz", "Bandwidth: 5.5hz-6.1ghz"]) {
+        expect(retain(line)).toMatchObject({ ok: false });
+      }
+    });
+
+    it("corrects from the TrueRC line through the erratum, verified", () => {
+      expect(
+        decideReviewField({
+          candidate: fiche(),
+          definition: frequency,
+          field: candidate("Bandwidth: 5.5Hz-6.1GHz"),
+          documents: [page("Bandwidth: 5.5Hz-6.1GHz")],
+          action: { action: "correct", rawValue: "5500-6100", quote: "Bandwidth: 5.5Hz-6.1GHz", documentId: "doc-l021", confirmed: false },
+        }),
+      ).toMatchObject({ ok: true, write: { decision: "corrected", humanQuoteVerified: true, erratumId: "truerc-bandwidth-5.5hz-6.1ghz" } });
+    });
+  });
 });
+

@@ -128,13 +128,13 @@ export function createPostgresReviewCandidateRepository({ sql }: { sql: Sql }) {
       }>;
       const fields = (await sql`
         select id, field, position, compatibility, consolidated_status, consolidated_value, claims,
-               decision, decided_value, human_quote, human_quote_document_id, human_quote_verified, unsourced_justification, decided_at
+               decision, decided_value, human_quote, human_quote_document_id, human_quote_verified, unsourced_justification, erratum_id, decided_at
         from private.review_candidate_fields where candidate_id = ${id} order by position
       `) as Array<{
         id: string; field: string; position: number; compatibility: boolean; consolidated_status: ReviewFieldStatus;
         consolidated_value: unknown; claims: ReviewCandidateClaim[]; decision: ReviewFieldDecision | null;
         decided_value: unknown; human_quote: string | null; human_quote_document_id: string | null;
-        human_quote_verified: boolean | null; unsourced_justification: string | null; decided_at: Date | null;
+        human_quote_verified: boolean | null; unsourced_justification: string | null; erratum_id: string | null; decided_at: Date | null;
       }>;
 
       return {
@@ -168,6 +168,7 @@ export function createPostgresReviewCandidateRepository({ sql }: { sql: Sql }) {
             humanQuoteDocumentId: field.human_quote_document_id,
             humanQuoteVerified: field.human_quote_verified,
             unsourcedJustification: field.unsourced_justification,
+            erratumId: field.erratum_id,
             decidedAt: field.decided_at,
           }),
         ),
@@ -210,6 +211,7 @@ export function createPostgresReviewCandidateRepository({ sql }: { sql: Sql }) {
               human_quote_document_id = ${write.humanQuoteDocumentId},
               human_quote_verified = ${write.humanQuoteVerified},
               unsourced_justification = ${write.unsourcedJustification ?? null},
+              erratum_id = ${write.erratumId ?? null},
               decided_at = now()
           where candidate_id = ${id} and field = ${field}
         `;
@@ -274,7 +276,7 @@ export function createPostgresReviewCandidateRepository({ sql }: { sql: Sql }) {
         await transaction`
           update private.review_candidate_fields
           set decision = null, decided_value = null, human_quote = null, human_quote_document_id = null,
-              human_quote_verified = null, unsourced_justification = null, decided_at = null
+              human_quote_verified = null, unsourced_justification = null, erratum_id = null, decided_at = null
           where candidate_id = ${id} and field = ${field}
         `;
         await transaction`

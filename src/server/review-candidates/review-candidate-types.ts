@@ -52,6 +52,8 @@ export type ReviewCandidateField = Readonly<{
   humanQuoteDocumentId: string | null;
   humanQuoteVerified: boolean | null;
   unsourcedJustification: string | null;
+  // Documented erratum the value was read through (errata.ts), if any.
+  erratumId: string | null;
   decidedAt: Date | null;
 }>;
 
@@ -83,6 +85,7 @@ export type ReviewFieldDecisionWrite = Readonly<{
   humanQuoteDocumentId: string | null;
   humanQuoteVerified: boolean | null;
   unsourcedJustification?: string | null;
+  erratumId?: string | null;
   eventPayload: Record<string, unknown>;
 }>;
 

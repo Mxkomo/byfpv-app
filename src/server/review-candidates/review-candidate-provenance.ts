@@ -6,6 +6,10 @@
 //   confirmed  confirmed by the reviewer from a quote present in the source
 //              (retained candidate, unreadable quote) or from the source's
 //              structured variants;
+//   erratum    read through a DOCUMENTED erratum (errata.ts: a brand's exact
+//              writing mistake, with a proof source writing the right value):
+//              to be published with that provenance and its proof; usable by
+//              the compatibility engine, the proof standing for the source;
 //   unsourced  typed WITHOUT a source, with a justification: to be shown as
 //              unverified on the site, and given to the compatibility engine
 //              as MISSING data (never a "compatible"/"incompatible" verdict
@@ -14,9 +18,12 @@
 
 import type { ReviewCandidateField } from "./review-candidate-types";
 
-export type ReviewValueProvenance = "proved" | "confirmed" | "unsourced" | "none";
+export type ReviewValueProvenance = "proved" | "confirmed" | "erratum" | "unsourced" | "none";
 
-export function reviewValueProvenance(field: Pick<ReviewCandidateField, "decision" | "humanQuoteVerified" | "humanQuote">): ReviewValueProvenance {
+type ProvenanceInput = Pick<ReviewCandidateField, "decision" | "humanQuoteVerified" | "humanQuote"> & { erratumId?: string | null };
+
+export function reviewValueProvenance(field: ProvenanceInput): ReviewValueProvenance {
+  if (field.erratumId && (field.decision === "accepted" || field.decision === "corrected")) return "erratum";
   switch (field.decision) {
     case "unsourced":
       return "unsourced";
@@ -32,7 +39,7 @@ export function reviewValueProvenance(field: Pick<ReviewCandidateField, "decisio
 }
 
 // The value the compatibility engine may use: an unsourced value is missing.
-export function compatibilityValue(field: Pick<ReviewCandidateField, "decision" | "decidedValue" | "humanQuoteVerified" | "humanQuote">) {
+export function compatibilityValue(field: ProvenanceInput & Pick<ReviewCandidateField, "decidedValue">) {
   const provenance = reviewValueProvenance(field);
-  return provenance === "proved" || provenance === "confirmed" ? field.decidedValue : null;
+  return provenance === "proved" || provenance === "confirmed" || provenance === "erratum" ? field.decidedValue : null;
 }
