@@ -19,6 +19,16 @@ describe("VideoAntennaPolarizationNotice", () => {
 
     expect(source).toContain('t("polarizationNotice", { polarization })');
   });
+
+  it("garde le rappel quand la polarisation n'est pas communiquée, avec son propre message", () => {
+    const source = readFileSync(sourcePath, "utf8");
+    const messages = JSON.parse(readFileSync("messages/fr.json", "utf8")) as { Builder: { result: Record<string, string> } };
+    const english = JSON.parse(readFileSync("messages/en.json", "utf8")) as { Builder: { result: Record<string, string> } };
+
+    expect(source).toContain('polarization === null ? t("polarizationUnknownNotice")');
+    expect(messages.Builder.result.polarizationUnknownNotice).toMatch(/n’est pas communiquée/);
+    expect(english.Builder.result.polarizationUnknownNotice).toMatch(/isn't stated/);
+  });
 });
 
 describe("BuilderResultPage — encart polarisation antenne vidéo", () => {

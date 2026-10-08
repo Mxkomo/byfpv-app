@@ -29,7 +29,13 @@ export const VideoAntennaSpecificationsSchema = z
     // n'est consommé par une vérification de compatibilité.
     antenna_type: nonEmptyText("antenna_type").nullable(),
     frequency_band: nonEmptyText("frequency_band"),
-    polarization: nonEmptyText("polarization"),
+    // Nullable (2026-10-08) : une page qui ne dit pas la polarisation (ou ne
+    // la donne que dans une liste d'options « LHCP | RHCP ») laisse le champ
+    // revu « Inconnu ». Aucune valeur inventée : l'antenne est publiée sans
+    // polarisation, affichée « Non communiqué ». Non consommée par le moteur
+    // de compatibilité (seul l'avertissement des lunettes la lit, qui dit
+    // alors de vérifier la polarisation sur l'antenne).
+    polarization: nonEmptyText("polarization").nullable(),
     connector_type: nonEmptyText("connector_type"),
     gain_dbi: positiveNumber("gain_dbi").nullable(),
     // Nullable : impédance et VSWR sont des caractéristiques mesurées en

@@ -604,6 +604,7 @@
         "incompatible": "Incompatible"
       },
       "polarizationNotice": "This video antenna is {polarization} polarized. Check that it matches your goggles or video receiver's polarization — this can't be checked automatically, pilot-side gear isn't modeled in the catalog.",
+      "polarizationUnknownNotice": "This video antenna's polarization isn't stated by its source. Check it on the antenna before pairing it with your goggles or video receiver — this can't be checked automatically, pilot-side gear isn't modeled in the catalog.",
       "componentDetailsTitle": "Component details",
       "offerCoverage": {
         "all": "All offers are available.",

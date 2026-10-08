@@ -1,0 +1,114 @@
+// Prepares (never applies) the SQL that carries to the cloud what was decided
+// locally:
+//   1. the components published from review lots (private.review_candidate_publications),
+//      with their current local name, specifications, provenance and image;
+//   2. the ACCEPTED offer matches (validated by the reviewer or automatic),
+//      components and FC+ESC stacks.
+// Targets are found by SLUG: cloud and local ids differ (stacks). Every
+// insert is idempotent (on conflict do nothing): re-applying the file, or
+// applying it over a cloud where some rows already exist, changes nothing.
+// LOCAL database read only.
+//
+//   node --env-file=.env.local --import tsx scripts/export-catalog-cloud-sql.ts --out scripts/cloud/catalog-2026-10-08.sql
+
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import postgres from "postgres";
+import { isLocalProductIngestionDatabase, loadProductIngestionDatabaseConfig } from "../src/server/product-ingestion/database-config";
+import { createPostgresOfferMatches } from "../src/server/offer-matching/postgres-offer-matches";
+
+// Migrations the file relies on, to apply first (with every earlier one).
+const REQUIRED_MIGRATIONS = [
+  "20261007130000_add_component_specification_provenance.sql",
+];
+
+function literal(value: unknown) {
+  if (value === null || value === undefined) return "null";
+  return `'${String(value).replace(/'/g, "''")}'`;
+}
+
+function arg(name: string) {
+  const index = process.argv.indexOf(`--${name}`);
+  return index >= 0 ? process.argv[index + 1]! : null;
+}
+
+async function main() {
+  const out = arg("out");
+  if (!out) throw new Error("--out <fichier> requis");
+  const config = loadProductIngestionDatabaseConfig(process.env);
+  if (!isLocalProductIngestionDatabase(config)) throw new Error("local database expected");
+  const sql = postgres(config.databaseUrl, { max: 1 });
+  try {
+    const components = (await sql`
+      select k.slug as category, c.brand, c.model, c.slug, c.image_url, c.specifications, c.specification_provenance, r.batch
+      from private.review_candidate_publications p
+      join private.review_candidates r on r.id = p.candidate_id
+      join public.components c on c.id = p.public_component_id
+      join public.component_categories k on k.id = c.category_id
+      where c.catalog_status = 'active'
+      order by r.batch, c.brand, c.model
+    `) as Array<{ category: string; brand: string; model: string; slug: string; image_url: string; specifications: unknown; specification_provenance: unknown; batch: string }>;
+    const accepted = await createPostgresOfferMatches(sql).listAccepted();
+
+    const componentInserts = components.map(
+      (component) => `insert into public.components (category_id, brand, model, slug, description, image_url, specifications, specification_provenance, price_cents, catalog_status, is_fixture)
+select k.id, ${literal(component.brand)}, ${literal(component.model)}, ${literal(component.slug)}, null, ${literal(component.image_url)},
+       ${literal(JSON.stringify(component.specifications))}::jsonb, ${literal(JSON.stringify(component.specification_provenance ?? {}))}::jsonb, null, 'active', false
+from public.component_categories k where k.slug = ${literal(component.category)}
+on conflict (slug) do nothing;`,
+    );
+    const offerInserts = accepted.map((match) => {
+      const values = `'aliexpress', ${literal(match.external_product_id)}, 'listing', null, ${literal(match.country_code)}, 'unknown',
+       ${literal(match.price_amount)}, ${literal(match.price_currency)}, ${literal(match.product_url)}, ${literal(match.affiliate_url)}, now(), now()`;
+      const comment = `-- ${match.component_name} ← « ${match.title.slice(0, 80).replace(/\n/g, " ")} » (${match.decision}, score ${Number(match.score).toFixed(2)})`;
+      return match.public_bundle_id
+        ? `${comment}
+insert into public.component_bundle_market_offers
+  (public_bundle_id, provider, external_product_id, offer_scope, provider_variant_id, country_code, availability_status,
+   price_amount, price_currency, product_url, affiliate_url, current_observed_at, published_at)
+select b.id, ${values}
+from public.component_bundles b where b.slug = ${literal(match.component_slug)} and b.catalog_status = 'active'
+on conflict (public_bundle_id, external_product_id, country_code) do nothing;`
+        : `${comment}
+insert into public.component_market_offers
+  (public_component_id, provider, external_product_id, offer_scope, provider_variant_id, country_code, availability_status,
+   price_amount, price_currency, product_url, affiliate_url, current_observed_at, published_at)
+select c.id, ${values}
+from public.components c where c.slug = ${literal(match.component_slug)} and c.catalog_status = 'active'
+on conflict (public_component_id, external_product_id, country_code) do nothing;`;
+    });
+
+    const body = [
+      "-- PREPARED, NOT APPLIED. Generated by scripts/export-catalog-cloud-sql.ts",
+      `-- on ${new Date().toISOString()} from the local database.`,
+      "-- Apply to the cloud by hand, LAST step of docs/deploy-checklist-2026-10-08.md:",
+      "-- AFTER the migrations (every pending one, at least:",
+      ...REQUIRED_MIGRATIONS.map((name) => `--   supabase/migrations/${name}`),
+      "-- ) and AFTER deploying the code: it reads specification_provenance and",
+      "-- accepts an antenna without polarization; the code in production",
+      "-- before that rejects such a row.",
+      "-- Idempotent: every insert is 'on conflict do nothing'.",
+      "",
+      "begin;",
+      "",
+      `-- 1. ${components.length} composants publiés depuis les lots de revue`,
+      ...componentInserts,
+      "",
+      `-- 2. ${accepted.length} offres AliExpress validées (niveau annonce, « prix de l'annonce »)`,
+      ...offerInserts,
+      "",
+      "commit;",
+      "",
+    ].join("\n");
+    await mkdir(path.dirname(out), { recursive: true });
+    await writeFile(out, body);
+    console.log(`${components.length} composants, ${accepted.length} offres → ${out} (préparé, non appliqué)`);
+  } finally {
+    await sql.end();
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

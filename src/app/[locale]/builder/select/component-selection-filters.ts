@@ -205,7 +205,7 @@ const VIDEO_ANTENNA_FILTER_DEFINITIONS: FieldDefinition<CatalogVideoAntenna>[] =
       kind: "chip",
       key: "polarization",
       labelKey: "polarization",
-      getValues: (antenna) => [antenna.specifications.polarization],
+      getValues: (antenna) => (antenna.specifications.polarization === null ? [] : [antenna.specifications.polarization]),
     },
     {
       kind: "chip",

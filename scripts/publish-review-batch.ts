@@ -4,7 +4,10 @@
 // there later (by a human), after the migrations it lists.
 //
 //   node --env-file=.env.local --conditions=react-server --import tsx scripts/publish-review-batch.ts \
-//     --batch lot-antennes-mmcx-2026-10 [--skip L029] [--apply] [--cloud-sql scripts/cloud/publish-lot-antennes-mmcx-2026-10.sql]
+//     --batch lot-antennes-mmcx-2026-10 [--skip L029] [--apply] [--cloud-sql <file>]
+//
+// For the cloud, prefer scripts/export-catalog-cloud-sql.ts: it carries every
+// published component (with its finished name) and the validated offers.
 //
 // Planning and guards: src/server/review-candidate-publication. Images: the
 // fiche's variant image from the Shopify product JSON (collector cache),
@@ -111,10 +114,17 @@ async function main() {
   const repository = createPostgresReviewCandidateRepository({ sql });
 
   try {
+    // Antennas already published from THIS batch are its own fiches: between
+    // them only the same name counts (the takenSlugs check below), never the
+    // loose family rule (Peano 90° is not the straight Peano).
     const catalogRows = (await sql`
       select c.brand, c.model, c.specifications
       from public.components c join public.component_categories k on k.id = c.category_id
       where k.slug = 'video-antenna' and c.catalog_status = 'active' and c.brand <> 'ByFPV Demo'
+        and c.id not in (
+          select p.public_component_id from private.review_candidate_publications p
+          join private.review_candidates r on r.id = p.candidate_id where r.batch = ${batch}
+        )
     `) as Array<{ brand: string; model: string; specifications: Record<string, unknown> }>;
     const catalog: CatalogAntennaIdentity[] = catalogRows.map(catalogAntennaIdentity);
     const takenSlugs = new Set(((await sql`select slug from public.components`) as Array<{ slug: string }>).map((row) => row.slug));

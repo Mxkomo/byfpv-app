@@ -45,5 +45,10 @@ describe("scoreAntennaListing", () => {
     const cherry2 = { brand: "RushFPV", model: "CHERRY2 Y-Type 5.8G U.FL LHCP", connector: "u.fl", polarization: "lhcp", band: { minMhz: 5800, maxMhz: 5800 } };
     expect(scoreAntennaListing(cherry2, "RUSHFPV Cherry 2 II 5.8G Y-Type FPV Antenna LHCP UFL").details.missingFamilyWords).toEqual([]);
   });
-});
 
+  it("never attaches automatically another edition of the family (real title, 2026-10-08)", () => {
+    const axii2 = { brand: "Lumenier", model: "AXII 2 5.8GHz RHCP SMA", connector: "sma", polarization: "rhcp" };
+    expect(scoreAntennaListing(axii2, "Lumenier AXII 2 5.8GHz 2.2dBi Gain FPV Antenna RHCP SMA For RC FPV Racer Drone").decision).toBe("auto");
+    expect(scoreAntennaListing(axii2, "Lumenier AXII 2 Stubby Antenna 5.8GHz RHCP SMA Inner Pin FPV Goggle Antenna")).toMatchObject({ decision: "to-validate", details: { otherEdition: ["stubby"] } });
+  });
+});

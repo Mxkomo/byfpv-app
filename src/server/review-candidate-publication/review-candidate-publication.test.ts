@@ -73,9 +73,35 @@ describe("planReviewCandidatePublication", () => {
   });
 
   it("blocks on the schema: a required field left unknown", () => {
-    expect(reasons(planReviewCandidatePublication(withFields([base.fields[0]!, base.fields[1]!, field("polarization", { decision: "unknown" })])))).toContain(
-      "schéma : polarisation inconnue",
+    expect(reasons(planReviewCandidatePublication(withFields([base.fields[0]!, field("connector", { decision: "unknown" }), base.fields[2]!])))).toContain(
+      "schéma : connecteur inconnu",
     );
+  });
+
+  it("publishes an unknown polarization as null, left out of the name", () => {
+    const plan = planReviewCandidatePublication({
+      ...withFields([base.fields[0]!, base.fields[1]!, field("polarization", { decision: "unknown" })]),
+      candidate: { ...base.candidate, identity: { ...base.candidate.identity, variant: { connector: "mmcx" } } },
+    });
+    expect(plan).toMatchObject({ ok: true, component: { model: "CORE 5.8GHz 90° 85mm MMCX", slug: "truerc-core-5-8ghz-90deg-85mm-mmcx", specifications: { polarization: null } } });
+  });
+
+  it("finishes the name: the brand's own name, the casing of its other names, 90° and GHz", () => {
+    const catalog = [
+      { brand: "TrueRC", model: "CORE 5.8GHz 85mm MMCX RHCP", connector: "mmcx", polarization: "rhcp" },
+      { brand: "TrueRC", model: "CORE 5.8GHz Side Feed 85mm MMCX LHCP", connector: "mmcx", polarization: "lhcp" },
+    ];
+    const core = planReviewCandidatePublication({
+      ...base,
+      candidate: { ...base.candidate, identity: { ...base.candidate.identity, model: "Core 5.8Ghz 85mm 90 Degree" } },
+      catalog,
+    });
+    expect(core).toMatchObject({ ok: true, component: { model: "CORE 5.8GHz 85mm 90° MMCX LHCP" } });
+    const osprey = planReviewCandidatePublication({
+      ...base,
+      candidate: { ...base.candidate, identity: { brand: "Flyfish", model: "Osprey 5.8Ghz 90mm 90 Degree", variant: { connector: "mmcx", polarization: "lhcp" } } },
+    });
+    expect(osprey).toMatchObject({ ok: true, component: { brand: "Flyfish RC", model: "Osprey 5.8GHz 90mm 90° MMCX LHCP", slug: "flyfish-rc-osprey-5-8ghz-90mm-90deg-mmcx-lhcp" } });
   });
 
   it("blocks a fiche not validated, or a value contradicting its variant key", () => {

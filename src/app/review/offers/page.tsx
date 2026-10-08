@@ -28,32 +28,49 @@ function matchesOr404() {
   }
 }
 
-const DETAIL_LABELS: Record<string, string> = {
-  familyCoverage: "mots de famille",
-  connector: "connecteur",
-  polarization: "polarisation",
-  band: "bande",
-};
+const SPEC_LABELS: Record<string, string> = { kv: "KV", mah: "capacité", cells: "cellules", c: "taux C", amps: "ampérage" };
 
+// Antenna matches carry connector / polarization / band; other categories
+// carry the spec axes of the model (KV, mAh, S, C, A) and edition / lot flags
+// (src/server/offer-matching/catalog-offer-matching.ts).
 function Details({ match }: { match: OfferMatchRow }) {
   const details = match.score_details as {
+    brand?: boolean | string;
     familyCoverage?: number;
     missingFamilyWords?: string[];
     connector?: string;
     polarization?: string;
     band?: string;
+    specs?: Record<string, string>;
     otherGeneration?: string[];
+    otherEdition?: string[];
+    quantity?: number;
+    accessory?: string[];
+    otherPart?: string;
+    priceCheck?: string;
   };
+  const items = [
+    `mots de famille : ${Math.round((details.familyCoverage ?? 0) * 100)} %${details.missingFamilyWords?.length ? ` (manque ${details.missingFamilyWords.join(", ")})` : ""}`,
+    details.brand === "générique" ? "pièce générique : marque non vérifiable" : null,
+    details.connector ? `connecteur : ${details.connector}` : null,
+    details.polarization ? `polarisation : ${details.polarization}` : null,
+    details.band ? `bande : ${details.band}` : null,
+    ...Object.entries(details.specs ?? {}).map(([key, value]) => `${SPEC_LABELS[key] ?? key} : ${value}`),
+    details.otherGeneration?.length ? `autre génération : ${details.otherGeneration.join(", ")}` : null,
+    details.otherEdition?.length ? `autre version : ${details.otherEdition.join(", ")}` : null,
+    details.quantity ? `lot de ${details.quantity} : le prix est celui du lot` : null,
+    details.accessory?.length ? `mot d’accessoire : ${details.accessory.join(", ")}` : null,
+    details.otherPart ? `autre pièce dans l’annonce : ${details.otherPart}` : null,
+    details.priceCheck ? `prix à vérifier : ${details.priceCheck}` : null,
+  ].filter((item): item is string => item !== null);
   return (
     <ul className="mt-2 flex flex-wrap gap-2 text-xs text-[var(--byfpv-muted)]">
-      <li>
-        {DETAIL_LABELS.familyCoverage} : {Math.round((details.familyCoverage ?? 0) * 100)} %
-        {details.missingFamilyWords?.length ? ` (manque ${details.missingFamilyWords.join(", ")})` : ""}
-      </li>
-      <li>· {DETAIL_LABELS.connector} : {details.connector}</li>
-      <li>· {DETAIL_LABELS.polarization} : {details.polarization}</li>
-      <li>· {DETAIL_LABELS.band} : {details.band}</li>
-      {details.otherGeneration?.length ? <li>· autre génération : {details.otherGeneration.join(", ")}</li> : null}
+      {items.map((item, index) => (
+        <li key={item}>
+          {index > 0 ? "· " : ""}
+          {item}
+        </li>
+      ))}
     </ul>
   );
 }
@@ -63,7 +80,10 @@ export default async function ReviewOffersPage() {
   const [pending, counts] = await Promise.all([matches.listToValidate(), matches.counts()]);
   const count = (decision: string, status: string) => counts.find((row) => row.decision === decision && row.status === status)?.count ?? 0;
   const byComponent = new Map<string, OfferMatchRow[]>();
-  for (const match of pending) byComponent.set(match.public_component_id, [...(byComponent.get(match.public_component_id) ?? []), match]);
+  for (const match of pending) {
+    const target = match.public_component_id ?? match.public_bundle_id!;
+    byComponent.set(target, [...(byComponent.get(target) ?? []), match]);
+  }
 
   return (
     <main className="px-4 py-8 sm:px-8 lg:py-10">
@@ -72,7 +92,7 @@ export default async function ReviewOffersPage() {
           <p className="text-sm font-bold uppercase tracking-[0.1em] text-[var(--byfpv-accent-text)]">Rattachement des offres</p>
           <h1 className="mt-3 text-3xl font-bold tracking-normal text-[var(--byfpv-text)] sm:text-4xl">Offres à valider</h1>
           <p className="mt-3 max-w-3xl text-base leading-7 text-[var(--byfpv-muted)]">
-            Annonces AliExpress trouvées par l’API affiliée pour les composants publiés, dont le rapprochement est incertain
+            Annonces AliExpress trouvées par l’API affiliée pour les composants et stacks du catalogue, dont le rapprochement est incertain
             (annonce multi-variantes, mot de famille manquant…). Rattachées au niveau de l’annonce tant que l’accès aux SKU
             n’est pas accordé : le site affiche le « prix de l’annonce ».
           </p>
@@ -89,9 +109,9 @@ export default async function ReviewOffersPage() {
           <ReviewEmptyState>Aucune offre à valider : tous les rapprochements incertains ont été traités.</ReviewEmptyState>
         ) : (
           [...byComponent.values()].map((componentMatches) => (
-            <ReviewPanel key={componentMatches[0]!.public_component_id} as="section">
+            <ReviewPanel key={componentMatches[0]!.public_component_id ?? componentMatches[0]!.public_bundle_id} as="section">
               <h2 className="text-xl font-bold text-[var(--byfpv-text)]">
-                <Link href={`/builder/components/video-antenna/${componentMatches[0]!.component_slug}`} className="hover:underline" target="_blank">
+                <Link href={`/builder/components/${componentMatches[0]!.component_category}/${componentMatches[0]!.component_slug}`} className="hover:underline" target="_blank">
                   {componentMatches[0]!.component_name}
                 </Link>
               </h2>

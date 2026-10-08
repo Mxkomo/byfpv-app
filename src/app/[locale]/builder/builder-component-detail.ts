@@ -34,6 +34,10 @@ export type BuilderComponentSpecificationRow = {
   /** Valeur brute d'une spec booléenne : `value` porte alors "Oui"/"Non"
    * (repli français), à traduire à l'affichage (SpecValue.yes / no). */
   booleanValue?: boolean;
+  /** The value is unknown and the row is still shown, as "Non communiqué"
+   * (SpecValue.notSpecified) — for a field a reader expects to see, like an
+   * antenna's polarization; other unknown fields are left out. */
+  notSpecified?: true;
   /** When set, the rendered label is composed as "{group} — {label}" (see
    * Builder.specs.group), used for FC + ESC bundle rows that fold both
    * components' specs into one component's detail page. */
@@ -160,6 +164,11 @@ function row(
   return typeof value === "boolean"
     ? { key, labelKey, value: formattedValue, booleanValue: value }
     : { key, labelKey, value: formattedValue };
+}
+
+// A row shown even when the value is unknown ("Non communiqué").
+function shownRow(key: string, labelKey: string, value: string | null): BuilderComponentSpecificationRow {
+  return row(key, labelKey, value) ?? { key, labelKey, value: "", notSpecified: true };
 }
 
 // Row key → specification field, for the provenance badge.
@@ -533,7 +542,7 @@ export function getBuilderComponentSpecificationRows(
       return withProvenance(antenna.specificationProvenance, VIDEO_ANTENNA_ROW_FIELDS, rows([
         row("type", "type", spec.antenna_type),
         row("frequency-band", "frequencyBand", spec.frequency_band),
-        row("polarization", "polarization", spec.polarization),
+        shownRow("polarization", "polarization", spec.polarization),
         row("connector", "connector", spec.connector_type),
         row("gain", "gain", spec.gain_dbi === null ? null : `${spec.gain_dbi} dBi`),
         row(

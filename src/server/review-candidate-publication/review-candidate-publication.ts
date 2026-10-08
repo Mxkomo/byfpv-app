@@ -4,11 +4,14 @@
 // Contract (review-candidate-provenance.ts):
 //   - every kept value is published; a field the reviewer marked unknown /
 //     not applicable is null (and blocks the fiche when the catalog schema
-//     requires it: band, connector, polarization);
+//     requires it: band, connector — polarization is nullable since
+//     2026-10-08: published as null, left out of the name);
 //   - "unsourced" and "erratum" values are published WITH their provenance
 //     (components.specification_provenance): unverified / erratum + proof.
 // Name: brand + short model (identity.model, short-model.ts) + connector +
-// polarization; no colour, no "Antenna -".
+// polarization (when known); no colour, no "Antenna -"; finished by
+// catalog-naming.ts (brand's own name, casing of the brand's other names,
+// "90°", "GHz").
 // Guards: catalog schema, duplicates (slug, same antenna already in the
 // catalog or earlier in the batch), a valid image on a CSP-allowed host.
 
@@ -20,6 +23,7 @@ import { ERRATA } from "../spec-quote-verification/errata";
 import { reviewValueProvenance } from "../review-candidates/review-candidate-provenance";
 import type { ReviewCandidateField } from "../review-candidates/review-candidate-types";
 import { findCatalogDuplicate, type CatalogAntennaIdentity } from "./catalog-duplicates";
+import { finishBrand, finishModel } from "./catalog-naming";
 
 const CONNECTOR_LABELS: Record<string, string> = { sma: "SMA", "rp-sma": "RP-SMA", mmcx: "MMCX", "u.fl": "U.FL" };
 const POLARIZATION_LABELS: Record<string, string> = { rhcp: "RHCP", lhcp: "LHCP", linear: "Linear" };
@@ -90,7 +94,6 @@ export function planReviewCandidatePublication(input: PublicationInput): Publica
   const polarization = keptValue(field("polarization")) as string | null;
   if (!range) reasons.push("schéma : bande de fréquence inconnue");
   if (!connector) reasons.push("schéma : connecteur inconnu");
-  if (!polarization) reasons.push("schéma : polarisation inconnue");
 
   // A kept value must not contradict the fiche's variant key.
   const key = (input.candidate.identity.variant ?? {}) as Record<string, unknown>;
@@ -99,11 +102,14 @@ export function planReviewCandidatePublication(input: PublicationInput): Publica
     reasons.push(`polarisation ${polarization} ≠ clé de variante ${String(key.polarization)}`);
   }
 
-  const brand = String(input.candidate.identity.brand ?? "").trim();
-  const shortModel = String(input.candidate.identity.model ?? "")
-    .split(/\s+/)
-    .filter((word) => word && !NOT_NAME_WORDS.test(word) && word !== "-")
-    .join(" ");
+  const brand = finishBrand(String(input.candidate.identity.brand ?? ""));
+  const shortModel = finishModel(
+    String(input.candidate.identity.model ?? "")
+      .split(/\s+/)
+      .filter((word) => word && !NOT_NAME_WORDS.test(word) && word !== "-")
+      .join(" "),
+    input.catalog.filter((component) => finishBrand(component.brand).toLowerCase() === brand.toLowerCase()).map((component) => component.model),
+  );
   const model = [shortModel, connector ? CONNECTOR_LABELS[connector] ?? connector : "", polarization ? POLARIZATION_LABELS[polarization] ?? polarization : ""]
     .filter(Boolean)
     .join(" ");
@@ -123,7 +129,7 @@ export function planReviewCandidatePublication(input: PublicationInput): Publica
   const specifications = {
     antenna_type: null,
     frequency_band: range ? formatFrequencyBandFromMhz(range) : "",
-    polarization: polarization ? POLARIZATION_LABELS[polarization] ?? polarization : "",
+    polarization: polarization ? POLARIZATION_LABELS[polarization] ?? polarization : null,
     connector_type: connector ? CONNECTOR_LABELS[connector] ?? connector : "",
     gain_dbi: null,
     impedance_ohms: null,

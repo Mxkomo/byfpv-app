@@ -67,13 +67,17 @@ SQL à appliquer à la main, après la migration publique qu'il liste.
     exigeant la polarisation ;
   - la D-POLE (L029), écartée à la demande : le relecteur la repasse en
     « Inconnu ».
-- **SQL cloud préparé, non appliqué** :
-  `scripts/cloud/publish-lot-antennes-mmcx-2026-10.sql`.
+- **SQL cloud** : remplacé le 2026-10-08 par
+  `scripts/cloud/catalog-2026-10-08.sql` (`scripts/export-catalog-cloud-sql.ts`),
+  qui reprend les noms finis, les 2 antennes publiées sans polarisation et les
+  offres validées. Ordre et vérifications : `docs/deploy-checklist-2026-10-08.md`.
 
-**Ordre de déploiement** :
-1. migration `20261007130000` sur le cloud ;
-2. déploiement du code (il lit `specification_provenance`) ;
-3. insertion des 40 composants.
+**Suite du 2026-10-08** :
+- polarisation nullable : Peano 90° et 4.9G Circular publiées sans
+  polarisation, affichée « Non communiqué ». La D-POLE reste écartée tant que
+  sa polarisation n'est pas repassée en « Inconnu » ;
+- les antennes déjà publiées depuis le même lot ne comptent plus comme doublons
+  « de famille » : seul un nom identique compte entre elles.
 
 ## Vérification au navigateur (Firefox sans tête, vrais clics, en français)
 
@@ -94,10 +98,10 @@ SQL à appliquer à la main, après la migration publique qu'il liste.
 
 ## Limites connues
 
-- La casse vient des titres des boutiques : « TrueRC CORE … » à côté de
-  « TrueRC Core … ».
-- La marque Flyfish RC est enregistrée « Flyfish » (marque fournisseur de la
-  boutique).
+- ~~Casse des titres de boutique, « Flyfish » pour Flyfish RC~~ : finis le
+  2026-10-08 par `catalog-naming.ts` (nom propre de la marque, casse
+  majoritaire des autres noms de la marque, « 90° », « GHz »), appliqué aux
+  40 antennes par `scripts/finish-published-names.ts` (10 noms changés).
 - Pas encore de bouton de publication dans l'écran de revue : le script fait
   la publication.
 

@@ -9,12 +9,13 @@ import { useTranslations } from "next-intl";
  * pattern as DigitalVtxSystemProprietaryWarning (another case where
  * pilot-side hardware isn't modeled in the catalog), but styled as
  * informational rather than danger — unlike that warning, this never
- * blocks or disables anything.
+ * blocks or disables anything. An antenna published without polarization
+ * (unknown on its source) gets the same reminder, saying it is unknown.
  */
 export function VideoAntennaPolarizationNotice({
   polarization,
 }: {
-  polarization: string;
+  polarization: string | null;
 }) {
   const t = useTranslations("Builder.result");
 
@@ -23,7 +24,7 @@ export function VideoAntennaPolarizationNotice({
       role="status"
       className="rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4 text-sm font-semibold leading-6 text-amber-400"
     >
-      {t("polarizationNotice", { polarization })}
+      {polarization === null ? t("polarizationUnknownNotice") : t("polarizationNotice", { polarization })}
     </div>
   );
 }

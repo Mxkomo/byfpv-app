@@ -14,8 +14,9 @@
 //               antenna's: no match (a "Cherry II 4.9G" is not a 5.8 Cherry);
 // Decision: attached automatically only when the listing names exactly this
 // antenna — brand, every family word, the connector ALONE, the polarization
-// ALONE, a compatible band (or none) and no other generation ("II", "V2")
-// than the model's — and scores ≥ 0.85; otherwise to be validated by the
+// ALONE, a compatible band (or none), no other generation ("II", "V2") and no
+// other edition ("Stubby", "Micro", "Double"…) than the model's — and scores
+// ≥ 0.85; otherwise to be validated by the
 // reviewer from 0.55 (a multi-variant listing, for instance), discarded below.
 
 import { normalizeQuote, parseSpecQuote } from "../spec-quote-parsing/spec-quote-parsers";
@@ -42,6 +43,7 @@ export type OfferMatch = Readonly<{
     polarization: string;
     band: string;
     otherGeneration: string[];
+    otherEdition?: string[];
     rejection?: string;
   }>;
 }>;
@@ -74,6 +76,8 @@ function axisScore(target: string, stated: string[]): { score: number; label: st
 // Generation markers ("II", "V2", "MK3"): one in the title that the model
 // does not have names another generation of the family.
 const GENERATION = /^(?:ii|iii|iv|v\d{1,2}|mk\d|gen\d)$/;
+// Edition markers: a "Lumenier AXII 2 Stubby" is not the AXII 2.
+const EDITIONS = new Set(["stubby", "micro", "mini", "long", "double", "duo", "lite", "pro", "plus", "max"]);
 
 function bandsIn(title: string): Array<{ minMhz: number; maxMhz: number }> {
   const parsed = parseSpecQuote("frequencyRangeMhz", title);
@@ -97,6 +101,7 @@ export function scoreAntennaListing(antenna: AntennaForMatching, listingTitle: s
   const polarization = axisScore(antenna.polarization, values("polarization", title));
   const modelWords = new Set(words(antenna.model));
   const otherGeneration = [...titleWords].filter((word) => GENERATION.test(word) && !modelWords.has(word));
+  const otherEdition = [...titleWords].filter((word) => EDITIONS.has(word) && !modelWords.has(word));
   const titleBands = bandsIn(title);
   const bandOverlaps = (band: { minMhz: number; maxMhz: number }) =>
     !antenna.band || (band.minMhz <= antenna.band.maxMhz && antenna.band.minMhz <= band.maxMhz);
@@ -110,6 +115,7 @@ export function scoreAntennaListing(antenna: AntennaForMatching, listingTitle: s
     polarization: polarization?.label ?? "autre polarisation seulement",
     band,
     otherGeneration,
+    ...(otherEdition.length ? { otherEdition } : {}),
   };
   // Not an antenna alone: a transmitter (a power rating) or a kit.
   const notAntenna = /\b\d+(?:\.\d+)?\s*(?:w|mw)\b/.test(normalizeQuote(title))
@@ -132,7 +138,7 @@ export function scoreAntennaListing(antenna: AntennaForMatching, listingTitle: s
 
   const score = Math.round((0.5 * familyCoverage + connector!.score + polarization!.score) * 100) / 100;
   const exact =
-    familyCoverage === 1 && connector!.label === "seul" && polarization!.label === "seul" && band !== "autre bande" && otherGeneration.length === 0;
+    familyCoverage === 1 && connector!.label === "seul" && polarization!.label === "seul" && band !== "autre bande" && otherGeneration.length === 0 && otherEdition.length === 0;
   const decision = score >= AUTO_ATTACH_SCORE && exact ? "auto" : score >= VALIDATION_SCORE ? "to-validate" : "discarded";
   return { score, decision, details };
 }

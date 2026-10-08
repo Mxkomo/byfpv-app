@@ -518,7 +518,7 @@ function getFallbackPrimaryDetails(
       return [
         { labelKey: "frequency", value: videoAntenna.specifications.frequency_band },
         { labelKey: "connector", value: videoAntenna.specifications.connector_type },
-        { labelKey: "polarization", value: videoAntenna.specifications.polarization },
+        { labelKey: "polarization", value: videoAntenna.specifications.polarization ?? t("SpecValue.notSpecified") },
       ];
     }
     case "digital-vtx-system": {
@@ -1173,7 +1173,7 @@ function getVideoAntennaOptions(
       primaryDetails: [
         { labelKey: "frequency", value: option.videoAntenna.specifications.frequency_band },
         { labelKey: "connector", value: option.videoAntenna.specifications.connector_type },
-        { labelKey: "polarization", value: option.videoAntenna.specifications.polarization },
+        { labelKey: "polarization", value: option.videoAntenna.specifications.polarization ?? t("SpecValue.notSpecified") },
       ],
       secondaryDetails: [
         {

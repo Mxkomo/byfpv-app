@@ -266,9 +266,11 @@ export default async function BuilderComponentDetailPage({
                     : tSpecs(row.labelKey)}
                 </dt>
                 <dd className="mt-1 break-words font-bold text-[var(--byfpv-text)]">
-                  {row.booleanValue === undefined
-                    ? row.value
-                    : tSpecValue(row.booleanValue ? "yes" : "no")}
+                  {row.notSpecified
+                    ? tSpecValue("notSpecified")
+                    : row.booleanValue === undefined
+                      ? row.value
+                      : tSpecValue(row.booleanValue ? "yes" : "no")}
                   {row.provenance?.provenance === "unsourced" ? (
                     <span
                       className="ml-2 rounded border border-amber-300/50 px-1.5 py-0.5 text-xs font-semibold text-amber-300"
