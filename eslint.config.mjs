@@ -5,6 +5,26 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // sharp only through the guard that restricts libvips to the JPEG/PNG/WebP
+  // decoders (src/server/images/guarded-sharp.ts). Tests may build fixtures
+  // with sharp directly.
+  {
+    files: ["**/*.{ts,tsx,js,mjs}"],
+    ignores: ["src/server/images/guarded-sharp.ts", "**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "sharp",
+              message: "Importer sharp via src/server/images/guarded-sharp.ts (décodeurs limités à JPEG/PNG/WebP).",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

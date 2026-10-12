@@ -1,4 +1,5 @@
-import sharp from "sharp";
+import sharp from "./guarded-sharp";
+import { detectAcceptedImageFormat, looksLikeOtherImageFormat } from "./image-signature";
 
 // Formats accepted on input — checked against the decoded content, never
 // the MIME type or extension declared by the client.
@@ -24,8 +25,11 @@ export type ReencodeUserPhotoResult =
 
 /**
  * Re-encodes an uploaded photo to WebP before it is stored:
- * - the content must really decode as JPEG, PNG or WebP (an HTML/SVG file
- *   renamed .png, a truncated file, etc. are rejected);
+ * - the first bytes must be a JPEG, PNG or WebP signature: anything else
+ *   (SVG, GIF, HTML renamed .png…) is rejected before sharp sees it;
+ * - the content must then really decode as that format (a truncated file, a
+ *   signature followed by garbage, etc. are rejected) — and sharp itself
+ *   only has the JPEG/PNG/WebP decoders (guarded-sharp.ts);
  * - EXIF orientation is applied to the pixels, then ALL metadata (EXIF
  *   including GPS, XMP, IPTC, ICC comments) is dropped — sharp writes no
  *   metadata unless explicitly asked to;
@@ -39,6 +43,11 @@ export async function reencodeUserPhoto(
     input instanceof Uint8Array ? input : new Uint8Array(input),
   );
 
+  const signature = detectAcceptedImageFormat(buffer);
+  if (!signature) {
+    return { ok: false, reason: looksLikeOtherImageFormat(buffer) ? "unsupported-format" : "not-an-image" };
+  }
+
   let format: string | undefined;
 
   try {
@@ -50,7 +59,8 @@ export async function reencodeUserPhoto(
     return { ok: false, reason: "not-an-image" };
   }
 
-  if (!format || !ACCEPTED_INPUT_FORMATS.has(format)) {
+  // The decoded format must be the one the signature announced.
+  if (!format || !ACCEPTED_INPUT_FORMATS.has(format) || format !== signature) {
     return { ok: false, reason: "unsupported-format" };
   }
 

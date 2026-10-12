@@ -23,7 +23,7 @@
 // Base distante (cloud) : ajouter --allow-remote.
 
 import postgres from "postgres";
-import sharp from "sharp";
+import sharp from "../src/server/images/guarded-sharp";
 import { createClient } from "@supabase/supabase-js";
 import { countExifGpsTags } from "../src/server/images/exif-gps";
 

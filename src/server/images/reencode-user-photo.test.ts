@@ -97,6 +97,7 @@ describe("reencodeUserPhoto", () => {
   it.each([
     ["HTML renamed as an image", Buffer.from("<html><script>alert(1)</script></html>")],
     ["empty file", Buffer.alloc(0)],
+    ["RIFF container that is not WebP", Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WAVEfmt ")])],
     ["PNG signature followed by garbage", Buffer.concat([
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
       Buffer.from("not really a png"),
@@ -123,11 +124,23 @@ describe("reencodeUserPhoto", () => {
         '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script></svg>',
       ),
     ],
+    [
+      "SVG behind an XML declaration and blank lines",
+      Buffer.from('\n\n<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'),
+    ],
   ])("rejects a decodable but unsupported format (%s)", async (_label, input) => {
     expect(await reencodeUserPhoto(input)).toEqual({
       ok: false,
       reason: "unsupported-format",
     });
+  });
+
+  it("rejects a file whose content is not the format its signature announces", async () => {
+    const webp = await createImage(20, 20).webp().toBuffer();
+    // A PNG signature in front of WebP data: sharp would decode the WebP.
+    const disguised = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), webp]);
+
+    expect((await reencodeUserPhoto(disguised)).ok).toBe(false);
   });
 
   it("rejects a GIF", async () => {

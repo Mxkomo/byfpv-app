@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import sharp from "sharp";
+import sharp from "@/server/images/guarded-sharp";
+import { detectAcceptedImageFormat } from "@/server/images/image-signature";
 
 // Carte de partage (Open Graph / Twitter) : ce que Discord, Reddit,
 // WhatsApp… affichent quand on colle un lien de post, de build partagé ou
@@ -51,6 +52,10 @@ export async function loadShareImageDataUrl(
 
     const data = Buffer.from(await response.arrayBuffer());
     if (data.length === 0 || data.length > IMAGE_MAX_BYTES) return null;
+    // Only the formats the site stores and the catalog uses are decoded
+    // (JPEG, PNG, WebP), whatever the remote server declares: an SVG, GIF,
+    // AVIF… from a vendor CDN leaves the card without an image.
+    if (!detectAcceptedImageFormat(data)) return null;
 
     const jpeg = await sharp(data, { limitInputPixels: 50_000_000 })
       .rotate()
