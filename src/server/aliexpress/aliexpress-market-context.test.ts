@@ -286,6 +286,23 @@ describe("AliExpress market request integration", () => {
     expect(calls[0]?.operation).toBe(ALIEXPRESS_OPERATIONS.searchProducts);
   });
 
+  it("runs the same market search on hot products and reads its envelope", async () => {
+    // Live 2026-10-12: hotproduct.query answers with product.query's envelope under its own key.
+    const { aliexpress_affiliate_product_query_response: envelope } = queryFixture as Record<string, unknown>;
+    const { transport, calls } = createCapturingTransport({ aliexpress_affiliate_hotproduct_query_response: envelope });
+    const client = createAliExpressClient({ config, transport, clock });
+
+    const { result } = await client.searchProductRecordsForMarket(
+      { keywords: "fpv", page: 1, pageSize: 50, marketContext: { countryCode: "FR" } },
+      ALIEXPRESS_OPERATIONS.searchHotProducts,
+    );
+
+    expect(calls[0]?.operation).toBe("aliexpress.affiliate.hotproduct.query");
+    expect(calls[0]?.parameters).toMatchObject({ ship_to_country: "FR", target_currency: "EUR", page_size: "50" });
+    expect(result.length).toBeGreaterThan(0);
+    expect(result[0]?.normalized.externalId).toBeTruthy();
+  });
+
   it("does not pass sign as a business parameter", async () => {
     const { transport, calls } = createCapturingTransport(queryFixture);
     const client = createAliExpressClient({ config, transport, clock });

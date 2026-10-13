@@ -55,6 +55,7 @@ export function createAliExpressMarketRequestParameters({
 }): AliExpressBusinessParameters {
   switch (operation) {
     case ALIEXPRESS_OPERATIONS.searchProducts:
+    case ALIEXPRESS_OPERATIONS.searchHotProducts:
       return {
         ship_to_country: context.countryCode,
         target_currency: getAliExpressMarketRequestedCurrency(context),

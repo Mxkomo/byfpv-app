@@ -1,6 +1,9 @@
 // AliExpress listings for catalog items (components and FC+ESC stacks) that
 // have no proposable offer: search through the affiliate API (market FR,
-// EUR), score each listing (src/server/offer-matching), keep the best ones.
+// EUR, 50 results per search), then the same keywords on the Advanced API
+// hot products (a secondary source, marked via: "hot" in score_details,
+// never attached automatically);
+// score each listing (src/server/offer-matching), keep the best ones.
 // "auto" matches (the listing names exactly the item) are attached at once at
 // the LISTING level; "to-validate" ones wait for the reviewer in
 // /review/offers. Nothing uncertain is ever attached without the reviewer.
@@ -23,6 +26,7 @@
 import postgres from "postgres";
 import { createAliExpressClient } from "../src/server/aliexpress/aliexpress-client";
 import { loadAliExpressConfig } from "../src/server/aliexpress/aliexpress-config";
+import { ALIEXPRESS_OPERATIONS } from "../src/server/aliexpress/aliexpress-operations";
 import { scoreAntennaListing } from "../src/server/offer-matching/antenna-offer-matching";
 import { scoreCatalogListing, withPriceCheck } from "../src/server/offer-matching/catalog-offer-matching";
 import { createPostgresOfferMatches } from "../src/server/offer-matching/postgres-offer-matches";
@@ -32,6 +36,11 @@ import { parseFrequencyBandGhz } from "../src/features/compatibility/parse-frequ
 import { parseSpecQuote } from "../src/server/spec-quote-parsing/spec-quote-parsers";
 
 const RATE_LIMIT_DELAY_MS = 1000;
+const PAGE_SIZE = 50;
+const SOURCES = [
+  { via: "search", operation: ALIEXPRESS_OPERATIONS.searchProducts },
+  { via: "hot", operation: ALIEXPRESS_OPERATIONS.searchHotProducts },
+] as const;
 const COUNTRY = "FR" as const;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -72,7 +81,9 @@ function arg(name: string) {
 
 // Search keywords, most precise first: the full name, then brand + family
 // words (no connector, polarization, band, length, angle: long queries return
-// nothing), then the same + what the part is.
+// nothing), then the same + what the part is, then the short model code alone
+// or brand + the model's first word: "BZGNSS BZ-251 M10 QMC5883L" returns
+// nothing where "BZ-251" returns 48 listings (2026-10-12).
 function keywordVariants(target: Target) {
   const brand = /^g[ée]n[ée]rique$/i.test(target.brand) ? "" : target.brand;
   const full = `${brand} ${target.model}`.replace(/°/g, "").replace(/\s+/g, " ").trim();
@@ -81,7 +92,12 @@ function keywordVariants(target: Target) {
     .filter((word) => !/^(?:mmcx|sma|rp-sma|u\.fl|rhcp|lhcp|linear|stack)$/i.test(word) && !/^\d+(?:\.\d+)?(?:g|ghz|mm|°|dbi)?$/i.test(word))
     .join(" ");
   const noun = CATEGORY_NOUN[target.category] ?? "";
-  return [...new Set([full, `${brand} ${family}`.trim(), `${brand} ${family} ${noun}`.trim()])].filter(Boolean);
+  const first = target.model.split(/\s+/)[0] ?? "";
+  // a code that names the model by itself: letters and digits, 5+ characters,
+  // not a value with its unit ("1300mAh", "2.5dBi")
+  const isCode = /[a-z]/i.test(first) && /\d/.test(first) && !/^\d+(?:\.\d+)?[a-z]{1,3}$/i.test(first) && first.replace(/[^a-z0-9]/gi, "").length >= 5;
+  const short = isCode ? first : `${brand} ${first}`.trim();
+  return [...new Set([full, `${brand} ${family}`.trim(), `${brand} ${family} ${noun}`.trim(), short])].filter(Boolean);
 }
 
 function single(field: "connector" | "polarization", text: unknown) {
@@ -168,17 +184,20 @@ async function main() {
     for (const [index, target] of targets.entries()) {
       if (index > 0) await sleep(RATE_LIMIT_DELAY_MS);
       const score = scorer(target);
-      const byId = new Map<string, Awaited<ReturnType<typeof client.searchProductRecordsForMarket>>["result"][number]>();
+      const byId = new Map<string, { record: Awaited<ReturnType<typeof client.searchProductRecordsForMarket>>["result"][number]; via: string }>();
       let failed = false;
-      for (const [attempt, keywords] of keywordVariants(target).entries()) {
-        if (byId.size >= 10) break;
-        if (attempt > 0) await sleep(RATE_LIMIT_DELAY_MS);
-        try {
-          const found = (await client.searchProductRecordsForMarket({ keywords, page: 1, pageSize: 20, marketContext: { countryCode: COUNTRY } })).result;
-          for (const record of found) byId.set(record.normalized.externalId, record);
-        } catch (error) {
-          failed = true;
-          console.log(`  ! ${target.slug} — recherche « ${keywords} » impossible : ${error instanceof Error ? error.message : String(error)}`);
+      let calls = 0;
+      for (const keywords of keywordVariants(target)) {
+        for (const { via, operation } of SOURCES) {
+          if (calls++ > 0) await sleep(RATE_LIMIT_DELAY_MS);
+          try {
+            const found = (await client.searchProductRecordsForMarket({ keywords, page: 1, pageSize: PAGE_SIZE, marketContext: { countryCode: COUNTRY } }, operation)).result;
+            // a listing found by the ordinary search stays "search"
+            for (const record of found) if (!byId.has(record.normalized.externalId)) byId.set(record.normalized.externalId, { record, via });
+          } catch (error) {
+            failed = true;
+            console.log(`  ! ${target.slug} — ${via} « ${keywords} » impossible : ${error instanceof Error ? error.message : String(error)}`);
+          }
         }
       }
       if (failed && byId.size === 0) {
@@ -186,16 +205,29 @@ async function main() {
         continue;
       }
       const known = new Set(target.knownExternalIds);
-      const records = [...byId.values()].filter((record) => !known.has(record.normalized.externalId));
+      const records = [...byId.values()].filter(({ record }) => !known.has(record.normalized.externalId));
       const lastKnownPrice = target.lastKnownPrice === null ? null : Number(target.lastKnownPrice);
-      const priceOf = (record: (typeof records)[number]) => {
+      const priceOf = ({ record }: (typeof records)[number]) => {
         const price = normalizeProviderProductReviewPrice(record.normalized.price ?? { amount: null, currency: null });
         return price?.currency === "EUR" ? Number(price.amount) : null;
       };
+      // Ties (many listings score 1.00): the one naming no other version,
+      // edition, lot or part first, then the price closest to the last known.
+      const flags = ({ match }: { match: { details: object } }) => {
+        const details = match.details as Record<string, unknown>;
+        return ["otherGeneration", "otherEdition", "accessory"].reduce((count, key) => count + ((details[key] as unknown[] | undefined)?.length ?? 0), 0) +
+          (details.quantity ? 1 : 0) + (details.otherPart ? 1 : 0) + (details.priceCheck ? 1 : 0);
+      };
+      const priceGap = (found: (typeof records)[number]) => {
+        const price = priceOf(found);
+        return price && lastKnownPrice ? Math.abs(Math.log(price / lastKnownPrice)) : Number.POSITIVE_INFINITY;
+      };
       const scored = records
-        .map((record) => ({ record, match: withPriceCheck(score(record.normalized.title ?? ""), priceOf(record), lastKnownPrice) }))
+        .map((found) => ({ ...found, match: withPriceCheck(score(found.record.normalized.title ?? ""), priceOf(found), lastKnownPrice) }))
+        // hot products is a secondary source: always for the reviewer
+        .map((found) => (found.via === "hot" && found.match.decision === "auto" ? { ...found, match: { ...found.match, decision: "to-validate" as const } } : found))
         .filter(({ match }) => match.decision !== "discarded")
-        .sort((a, b) => b.match.score - a.match.score)
+        .sort((a, b) => b.match.score - a.match.score || flags(a) - flags(b) || priceGap(a) - priceGap(b))
         .slice(0, keep);
       if (scored.length === 0) {
         tally.none += 1;
@@ -203,12 +235,12 @@ async function main() {
         continue;
       }
       console.log(`  ${target.category} ${target.brand} ${target.model}${lastKnownPrice ? ` (dernier prix connu ${lastKnownPrice} €)` : ""}`);
-      for (const { record, match } of scored) {
+      for (const { record, via, match } of scored) {
         tally[match.decision as "auto" | "to-validate"] += 1;
         const price = normalizeProviderProductReviewPrice(record.normalized.price ?? { amount: null, currency: null });
         const affiliateUrl = typeof record.rawProduct.promotion_link === "string" ? record.rawProduct.promotion_link : null;
         console.log(
-          `     ${match.decision === "auto" ? "✓" : "?"} ${match.score.toFixed(2)} ${price ? `${price.amount} ${price.currency}` : "prix ?"} « ${(record.normalized.title ?? "").slice(0, 90)} »`,
+          `     ${match.decision === "auto" ? "✓" : "?"} ${match.score.toFixed(2)} [${via}] ${record.normalized.externalId} ${price ? `${price.amount} ${price.currency}` : "prix ?"} « ${(record.normalized.title ?? "").slice(0, 90)} »`,
         );
         if (!apply) continue;
         const componentId = target.kind === "component" ? target.id : null;
@@ -219,7 +251,7 @@ async function main() {
              price_amount, price_currency, score, score_details, decision)
           values (${componentId}, ${bundleId}, ${record.normalized.externalId}, ${COUNTRY}, ${record.normalized.title ?? ""}, ${record.normalized.productUrl},
                   ${affiliateUrl}, ${record.normalized.imageUrl}, ${price?.amount ?? null}, ${price?.currency ?? null}, ${match.score},
-                  ${sql.json(match.details as never)}, ${match.decision})
+                  ${sql.json({ ...match.details, via } as never)}, ${match.decision})
           on conflict do nothing
           returning id
         `) as Array<{ id: string }>;

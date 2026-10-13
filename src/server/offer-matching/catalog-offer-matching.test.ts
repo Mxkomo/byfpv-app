@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scoreCatalogListing, withPriceCheck } from "./catalog-offer-matching";
+import { ACCESSORY_SCORE_CAP, scoreCatalogListing, withPriceCheck } from "./catalog-offer-matching";
 
 const xing2 = { category: "motor", brand: "iFlight", model: "XING2 2207 1855KV" };
 const velox = { category: "motor", brand: "T-Motor", model: "Velox V2207 V3 1750KV" };
@@ -79,5 +79,74 @@ describe("scoreCatalogListing", () => {
     expect(withPriceCheck(board, 33.5, null).decision).toBe("auto");
     const pending = scoreCatalogListing(xing2, "4PCS iFlight XING2 2207 1855KV motor");
     expect(withPriceCheck(pending, 300, 20)).toBe(pending);
+  });
+
+  describe("after the Advanced API test (real titles, 2026-10-12)", () => {
+    const gnb = { category: "battery", brand: "GNB", model: "1300mAh 6S 120C LiHV" };
+    const bz251 = { category: "gps-module", brand: "BZGNSS", model: "BZ-251 M10 QMC5883L" };
+
+    it("reads a list of values sharing one unit as variants, not as another value", () => {
+      const multi = scoreCatalogListing(gnb, "1/2Set GNB 4S 6S 1100/1300/1500/1850mAh 15.2V 22.8V 120C With XT60 for FPV");
+      expect(multi.details.specs.mah).toMatch(/parmi 1100\/1300\/1500\/1850mAh/);
+      expect(multi.details.rejection).toBeUndefined();
+      expect(scoreCatalogListing(xing2, "T-MOTOR XING2 2207 1750/1855/2550KV Brushless Motor").details.specs.kv).toMatch(/multi-variantes/);
+      expect(scoreCatalogListing(stack, "SoloGood F405 45/55A Stack").details.specs.amps).toMatch(/multi-variantes/);
+      // a list without the item's value is still another value
+      expect(scoreCatalogListing(gnb, "GNB 6S 850/1100/1500mAh 120C HV Lipo")).toMatchObject({ decision: "discarded", details: { rejection: "autre mAh (850/1100/1500)" } });
+      // values written apart were already read one by one
+      expect(scoreCatalogListing(gnb, "GNB 1100mAh 2S 3S 4S 6S 60C/120C HV Lipo Battery")).toMatchObject({ decision: "discarded", details: { rejection: "autre mAh (1100)" } });
+    });
+
+    it("spells a family word through the explicit equivalence list only", () => {
+      expect(scoreCatalogListing(bz251, "BZGNSS BZ-251 M10 GPS Module with QMC5883 Compass NMEA UBX 5V for FPV Drone F405 F722")).toMatchObject({ score: 1, details: { missingFamilyWords: [] } });
+      expect(scoreCatalogListing(gnb, "GNB 1300mAh 6S 22.8V 120C HV Lipo Battery XT60").details.missingFamilyWords).toEqual([]);
+      // no general one-letter tolerance
+      const f722 = { category: "flight-controller", brand: "HGLRC", model: "Zeus F722" };
+      expect(scoreCatalogListing(f722, "HGLRC Zeus F722S Flight Controller").details.missingFamilyWords).toEqual(["f722"]);
+      expect(scoreCatalogListing(f722, "HGLRC Zeus F722S Flight Controller").decision).not.toBe("auto");
+      const v3 = { category: "flight-controller", brand: "SpeedyBee", model: "F7 V3" };
+      expect(scoreCatalogListing(v3, "SpeedyBee F7 V3S Flight Controller").details.missingFamilyWords).toEqual(["v3"]);
+      expect(scoreCatalogListing(bz251, "BZGNSS BZ-251S M10 GPS QMC5883L").details.missingFamilyWords).toEqual(["bz-251"]);
+      const rp1 = { category: "radio-receiver", brand: "RadioMaster", model: "RP1 V2 ELRS 2.4GHz Nano" };
+      expect(scoreCatalogListing(rp1, "Radiomaster RP1 RP2 RP3 V2 FCC 2.4ghz ExpressLRS ELRS Nano Receiver T Antenna")).toMatchObject({ decision: "to-validate", details: { otherModel: ["rp2", "rp3"] } });
+      expect(scoreCatalogListing(rp1, "RadioMaster RP1 V2 ExpressLRS 2.4GHz Nano Receiver ELRS").decision).toBe("auto");
+      const m100 = { category: "gps-module", brand: "HGLRC", model: "M100 Pro" };
+      expect(scoreCatalogListing(m100, "HGLRC M80 /M80-Pro /M100-mini /M100-Pro/M100-5883 GPS Compatible With GPS GLONASS BDS")).toMatchObject({ decision: "to-validate", details: { otherEdition: ["mini"] } });
+      expect(scoreCatalogListing(m100, "HGLRC M100 PRO GPS Module B101 10th Gen Chip Built-in QMC5883L Compass").decision).toBe("auto");
+      expect(scoreCatalogListing({ category: "motor", brand: "T-Motor", model: "Velox V2306 V3 1950KV" }, "T-Motor Velox V2207 /V2306 V3 1950KV Brushless Motor").details).toMatchObject({ otherModel: ["v2207"] });
+      // F722 in a "SpeedyBee F7 V3" title is not a sibling of F7
+      expect(scoreCatalogListing({ category: "fc-esc-stack", brand: "SpeedyBee", model: "F7 V3 BL32 50A Stack" }, "SpeedyBee F7 V3 BL32 50A 30x30 Stack – F722 FC & BLHeli_32 ESC").decision).toBe("auto");
+      const crsf = { category: "radio-receiver", brand: "TBS", model: "Crossfire Nano RX SE 915MHz" };
+      expect(scoreCatalogListing(crsf, "5/10/20pcs FPV Drone 915MHz 2.4G T-type Antenna IPEX 1 78/120/220mm for TBS CROSSFIRE FRSKY R9m").decision).toBe("discarded");
+      expect(scoreCatalogListing(crsf, "2PCS 78/120/220mm 915MHz 2.4G T-type Antenna IPEX 1 IPEX1 for FPV Drone TBS CROSSFIRE FRSKY R9mm R9MX ELRS Nano EP1 RX Receiver").score).toBeLessThanOrEqual(ACCESSORY_SCORE_CAP);
+      expect(scoreCatalogListing(crsf, "TBS Crossfire Nano RX SE 915MHz Receiver with Immortal T Antenna").decision).toBe("auto");
+      const superP = { category: "radio-receiver", brand: "BETAFPV", model: "SuperP Diversity ELRS 2.4GHz 14CH" };
+      expect(scoreCatalogListing(superP, "BETAFPV SuperP 14CH PWM Diversity Receiver ELRS 2.4Ghz/915MHz with Dual Antenna Dual Receiver").decision).toBe("auto");
+      const unify = { category: "video-transmitter", brand: "TBS", model: "Unify Pro32 Nano" };
+      expect(scoreCatalogListing(unify, "TBS UNIFY PRO32 NANO 5G8 32-bit Image Transmission V1.1 Version 500mw+")).toMatchObject({ decision: "to-validate", details: { otherGeneration: ["v1.1"] } });
+    });
+
+    it("keeps accessories and other parts for a video system low, and drops those made 'for' it", () => {
+      for (const title of [
+        "DeepSpace SEEKER3 3 Inch Carbon FPV Frame Kit, 139mm Wheelbase, 3.5mm Arm, for DJI O4 Air Unit Pro",
+        "Servo Gimbal for DJI O4 Pro O3 Air Unit, 2-Axis FPV Camera Mount for Fixed Wing",
+        "GEPRC GEP-DS16 Frame Kit, Compatible with DarkStar 16 FPV Quadcopter, Supports DJI O4 Air Unit Pro",
+      ]) expect(scoreCatalogListing(o4Pro, title), title).toMatchObject({ decision: "discarded" });
+      // without "for <brand>": below the review threshold for a video system
+      for (const title of [
+        "Aluminum Camera Mount O4 Air Unit Pro For Bee25 & Master 3X,7075 CNC Black Anodized",
+        "QWE-DJI O4 Air Unit Camera Canopy For Meteor65 Pro/Meteor75 Pro Quadcopters",
+        "Dji o4 air unit Aocoda-RC 4 in 1 brushless ESC 40A BLHeli-S Bluejay 3-6S 30 hole spacing",
+        "DJI O4 Air Unit Pro Antenna omnidirectional antenna with strong anti-interference capabili",
+        "Hot-Lightweight Aluminum Heat Sink For DJI O4 Air Unit FPV Racing Drone Video Transmission",
+      ]) expect(scoreCatalogListing(o4Pro, title), title).toMatchObject({ decision: "discarded" });
+      // elsewhere: capped, still shown to the reviewer
+      const mark5 = { category: "frame", brand: "GEPRC", model: "Mark5 O4 Pro" };
+      const frame = scoreCatalogListing(mark5, "GEPRC GEP-MK5 O4 Pro Mark5 Frame 5Inch Drone RC FPV Quadcopter Helicopter Replacement Accessories");
+      expect(frame).toMatchObject({ score: ACCESSORY_SCORE_CAP, decision: "to-validate" });
+      // the unit itself, sold by a reseller "for DJI": high, for the reviewer
+      expect(scoreCatalogListing(o4Pro, "For DJI O4 Air Unit Pro Digital HD Video Transmission System 4K 60fps Super-wide")).toMatchObject({ score: 1, decision: "to-validate" });
+      expect(scoreCatalogListing(o4Pro, "DJI O4 Air Unit Pro Video Transmitter 4K 60fps 155° FOV").decision).toBe("auto");
+    });
   });
 });

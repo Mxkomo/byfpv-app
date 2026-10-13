@@ -1,5 +1,7 @@
 export const ALIEXPRESS_OPERATIONS = {
   searchProducts: "aliexpress.affiliate.product.query",
+  // Advanced API: the same search, restricted to AliExpress "hot products".
+  searchHotProducts: "aliexpress.affiliate.hotproduct.query",
   getProductDetail: "aliexpress.affiliate.productdetail.get",
   generateAffiliateLinks: "aliexpress.affiliate.link.generate",
 } as const;

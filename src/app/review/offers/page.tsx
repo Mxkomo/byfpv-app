@@ -48,6 +48,7 @@ function Details({ match }: { match: OfferMatchRow }) {
     accessory?: string[];
     otherPart?: string;
     priceCheck?: string;
+    via?: string;
   };
   const items = [
     `mots de famille : ${Math.round((details.familyCoverage ?? 0) * 100)} %${details.missingFamilyWords?.length ? ` (manque ${details.missingFamilyWords.join(", ")})` : ""}`,
@@ -62,6 +63,7 @@ function Details({ match }: { match: OfferMatchRow }) {
     details.accessory?.length ? `mot d’accessoire : ${details.accessory.join(", ")}` : null,
     details.otherPart ? `autre pièce dans l’annonce : ${details.otherPart}` : null,
     details.priceCheck ? `prix à vérifier : ${details.priceCheck}` : null,
+    details.via === "hot" ? "trouvée par hot products (Advanced API), pas par la recherche" : null,
   ].filter((item): item is string => item !== null);
   return (
     <ul className="mt-2 flex flex-wrap gap-2 text-xs text-[var(--byfpv-muted)]">

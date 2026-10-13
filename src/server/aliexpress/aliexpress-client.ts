@@ -32,6 +32,11 @@ import {
   type AliExpressHttpTransport,
 } from "./aliexpress-transport";
 
+/** The ordinary search, or the same search restricted to hot products. */
+export type AliExpressSearchOperation =
+  | typeof ALIEXPRESS_OPERATIONS.searchProducts
+  | typeof ALIEXPRESS_OPERATIONS.searchHotProducts;
+
 export type SearchAliExpressProductsInput = {
   keywords: string;
   page: number;
@@ -240,13 +245,14 @@ export function createAliExpressClient({
 
     async searchProductRecords(
       input: SearchAliExpressProductsInput,
+      operation: AliExpressSearchOperation = ALIEXPRESS_OPERATIONS.searchProducts,
     ): Promise<AliExpressProductRecord[]> {
       const parsed = SearchInputSchema.safeParse(input);
 
       if (!parsed.success) {
         throw createAliExpressError({
           category: "configuration",
-          operation: ALIEXPRESS_OPERATIONS.searchProducts,
+          operation: operation,
           message: "Entrée de recherche AliExpress invalide.",
         });
       }
@@ -263,27 +269,25 @@ export function createAliExpressClient({
       addOptionalParameter(parameters, "ship_to_country", parsed.data.shipToCountry);
 
       const response = await transport.request({
-        operation: ALIEXPRESS_OPERATIONS.searchProducts,
+        operation,
         parameters,
         config,
         clock,
       });
 
-      return parseAliExpressProductRecords(
-        response,
-        ALIEXPRESS_OPERATIONS.searchProducts,
-      );
+      return parseAliExpressProductRecords(response, operation);
     },
 
     async searchProductRecordsForMarket(
       input: SearchAliExpressProductsForMarketInput,
+      operation: AliExpressSearchOperation = ALIEXPRESS_OPERATIONS.searchProducts,
     ): Promise<MarketScopedAliExpressResult<AliExpressProductRecord[]>> {
       const marketContext = getRequiredMarketContext(
         input.marketContext,
-        ALIEXPRESS_OPERATIONS.searchProducts,
+        operation,
       );
       const marketParameters = createAliExpressMarketRequestParameters({
-        operation: ALIEXPRESS_OPERATIONS.searchProducts,
+        operation,
         context: marketContext,
       });
       const requestedCurrency = getAliExpressMarketRequestedCurrency(marketContext);
@@ -291,7 +295,7 @@ export function createAliExpressClient({
         ...input,
         shipToCountry: marketParameters.ship_to_country,
         targetCurrency: requestedCurrency,
-      });
+      }, operation);
 
       return createMarketScopedAliExpressResult({
         requestedMarket: marketContext.countryCode,

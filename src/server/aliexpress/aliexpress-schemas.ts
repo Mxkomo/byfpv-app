@@ -36,6 +36,8 @@ const optionalStringOrNumber = z.union([z.string(), z.number()]).optional();
 const productIdSchema = z.union([z.string(), z.number()]);
 const ALIEXPRESS_PRODUCT_QUERY_RESPONSE_KEY =
   "aliexpress_affiliate_product_query_response";
+const ALIEXPRESS_HOT_PRODUCT_QUERY_RESPONSE_KEY =
+  "aliexpress_affiliate_hotproduct_query_response";
 const ALIEXPRESS_PRODUCT_DETAIL_RESPONSE_KEY =
   "aliexpress_affiliate_productdetail_get_response";
 const ALIEXPRESS_AFFILIATE_LINK_RESPONSE_KEY =
@@ -200,14 +202,12 @@ function normalizeHttpUrl(value: string | undefined): string | null {
   }
 }
 
+// The hot products search answers with the same envelope under its own key.
 function unwrapAliExpressProductQueryResponse(response: unknown): unknown {
-  if (
-    response &&
-    typeof response === "object" &&
-    !Array.isArray(response) &&
-    ALIEXPRESS_PRODUCT_QUERY_RESPONSE_KEY in response
-  ) {
-    return (response as Record<string, unknown>)[ALIEXPRESS_PRODUCT_QUERY_RESPONSE_KEY];
+  if (response && typeof response === "object" && !Array.isArray(response)) {
+    for (const key of [ALIEXPRESS_PRODUCT_QUERY_RESPONSE_KEY, ALIEXPRESS_HOT_PRODUCT_QUERY_RESPONSE_KEY]) {
+      if (key in response) return (response as Record<string, unknown>)[key];
+    }
   }
 
   return response;
