@@ -275,7 +275,11 @@ export function scoreCatalogListing(item: CatalogItemForMatching, listingTitle: 
 
   const normalizedTitle = normalizeQuote(title);
   const accessory = [...new Set([...normalizedTitle.matchAll(ACCESSORY)].map((match) => match[0]))];
-  const otherPart = OTHER_PART[item.category]?.exec(normalizedTitle)?.[0];
+  // An all-in-one flight controller ("GHF405AIO-HD", the catalog's only
+  // marker: no spec field says the ESC is on board) carries its own ESC: "40A
+  // ESC" names the item, while a stack (FC + ESC boards) is still another part.
+  const allInOne = item.category === "flight-controller" && /aio/.test(compact(item.model));
+  const otherPart = (allInOne ? /\bstack\b/ : OTHER_PART[item.category])?.exec(normalizedTitle)?.[0];
   const inches = [...normalizedTitle.matchAll(/\b(\d{1,2})(?:\.\d)?\s*(?:inch(?:es)?|in|")(?![a-z])/g)].map((match) => Number(match[1]));
   const otherSize =
     item.category === "frame" && item.maxPropSizeInches && inches.length > 0 && !inches.includes(Math.floor(item.maxPropSizeInches));

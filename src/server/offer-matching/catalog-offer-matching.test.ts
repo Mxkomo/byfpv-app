@@ -156,6 +156,28 @@ describe("scoreCatalogListing", () => {
     });
   });
 
+describe("all-in-one flight controllers (real titles, 2026-10-13)", () => {
+  const aio = { category: "flight-controller", brand: "JHEMCU", model: "GHF405AIO-HD" };
+
+  it("reads the on-board ESC of an AIO as the item, not another part", () => {
+    for (const title of [
+      "JHEMCU GHF405AIO-HD 40A AIO Flight Controller F405 F4 Build-in OSD Blheli-S ESC 2-6S Lipo for RC FPV Toothpick Racing Drone",
+      "JHEMCU GHF405AIO-HD 40A AIO Flight Controller F405 F4 Build-in OSD Blheli-S ESC 2-6S Lipo For RC FPV Toothpick Racing Drone",
+      "JHEMCU New GHF405AIO-HD Betaflight F405 OSD Flight Controller With 40A ESC PWM Dshot600 2-6S for Toothpick RC FPV Racing Drone",
+    ]) {
+      const match = scoreCatalogListing(aio, title);
+      expect(match.details.otherPart, title).toBeUndefined();
+      expect(match, title).toMatchObject({ score: 1, decision: "auto" });
+    }
+  });
+
+  it("still treats a stack as another part, for an AIO and for a separate FC", () => {
+    expect(scoreCatalogListing(aio, "JHEMCU GHF405AIO-HD F405 FC 30x30 Stack with 50A 4in1 ESC")).toMatchObject({ score: ACCESSORY_SCORE_CAP, details: { otherPart: "stack" } });
+    const fc = { category: "flight-controller", brand: "GEPRC", model: "GEP-F405-HD V2" };
+    expect(scoreCatalogListing(fc, "GEPRC GEP-F405-HD V2 Flight Controller with 50A ESC")).toMatchObject({ score: ACCESSORY_SCORE_CAP, details: { otherPart: "esc" } });
+  });
+});
+
 describe("transmitter power (real titles, 2026-10-13)", () => {
   const reaper = { category: "video-transmitter", brand: "Foxeer", model: "Reaper Extreme 2.5W" };
 
