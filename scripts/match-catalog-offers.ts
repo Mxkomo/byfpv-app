@@ -28,7 +28,7 @@ import { createAliExpressClient } from "../src/server/aliexpress/aliexpress-clie
 import { loadAliExpressConfig } from "../src/server/aliexpress/aliexpress-config";
 import { ALIEXPRESS_OPERATIONS } from "../src/server/aliexpress/aliexpress-operations";
 import { scoreAntennaListing } from "../src/server/offer-matching/antenna-offer-matching";
-import { scoreCatalogListing, withPriceCheck } from "../src/server/offer-matching/catalog-offer-matching";
+import { scoreCatalogListing, withListingContext, withPriceCheck } from "../src/server/offer-matching/catalog-offer-matching";
 import { createPostgresOfferMatches } from "../src/server/offer-matching/postgres-offer-matches";
 import { isLocalProductIngestionDatabase, loadProductIngestionDatabaseConfig } from "../src/server/product-ingestion/database-config";
 import { normalizeProviderProductReviewPrice } from "../src/server/provider-product-review/provider-product-review-price";
@@ -212,22 +212,30 @@ async function main() {
         return price?.currency === "EUR" ? Number(price.amount) : null;
       };
       // Ties (many listings score 1.00): the one naming no other version,
-      // edition, lot or part first, then the price closest to the last known.
+      // edition, lot or part first, then the brand's own shop, then the price
+      // closest to the last known.
       const flags = ({ match }: { match: { details: object } }) => {
         const details = match.details as Record<string, unknown>;
         return ["otherGeneration", "otherEdition", "accessory"].reduce((count, key) => count + ((details[key] as unknown[] | undefined)?.length ?? 0), 0) +
-          (details.quantity ? 1 : 0) + (details.otherPart ? 1 : 0) + (details.priceCheck ? 1 : 0);
+          ((details.otherModel as unknown[] | undefined)?.length ?? 0) +
+          (details.quantity ? 1 : 0) + (details.otherPart ? 1 : 0) + (details.priceCheck ? 1 : 0) + (details.listingCheck ? 1 : 0);
       };
+      const brandStore = ({ match }: { match: { details: object } }) => ((match.details as { shop?: { brandStore?: boolean } }).shop?.brandStore ? 0 : 1);
       const priceGap = (found: (typeof records)[number]) => {
         const price = priceOf(found);
         return price && lastKnownPrice ? Math.abs(Math.log(price / lastKnownPrice)) : Number.POSITIVE_INFINITY;
       };
       const scored = records
-        .map((found) => ({ ...found, match: withPriceCheck(score(found.record.normalized.title ?? ""), priceOf(found), lastKnownPrice) }))
+        .map((found) => {
+          const raw = found.record.rawProduct;
+          const text = (value: unknown) => (value === null || value === undefined || value === "" ? null : String(value));
+          const listing = { shopName: text(raw.shop_name), shopId: text(raw.shop_id), categoryId: text(raw.second_level_category_id), categoryName: text(raw.second_level_category_name) };
+          return { ...found, match: withListingContext(withPriceCheck(score(found.record.normalized.title ?? ""), priceOf(found), lastKnownPrice), listing, target.brand) };
+        })
         // hot products is a secondary source: always for the reviewer
         .map((found) => (found.via === "hot" && found.match.decision === "auto" ? { ...found, match: { ...found.match, decision: "to-validate" as const } } : found))
         .filter(({ match }) => match.decision !== "discarded")
-        .sort((a, b) => b.match.score - a.match.score || flags(a) - flags(b) || priceGap(a) - priceGap(b))
+        .sort((a, b) => b.match.score - a.match.score || flags(a) - flags(b) || brandStore(a) - brandStore(b) || priceGap(a) - priceGap(b))
         .slice(0, keep);
       if (scored.length === 0) {
         tally.none += 1;

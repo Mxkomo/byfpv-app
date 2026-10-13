@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCESSORY_SCORE_CAP, scoreCatalogListing, withPriceCheck } from "./catalog-offer-matching";
+import { ACCESSORY_SCORE_CAP, scoreCatalogListing, withListingContext, withPriceCheck } from "./catalog-offer-matching";
 
 const xing2 = { category: "motor", brand: "iFlight", model: "XING2 2207 1855KV" };
 const velox = { category: "motor", brand: "T-Motor", model: "Velox V2207 V3 1750KV" };
@@ -114,6 +114,12 @@ describe("scoreCatalogListing", () => {
       expect(scoreCatalogListing(m100, "HGLRC M80 /M80-Pro /M100-mini /M100-Pro/M100-5883 GPS Compatible With GPS GLONASS BDS")).toMatchObject({ decision: "to-validate", details: { otherEdition: ["mini"] } });
       expect(scoreCatalogListing(m100, "HGLRC M100 PRO GPS Module B101 10th Gen Chip Built-in QMC5883L Compass").decision).toBe("auto");
       expect(scoreCatalogListing({ category: "motor", brand: "T-Motor", model: "Velox V2306 V3 1950KV" }, "T-Motor Velox V2207 /V2306 V3 1950KV Brushless Motor").details).toMatchObject({ otherModel: ["v2207"] });
+      // a sibling named without a numbered code: last character only
+      const superPSibling = { category: "radio-receiver", brand: "BETAFPV", model: "SuperP Diversity ELRS 2.4GHz 14CH" };
+      expect(scoreCatalogListing(superPSibling, "BETAFPV SuperP 14CH SuperD ELRS 915MHz 2.4GHz Diversity Receiver  Suitable for RC Multirotor")).toMatchObject({ decision: "to-validate", details: { otherModel: ["superd"] } });
+      const evoque = { category: "frame", brand: "iFlight", model: "Nazgul Evoque F5 V2 F5D" };
+      expect(scoreCatalogListing(evoque, "IFlight Nazgul Evoque F5 V2 FPV Frame Kit 5inch F5D / F5X HD / Analog").details.otherModel).toEqual(["f5x"]);
+      expect(scoreCatalogListing(evoque, "iFlight Nazgul Evoque F5 V2 F5D Frame Kit 5inch").decision).toBe("auto");
       // F722 in a "SpeedyBee F7 V3" title is not a sibling of F7
       expect(scoreCatalogListing({ category: "fc-esc-stack", brand: "SpeedyBee", model: "F7 V3 BL32 50A Stack" }, "SpeedyBee F7 V3 BL32 50A 30x30 Stack – F722 FC & BLHeli_32 ESC").decision).toBe("auto");
       const crsf = { category: "radio-receiver", brand: "TBS", model: "Crossfire Nano RX SE 915MHz" };
@@ -149,4 +155,57 @@ describe("scoreCatalogListing", () => {
       expect(scoreCatalogListing(o4Pro, "DJI O4 Air Unit Pro Video Transmitter 4K 60fps 155° FOV").decision).toBe("auto");
     });
   });
+
+describe("transmitter power (real titles, 2026-10-13)", () => {
+  const reaper = { category: "video-transmitter", brand: "Foxeer", model: "Reaper Extreme 2.5W" };
+
+  it("reads output levels as one transmitter, and a power list as variants", () => {
+    // levels of one transmitter, rated 2.5W
+    expect(scoreCatalogListing(reaper, "RoRuSFOXEER Reaper Extreme 5.8G 2.5W 80CH FPV 4.9G~6G VTX 25mW 200mW 500mW 1.5W 2.5WAdjustable 2-8S 20X20mm")).toMatchObject({ details: { specs: { power: "seul" } } });
+    expect(scoreCatalogListing(reaper, "Foxeer Reaper Extreme 2.5W 5.8G 72CH VTX Pitmode 25mW/200mW/500mW/1.5W/2.5W Adjustable")).toMatchObject({ decision: "auto", details: { specs: { power: "seul" } } });
+    // two transmitters in one listing: the price may be the 1.8W one
+    const multi = scoreCatalogListing(reaper, "FOXEER Reaper Extreme 5.8G 1.8W/2.5W 72CH FPV VTX 25mW 200mW 500mW Adjustable 2-8S 20X20mm for RC FPV Parts");
+    expect(multi).toMatchObject({ decision: "to-validate", details: { specs: { power: "parmi 1800/2500mW (annonce multi-variantes)" } } });
+    // another rated power only
+    expect(scoreCatalogListing(reaper, "RoRuSFoxeer 5.8G Reaper Extreme 3W 72CH Anti-Interference Adjustable VTX With Mic")).toMatchObject({ decision: "discarded", details: { rejection: "autre mW (3000)" } });
+  });
+
+  it("leaves a transmitter whose model names no power as before", () => {
+    const tx800 = { category: "video-transmitter", brand: "SpeedyBee", model: "TX800" };
+    expect(scoreCatalogListing(tx800, "SpeedyBee TX800 5.8GHz VTX PIT/25mW/200mW/400mW/800mW FPV Transmitter").details.specs).toEqual({});
+  });
+});
+
+describe("withListingContext (shops and categories of the listings, 2026-10-13)", () => {
+  const sourceOne = { category: "frame", brand: "TBS", model: "Source One V5", maxPropSizeInches: 5 };
+  const exact = scoreCatalogListing(sourceOne, "(HKFPV) Black Sheep TBS SOURCE ONE V5 5 inch, cross machine, competitive rack FREESTYLE");
+
+  it("keeps a listing under an incoherent category for the reviewer", () => {
+    expect(exact.decision).toBe("auto");
+    expect(withListingContext(exact, { shopName: "3D-Accessories Store", categoryId: "1537", categoryName: "Measurement & Analysis Instruments" }, "TBS"))
+      .toMatchObject({ decision: "to-validate", details: { listingCheck: "catégorie d'annonce incohérente (Measurement & Analysis Instruments)" } });
+  });
+
+  it("keeps a shop of another trade for the reviewer, never an FPV or unnamed shop", () => {
+    expect(withListingContext(exact, { shopName: "Doiou Golf Store", categoryId: "200001385" }, "TBS")).toMatchObject({ decision: "to-validate", details: { listingCheck: "boutique sans rapport avec le FPV (Doiou Golf Store)" } });
+    expect(withListingContext(exact, { shopName: "Goodhome RC Store Store", categoryId: "200001385" }, "TBS").decision).toBe("auto");
+    expect(withListingContext(exact, { shopName: "Shop1105219637 Store", categoryId: "200001385" }, "TBS").decision).toBe("auto");
+    expect(withListingContext(exact, {}, "TBS").decision).toBe("auto");
+  });
+
+  it("marks a shop named after the brand, without changing the score or the decision", () => {
+    const diatone = { category: "frame", brand: "DIATONE", model: "Roma F5 V2" };
+    const match = scoreCatalogListing(diatone, "DIATONE Roma F5 V2 5inch FPV Frame Kit");
+    const withShop = withListingContext(match, { shopName: "DIATONE Official Store", shopId: "1102", categoryId: "200001385" }, "DIATONE");
+    expect(withShop).toMatchObject({ score: match.score, decision: "auto", details: { shop: { name: "DIATONE Official Store", id: "1102", brandStore: true } } });
+    expect(withListingContext(match, { shopName: "Teranty Official Store", categoryId: "200001385" }, "DIATONE").details).not.toHaveProperty("shop.brandStore");
+  });
+
+  it("never turns a discarded or reviewed match into an automatic one", () => {
+    const discarded = scoreCatalogListing(sourceOne, "TBS SOURCE ONE V5 7 inch Frame");
+    expect(withListingContext(discarded, { shopName: "TBS Official Store", categoryId: "200001385" }, "TBS")).toBe(discarded);
+    const lot = scoreCatalogListing(sourceOne, "4PCS TBS Source One V5 frame");
+    expect(withListingContext(lot, { shopName: "TBS Store", categoryId: "200001385" }, "TBS").decision).toBe("to-validate");
+  });
+});
 });

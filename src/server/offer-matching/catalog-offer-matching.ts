@@ -148,6 +148,31 @@ function titleSpellings(title: string) {
   return spellings;
 }
 
+// A transmitter power, alone or as a list sharing its unit ("1.8/2.5W"), in mW.
+const POWER_PATTERN = /\b(\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)*)\s*(mw|w)\b/g;
+
+// The rated powers of a video transmitter listing: the output levels of ONE
+// transmitter are written as a rising run ("25mW 200mW 500mW 1.5W 2.5W
+// Adjustable", "25mW/200mW/400mW/800mW") and are not variants; the other
+// powers are ("Reaper Extreme 1.8W/2.5W" sells two transmitters). Without
+// any other power, the run's highest level is the rated one.
+function ratedPowers(text: string) {
+  const found = [...normalizeQuote(text).matchAll(new RegExp(POWER_PATTERN.source, "g"))].flatMap((match) =>
+    match[1]!.split(/\s*\/\s*/).map((value) => ({ mw: Number(value) * (match[2] === "w" ? 1000 : 1), start: match.index!, end: match.index! + match[0].length })),
+  );
+  const runs: (typeof found)[] = [];
+  for (const power of found) {
+    const run = runs.at(-1);
+    const previous = run?.at(-1);
+    if (run && previous && power.mw > previous.mw && /^[\s/,|]*$/.test(normalizeQuote(text).slice(previous.end, power.start))) run.push(power);
+    else runs.push([power]);
+  }
+  const levels = runs.filter((run) => run.length >= 3);
+  const rated = runs.filter((run) => run.length < 3).flat().map((power) => power.mw);
+  const values = rated.length ? rated : levels.length ? [Math.max(...levels.flat().map((power) => power.mw))] : [];
+  return [...new Set(values.map((mw) => String(Math.round(mw))))];
+}
+
 function specValues(text: string, pattern: RegExp) {
   const values = [...normalizeQuote(text).matchAll(new RegExp(pattern.source, "g"))].flatMap((match) => match[1]!.split(/\s*[/,]\s*/));
   return [...new Set(values.map((value) => value.replace(/^0+/, "")))];
@@ -171,7 +196,11 @@ export function scoreCatalogListing(item: CatalogItemForMatching, listingTitle: 
   const generic = GENERIC_BRANDS.has(compact(item.brand));
   const brand = generic ? ("générique" as const) : brandFound(item.brand, title);
 
-  const targetSpecs = SPEC_UNITS.map((unit) => ({ ...unit, target: specValues(item.model, unit.pattern) })).filter((unit) => unit.target.length === 1);
+  const units = [
+    ...SPEC_UNITS.map((unit) => ({ ...unit, values: (text: string) => specValues(text, unit.pattern) })),
+    ...(VIDEO_SYSTEMS.has(item.category) ? [{ key: "power", label: "mW", pattern: POWER_PATTERN, values: ratedPowers }] : []),
+  ];
+  const targetSpecs = units.map((unit) => ({ ...unit, target: unit.values(item.model) })).filter((unit) => unit.target.length === 1);
   // The spec numbers are scored on their own axes, not as family words.
   const modelWithoutSpecs = targetSpecs.reduce((text, unit) => text.replace(new RegExp(unit.pattern.source, "g"), " "), normalizeQuote(item.model));
   // A bare small number belongs to the word before it: "Ratel 2" is one name
@@ -194,7 +223,7 @@ export function scoreCatalogListing(item: CatalogItemForMatching, listingTitle: 
   let specRejection: string | undefined;
   const axisWeight = targetSpecs.length ? (1 - familyWeight) / targetSpecs.length : 0;
   for (const unit of targetSpecs) {
-    const stated = specValues(title, unit.pattern);
+    const stated = unit.values(title);
     const target = unit.target[0]!;
     if (stated.length === 0) {
       specs[unit.key] = "absent du titre";
@@ -219,12 +248,18 @@ export function scoreCatalogListing(item: CatalogItemForMatching, listingTitle: 
   const titleWords = withParts(title);
   const otherGeneration = [...titleWords].filter((word) => GENERATION.test(word) && !modelWords.has(word));
   const otherEdition = [...titleWords].filter((word) => EDITIONS.has(word) && !modelWords.has(word));
-  // A sibling model code in the same listing: "RP1 RP2 RP3" for an RP1,
-  // "V2207 /V2306" for a V2306 — same letters, as many digits, another number.
-  const familyCodes = family.map((word) => /^([a-z]+)(\d+)$/.exec(compact(word))).filter((match) => match !== null);
-  const otherModel = [...titleWords].filter((word) => {
-    const code = /^([a-z]+)(\d+)$/.exec(compact(word));
-    return code && !GENERATION.test(word) && familyCodes.some((own) => own[1] === code[1] && own[2]!.length === code[2]!.length && own[2] !== code[2]);
+  // A sibling model in the same listing:
+  //   - a code with the same letters, as many digits, another number: "RP1 RP2
+  //     RP3" for an RP1, "V2207 /V2306" for a V2306;
+  //   - a name that differs only by its last character: "SuperP … SuperD",
+  //     "F5D/F5X".
+  const familyCompact = family.map(compact);
+  const familyCodes = familyCompact.map((word) => /^([a-z]+)(\d+)$/.exec(word)).filter((match) => match !== null);
+  const otherModel = [...new Set([...titleWords].map(compact))].filter((word) => {
+    if (!word || GENERATION.test(word) || familyCompact.includes(word)) return false;
+    const code = /^([a-z]+)(\d+)$/.exec(word);
+    if (code && familyCodes.some((own) => own[1] === code[1] && own[2]!.length === code[2]!.length && own[2] !== code[2])) return true;
+    return familyCompact.some((own) => own.length >= 3 && /[a-z]/.test(own) && own.length === word.length && own.slice(0, -1) === word.slice(0, -1));
   });
   const quantity = quantityIn(title);
   const details = {
@@ -304,4 +339,45 @@ export function withPriceCheck<T extends { decision: OfferMatch["decision"]; det
     decision: "to-validate",
     details: { ...match.details, priceCheck: `${price.toFixed(2)} € pour un dernier prix connu de ${lastKnownPrice.toFixed(2)} € (×${ratio.toFixed(2)})` },
   };
+}
+
+// The seller and the listing's AliExpress category (the API gives the shop's
+// name and id, not its rating). Observed on the 400 listings known on
+// 2026-10-13: genuine parts sit under these second-level categories; a
+// listing under "Home Decor", "Measuring Instruments" or "Packaging" was a
+// copy (TBS Source One V5) or a drop-shipper. A shop named after the brand is
+// a good signal (shown to the reviewer, first among ties, never a higher
+// score); a category outside the list, or a shop whose name says another
+// trade, keeps the listing for the reviewer.
+export const FPV_LISTING_CATEGORY_IDS = new Set([
+  "200001385", // Toys & Hobbies › Remote Control Toys (3/4 of the listings)
+  "100000305", // Consumer Electronics › Camera & Photo (cameras, VTX)
+  "100000306", // Consumer Electronics › Portable Audio & Video
+  "629", // Consumer Electronics › Accessories & Parts
+  "4001", // Electronic Components › Active Components (GPS, FC)
+]);
+const FPV_SHOP_WORDS = /\b(?:fpv|rc|drones?|uav|hobby|hobbies|models?|quad\w*|aero\w*|flight|fly|racing|rotor)\b/;
+const OTHER_TRADE_SHOP_WORDS = /\b(?:golf|fashion\w*|clothing|apparel|jewel\w*|beauty|cosmetics?|makeup|wigs?|hair|shoes?|bags?|watch(?:es)?|kitchen|furniture|garden|decor|pets?|baby|lingerie|textile)\b/;
+
+export type ListingContext = Readonly<{ shopName?: string | null; shopId?: string | null; categoryId?: string | null; categoryName?: string | null }>;
+
+export function withListingContext<T extends { decision: OfferMatch["decision"]; details: object }>(match: T, listing: ListingContext, brand: string): T {
+  if (match.decision === "discarded") return match;
+  const shop = (listing.shopName ?? "").trim();
+  const brandStore = Boolean(shop) && !GENERIC_BRANDS.has(compact(brand)) && compact(shop).includes(compact(brand));
+  const shopWords = normalizeQuote(shop);
+  const otherTrade = Boolean(shop) && !brandStore && OTHER_TRADE_SHOP_WORDS.test(shopWords) && !FPV_SHOP_WORDS.test(shopWords);
+  const categoryId = listing.categoryId === null || listing.categoryId === undefined ? null : String(listing.categoryId);
+  const offCategory = categoryId !== null && !FPV_LISTING_CATEGORY_IDS.has(categoryId);
+  const listingCheck = otherTrade
+    ? `boutique sans rapport avec le FPV (${shop})`
+    : offCategory
+      ? `catégorie d'annonce incohérente (${listing.categoryName ?? categoryId})`
+      : undefined;
+  const details = {
+    ...match.details,
+    ...(shop ? { shop: { name: shop, ...(listing.shopId ? { id: String(listing.shopId) } : {}), ...(brandStore ? { brandStore: true } : {}) } } : {}),
+    ...(listingCheck ? { listingCheck } : {}),
+  };
+  return { ...match, decision: listingCheck && match.decision === "auto" ? "to-validate" : match.decision, details };
 }

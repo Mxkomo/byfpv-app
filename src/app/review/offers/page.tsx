@@ -28,7 +28,7 @@ function matchesOr404() {
   }
 }
 
-const SPEC_LABELS: Record<string, string> = { kv: "KV", mah: "capacité", cells: "cellules", c: "taux C", amps: "ampérage" };
+const SPEC_LABELS: Record<string, string> = { kv: "KV", mah: "capacité", cells: "cellules", c: "taux C", amps: "ampérage", power: "puissance" };
 
 // Antenna matches carry connector / polarization / band; other categories
 // carry the spec axes of the model (KV, mAh, S, C, A) and edition / lot flags
@@ -49,6 +49,9 @@ function Details({ match }: { match: OfferMatchRow }) {
     otherPart?: string;
     priceCheck?: string;
     via?: string;
+    otherModel?: string[];
+    shop?: { name: string; id?: string; brandStore?: boolean };
+    listingCheck?: string;
   };
   const items = [
     `mots de famille : ${Math.round((details.familyCoverage ?? 0) * 100)} %${details.missingFamilyWords?.length ? ` (manque ${details.missingFamilyWords.join(", ")})` : ""}`,
@@ -64,6 +67,9 @@ function Details({ match }: { match: OfferMatchRow }) {
     details.otherPart ? `autre pièce dans l’annonce : ${details.otherPart}` : null,
     details.priceCheck ? `prix à vérifier : ${details.priceCheck}` : null,
     details.via === "hot" ? "trouvée par hot products (Advanced API), pas par la recherche" : null,
+    details.otherModel?.length ? `autre modèle dans l’annonce : ${details.otherModel.join(", ")}` : null,
+    details.shop ? `boutique : ${details.shop.name}${details.shop.brandStore ? " (boutique de la marque)" : ""}` : null,
+    details.listingCheck ? `vendeur à vérifier : ${details.listingCheck}` : null,
   ].filter((item): item is string => item !== null);
   return (
     <ul className="mt-2 flex flex-wrap gap-2 text-xs text-[var(--byfpv-muted)]">
