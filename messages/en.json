@@ -1327,6 +1327,25 @@
       "allBuilds": "All reference builds",
       "ogSubtitle": "Reference build · parts checked compatible"
     },
-    "builds": {}
+    "builds": {
+      "five-inch-freestyle-analog-budget": {
+        "name": "5-inch analog freestyle — budget",
+        "title": "Budget 5-inch analog freestyle FPV build: parts list and prices",
+        "titleUnderPrice": "5-inch analog freestyle FPV build under {price}: parts list",
+        "h1": "Budget 5-inch analog freestyle FPV drone",
+        "description": "5-inch 6S analog freestyle FPV build: SpeedyBee Master 5 V2, F405 V4 55A stack, Velox 2207 1750KV. Compatibility checked, today’s prices.",
+        "intro": "A complete 6S 5-inch analog freestyle quad, for a first build or a spare: common parts, easy to find and repair, all checked compatible with each other by the ByFPV engine.",
+        "why": "Frame: the SpeedyBee Master 5 V2 takes props up to 5.1 inches, 20×20 and 30.5×30.5 stacks and 19 or 20 mm cameras, leaving room to upgrade the build. It weighs 140 g.\n\nElectronics: the SpeedyBee F405 V4 stack pairs an F405 flight controller (ICM42688P gyro, OSD, 6 UARTs) with a 55 A continuous BLHeli_S 4-in-1 ESC, 3 to 6S, on a single 30.5×30.5 mount.\n\nPower: T-Motor Velox V2207 V3 1750KV, a KV meant for 6S, with HQProp Ethix S5 5×4 tri-blades and an Ovonic 6S 1300 mAh 100C XT60 battery.\n\nVideo and radio: SpeedyBee TX800 video transmitter (up to 800 mW, MMCX connector), 19 mm RunCam Robin 3 camera and Foxeer Lollipop 4 RHCP antenna; RadioMaster RP1 V2 ELRS 2.4 GHz receiver. The Vifly Finder 2 buzzer has its own battery: it keeps beeping with the flight battery unplugged, to find the quad after a crash."
+      },
+      "five-inch-freestyle-analog-intermediate": {
+        "name": "5-inch analog freestyle — intermediate",
+        "title": "Intermediate 5-inch analog freestyle FPV build: parts list and prices",
+        "titleUnderPrice": "Intermediate 5-inch analog freestyle FPV build under {price}: parts list",
+        "h1": "Intermediate 5-inch analog freestyle FPV drone",
+        "description": "5-inch 6S analog freestyle FPV build: GEPRC Vapor-X5, F7 V3 BL32 50A stack, XING2 2207 1855KV, 1.6 W VTX, optional GPS. Compatibility checked.",
+        "intro": "The next step after a first 5-inch: F7 flight controller and BLHeli_32 ESC, a more powerful video transmitter, a low-light camera, and an optional GPS for return-to-home.",
+        "why": "Frame: the GEPRC Vapor-X5 (squashed-X, 230 mm wheelbase) takes 20×20 and 30.5×30.5 stacks and 19 or 20 mm cameras, with props up to 5 inches.\n\nElectronics: the SpeedyBee F7 V3 stack pairs an STM32F722 flight controller (BMI270 gyro, barometer, OSD) with a 50 A continuous BLHeli_32 ESC, 3 to 6S.\n\nPower: iFlight XING2 2207 1855KV motors meant for 6S, with HQProp Ethix S5 props and a Tattu R-Line 3.0 6S 1300 mAh XT60 battery.\n\nVideo and radio: RushFPV Rush Tank Solo video transmitter (up to 1.6 W, MMCX, powered straight from 2 to 6S), RunCam Phoenix 2 SP camera (Starlight sensor, 19 mm) and Lumenier AXII 2 RHCP antenna; RadioMaster RP1 V2 ELRS 2.4 GHz receiver and self-powered Vifly Finder 2 buzzer.\n\nOptional, not in the total: the BZGNSS BZ-251 GPS (M10 with compass, on one UART), for Betaflight’s GPS Rescue."
+      }
+    }
   }
 }

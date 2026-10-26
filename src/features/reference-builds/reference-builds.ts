@@ -27,7 +27,54 @@ export type ReferenceBuild = Readonly<{
   reviewedAt: string;
 }>;
 
-export const REFERENCE_BUILDS: readonly ReferenceBuild[] = [];
+export const REFERENCE_BUILDS: readonly ReferenceBuild[] = [
+  {
+    id: "five-inch-freestyle-analog-budget",
+    slugs: {
+      fr: "drone-fpv-5-pouces-freestyle-analogique-budget",
+      en: "5-inch-fpv-freestyle-analog-budget-build",
+    },
+    components: {
+      frameId: "speedybee-master-5-v2",
+      fcEscStackId: "speedybee-f405-v4-bls-55a-stack",
+      motorId: "t-motor-velox-v2207-v3-1750kv",
+      propellerId: "hqprop-ethix-s5",
+      batteryId: "ovonic-1300mah-6s-100c",
+      radioReceiverId: "radiomaster-rp1-v2-elrs-2-4ghz-nano",
+      videoTransmitterId: "speedybee-tx800",
+      fpvCameraId: "runcam-robin-3-1200tvl",
+      videoAntennaId: "foxeer-lollipop-4-v4-mmcx",
+      buzzerId: "vifly-finder-2",
+    },
+    optionalCategories: [],
+    titlePriceCeilingCents: 35_000,
+    reviewedAt: "2026-10-26",
+  },
+  {
+    id: "five-inch-freestyle-analog-intermediate",
+    slugs: {
+      fr: "drone-fpv-5-pouces-freestyle-analogique-intermediaire",
+      en: "5-inch-fpv-freestyle-analog-intermediate-build",
+    },
+    components: {
+      frameId: "geprc-vapor-x5",
+      fcEscStackId: "speedybee-f7-v3-bl32-50a-stack",
+      motorId: "iflight-xing2-2207-1855kv",
+      propellerId: "hqprop-ethix-s5",
+      batteryId: "tattu-r-line-3-0-6s-1300mah-120c",
+      radioReceiverId: "radiomaster-rp1-v2-elrs-2-4ghz-nano",
+      videoTransmitterId: "rushfpv-rush-tank-solo-1-6w",
+      fpvCameraId: "runcam-phoenix-2-sp",
+      videoAntennaId: "lumenier-axii-2-5-8ghz-rhcp-mmcx",
+      gpsModuleId: "bzgnss-bz-251-m10-compass",
+      buzzerId: "vifly-finder-2",
+    },
+    // The GPS is an upgrade (GPS Rescue), not part of the build's price.
+    optionalCategories: ["gps-module"],
+    titlePriceCeilingCents: null,
+    reviewedAt: "2026-10-26",
+  },
+];
 
 export const REFERENCE_BUILDS_INDEX_PATH = "/builds";
 
