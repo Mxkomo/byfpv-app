@@ -24,6 +24,7 @@
 
 import postgres from "postgres";
 import sharp from "../src/server/images/guarded-sharp";
+import { detectAcceptedImageFormat } from "../src/server/images/image-signature";
 import { createClient } from "@supabase/supabase-js";
 import { countExifGpsTags } from "../src/server/images/exif-gps";
 
@@ -78,6 +79,11 @@ async function inspect(supabaseUrl: string, photo: StoredPhoto): Promise<Inspect
     }
 
     const data = Buffer.from(await response.arrayBuffer());
+    // Bytes first, like an upload: sharp decodes SVG buffers (for next/og),
+    // so a stored file that isn't JPEG/PNG/WebP never reaches it.
+    if (!detectAcceptedImageFormat(data)) {
+      return { photo, ok: false, error: "format non accepté (ni JPEG, ni PNG, ni WebP)" };
+    }
     const metadata = await sharp(data).metadata();
 
     return {

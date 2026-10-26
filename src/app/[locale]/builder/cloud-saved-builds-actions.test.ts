@@ -439,6 +439,31 @@ describe("uploadBuildPhoto", () => {
     expect(upload).not.toHaveBeenCalled();
   });
 
+  it("refuses an SVG renamed photo.png and declared image/png — checked by its bytes, never decoded", async () => {
+    // Own user: the upload rate limit (10/min/user) is shared across tests.
+    const { upload } = mockSupabaseForUpload({
+      userId: "user-svg-renamed",
+      existingBuild: { photo_url: null },
+    });
+    // The real check, not the mock: the first bytes decide, never the name
+    // or the declared type (sharp would decode an SVG buffer — next/og needs it).
+    const actual = await vi.importActual<
+      typeof import("../../../server/images/reencode-user-photo")
+    >("../../../server/images/reencode-user-photo");
+    vi.mocked(reencodeUserPhoto).mockImplementationOnce(actual.reencodeUserPhoto);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script></svg>';
+    const formData = new FormData();
+    formData.set("photo", new File([svg], "photo.png", { type: "image/png" }));
+
+    const result = await uploadBuildPhoto("build-1", formData);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Format d'image non supporté (jpg, png ou webp uniquement).",
+    });
+    expect(upload).not.toHaveBeenCalled();
+  });
+
   it("uploads the re-encoded WebP to {user_id}/{build_id}.webp and updates photo_url on success", async () => {
     const { upload, update, updateEq1, updateEq2 } = mockSupabaseForUpload({
       existingBuild: { photo_url: null },

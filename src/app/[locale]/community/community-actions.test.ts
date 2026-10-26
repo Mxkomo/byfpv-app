@@ -685,6 +685,27 @@ describe("uploadCommunityPostPhoto", () => {
     expect(upload).not.toHaveBeenCalled();
   });
 
+  it("refuses an SVG renamed photo.png and declared image/png — checked by its bytes, never decoded", async () => {
+    const { upload } = mockSupabaseForUpload({ ownedPost: { id: "post-1" } });
+    // The real check, not the mock: the first bytes decide, never the name
+    // or the declared type (sharp would decode an SVG buffer — next/og needs it).
+    const actual = await vi.importActual<
+      typeof import("../../../server/images/reencode-user-photo")
+    >("../../../server/images/reencode-user-photo");
+    vi.mocked(reencodeUserPhoto).mockImplementationOnce(actual.reencodeUserPhoto);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script></svg>';
+    const formData = new FormData();
+    formData.set("photo", new File([svg], "photo.png", { type: "image/png" }));
+
+    const result = await uploadCommunityPostPhoto("post-1", formData, 0);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Format d'image non supporté (jpg, png ou webp uniquement).",
+    });
+    expect(upload).not.toHaveBeenCalled();
+  });
+
   it("uploads the re-encoded WebP to {user_id}/{post_id}/{index}.webp and inserts a photo row", async () => {
     const { upload, insert } = mockSupabaseForUpload({
       ownedPost: { id: "post-1" },
