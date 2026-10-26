@@ -33,6 +33,10 @@ const PublicOfferRowSchema = z
     price_currency: z.string().nullable(),
     affiliate_url: z.string().nullable(),
     updated_at: z.date(),
+    // When the price was last read from the provider (current_observed_at)
+    // — updated_at also moves on bookkeeping updates. Optional for callers
+    // that don't read it.
+    observed_at: z.date().nullable().optional(),
     target_is_active: z.boolean(),
     // Parts sold for price_amount (propeller and motor lots); null when the
     // listing doesn't say. Optional: bundle offers have no such column.
@@ -219,6 +223,7 @@ export function mapBuilderPublicMarketOfferRow(
     affiliateUrlAvailable: parsed.affiliateUrlAvailable,
     isActive: parsed.target_is_active,
     updatedAt: parsed.updated_at.toISOString(),
+    observedAt: parsed.observed_at?.toISOString() ?? null,
     packUnitCount: parsed.pack_unit_count ?? null,
     requiredUnitCount: getBuilderRequiredUnitCount(parsed.target_category),
   };

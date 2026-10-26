@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createBuilderPublicMarketOfferPath,
   getBuilderPublicMarketOfferPurchase,
+  isBuilderPublicMarketOfferPriceFresh,
   isBuilderPublicMarketOfferIndicativeOnly,
   selectBestBuilderPublicMarketOffer,
   type BuilderPublicMarketOffer,
@@ -208,5 +209,21 @@ describe("isBuilderPublicMarketOfferIndicativeOnly", () => {
     expect(isBuilderPublicMarketOfferIndicativeOnly({ ...base, availability: "out-of-stock" })).toBe(false);
     expect(isBuilderPublicMarketOfferIndicativeOnly({ ...base, isActive: false })).toBe(false);
     expect(isBuilderPublicMarketOfferIndicativeOnly(null)).toBe(false);
+  });
+});
+
+describe("fraîcheur du prix d'une offre", () => {
+  const now = new Date("2026-10-26T12:00:00.000Z");
+
+  it("frais jusqu'à 7 jours après le dernier relevé réussi", () => {
+    expect(isBuilderPublicMarketOfferPriceFresh(offer({ observedAt: "2026-10-26T06:00:00.000Z" }), now)).toBe(true);
+    expect(isBuilderPublicMarketOfferPriceFresh(offer({ observedAt: "2026-10-19T12:00:00.000Z" }), now)).toBe(true);
+    expect(isBuilderPublicMarketOfferPriceFresh(offer({ observedAt: "2026-10-19T11:59:00.000Z" }), now)).toBe(false);
+  });
+
+  it("jamais frais sans date de relevé (updatedAt ne compte pas)", () => {
+    expect(isBuilderPublicMarketOfferPriceFresh(offer({ observedAt: null }), now)).toBe(false);
+    expect(isBuilderPublicMarketOfferPriceFresh(offer({ updatedAt: "2026-10-26T06:00:00.000Z" }), now)).toBe(false);
+    expect(isBuilderPublicMarketOfferPriceFresh(null, now)).toBe(false);
   });
 });

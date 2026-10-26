@@ -533,6 +533,7 @@
           "unknown": "Disponibilité inconnue"
         },
         "updatedAt": "Mise à jour",
+        "observedAt": "Prix relevé le",
         "viewOffer": "Voir l’offre",
         "listingNotice": "Cette offre concerne l’annonce fournisseur globale. Son prix ne constitue pas un prix exact pour cette variante."
       },

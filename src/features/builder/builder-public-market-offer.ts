@@ -38,6 +38,9 @@ export type BuilderPublicMarketOffer = Readonly<{
   affiliateUrlAvailable: boolean;
   isActive: boolean;
   updatedAt: string;
+  /** When the price was last read from the provider (the daily refresh
+   * only moves it on a successful read). Null/omitted when unknown. */
+  observedAt?: string | null;
   /** Individual parts sold for priceCents (a propeller listing "2 paires" is
    * 4). Null when the listing doesn't say: never guessed. Omitted = null. */
   packUnitCount?: number | null;
@@ -100,6 +103,24 @@ function getPurchaseCostCents(offer: BuilderPublicMarketOffer) {
   return purchase && purchase.kind !== "unverified-pack"
     ? purchase.costCents
     : null;
+}
+
+/** A price read more than this long ago is no longer presented as current
+ * where a page promises up-to-date prices (reference builds): the cloud
+ * refresh runs daily, so a week without a successful read means the listing
+ * stopped answering. */
+export const BUILDER_PUBLIC_MARKET_OFFER_PRICE_MAX_AGE_DAYS = 7;
+
+export function isBuilderPublicMarketOfferPriceFresh(
+  offer: Pick<BuilderPublicMarketOffer, "observedAt"> | null | undefined,
+  now: Date,
+) {
+  const observedAt = offer?.observedAt ? Date.parse(offer.observedAt) : Number.NaN;
+  if (Number.isNaN(observedAt)) return false;
+  return (
+    now.getTime() - observedAt <=
+    BUILDER_PUBLIC_MARKET_OFFER_PRICE_MAX_AGE_DAYS * 24 * 60 * 60 * 1000
+  );
 }
 
 export function isExactBuilderPublicMarketOffer(

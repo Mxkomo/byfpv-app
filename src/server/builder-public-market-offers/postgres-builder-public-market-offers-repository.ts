@@ -23,6 +23,7 @@ type ComponentMarketOfferSupabaseRow = {
   price_currency: string | null;
   affiliate_url: string | null;
   updated_at: string;
+  current_observed_at: string;
   pack_unit_count: number | null;
   components: EmbeddedComponentTarget;
 };
@@ -40,6 +41,7 @@ type BundleMarketOfferSupabaseRow = {
   price_currency: string | null;
   affiliate_url: string | null;
   updated_at: string;
+  current_observed_at: string;
   component_bundles: EmbeddedTargetStatus;
 };
 
@@ -91,7 +93,7 @@ async function selectComponentOfferRows({
       let query = supabase
         .from("component_market_offers")
         .select(
-          "id, public_component_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at, pack_unit_count, components(catalog_status, component_categories(slug))",
+          "id, public_component_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at, current_observed_at, pack_unit_count, components(catalog_status, component_categories(slug))",
           { count: "exact" },
         );
 
@@ -126,6 +128,7 @@ async function selectComponentOfferRows({
     price_currency: row.price_currency,
     affiliate_url: row.affiliate_url,
     updated_at: new Date(row.updated_at),
+    observed_at: row.current_observed_at ? new Date(row.current_observed_at) : null,
     target_is_active: isEmbeddedTargetActive(row.components),
     pack_unit_count: row.pack_unit_count,
     target_category: embeddedComponentCategory(row.components),
@@ -147,7 +150,7 @@ async function selectBundleOfferRows({
       let query = supabase
         .from("component_bundle_market_offers")
         .select(
-          "id, public_bundle_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at, component_bundles(catalog_status)",
+          "id, public_bundle_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at, current_observed_at, component_bundles(catalog_status)",
           { count: "exact" },
         );
 
@@ -182,6 +185,7 @@ async function selectBundleOfferRows({
     price_currency: row.price_currency,
     affiliate_url: row.affiliate_url,
     updated_at: new Date(row.updated_at),
+    observed_at: row.current_observed_at ? new Date(row.current_observed_at) : null,
     target_is_active: isEmbeddedTargetActive(row.component_bundles),
   })) as BuilderPublicMarketOfferRow[];
 }

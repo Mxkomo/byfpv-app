@@ -19,6 +19,7 @@ const offerRow = {
   price_currency: "EUR",
   affiliate_url: "https://affiliate.example.test/offer",
   updated_at: "2026-08-06T10:00:00.000Z",
+  current_observed_at: "2026-08-06T09:00:00.000Z",
 };
 
 const bundleOfferRow = {
@@ -34,6 +35,7 @@ const bundleOfferRow = {
   price_currency: "EUR",
   affiliate_url: null,
   updated_at: "2026-08-05T10:00:00.000Z",
+  current_observed_at: "2026-08-05T09:00:00.000Z",
 };
 
 /** Offer tables are read page by page (fetchAllRows): honours .range() and
@@ -164,6 +166,7 @@ describe("component offers via the public Supabase client", () => {
         price_currency: "EUR",
         affiliate_url: "https://affiliate.example.test/offer",
         updated_at: new Date("2026-08-06T10:00:00.000Z"),
+        observed_at: new Date("2026-08-06T09:00:00.000Z"),
         target_is_active: true,
         target_category: null,
       },
@@ -337,6 +340,7 @@ describe("bundle offers via the public Supabase client", () => {
         price_currency: "EUR",
         affiliate_url: null,
         updated_at: new Date("2026-08-05T10:00:00.000Z"),
+        observed_at: new Date("2026-08-05T09:00:00.000Z"),
         target_is_active: true,
       },
     ]);

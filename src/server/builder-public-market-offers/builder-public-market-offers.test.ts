@@ -56,9 +56,18 @@ describe("read model des offres publiques", () => {
       affiliateUrlAvailable: true,
       isActive: true,
       updatedAt: "2026-07-31T10:00:00.000Z",
+      observedAt: null,
       packUnitCount: null,
       requiredUnitCount: 1,
     });
+  });
+
+  it("porte la date du dernier relevé de prix (current_observed_at), distincte de updated_at", () => {
+    expect(
+      mapBuilderPublicMarketOfferRow(
+        row({ observed_at: new Date("2026-07-30T08:00:00.000Z") }),
+      ).observedAt,
+    ).toBe("2026-07-30T08:00:00.000Z");
   });
 
   it("porte le contenu du lot et la quantité dont un build a besoin (hélices, moteurs)", () => {

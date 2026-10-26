@@ -104,9 +104,15 @@ export async function BuilderPublicMarketOfferCard({
           </div>
           {!compact ? (
             <div>
-              <dt className="text-[var(--byfpv-muted)]">{t("updatedAt")}</dt>
+              <dt className="text-[var(--byfpv-muted)]">
+                {offer.observedAt ? t("observedAt") : t("updatedAt")}
+              </dt>
               <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-                {formatUpdatedAt(offer.updatedAt, t("unknownValue"), locale)}
+                {formatUpdatedAt(
+                  offer.observedAt ?? offer.updatedAt,
+                  t("unknownValue"),
+                  locale,
+                )}
               </dd>
             </div>
           ) : null}
