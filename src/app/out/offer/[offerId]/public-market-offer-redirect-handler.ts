@@ -9,6 +9,10 @@ import {
 type HandlerDependencies = {
   repository: BuilderPublicMarketOffersRepository;
   getMarket(): Promise<MarketCountryCode>;
+  /** False outside production (src/lib/affiliate-link-guard.ts): the real
+   * affiliate link is never followed from tests, CI or a local browser
+   * check — every check up to the redirect still runs. */
+  affiliateRedirectsEnabled: boolean;
 };
 
 function response(message: string, status: number) {
@@ -21,6 +25,7 @@ function response(message: string, status: number) {
 export function createPublicMarketOfferRedirectHandler({
   repository,
   getMarket,
+  affiliateRedirectsEnabled,
 }: HandlerDependencies) {
   return async function handle({
     offerId,
@@ -47,6 +52,15 @@ export function createPublicMarketOfferRedirectHandler({
     );
     if (!destination) {
       return response("Aucun lien affilié disponible pour cette offre.", 404);
+    }
+
+    if (!affiliateRedirectsEnabled) {
+      // Names the destination's host only: the tracked link itself is never
+      // printed, so it can't be clicked from here either.
+      return response(
+        `Redirection affiliée désactivée hors production (destination : ${destination.hostname}).`,
+        200,
+      );
     }
 
     const redirectResponse = NextResponse.redirect(destination, 307);

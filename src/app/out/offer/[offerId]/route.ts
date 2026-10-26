@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createPublicMarketOfferRedirectHandler } from "./public-market-offer-redirect-handler";
+import { areAffiliateRedirectsEnabled } from "../../../../lib/affiliate-link-guard";
 import type { BuilderPublicMarketOffersRepository } from "../../../../server/builder-public-market-offers/builder-public-market-offers";
 
 function response(message: string, status: number) {
@@ -33,6 +34,7 @@ export async function GET(
   const handle = createPublicMarketOfferRedirectHandler({
     repository,
     getMarket: getActiveMarketCountryCode,
+    affiliateRedirectsEnabled: areAffiliateRedirectsEnabled(),
   });
   return handle({ offerId });
 }

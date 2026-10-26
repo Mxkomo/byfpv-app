@@ -50,4 +50,10 @@ jobs:
         run: npm run lint
 
       - name: Tests
+        # Jamais de lien affilié AliExpress réel suivi depuis la CI : les
+        # tests bloquent déjà tout fetch vers AliExpress
+        # (vitest.setup.affiliate-guard.ts) ; ceci coupe aussi la
+        # redirection de /out/offer si un serveur était lancé ici.
+        env:
+          BYFPV_AFFILIATE_REDIRECTS: "off"
         run: npm test

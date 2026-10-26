@@ -37,8 +37,13 @@ function row(
   };
 }
 
-function handler(rows: BuilderPublicMarketOfferRow[], market: "FR" | "DE" = "FR") {
+function handler(
+  rows: BuilderPublicMarketOfferRow[],
+  market: "FR" | "DE" = "FR",
+  affiliateRedirectsEnabled = true,
+) {
   return createPublicMarketOfferRedirectHandler({
+    affiliateRedirectsEnabled,
     repository: {
       async loadForMarket() {
         return [];
@@ -57,6 +62,29 @@ function handler(rows: BuilderPublicMarketOfferRow[], market: "FR" | "DE" = "FR"
 }
 
 describe("GET /out/offer/[offerId]", () => {
+  it("hors production, ne suit jamais le lien affilié : page neutre, hôte seul", async () => {
+    const response = await handler(
+      [row({ affiliate_url: "https://s.click.aliexpress.com/e/_oSecret" })],
+      "FR",
+      false,
+    )({ offerId });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    const body = await response.text();
+    expect(body).toContain("s.click.aliexpress.com");
+    expect(body).not.toContain("_oSecret");
+  });
+
+  it("hors production, les refus restent les mêmes (offre retirée : 410)", async () => {
+    const response = await handler(
+      [row({ availability_status: "unavailable" })],
+      "FR",
+      false,
+    )({ offerId });
+    expect(response.status).toBe(410);
+  });
+
   it.each(["http://merchant.test/offer", "https://merchant.test/offer"])(
     "redirige une offre active vers une URL %s",
     async (affiliateUrl) => {

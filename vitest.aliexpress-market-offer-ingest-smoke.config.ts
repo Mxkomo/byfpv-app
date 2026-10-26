@@ -13,6 +13,8 @@ export default defineConfig({
     ],
   },
   test: {
+    // No test ever follows a real AliExpress affiliate link (src/lib/affiliate-link-guard.ts).
+    setupFiles: ["./vitest.setup.affiliate-guard.ts"],
     include: ["scripts/aliexpress-market-offer-ingest-smoke.ts"],
     environment: "node",
   },
