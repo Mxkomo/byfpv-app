@@ -743,6 +743,7 @@ describe("builder result quantities, prices and weights", () => {
               targetId: "motor-good",
               scope: "listing",
               priceCents: 2_579,
+              packUnitCount: 1,
             })
           : null,
       ),
@@ -775,6 +776,7 @@ describe("builder result quantities, prices and weights", () => {
               targetId: "motor-good",
               scope: "variant",
               priceCents: 2_000,
+              packUnitCount: 1,
             })
           : null,
       ),
@@ -816,6 +818,9 @@ describe("builder result quantities, prices and weights", () => {
           targetId: line.componentSlug,
           scope: "listing",
           priceCents: line.unitPriceCents ?? 0,
+          // Propellers and motors sold one by one here: same total as the
+          // catalog's per-unit prices.
+          packUnitCount: line.quantity > 1 ? 1 : null,
         }),
       ),
     });
@@ -855,7 +860,7 @@ describe("builder result quantities, prices and weights", () => {
       result: base,
       offers: base.lines.map((_, index) =>
         index === propellerIndex
-          ? buildOffer({ scope: "listing", priceCents: 300 })
+          ? buildOffer({ scope: "listing", priceCents: 300, packUnitCount: 1 })
           : null,
       ),
     });
@@ -866,6 +871,86 @@ describe("builder result quantities, prices and weights", () => {
       subtotalPriceCents: 1_200,
       priceSource: "listing",
     });
+  });
+
+  it("hélices vendues par lot : prix du lot × nombre de lots, jamais × 4", () => {
+    const base = getCompleteResult();
+    const propellerIndex = base.lines.findIndex(
+      (line) => line.slug === "propeller",
+    );
+    const priceWith = (packUnitCount: number | null) =>
+      applyBuilderPublicMarketOfferPrices({
+        result: base,
+        offers: base.lines.map((_, index) =>
+          index === propellerIndex
+            ? buildOffer({ scope: "listing", priceCents: 300, packUnitCount })
+            : null,
+        ),
+      });
+
+    // "2 paires": the quad's 4 propellers are one lot.
+    expect(priceWith(4).lines[propellerIndex]).toMatchObject({
+      quantity: 4,
+      unitPriceCents: 300,
+      subtotalPriceCents: 300,
+      purchase: { kind: "packs", packUnitCount: 4, packCount: 1 },
+    });
+    // "1 paire": two lots.
+    expect(priceWith(2).lines[propellerIndex]).toMatchObject({
+      subtotalPriceCents: 600,
+      purchase: { kind: "packs", packUnitCount: 2, packCount: 2 },
+    });
+    // "10 paires": one lot covers the build (and spares).
+    expect(priceWith(20).lines[propellerIndex]).toMatchObject({
+      subtotalPriceCents: 300,
+      purchase: { kind: "packs", packUnitCount: 20, packCount: 1 },
+    });
+  });
+
+  it("lot au contenu inconnu : prix du lot affiché, exclu du total", () => {
+    const base = getCompleteResult();
+    const propellerIndex = base.lines.findIndex(
+      (line) => line.slug === "propeller",
+    );
+    const result = applyBuilderPublicMarketOfferPrices({
+      result: base,
+      offers: base.lines.map((_, index) =>
+        index === propellerIndex
+          ? buildOffer({ scope: "listing", priceCents: 300, packUnitCount: null })
+          : null,
+      ),
+    });
+
+    expect(result.lines[propellerIndex]).toMatchObject({
+      unitPriceCents: null,
+      subtotalPriceCents: null,
+      priceSource: "unverified-pack",
+      purchase: { kind: "unverified-pack", lotPriceCents: 300 },
+    });
+    expect(result.price.unavailableCategories).toContain("Hélice");
+    expect(result.price.totalCents).toBe(
+      base.price.knownSubtotalCents -
+        (base.lines[propellerIndex]?.subtotalPriceCents ?? 0),
+    );
+  });
+
+  it("une pièce achetée à l'unité ignore le contenu de lot", () => {
+    const base = getCompleteResult();
+    const frameIndex = base.lines.findIndex((line) => line.slug === "frame");
+    const result = applyBuilderPublicMarketOfferPrices({
+      result: base,
+      offers: base.lines.map((_, index) =>
+        index === frameIndex
+          ? buildOffer({ scope: "listing", priceCents: 5_000, packUnitCount: null })
+          : null,
+      ),
+    });
+
+    expect(result.lines[frameIndex]).toMatchObject({
+      subtotalPriceCents: 5_000,
+      priceSource: "listing",
+    });
+    expect(result.lines[frameIndex]?.purchase).toBeUndefined();
   });
 
   it("build avec poids partiellement manquant : message explicite plutôt qu’un total silencieux", () => {
@@ -1228,5 +1313,89 @@ describe("builder result nulls, formatting, order and purity", () => {
 
     expect(completeSelection).toEqual(selectionSnapshot);
     expect(catalogs).toEqual(catalogsSnapshot);
+  });
+});
+
+describe("système vidéo numérique : ce qu'il remplace, ce qu'il ne remplace pas", () => {
+  const digitalVtxSystem = {
+    id: "digital-o4",
+    brand: "DJI",
+    model: "O4 Air Unit Pro",
+    slug: "dji-o4-air-unit-pro",
+    description: null,
+    imageUrl: null,
+    priceCents: 16_799,
+    specifications: {
+      system_brand: "DJI",
+      system_generation: "O4",
+      includes_air_unit: true,
+      includes_goggles: false,
+      includes_antenna: true,
+      // DJI : « Unité aérienne (module caméra inclus) ».
+      includes_camera: true,
+      max_resolution: "4K/120fps",
+      latency_ms: 15,
+      weight_grams: 32,
+      mount_pattern_mm: null,
+      compatible_goggles: null,
+    },
+  };
+  const digitalCatalogs = { ...catalogs, digitalVtxSystems: [digitalVtxSystem] };
+  const digitalSelection = (overrides: Partial<BuilderSelectionIds> = {}) => ({
+    ...completeSelection,
+    videoTransmitterId: "",
+    videoAntennaId: "",
+    fpvCameraId: "",
+    digitalVtxSystemId: digitalVtxSystem.id,
+    ...overrides,
+  });
+
+  it("caméra intégrée : le build est complet sans caméra FPV séparée", () => {
+    const result = getBuilderResult(digitalSelection(), digitalCatalogs, testFrenchCompatTranslator);
+
+    expect(result.status).not.toBe("incomplete");
+    expect(result.missingComponentSlugs).toEqual([]);
+    expect(result.lines.map((line) => line.slug)).not.toContain("fpv-camera");
+    expect(result.compatibilityChecks.map((check) => check.id)).not.toContain("frame-fpv-camera");
+  });
+
+  it("le récepteur radio reste toujours requis, et vérifié avec le contrôleur de vol", () => {
+    const withoutReceiver = getBuilderResult(
+      digitalSelection({ radioReceiverId: "" }),
+      digitalCatalogs,
+      testFrenchCompatTranslator,
+    );
+    expect(withoutReceiver.status).toBe("incomplete");
+    expect(withoutReceiver.missingComponentSlugs).toEqual(["radio-receiver"]);
+
+    const withReceiver = getBuilderResult(digitalSelection(), digitalCatalogs, testFrenchCompatTranslator);
+    expect(withReceiver.lines.map((line) => line.slug)).toContain("radio-receiver");
+    expect(withReceiver.compatibilityChecks.map((check) => check.id)).toContain(
+      "flight-controller-radio-receiver",
+    );
+  });
+
+  it("caméra intégrée inconnue : la caméra FPV reste requise, jamais supposée", () => {
+    for (const includes_camera of [null, undefined]) {
+      const unknownCatalogs = {
+        ...catalogs,
+        digitalVtxSystems: [
+          { ...digitalVtxSystem, specifications: { ...digitalVtxSystem.specifications, includes_camera } },
+        ],
+      };
+      const result = getBuilderResult(digitalSelection(), unknownCatalogs, testFrenchCompatTranslator);
+      expect(result.status).toBe("incomplete");
+      expect(result.missingComponentSlugs).toEqual(["fpv-camera"]);
+    }
+  });
+
+  it("émetteur vidéo et antenne séparés restent remplacés", () => {
+    const result = getBuilderResult(
+      digitalSelection({ videoTransmitterId: videoTransmitter.id, videoAntennaId: videoAntenna.id }),
+      digitalCatalogs,
+      testFrenchCompatTranslator,
+    );
+    expect(result.lines.map((line) => line.slug)).not.toContain("video-transmitter");
+    expect(result.lines.map((line) => line.slug)).not.toContain("video-antenna");
   });
 });

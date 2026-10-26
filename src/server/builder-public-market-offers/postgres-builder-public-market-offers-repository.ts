@@ -23,7 +23,8 @@ type ComponentMarketOfferSupabaseRow = {
   price_currency: string | null;
   affiliate_url: string | null;
   updated_at: string;
-  components: EmbeddedTargetStatus;
+  pack_unit_count: number | null;
+  components: EmbeddedComponentTarget;
 };
 
 type BundleMarketOfferSupabaseRow = {
@@ -52,7 +53,25 @@ type EmbeddedTargetStatus =
   | { catalog_status: string }[]
   | null;
 
-function isEmbeddedTargetActive(target: EmbeddedTargetStatus) {
+/** A component target also brings its category, which says how many parts
+ * one build needs (4 propellers, 4 motors) — see builder-quantities.ts. */
+type EmbeddedCategory = { slug: string } | { slug: string }[] | null;
+type EmbeddedComponentTarget =
+  | { catalog_status: string; component_categories: EmbeddedCategory }
+  | { catalog_status: string; component_categories: EmbeddedCategory }[]
+  | null;
+
+function embeddedComponentCategory(target: EmbeddedComponentTarget) {
+  const row = Array.isArray(target) ? target[0] : target;
+  const category = Array.isArray(row?.component_categories)
+    ? row.component_categories[0]
+    : row?.component_categories;
+  return category?.slug ?? null;
+}
+
+function isEmbeddedTargetActive(
+  target: EmbeddedTargetStatus | EmbeddedComponentTarget,
+) {
   const row = Array.isArray(target) ? target[0] : target;
   return row?.catalog_status === "active";
 }
@@ -72,7 +91,7 @@ async function selectComponentOfferRows({
       let query = supabase
         .from("component_market_offers")
         .select(
-          "id, public_component_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at, components(catalog_status)",
+          "id, public_component_id, offer_scope, provider_variant_id, provider, external_product_id, country_code, availability_status, price_amount, price_currency, affiliate_url, updated_at, pack_unit_count, components(catalog_status, component_categories(slug))",
           { count: "exact" },
         );
 
@@ -108,6 +127,8 @@ async function selectComponentOfferRows({
     affiliate_url: row.affiliate_url,
     updated_at: new Date(row.updated_at),
     target_is_active: isEmbeddedTargetActive(row.components),
+    pack_unit_count: row.pack_unit_count,
+    target_category: embeddedComponentCategory(row.components),
   })) as BuilderPublicMarketOfferRow[];
 }
 

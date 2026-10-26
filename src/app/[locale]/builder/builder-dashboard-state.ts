@@ -48,6 +48,7 @@ export type BuilderDashboardSlotMessage =
   | { kind: "standaloneElectronicsSelected" }
   | { kind: "stackSelectedRemoveToSeparate" }
   | { kind: "digitalVtxSystemProvidesVideo" }
+  | { kind: "digitalVtxSystemProvidesCamera" }
   | { kind: "standaloneVideoComponentsSelected" }
   | { kind: "digitalVtxSystemSelectedRemoveToSeparate" };
 
@@ -191,10 +192,10 @@ function resolveDigitalVtxSystemDashboardSlot({
   const selectedDigitalVtxSystem = catalogs.digitalVtxSystems.find(
     (candidate) => candidate.id === selection.digitalVtxSystemId,
   );
+  // The radio receiver stays required with a digital system: only the
+  // standalone transmitter and antenna are replaced by it.
   const hasStandaloneVideoComponents =
-    selection.videoTransmitterId !== "" ||
-    selection.videoAntennaId !== "" ||
-    selection.radioReceiverId !== "";
+    selection.videoTransmitterId !== "" || selection.videoAntennaId !== "";
   const componentOffer = selectedDigitalVtxSystem
     ? (marketOffers[
         createBuilderPublicMarketOfferTargetKey(
@@ -237,11 +238,13 @@ function resolveUnitDashboardSlot({
   slot,
   selection,
   selected,
+  catalogs,
   marketOffers,
 }: {
   slot: BuilderSelectionSlotConfig;
   selection: BuilderSelectionIds;
   selected: ReturnType<typeof getSelectedBuilderComponents>;
+  catalogs: BuilderCatalogs;
   marketOffers: Record<string, BuilderPublicMarketOffer>;
 }): BuilderDashboardSlotState {
   if (slot.slug === "fc-esc-stack") {
@@ -300,11 +303,29 @@ function resolveUnitDashboardSlot({
     };
   }
 
+  const selectedDigitalVtxSystem =
+    selection.digitalVtxSystemId !== ""
+      ? catalogs.digitalVtxSystems.find(
+          (candidate) => candidate.id === selection.digitalVtxSystemId,
+        )
+      : undefined;
+  if (
+    selectedDigitalVtxSystem?.specifications.includes_camera === true &&
+    slot.slug === "fpv-camera"
+  ) {
+    return {
+      ...unitSlot,
+      status: "disabled",
+      href: null,
+      isDisabled: true,
+      message: { kind: "digitalVtxSystemProvidesCamera" },
+      required: false,
+    };
+  }
+
   if (
     selection.digitalVtxSystemId !== "" &&
-    (slot.slug === "video-transmitter" ||
-      slot.slug === "video-antenna" ||
-      slot.slug === "radio-receiver")
+    (slot.slug === "video-transmitter" || slot.slug === "video-antenna")
   ) {
     return {
       ...unitSlot,
@@ -347,7 +368,13 @@ export function getBuilderDashboardSlotStates({
       });
     }
 
-    return resolveUnitDashboardSlot({ slot, selection, selected, marketOffers });
+    return resolveUnitDashboardSlot({
+      slot,
+      selection,
+      selected,
+      catalogs,
+      marketOffers,
+    });
   });
 }
 

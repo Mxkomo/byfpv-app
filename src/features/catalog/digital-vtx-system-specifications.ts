@@ -35,6 +35,10 @@ export const DigitalVtxSystemSpecificationsSchema = z
     includes_air_unit: booleanValue("includes_air_unit"),
     includes_goggles: booleanValue("includes_goggles"),
     includes_antenna: booleanValue("includes_antenna"),
+    // Caméra FPV intégrée à l'unité aérienne (DJI O4 Air Unit Pro : « module
+    // caméra inclus »). Nullable et optionnel : absent ou null = inconnu, la
+    // caméra FPV reste alors requise dans le Builder — jamais supposé.
+    includes_camera: booleanValue("includes_camera").nullable().optional(),
     max_resolution: nonEmptyText("max_resolution"),
     // Nullable : la latence n'est pas systématiquement publiée par les
     // revendeurs pour chaque kit — aucune valeur inventée plutôt que de

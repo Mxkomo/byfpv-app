@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOfferMatches } from "@/server/offer-matching/offer-matches-runtime";
-import type { OfferMatchRow } from "@/server/offer-matching/postgres-offer-matches";
+import type { OfferMatchRow, PackOfferRow } from "@/server/offer-matching/postgres-offer-matches";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
 import { ReviewBadge, ReviewEmptyState, ReviewMetric, ReviewPanel } from "../review-ui-components";
-import { acceptOfferMatchAction, rejectOfferMatchAction } from "./actions";
+import { acceptOfferMatchAction, rejectOfferMatchAction, setOfferPackUnitCountAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +85,7 @@ function Details({ match }: { match: OfferMatchRow }) {
 
 export default async function ReviewOffersPage() {
   const matches = matchesOr404();
-  const [pending, counts] = await Promise.all([matches.listToValidate(), matches.counts()]);
+  const [pending, counts, packOffers] = await Promise.all([matches.listToValidate(), matches.counts(), matches.listPackOffers()]);
   const count = (decision: string, status: string) => counts.find((row) => row.decision === decision && row.status === status)?.count ?? 0;
   const byComponent = new Map<string, OfferMatchRow[]>();
   for (const match of pending) {
@@ -160,7 +160,70 @@ export default async function ReviewOffersPage() {
             </ReviewPanel>
           ))
         )}
+
+        <PackOffersSection offers={packOffers} />
       </div>
     </main>
+  );
+}
+
+// Propeller and motor offers: the Builder needs 4 parts, so it must know how
+// many the listing's price buys. Unknown lots come first; until set, the
+// Builder shows the lot's price without adding it to a total.
+function PackOffersSection({ offers }: { offers: PackOfferRow[] }) {
+  const unknown = offers.filter((offer) => offer.pack_unit_count === null).length;
+  return (
+    <ReviewPanel as="section">
+      <h2 className="text-xl font-bold text-[var(--byfpv-text)]">Contenu des lots (hélices, moteurs)</h2>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--byfpv-muted)]">
+        Nombre de pièces vendues au prix de l’annonce (« 2 paires » = 4 hélices). Lu sur l’annonce, jamais deviné : laissé vide,
+        le Builder affiche le prix du lot sans l’ajouter au total. {unknown} offre(s) sur {offers.length} sans contenu de lot.
+      </p>
+      <div className="mt-4 grid gap-3">
+        {offers.map((offer) => (
+          <article key={offer.id} id={`pack-${offer.id}`} className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-bg)] p-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[var(--byfpv-muted)]">
+                  <Link href={`/builder/components/${offer.component_category}/${offer.component_slug}`} className="hover:underline" target="_blank">
+                    {offer.component_name}
+                  </Link>
+                </p>
+                <a href={offer.product_url ?? "#"} target="_blank" rel="noreferrer" className="font-semibold text-[var(--byfpv-text)] hover:underline">
+                  {offer.title ?? `Annonce ${offer.external_product_id} (titre inconnu)`}
+                </a>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <ReviewBadge tone={offer.pack_unit_count === null ? "warning" : "success"}>
+                  {offer.pack_unit_count === null ? "lot inconnu" : `lot de ${offer.pack_unit_count}`}
+                </ReviewBadge>
+                <span className="font-bold text-[var(--byfpv-text)]">
+                  {offer.price_amount ? `${offer.price_amount} ${offer.price_currency}` : "prix inconnu"}
+                </span>
+              </div>
+            </div>
+            <form action={setOfferPackUnitCountAction} className="mt-3 flex flex-wrap items-center gap-2">
+              <input type="hidden" name="offerId" value={offer.id} />
+              <label className="text-sm text-[var(--byfpv-muted)]" htmlFor={`pack-count-${offer.id}`}>
+                Pièces dans le lot
+              </label>
+              <input
+                id={`pack-count-${offer.id}`}
+                name="packUnitCount"
+                type="number"
+                min={1}
+                max={1000}
+                step={1}
+                defaultValue={offer.pack_unit_count ?? ""}
+                className="min-h-10 w-24 rounded-lg border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-2 text-[var(--byfpv-text)]"
+              />
+              <button type="submit" className={SECONDARY}>
+                Enregistrer
+              </button>
+            </form>
+          </article>
+        ))}
+      </div>
+    </ReviewPanel>
   );
 }

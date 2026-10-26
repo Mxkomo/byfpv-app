@@ -1,6 +1,9 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatCurrencyAmount } from "../../../features/builder/format-component-price";
-import { formatBuilderPublicMarketOfferProviderLabel } from "../../../features/builder/builder-public-market-offer";
+import {
+  formatBuilderPublicMarketOfferProviderLabel,
+  getBuilderPublicMarketOfferPurchase,
+} from "../../../features/builder/builder-public-market-offer";
 import type { BuilderPublicComponentMarketOffer } from "@/server/builder-public-market-offers";
 
 function formatOfferPrice(
@@ -17,6 +20,36 @@ function formatOfferPrice(
     offer.priceCurrency,
     locale,
   );
+}
+
+// Propeller and motor lots: what the listed price buys.
+function PackNote({
+  offer,
+  tPack,
+}: {
+  offer: BuilderPublicComponentMarketOffer;
+  tPack: Awaited<ReturnType<typeof getTranslations<"OfferPack">>>;
+}) {
+  const purchase = getBuilderPublicMarketOfferPurchase({
+    priceCents: offer.priceAmount === null ? null : 0,
+    packUnitCount: offer.packUnitCount,
+    requiredUnitCount: offer.requiredUnitCount,
+  });
+  if (purchase?.kind === "packs") {
+    return (
+      <span className="block text-xs font-normal text-[var(--byfpv-muted)]">
+        {tPack("lotOf", { count: purchase.packUnitCount })}
+      </span>
+    );
+  }
+  if (purchase?.kind === "unverified-pack") {
+    return (
+      <span className="block text-xs font-normal text-[var(--byfpv-muted)]">
+        {tPack("unverifiedShort")}
+      </span>
+    );
+  }
+  return null;
 }
 
 function isOfferLinkable(offer: BuilderPublicComponentMarketOffer) {
@@ -36,6 +69,7 @@ export async function BuilderPublicMarketOfferComparisonTable({
   if (offers.length < 2) return null;
 
   const t = await getTranslations("Builder.detail.compareOffers");
+  const tPack = await getTranslations("OfferPack");
   const locale = await getLocale();
 
   return (
@@ -74,6 +108,7 @@ export async function BuilderPublicMarketOfferComparisonTable({
                 </td>
                 <td className="py-3 pr-4 font-semibold text-[var(--byfpv-text)]">
                   {formatOfferPrice(offer, t("unknownPrice"), locale)}
+                  <PackNote offer={offer} tPack={tPack} />
                 </td>
                 <td className="py-3 pr-4">
                   {isOfferLinkable(offer) ? (

@@ -38,3 +38,19 @@ export async function rejectOfferMatchAction(formData: FormData) {
   revalidatePath("/review/offers");
   redirect("/review/offers");
 }
+
+// How many parts an attached propeller/motor offer's price buys, read by the
+// reviewer on the listing. An empty field clears it: lot content unknown,
+// the Builder shows the lot's price without adding it to a total.
+export async function setOfferPackUnitCountAction(formData: FormData) {
+  const matches = matchesOr404();
+  const id = formData.get("offerId");
+  if (typeof id !== "string" || !UUID.test(id)) notFound();
+  const raw = formData.get("packUnitCount");
+  const text = typeof raw === "string" ? raw.trim() : "";
+  const count = text === "" ? null : Number(text);
+  if (count !== null && (!Number.isInteger(count) || count < 1 || count > 1000)) notFound();
+  await matches.setPackUnitCount(id, count);
+  revalidatePath("/review/offers");
+  redirect(`/review/offers#pack-${id}`);
+}

@@ -16,10 +16,12 @@ import path from "node:path";
 import postgres from "postgres";
 import { isLocalProductIngestionDatabase, loadProductIngestionDatabaseConfig } from "../src/server/product-ingestion/database-config";
 import { createPostgresOfferMatches } from "../src/server/offer-matching/postgres-offer-matches";
+import { parseOfferPackUnitCount } from "../src/server/offer-matching/offer-pack-unit-count";
 
 // Migrations the file relies on, to apply first (with every earlier one).
 const REQUIRED_MIGRATIONS = [
   "20261007130000_add_component_specification_provenance.sql",
+  "20261026120000_add_component_market_offer_pack_unit_count.sql",
 ];
 
 function literal(value: unknown) {
@@ -49,6 +51,22 @@ async function main() {
       order by r.batch, c.brand, c.model
     `) as Array<{ category: string; brand: string; model: string; slug: string; image_url: string; specifications: unknown; specification_provenance: unknown; batch: string }>;
     const accepted = await createPostgresOfferMatches(sql).listAccepted();
+    // Lot contents (propellers, motors) known locally — read from the title
+    // or set in /review/offers — carried to offers that already exist.
+    const packCounts = (await sql`
+      select c.slug, o.external_product_id, o.country_code, o.pack_unit_count
+      from public.component_market_offers o
+      join public.components c on c.id = o.public_component_id
+      where o.pack_unit_count is not null and c.catalog_status = 'active'
+      order by c.slug, o.external_product_id
+    `) as Array<{ slug: string; external_product_id: string; country_code: string; pack_unit_count: number }>;
+    const packUpdates = packCounts.map(
+      (row) => `update public.component_market_offers o set pack_unit_count = ${row.pack_unit_count}
+from public.components c
+where c.id = o.public_component_id and c.slug = ${literal(row.slug)}
+  and o.external_product_id = ${literal(row.external_product_id)} and o.country_code = ${literal(row.country_code)}
+  and o.pack_unit_count is distinct from ${row.pack_unit_count};`,
+    );
 
     const componentInserts = components.map(
       (component) => `insert into public.components (category_id, brand, model, slug, description, image_url, specifications, specification_provenance, price_cents, catalog_status, is_fixture)
@@ -72,8 +90,8 @@ on conflict (public_bundle_id, external_product_id, country_code) do nothing;`
         : `${comment}
 insert into public.component_market_offers
   (public_component_id, provider, external_product_id, offer_scope, provider_variant_id, country_code, availability_status,
-   price_amount, price_currency, product_url, affiliate_url, current_observed_at, published_at)
-select c.id, ${values}
+   price_amount, price_currency, product_url, affiliate_url, current_observed_at, published_at, pack_unit_count)
+select c.id, ${values}, ${parseOfferPackUnitCount(match.component_category, match.title) ?? "null"}
 from public.components c where c.slug = ${literal(match.component_slug)} and c.catalog_status = 'active'
 on conflict (public_component_id, external_product_id, country_code) do nothing;`;
     });
@@ -87,7 +105,8 @@ on conflict (public_component_id, external_product_id, country_code) do nothing;
       "-- ) and AFTER deploying the code: it reads specification_provenance and",
       "-- accepts an antenna without polarization; the code in production",
       "-- before that rejects such a row.",
-      "-- Idempotent: every insert is 'on conflict do nothing'.",
+      "-- Idempotent: every insert is 'on conflict do nothing', every update",
+      "-- only changes a row that still differs.",
       "",
       "begin;",
       "",
@@ -96,6 +115,9 @@ on conflict (public_component_id, external_product_id, country_code) do nothing;
       "",
       `-- 2. ${accepted.length} offres AliExpress validées (niveau annonce, « prix de l'annonce »)`,
       ...offerInserts,
+      "",
+      `-- 3. ${packUpdates.length} contenus de lot (hélices, moteurs) connus en local`,
+      ...packUpdates,
       "",
       "commit;",
       "",

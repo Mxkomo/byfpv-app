@@ -165,8 +165,50 @@ describe("component offers via the public Supabase client", () => {
         affiliate_url: "https://affiliate.example.test/offer",
         updated_at: new Date("2026-08-06T10:00:00.000Z"),
         target_is_active: true,
+        target_category: null,
       },
     ]);
+  });
+
+  it("reads the lot content and the target's category, which says how many parts a build needs", async () => {
+    const selectCalls: string[] = [];
+    const embeddedRows: Record<string, unknown[]> = {
+      component_market_offers: [
+        {
+          ...offerRow,
+          pack_unit_count: 4,
+          components: { catalog_status: "active", component_categories: { slug: "propeller" } },
+        },
+      ],
+      component_bundle_market_offers: [],
+    };
+    vi.mocked(createClient).mockResolvedValue({
+      from: (table: string) => ({
+        select: (columns: string) => {
+          selectCalls.push(columns);
+          const query = {
+            eq: () => query,
+            order: () => query,
+            range: async () => ({
+              data: embeddedRows[table] ?? [],
+              error: null,
+              count: embeddedRows[table]?.length ?? 0,
+            }),
+          };
+          return query;
+        },
+      }),
+    } as never);
+    const repository = createPostgresBuilderPublicMarketOffersRepository();
+
+    const rows = await repository.loadForMarket("FR");
+
+    expect(selectCalls.join(" ")).toContain("pack_unit_count, components(catalog_status, component_categories(slug))");
+    expect(rows.find((row) => row.target_type === "component")).toMatchObject({
+      pack_unit_count: 4,
+      target_category: "propeller",
+      target_is_active: true,
+    });
   });
 
   it("reads every offer past PostgREST's 1000-row cap instead of truncating", async () => {
@@ -195,7 +237,7 @@ describe("component offers via the public Supabase client", () => {
 
     expect(selectCalls).toEqual(
       expect.arrayContaining([
-        expect.stringContaining("components(catalog_status)"),
+        expect.stringContaining("components(catalog_status, component_categories(slug))"),
         expect.stringContaining("component_bundles(catalog_status)"),
       ]),
     );

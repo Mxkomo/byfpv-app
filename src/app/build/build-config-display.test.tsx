@@ -72,8 +72,16 @@ const propeller: CatalogPropeller = {
   },
 };
 
-function listingOffer(targetId: string, priceCents: number): BuilderPublicMarketOffer {
+function listingOffer(
+  targetId: string,
+  priceCents: number,
+  pack: { packUnitCount: number | null; requiredUnitCount: number } = {
+    packUnitCount: null,
+    requiredUnitCount: 1,
+  },
+): BuilderPublicMarketOffer {
   return {
+    ...pack,
     id: `offer-${targetId}`,
     targetType: "component",
     targetId,
@@ -125,19 +133,37 @@ describe("BuildConfigDisplay market offer prices", () => {
     loadBestMarketOffersSafely.mockResolvedValue({
       [createBuilderPublicMarketOfferTargetKey("component", frame.id)]:
         listingOffer(frame.id, 6199),
+      // A lot of 2 pairs: the 4 propellers of a quad are one lot, 3,19 €.
       [createBuilderPublicMarketOfferTargetKey("component", propeller.id)]:
-        listingOffer(propeller.id, 319),
+        listingOffer(propeller.id, 319, { packUnitCount: 4, requiredUnitCount: 4 }),
     });
 
     const html = await render();
 
     expect(loadBestMarketOffersSafely).toHaveBeenCalledWith("FR");
     expect(html).toContain("61,99");
-    // 4 propellers on a quad: 4 × 3,19 € = 12,76 €, total 61,99 + 12,76.
-    expect(html).toContain("12,76");
-    expect(html).toContain("74,75");
+    expect(html).toContain("3,19");
+    expect(html).toContain("65,18");
+    expect(html).not.toContain("12,76");
+    expect(html).toContain("OfferPack.toBuy");
     expect(html).toContain("Builder.result.informativeTotalPrice");
     expect(html).not.toContain("SpecValue.unknownPrice");
+  });
+
+  it("never multiplies a lot of unknown content: shown, left out of the total", async () => {
+    loadBestMarketOffersSafely.mockResolvedValue({
+      [createBuilderPublicMarketOfferTargetKey("component", frame.id)]:
+        listingOffer(frame.id, 6199),
+      [createBuilderPublicMarketOfferTargetKey("component", propeller.id)]:
+        listingOffer(propeller.id, 319, { packUnitCount: null, requiredUnitCount: 4 }),
+    });
+
+    const html = await render();
+
+    expect(html).not.toContain("12,76");
+    expect(html).not.toContain("74,75");
+    expect(html).toContain("OfferPack.unverifiedShort");
+    expect(html).toContain("OfferPack.excludedFromTotal");
   });
 
   it("leaves a line without a proposable offer unpriced and says it is excluded", async () => {
@@ -159,15 +185,15 @@ describe("BuildConfigDisplay market offer prices", () => {
       [createBuilderPublicMarketOfferTargetKey("component", frame.id)]:
         listingOffer(frame.id, 6199),
       [createBuilderPublicMarketOfferTargetKey("component", propeller.id)]:
-        listingOffer(propeller.id, 319),
+        listingOffer(propeller.id, 319, { packUnitCount: 4, requiredUnitCount: 4 }),
     });
 
     const html = await render();
 
     expect(html).toContain("€61.99");
-    expect(html).toContain("€12.76");
-    expect(html).toContain("€74.75");
-    expect(html).not.toContain("74,75");
+    expect(html).toContain("€3.19");
+    expect(html).toContain("€65.18");
+    expect(html).not.toContain("65,18");
   });
 
   it("still renders without prices when offers could not be loaded", async () => {

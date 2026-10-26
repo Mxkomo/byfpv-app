@@ -9,6 +9,7 @@ import { formatNullableComponentPrice } from "../../../../features/builder/forma
 import {
   createBuilderPublicMarketOfferTargetKey,
   getBestKnownBuilderPublicMarketOfferPriceCents,
+  getBuilderPublicMarketOfferPurchase,
   type BuilderPublicMarketOffer,
 } from "../../../../features/builder/builder-public-market-offer";
 import { createBuilderComponentDetailPath } from "../builder-component-detail";
@@ -111,6 +112,10 @@ export function ComponentCard({
   const component = option.component;
   const offerPriceCents = getBestKnownBuilderPublicMarketOfferPriceCents(offer);
   const isListingPrice = offerPriceCents !== null && offer?.scope === "listing";
+  const tPack = useTranslations("OfferPack");
+  const purchase = getBuilderPublicMarketOfferPurchase(
+    offer && offerPriceCents !== null ? { ...offer, priceCents: offerPriceCents } : null,
+  );
   const detailPath = createBuilderComponentDetailPath(
     componentType,
     component.slug,
@@ -167,6 +172,15 @@ export function ComponentCard({
           {isListingPrice ? (
             <p className="text-xs text-[var(--byfpv-muted)]">
               {tCard("listingPrice")}
+            </p>
+          ) : null}
+          {purchase?.kind === "packs" ? (
+            <p className="text-xs text-[var(--byfpv-muted)]">
+              {tPack("lotOf", { count: purchase.packUnitCount })}
+            </p>
+          ) : purchase?.kind === "unverified-pack" ? (
+            <p className="text-xs text-[var(--byfpv-muted)]">
+              {tPack("unverifiedShort")}
             </p>
           ) : null}
 

@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import {
   createBuilderPublicMarketOfferPath,
   formatBuilderPublicMarketOfferProviderLabel,
+  getBuilderPublicMarketOfferPurchase,
   isBuilderPublicMarketOfferIndicativeOnly,
   type BuilderPublicMarketOffer,
 } from "../../../features/builder/builder-public-market-offer";
@@ -27,6 +28,7 @@ export async function BuilderPublicMarketOfferCard({
   const locale = await getLocale();
   const t = await getTranslations("Builder.detail.offer");
   const tDetail = await getTranslations("Builder.detail");
+  const tPack = await getTranslations("OfferPack");
 
   if (!offer) {
     return (
@@ -49,6 +51,14 @@ export async function BuilderPublicMarketOfferCard({
       : offer.scope === "variant"
         ? t("priceVariant")
         : t("price");
+  // Propellers and motors are bought by lots: say what the price buys.
+  const purchase = getBuilderPublicMarketOfferPurchase(offer);
+  const packNote =
+    purchase?.kind === "packs"
+      ? tPack("lotOf", { count: purchase.packUnitCount })
+      : purchase?.kind === "unverified-pack"
+        ? tPack("unverified")
+        : null;
 
   return (
     <div className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-4">
@@ -63,6 +73,11 @@ export async function BuilderPublicMarketOfferCard({
             <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
               {priceLabel}
             </dd>
+            {packNote ? (
+              <p className="mt-1 text-xs leading-5 text-[var(--byfpv-muted)]">
+                {packNote}
+              </p>
+            ) : null}
           </div>
           <div>
             <dt className="text-[var(--byfpv-muted)]">{t("shipping")}</dt>

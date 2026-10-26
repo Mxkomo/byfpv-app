@@ -1550,11 +1550,32 @@ export function getSelectionPageState({
     };
   }
 
+  // A digital system replaces the standalone transmitter and antenna, and
+  // the camera when it integrates one — never the radio receiver.
+  const selectedDigitalVtxSystem = selection.digitalVtxSystemId
+    ? catalogs.digitalVtxSystems.find(
+        (candidate) => candidate.id === selection.digitalVtxSystemId,
+      )
+    : undefined;
+  if (
+    selectedDigitalVtxSystem?.specifications.includes_camera === true &&
+    slug === "fpv-camera"
+  ) {
+    const message = t(
+      "Builder.dashboard.messages.digitalVtxSystemProvidesCamera",
+    );
+    return {
+      ...disabledState,
+      isDisabled: true,
+      message,
+      changePrerequisiteRedirect: null,
+      options: getDisabledPrerequisiteOptions({ slug, catalogs, message, t }),
+    };
+  }
+
   if (
     selection.digitalVtxSystemId &&
-    (slug === "video-transmitter" ||
-      slug === "video-antenna" ||
-      slug === "radio-receiver")
+    (slug === "video-transmitter" || slug === "video-antenna")
   ) {
     const message = t(
       "Builder.dashboard.messages.digitalVtxSystemSelectedRemoveToSeparate",
@@ -1570,9 +1591,7 @@ export function getSelectionPageState({
 
   if (
     slug === "digital-vtx-system" &&
-    (selection.videoTransmitterId ||
-      selection.videoAntennaId ||
-      selection.radioReceiverId)
+    (selection.videoTransmitterId || selection.videoAntennaId)
   ) {
     const message = t(
       "Builder.dashboard.messages.standaloneVideoComponentsSelected",

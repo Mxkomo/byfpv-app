@@ -77,6 +77,8 @@ function offer(
     priceCurrency: "EUR",
     affiliateUrl: "https://affiliate.example.test/offer",
     availability: "in-stock",
+    packUnitCount: null,
+    requiredUnitCount: 1,
     ...overrides,
   };
 }

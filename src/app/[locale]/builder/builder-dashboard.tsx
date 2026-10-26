@@ -78,6 +78,8 @@ function resolveSlotMessageText(
       return t("dashboard.messages.stackSelectedRemoveToSeparate");
     case "digitalVtxSystemProvidesVideo":
       return t("dashboard.messages.digitalVtxSystemProvidesVideo");
+    case "digitalVtxSystemProvidesCamera":
+      return t("dashboard.messages.digitalVtxSystemProvidesCamera");
     case "standaloneVideoComponentsSelected":
       return t("dashboard.messages.standaloneVideoComponentsSelected");
     case "digitalVtxSystemSelectedRemoveToSeparate":

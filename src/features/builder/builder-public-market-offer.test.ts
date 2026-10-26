@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createBuilderPublicMarketOfferPath,
+  getBuilderPublicMarketOfferPurchase,
   isBuilderPublicMarketOfferIndicativeOnly,
   selectBestBuilderPublicMarketOffer,
   type BuilderPublicMarketOffer,
@@ -29,6 +30,56 @@ function offer(
     ...overrides,
   };
 }
+
+describe("offres vendues par lot (hélices, moteurs)", () => {
+  const lot = (id: string, priceCents: number, packUnitCount: number | null) =>
+    offer({ id, scope: "listing", priceCents, packUnitCount, requiredUnitCount: 4 });
+
+  it("préfère un lot au contenu connu à un lot moins cher mais inconnu", () => {
+    expect(
+      selectBestBuilderPublicMarketOffer({
+        offers: [lot("unknown", 200, null), lot("known", 450, 4)],
+        market: "FR",
+        currency: "EUR",
+      })?.id,
+    ).toBe("known");
+  });
+
+  it("compare ce que coûtent les 4 pièces du build, pas le prix du lot", () => {
+    // 1 paire à 2,00 € : 2 lots = 4,00 € ; 2 paires à 3,00 € : 1 lot = 3,00 €.
+    expect(
+      selectBestBuilderPublicMarketOffer({
+        offers: [lot("one-pair", 200, 2), lot("two-pairs", 300, 4)],
+        market: "FR",
+        currency: "EUR",
+      })?.id,
+    ).toBe("two-pairs");
+  });
+
+  it("décrit l'achat : lots connus, lot inconnu, pièce unique", () => {
+    expect(getBuilderPublicMarketOfferPurchase(lot("a", 300, 4))).toEqual({
+      kind: "packs",
+      packUnitCount: 4,
+      packCount: 1,
+      costCents: 300,
+    });
+    expect(getBuilderPublicMarketOfferPurchase(lot("b", 1_500, 1))).toEqual({
+      kind: "packs",
+      packUnitCount: 1,
+      packCount: 4,
+      costCents: 6_000,
+    });
+    expect(getBuilderPublicMarketOfferPurchase(lot("c", 300, null))).toEqual({
+      kind: "unverified-pack",
+      lotPriceCents: 300,
+    });
+    expect(getBuilderPublicMarketOfferPurchase(offer({ priceCents: 5_000 }))).toEqual({
+      kind: "single",
+      costCents: 5_000,
+    });
+    expect(getBuilderPublicMarketOfferPurchase(offer({ priceCents: null }))).toBeNull();
+  });
+});
 
 describe("offres marchandes publiques du Builder", () => {
   it("sélectionne l'offre active du bon marché et de la bonne devise", () => {

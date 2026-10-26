@@ -42,9 +42,11 @@ import {
   type CompatTranslator,
 } from "../compatibility/resolve-compatibility-message";
 import {
+  getBuilderPublicMarketOfferPurchase,
   getExactBuilderPublicMarketOfferPriceCents,
   type BuilderPublicMarketOffer,
 } from "./builder-public-market-offer";
+import { BUILDER_RESULT_QUANTITIES } from "./builder-quantities";
 
 export type BuilderResultCatalogs = {
   frames: CatalogFrame[];
@@ -85,7 +87,30 @@ export type BuilderResultComponentSlug =
   | "video-antenna"
   | "digital-vtx-system";
 
-export type BuilderResultLinePriceSource = "exact" | "listing" | "unavailable";
+/** "unverified-pack": the best offer sells a lot whose content is unknown
+ * (propellers, motors) — its price is shown, but no cost for the build can be
+ * derived from it, so the line stays out of the total like "unavailable". */
+export type BuilderResultLinePriceSource =
+  | "exact"
+  | "listing"
+  | "unverified-pack"
+  | "unavailable";
+
+/** A line priced from a lot: how many lots of how many parts the build buys
+ * (packCount/packUnitCount), or the lot's price alone when its content is
+ * unknown. Absent for single parts and catalog prices. */
+export type BuilderResultLinePurchase =
+  | Readonly<{ kind: "packs"; packUnitCount: number; packCount: number }>
+  | Readonly<{ kind: "unverified-pack"; lotPriceCents: number }>;
+
+/** Lines left out of the total: no price at all, or a lot of unknown content. */
+export function isBuilderResultLineExcludedFromTotal(
+  line: Pick<BuilderResultComponentLine, "priceSource">,
+) {
+  return (
+    line.priceSource === "unavailable" || line.priceSource === "unverified-pack"
+  );
+}
 
 export type BuilderResultComponentLine = {
   slug: BuilderResultComponentSlug;
@@ -97,6 +122,7 @@ export type BuilderResultComponentLine = {
   unitPriceCents: number | null;
   subtotalPriceCents: number | null;
   priceSource: BuilderResultLinePriceSource;
+  purchase?: BuilderResultLinePurchase;
   unitWeightGrams: number | null;
   subtotalWeightGrams: number | null;
 };
@@ -133,10 +159,10 @@ type CompleteBuilderResultResolvedComponents = {
   battery: CatalogBattery;
   esc: CatalogEsc;
   flightController: CatalogFlightController;
-  // radioReceiver/videoTransmitter/videoAntenna are typed non-optional but
-  // may be `undefined` at runtime when a digitalVtxSystem is selected
-  // instead (see isBuilderVideoGroupComplete, which requires either all
-  // three or a digitalVtxSystem) — same accepted pattern as
+  // videoTransmitter/videoAntenna (and fpvCamera when the system integrates
+  // it) are typed non-optional but may be `undefined` at runtime when a
+  // digitalVtxSystem is selected instead (see isReplacedByDigitalVtxSystem;
+  // radioReceiver is always required) — same accepted pattern as
   // esc/flightController when a fcEscStack is used. Any check that reads
   // them must guard on `components.digitalVtxSystem` first, exactly like
   // getEffectiveFlightControllerAndEscSpecifications does for esc/FC.
@@ -188,22 +214,7 @@ export type BuilderResult = {
   weight: BuilderResultWeightSummary;
 };
 
-export const BUILDER_RESULT_QUANTITIES = {
-  frame: 1,
-  propeller: 4,
-  motor: 4,
-  battery: 1,
-  "fc-esc-stack": 1,
-  esc: 1,
-  "flight-controller": 1,
-  "radio-receiver": 1,
-  "video-transmitter": 1,
-  "gps-module": 1,
-  buzzer: 1,
-  "fpv-camera": 1,
-  "video-antenna": 1,
-  "digital-vtx-system": 1,
-} as const satisfies Record<BuilderResultComponentSlug, number>;
+export { BUILDER_RESULT_QUANTITIES };
 
 const RESULT_COMPONENT_ORDER = [
   {
@@ -404,20 +415,43 @@ function getComponentFromResolved(
   return resolvedComponents[config.componentKey];
 }
 
-/** Un digitalVtxSystem remplace émetteur vidéo + antenne + récepteur radio
- * plutôt que de s'y ajouter (voir le commentaire sur l'entrée
- * "digital-vtx-system" de RESULT_COMPONENT_ORDER) : le groupe est complet
- * si les trois composants autonomes sont sélectionnés, OU si un
- * digitalVtxSystem l'est — jamais les deux à la fois requis. */
+/** Un digitalVtxSystem remplace l'émetteur vidéo et l'antenne autonomes (il
+ * les intègre), et la caméra FPV quand il l'intègre aussi
+ * (includes_camera = true, ex. DJI O4 Air Unit Pro : « module caméra
+ * inclus »). Jamais le récepteur radio : un système vidéo ne pilote pas le
+ * drone, le récepteur reste requis dans les deux cas. */
+function isFpvCameraIntegrated(
+  resolvedComponents: Pick<BuilderResultResolvedComponents, "digitalVtxSystem">,
+) {
+  return resolvedComponents.digitalVtxSystem?.specifications.includes_camera === true;
+}
+
+function isReplacedByDigitalVtxSystem(
+  slug: string,
+  resolvedComponents: Pick<BuilderResultResolvedComponents, "digitalVtxSystem">,
+) {
+  if (!resolvedComponents.digitalVtxSystem) return false;
+  return (
+    slug === "video-transmitter" ||
+    slug === "video-antenna" ||
+    (slug === "fpv-camera" && isFpvCameraIntegrated(resolvedComponents))
+  );
+}
+
+/** Le groupe vidéo est complet avec émetteur + antenne + récepteur
+ * autonomes, OU avec un digitalVtxSystem + récepteur — jamais les deux
+ * ensembles à la fois requis. */
 function isBuilderVideoGroupComplete(
   resolvedComponents: BuilderResultResolvedComponents,
 ) {
-  return Boolean(resolvedComponents.digitalVtxSystem) ||
-    Boolean(
-      resolvedComponents.videoTransmitter &&
-        resolvedComponents.videoAntenna &&
-        resolvedComponents.radioReceiver,
-    );
+  if (resolvedComponents.digitalVtxSystem) {
+    return Boolean(resolvedComponents.radioReceiver);
+  }
+  return Boolean(
+    resolvedComponents.videoTransmitter &&
+      resolvedComponents.videoAntenna &&
+      resolvedComponents.radioReceiver,
+  );
 }
 
 const VIDEO_GROUP_SLUGS = new Set<string>([
@@ -437,10 +471,7 @@ function getMissingComponentConfigs(
       resolvedComponents.fcEscStack &&
       (config.slug === "esc" || config.slug === "flight-controller")
     ) continue;
-    if (
-      resolvedComponents.digitalVtxSystem &&
-      VIDEO_GROUP_SLUGS.has(config.slug)
-    ) continue;
+    if (isReplacedByDigitalVtxSystem(config.slug, resolvedComponents)) continue;
     if (!getComponentFromResolved(config, resolvedComponents)) {
       missingComponents.push(config);
     }
@@ -536,7 +567,7 @@ function getResultLines(
       return [];
     }
 
-    if (resolvedComponents.digitalVtxSystem && VIDEO_GROUP_SLUGS.has(config.slug)) {
+    if (isReplacedByDigitalVtxSystem(config.slug, resolvedComponents)) {
       return [];
     }
 
@@ -594,7 +625,7 @@ function getPriceSummary(
   lines: BuilderResultComponentLine[],
 ): BuilderResultPriceSummary {
   const unavailableCategories = lines
-    .filter((line) => line.priceSource === "unavailable")
+    .filter(isBuilderResultLineExcludedFromTotal)
     .map((line) => line.category);
   const exactSubtotalCents = lines
     .filter((line) => line.priceSource === "exact")
@@ -631,28 +662,53 @@ export function applyBuilderPublicMarketOfferPrices({
   result: BuilderResult;
   offers: readonly (BuilderPublicMarketOffer | null)[];
 }): BuilderResult {
-  const lines = result.lines.map((line, index) => {
+  const lines = result.lines.map((line, index): BuilderResultComponentLine => {
     const offer = offers[index];
     const exactOfferPrice = getExactBuilderPublicMarketOfferPriceCents(offer);
-
-    if (exactOfferPrice !== null) {
-      return {
-        ...line,
-        unitPriceCents: exactOfferPrice,
-        subtotalPriceCents: exactOfferPrice * line.quantity,
-        priceSource: "exact" as const,
-      };
-    }
-
     const listingOfferPrice =
       offer?.scope === "listing" ? offer.priceCents : null;
+    const offerPrice = exactOfferPrice ?? listingOfferPrice;
 
-    if (listingOfferPrice !== null) {
+    if (offer && offerPrice !== null) {
+      const priceSource = exactOfferPrice !== null ? "exact" : "listing";
+      // The line's quantity is what the build needs; the offer says how
+      // many parts its price buys (a propeller listing sells lots, never
+      // one propeller: price × 4 counted the lot four times).
+      const purchase = getBuilderPublicMarketOfferPurchase({
+        priceCents: offerPrice,
+        packUnitCount: offer.packUnitCount,
+        requiredUnitCount: line.quantity,
+      });
+
+      if (purchase?.kind === "unverified-pack") {
+        return {
+          ...line,
+          unitPriceCents: null,
+          subtotalPriceCents: null,
+          priceSource: "unverified-pack",
+          purchase,
+        };
+      }
+
+      if (purchase?.kind === "packs") {
+        return {
+          ...line,
+          unitPriceCents: offerPrice,
+          subtotalPriceCents: purchase.costCents,
+          priceSource,
+          purchase: {
+            kind: "packs",
+            packUnitCount: purchase.packUnitCount,
+            packCount: purchase.packCount,
+          },
+        };
+      }
+
       return {
         ...line,
-        unitPriceCents: listingOfferPrice,
-        subtotalPriceCents: listingOfferPrice * line.quantity,
-        priceSource: "listing" as const,
+        unitPriceCents: offerPrice,
+        subtotalPriceCents: offerPrice * line.quantity,
+        priceSource,
       };
     }
 
@@ -780,15 +836,20 @@ function getCompatibilityChecks(
       ),
       t,
     ),
-    buildCheck(
-      "frame-fpv-camera",
-      "Frame - Caméra FPV",
-      checkFrameFpvCameraCompatibility(
-        components.frame.specifications,
-        components.fpvCamera.specifications,
-      ),
-      t,
-    ),
+    // Pas de caméra séparée quand le système numérique l'intègre.
+    ...(isReplacedByDigitalVtxSystem("fpv-camera", components)
+      ? []
+      : [
+          buildCheck(
+            "frame-fpv-camera",
+            "Frame - Caméra FPV",
+            checkFrameFpvCameraCompatibility(
+              components.frame.specifications,
+              components.fpvCamera.specifications,
+            ),
+            t,
+          ),
+        ]),
     // Batterie × FC × ESC : un seul verdict combiné (message dédié "stack")
     // quand le FC+ESC vient d'une stack, deux verdicts séparés sinon — dans
     // les deux cas, la même information (plage FC, plage ESC) est vérifiée
@@ -839,7 +900,8 @@ function getCompatibilityChecks(
     // propriétaire fermé : sa seule vérification automatique est le motif
     // de montage avec la frame (checkFrameDigitalVtxSystemCompatibility),
     // pas de règle fréquence/connecteur/UART comme pour les composants
-    // séparés — voir digital-vtx-system-specifications.ts.
+    // séparés — voir digital-vtx-system-specifications.ts. Le récepteur
+    // radio, toujours requis, est vérifié avec le contrôleur de vol.
     ...(components.digitalVtxSystem
       ? [
           buildCheck(
@@ -848,6 +910,15 @@ function getCompatibilityChecks(
             checkFrameDigitalVtxSystemCompatibility(
               components.frame.specifications,
               components.digitalVtxSystem.specifications,
+            ),
+            t,
+          ),
+          buildCheck(
+            "flight-controller-radio-receiver",
+            "Contrôleur de vol - Récepteur radio",
+            checkFlightControllerRadioReceiverCompatibility(
+              flightControllerSpecs,
+              components.radioReceiver.specifications,
             ),
             t,
           ),
@@ -950,7 +1021,8 @@ function hasAllComponents(
         config.required !== false &&
         config.slug !== "esc" &&
         config.slug !== "flight-controller" &&
-        !VIDEO_GROUP_SLUGS.has(config.slug),
+        !VIDEO_GROUP_SLUGS.has(config.slug) &&
+        !isReplacedByDigitalVtxSystem(config.slug, components),
     )
     .every((config) => Boolean(getComponentFromResolved(config, components)));
 }

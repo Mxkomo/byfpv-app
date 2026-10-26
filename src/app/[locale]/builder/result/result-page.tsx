@@ -88,8 +88,10 @@ export function ResultLineCard({
   const tCategories = useTranslations("Builder.categories");
   const tOffer = useTranslations("Builder.detail.offer");
   const tCard = useTranslations("CatalogComponentCard");
+  const tPack = useTranslations("OfferPack");
   const specLabels = createSpecValueLabels(useTranslations("SpecValue"));
   const locale = useLocale();
+  const purchase = line.purchase;
   const detailPath =
     line.slug === "fc-esc-stack"
       ? `/builder/components/fc-esc-stack/${encodeURIComponent(line.componentSlug)}`
@@ -130,16 +132,43 @@ export function ResultLineCard({
           </div>
         ) : null}
         <div>
-          <dt className="font-medium text-[var(--byfpv-muted)]">{t("unitPrice")}</dt>
+          <dt className="font-medium text-[var(--byfpv-muted)]">
+            {purchase ? tPack("lotPrice") : t("unitPrice")}
+          </dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-            {formatNullableComponentPrice(publicUnitPrice, specLabels.unknownPrice, locale)}
+            {formatNullableComponentPrice(
+              purchase?.kind === "unverified-pack"
+                ? purchase.lotPriceCents
+                : publicUnitPrice,
+              specLabels.unknownPrice,
+              locale,
+            )}
           </dd>
+          {purchase?.kind === "packs" ? (
+            <p className="mt-1 text-xs leading-5 text-[var(--byfpv-muted)]">
+              {tPack("lotOf", { count: purchase.packUnitCount })}
+            </p>
+          ) : null}
         </div>
         <div>
           <dt className="font-medium text-[var(--byfpv-muted)]">{t("subtotalPrice")}</dt>
           <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-            {formatNullableComponentPrice(line.subtotalPriceCents, specLabels.unknownPrice, locale)}
+            {purchase?.kind === "unverified-pack"
+              ? tPack("unverifiedShort")
+              : formatNullableComponentPrice(line.subtotalPriceCents, specLabels.unknownPrice, locale)}
           </dd>
+          {purchase?.kind === "packs" ? (
+            <p className="mt-1 text-xs leading-5 text-[var(--byfpv-muted)]">
+              {tPack("toBuy", {
+                packCount: purchase.packCount,
+                packUnitCount: purchase.packUnitCount,
+              })}
+            </p>
+          ) : purchase?.kind === "unverified-pack" ? (
+            <p className="mt-1 text-xs leading-5 text-[var(--byfpv-muted)]">
+              {tPack("unverified")}
+            </p>
+          ) : null}
         </div>
         <div>
           <dt className="font-medium text-[var(--byfpv-muted)]">{t("unitWeight")}</dt>
@@ -195,6 +224,7 @@ export function BuilderResultPage({
   const tSaved = useTranslations("Builder.saved.errors");
   const tDashboard = useTranslations("Builder.dashboard");
   const tCategories = useTranslations("Builder.categories");
+  const tPack = useTranslations("OfferPack");
   const tRoot = useTranslations();
   const locale = useLocale();
   const specLabels = createSpecValueLabels(useTranslations("SpecValue"));
@@ -600,13 +630,23 @@ export function BuilderResultPage({
                     })}
                   </p>
                 ) : null}
-                {result.price.unavailableCategories.length > 0 ? (
+                {result.lines.some((line) => line.priceSource === "unavailable") ? (
                   <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
                     {t("excludedFromTotal", {
                       // price.unavailableCategories holds French titles;
                       // translate from each line's slug instead.
                       categories: result.lines
                         .filter((line) => line.priceSource === "unavailable")
+                        .map((line) => tCategories(line.slug))
+                        .join(", "),
+                    })}
+                  </p>
+                ) : null}
+                {result.lines.some((line) => line.priceSource === "unverified-pack") ? (
+                  <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
+                    {tPack("excludedFromTotal", {
+                      categories: result.lines
+                        .filter((line) => line.priceSource === "unverified-pack")
                         .map((line) => tCategories(line.slug))
                         .join(", "),
                     })}

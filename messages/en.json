@@ -250,7 +250,8 @@
         "stackProvidesElectronics": "The stack includes the ESC and flight controller.",
         "standaloneElectronicsSelected": "A standalone ESC or flight controller is already selected.",
         "stackSelectedRemoveToSeparate": "An FC + ESC stack is selected. Remove it to pick these components separately.",
-        "digitalVtxSystemProvidesVideo": "The digital video system includes the video transmitter, antenna, and radio receiver.",
+        "digitalVtxSystemProvidesVideo": "The digital video system provides the video transmitter and antenna. The radio receiver is still needed.",
+        "digitalVtxSystemProvidesCamera": "The FPV camera is built into the selected digital video system.",
         "standaloneVideoComponentsSelected": "A standalone video transmitter, antenna, or radio receiver is already selected.",
         "digitalVtxSystemSelectedRemoveToSeparate": "A digital video system is selected. Remove it to pick these components separately."
       }
@@ -1277,5 +1278,13 @@
       "incompatible": "Incompatible part",
       "unavailable": "Unavailable part"
     }
+  },
+  "OfferPack": {
+    "lotOf": "{count, plural, one {Lot of one part} other {Lot of # parts}}",
+    "toBuy": "To buy: {packCount, plural, one {# lot} other {# lots}} of {packUnitCount}",
+    "lotPrice": "Lot price",
+    "unverified": "Lot content not verified: lot price, left out of the total.",
+    "unverifiedShort": "Unverified lot",
+    "excludedFromTotal": "Excluded from the total, lot content not verified: {categories}."
   }
 }

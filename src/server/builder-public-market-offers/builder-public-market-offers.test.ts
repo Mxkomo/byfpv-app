@@ -56,7 +56,23 @@ describe("read model des offres publiques", () => {
       affiliateUrlAvailable: true,
       isActive: true,
       updatedAt: "2026-07-31T10:00:00.000Z",
+      packUnitCount: null,
+      requiredUnitCount: 1,
     });
+  });
+
+  it("porte le contenu du lot et la quantité dont un build a besoin (hélices, moteurs)", () => {
+    expect(
+      mapBuilderPublicMarketOfferRow(
+        row({ pack_unit_count: 4, target_category: "propeller" }),
+      ),
+    ).toMatchObject({ packUnitCount: 4, requiredUnitCount: 4 });
+    expect(
+      mapBuilderPublicMarketOfferRow(row({ target_category: "motor" })),
+    ).toMatchObject({ packUnitCount: null, requiredUnitCount: 4 });
+    expect(
+      mapBuilderPublicMarketOfferRow(row({ target_category: "frame" })),
+    ).toMatchObject({ requiredUnitCount: 1 });
   });
 
   it("mappe une stack comme un bundle unique", () => {
@@ -366,6 +382,8 @@ describe("comparateur de prix multi-offres (getAllComponentMarketOffers)", () =>
         priceCurrency: "EUR",
         affiliateUrl: "https://affiliate.example.test/offer",
         availability: "in-stock",
+        packUnitCount: null,
+        requiredUnitCount: 1,
       },
     ]);
   });

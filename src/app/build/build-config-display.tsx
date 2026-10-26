@@ -28,11 +28,12 @@ export async function BuildConfigDisplay({
   build: SavedBuilderConfiguration;
   catalogs: BuilderCatalogs;
 }) {
-  const [t, tResult, tCategories, tSpec] = await Promise.all([
+  const [t, tResult, tCategories, tSpec, tPack] = await Promise.all([
     getTranslations("BuildConfigDisplay"),
     getTranslations("Builder.result"),
     getTranslations("Builder.categories"),
     getTranslations("SpecValue"),
+    getTranslations("OfferPack"),
   ]);
   const weightLabels = {
     unknown: tSpec("weightUnknown"),
@@ -62,6 +63,9 @@ export async function BuildConfigDisplay({
   });
   const unpricedCategories = result.lines
     .filter((line) => line.priceSource === "unavailable")
+    .map((line) => tCategories(line.slug));
+  const unverifiedPackCategories = result.lines
+    .filter((line) => line.priceSource === "unverified-pack")
     .map((line) => tCategories(line.slug));
   const statusLabel =
     result.status === "incomplete"
@@ -147,6 +151,13 @@ export async function BuildConfigDisplay({
               })}
             </p>
           ) : null}
+          {unverifiedPackCategories.length > 0 ? (
+            <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
+              {tPack("excludedFromTotal", {
+                categories: unverifiedPackCategories.join(", "),
+              })}
+            </p>
+          ) : null}
         </article>
       </section>
 
@@ -178,8 +189,22 @@ export async function BuildConfigDisplay({
                       {tResult("line.subtotalPrice")}
                     </dt>
                     <dd className="mt-1 font-semibold text-[var(--byfpv-text)]">
-                      {formatNullableComponentPrice(line.subtotalPriceCents, unknownPrice, locale)}
+                      {line.purchase?.kind === "unverified-pack"
+                        ? tPack("unverifiedShort")
+                        : formatNullableComponentPrice(line.subtotalPriceCents, unknownPrice, locale)}
                     </dd>
+                    {line.purchase?.kind === "packs" ? (
+                      <p className="mt-1 text-xs leading-5 text-[var(--byfpv-muted)]">
+                        {tPack("toBuy", {
+                          packCount: line.purchase.packCount,
+                          packUnitCount: line.purchase.packUnitCount,
+                        })}
+                      </p>
+                    ) : line.purchase?.kind === "unverified-pack" ? (
+                      <p className="mt-1 text-xs leading-5 text-[var(--byfpv-muted)]">
+                        {tPack("unverified")}
+                      </p>
+                    ) : null}
                   </div>
                   <div>
                     <dt className="font-medium text-[var(--byfpv-muted)]">

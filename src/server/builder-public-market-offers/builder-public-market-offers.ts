@@ -16,6 +16,7 @@ import type {
 import {
   indexBestBuilderPublicMarketOffers,
 } from "../../features/builder/builder-public-market-offer";
+import { getBuilderRequiredUnitCount } from "../../features/builder/builder-quantities";
 
 const PublicOfferRowSchema = z
   .object({
@@ -33,6 +34,12 @@ const PublicOfferRowSchema = z
     affiliate_url: z.string().nullable(),
     updated_at: z.date(),
     target_is_active: z.boolean(),
+    // Parts sold for price_amount (propeller and motor lots); null when the
+    // listing doesn't say. Optional: bundle offers have no such column.
+    pack_unit_count: z.number().int().positive().nullable().optional(),
+    // The target's catalog category ("fc-esc-stack" for a bundle), to know
+    // how many parts one build needs from it. Null for a withdrawn target.
+    target_category: z.string().nullable().optional(),
   })
   .strict();
 
@@ -72,6 +79,8 @@ export type BuilderPublicComponentMarketOffer = Readonly<{
   priceCurrency: string | null;
   affiliateUrl: string | null;
   availability: BuilderPublicMarketOfferAvailability;
+  packUnitCount: number | null;
+  requiredUnitCount: number;
 }>;
 
 export class BuilderPublicMarketOffersError extends Error {
@@ -210,6 +219,8 @@ export function mapBuilderPublicMarketOfferRow(
     affiliateUrlAvailable: parsed.affiliateUrlAvailable,
     isActive: parsed.target_is_active,
     updatedAt: parsed.updated_at.toISOString(),
+    packUnitCount: parsed.pack_unit_count ?? null,
+    requiredUnitCount: getBuilderRequiredUnitCount(parsed.target_category),
   };
 }
 
@@ -308,6 +319,8 @@ export async function getAllComponentMarketOffers({
         priceCurrency: parsed.price_currency,
         affiliateUrl: parsed.affiliate_url,
         availability: parsed.availability,
+        packUnitCount: parsed.pack_unit_count ?? null,
+        requiredUnitCount: getBuilderRequiredUnitCount(parsed.target_category),
       }),
     )
     .sort(comparePriceAmounts);

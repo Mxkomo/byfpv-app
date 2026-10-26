@@ -302,16 +302,15 @@ const baseSelection: BuilderSelectionIds = {
 };
 
 // digital-vtx-system est mutuellement exclusif avec
-// video-transmitter/radio-receiver/video-antenna (voir
-// resolveDigitalVtxSystemDashboardSlot) : sélectionner l'un désactive les
-// autres. baseSelection choisit la voie "composants séparés" (VTX/RX) pour
-// pouvoir atteindre fpv-camera ; cette variante retire ces trois IDs pour
-// pouvoir atteindre digital-vtx-system sans déclencher le blocage
-// "standaloneVideoComponentsSelected".
+// video-transmitter/video-antenna (voir resolveDigitalVtxSystemDashboardSlot)
+// : sélectionner l'un désactive les autres. Le récepteur radio n'en fait pas
+// partie (toujours requis). baseSelection choisit la voie "composants
+// séparés" (VTX) pour pouvoir atteindre fpv-camera ; cette variante retire
+// le VTX et l'antenne pour pouvoir atteindre digital-vtx-system sans
+// déclencher le blocage "standaloneVideoComponentsSelected".
 const digitalVtxSelection: BuilderSelectionIds = {
   ...baseSelection,
   videoTransmitterId: "",
-  radioReceiverId: "",
   videoAntennaId: "",
 };
 
@@ -383,6 +382,54 @@ describe("getSelectionPageState — digital-vtx-system", () => {
     expect(option?.compatibilityStatus).toBe("missing-data");
     // missing-data reste sélectionnable, ce n'est pas un blocage dur.
     expect(option?.isCompatible).toBe(true);
+  });
+});
+
+describe("getSelectionPageState — avec un système vidéo numérique sélectionné", () => {
+  const withSystem = (system: typeof compatibleDigitalVtxSystem) => ({
+    selection: { ...digitalVtxSelection, digitalVtxSystemId: system.id },
+    catalogs: { ...catalogs, digitalVtxSystems: [system] },
+  });
+
+  it("garde le récepteur radio sélectionnable : il reste requis", () => {
+    const state = getSelectionPageState({
+      slug: "radio-receiver",
+      ...withSystem(compatibleDigitalVtxSystem),
+      t: testFrenchCompatTranslator,
+    });
+    expect(state.isDisabled).toBe(false);
+  });
+
+  it("désactive la caméra FPV quand le système l'intègre, avec ce motif", () => {
+    const integrated = {
+      ...compatibleDigitalVtxSystem,
+      specifications: { ...compatibleDigitalVtxSystem.specifications, includes_camera: true },
+    };
+    const state = getSelectionPageState({
+      slug: "fpv-camera",
+      ...withSystem(integrated),
+      t: testFrenchCompatTranslator,
+    });
+    expect(state.isDisabled).toBe(true);
+    expect(state.message).toContain("intégrée au système vidéo numérique");
+
+    // Intégration inconnue : jamais présentée comme intégrée.
+    expect(
+      getSelectionPageState({
+        slug: "fpv-camera",
+        ...withSystem(compatibleDigitalVtxSystem),
+        t: testFrenchCompatTranslator,
+      }).message ?? "",
+    ).not.toContain("intégrée au système vidéo numérique");
+  });
+
+  it("désactive toujours l'émetteur vidéo et l'antenne séparés", () => {
+    for (const slug of ["video-transmitter", "video-antenna"] as const) {
+      expect(
+        getSelectionPageState({ slug, ...withSystem(compatibleDigitalVtxSystem), t: testFrenchCompatTranslator })
+          .isDisabled,
+      ).toBe(true);
+    }
   });
 });
 

@@ -38,7 +38,69 @@ export type BuilderPublicMarketOffer = Readonly<{
   affiliateUrlAvailable: boolean;
   isActive: boolean;
   updatedAt: string;
+  /** Individual parts sold for priceCents (a propeller listing "2 paires" is
+   * 4). Null when the listing doesn't say: never guessed. Omitted = null. */
+  packUnitCount?: number | null;
+  /** Parts one build needs from the offer's category (4 propellers, 4
+   * motors, 1 of anything else). Omitted = 1. */
+  requiredUnitCount?: number;
 }>;
+
+/**
+ * What buying an offer means for one build:
+ * - "single": the build needs one part, the offer's price is that part's;
+ * - "packs": the build needs several parts and the offer's lot size is
+ *   known — packCount lots of packUnitCount parts, costCents in total;
+ * - "unverified-pack": several parts needed but the lot's content is
+ *   unknown, so no cost for the build can be computed from it (shown, never
+ *   added to a total);
+ * - null: no offer or no known price.
+ */
+export type BuilderPublicMarketOfferPurchase =
+  | Readonly<{ kind: "single"; costCents: number }>
+  | Readonly<{
+      kind: "packs";
+      packUnitCount: number;
+      packCount: number;
+      costCents: number;
+    }>
+  | Readonly<{ kind: "unverified-pack"; lotPriceCents: number }>;
+
+export function getBuilderPublicMarketOfferPurchase(
+  offer: Pick<
+    BuilderPublicMarketOffer,
+    "priceCents" | "packUnitCount" | "requiredUnitCount"
+  > | null | undefined,
+): BuilderPublicMarketOfferPurchase | null {
+  if (!offer || offer.priceCents === null) return null;
+
+  const requiredUnitCount = offer.requiredUnitCount ?? 1;
+  if (requiredUnitCount <= 1) {
+    return { kind: "single", costCents: offer.priceCents };
+  }
+
+  const packUnitCount = offer.packUnitCount ?? null;
+  if (packUnitCount === null || packUnitCount < 1) {
+    return { kind: "unverified-pack", lotPriceCents: offer.priceCents };
+  }
+
+  const packCount = Math.ceil(requiredUnitCount / packUnitCount);
+  return {
+    kind: "packs",
+    packUnitCount,
+    packCount,
+    costCents: offer.priceCents * packCount,
+  };
+}
+
+/** Cost of what one build needs from the offer, or null when it can't be
+ * known (no price, or a lot of unknown content). */
+function getPurchaseCostCents(offer: BuilderPublicMarketOffer) {
+  const purchase = getBuilderPublicMarketOfferPurchase(offer);
+  return purchase && purchase.kind !== "unverified-pack"
+    ? purchase.costCents
+    : null;
+}
 
 export function isExactBuilderPublicMarketOffer(
   offer: BuilderPublicMarketOffer | null | undefined,
@@ -140,6 +202,14 @@ export function selectBestBuilderPublicMarketOffer({
           availabilityRank(right.availability);
         if (availability !== 0) return availability;
 
+        // What the build pays: a propeller lot of known size beats a
+        // cheaper lot of unknown content, which can't be totalled at all.
+        const leftCost = getPurchaseCostCents(left);
+        const rightCost = getPurchaseCostCents(right);
+        if ((leftCost === null) !== (rightCost === null)) {
+          return compareNullableNumbers(leftCost, rightCost);
+        }
+
         const knownPrice = compareNullableNumbers(
           left.priceCents,
           right.priceCents,
@@ -153,6 +223,9 @@ export function selectBestBuilderPublicMarketOffer({
           right.totalPriceCents,
         );
         if (totalPrice !== 0) return totalPrice;
+
+        const cost = compareNullableNumbers(leftCost, rightCost);
+        if (cost !== 0) return cost;
 
         const productPrice = compareNullableNumbers(
           left.priceCents,
