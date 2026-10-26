@@ -15,6 +15,7 @@ import type {
 } from "../../features/builder/builder-public-market-offer";
 import {
   indexBestBuilderPublicMarketOffers,
+  isBuilderPublicMarketOfferReadTooLongAgo,
 } from "../../features/builder/builder-public-market-offer";
 import { getBuilderRequiredUnitCount } from "../../features/builder/builder-quantities";
 
@@ -249,7 +250,10 @@ export async function loadBuilderPublicMarketOffers({
   market: MarketCountryCode;
 }) {
   const rows = await repository.loadForMarket(market);
+  const now = new Date();
   return rows.flatMap((row) => {
+    // Not re-read for over a week: never shown with its old price.
+    if (isBuilderPublicMarketOfferReadTooLongAgo(row.observed_at, now)) return [];
     try {
       return [mapBuilderPublicMarketOfferRow(row)];
     } catch (error) {
@@ -308,11 +312,14 @@ export async function getAllComponentMarketOffers({
   market: MarketCountryCode;
 }): Promise<readonly BuilderPublicComponentMarketOffer[]> {
   const rows = await repository.loadForTarget({ targetType, targetId, market });
+  const now = new Date();
   return rows
     .map(parseRow)
     .filter(
       (parsed) =>
-        parsed.target_is_active && parsed.availability !== "out-of-stock",
+        parsed.target_is_active &&
+        parsed.availability !== "out-of-stock" &&
+        !isBuilderPublicMarketOfferReadTooLongAgo(parsed.observed_at, now),
     )
     .map(
       (parsed): BuilderPublicComponentMarketOffer => ({
@@ -354,7 +361,11 @@ export async function loadBuilderPublicMarketOfferRedirectSource({
     targetId: parsed.target_id,
     market: parsed.market,
     currency: parsed.currency,
-    availability: parsed.availability,
+    // A listing not re-read for over a week is treated as gone: never a
+    // redirect to a page that may no longer exist.
+    availability: isBuilderPublicMarketOfferReadTooLongAgo(parsed.observed_at, new Date())
+      ? "out-of-stock"
+      : parsed.availability,
     affiliateUrl: parsed.affiliate_url,
     targetIsActive: parsed.target_is_active,
   };

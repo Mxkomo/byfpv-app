@@ -123,6 +123,24 @@ export function isBuilderPublicMarketOfferPriceFresh(
   );
 }
 
+/**
+ * An offer whose price hasn't been read for longer than the freshness window
+ * is no longer proposed anywhere (no price, no link): the daily refresh
+ * re-reads every listing, so a week without a successful read means the
+ * listing stopped answering (API errors, no price) even if it was never
+ * declared removed. Unknown read date (a caller that doesn't load it): kept.
+ * A later successful read brings the offer back by itself.
+ */
+export function isBuilderPublicMarketOfferReadTooLongAgo(
+  observedAt: string | Date | null | undefined,
+  now: Date,
+) {
+  if (observedAt === null || observedAt === undefined) return false;
+  const time = typeof observedAt === "string" ? Date.parse(observedAt) : observedAt.getTime();
+  if (Number.isNaN(time)) return false;
+  return now.getTime() - time > BUILDER_PUBLIC_MARKET_OFFER_PRICE_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+}
+
 export function isExactBuilderPublicMarketOffer(
   offer: BuilderPublicMarketOffer | null | undefined,
 ) {

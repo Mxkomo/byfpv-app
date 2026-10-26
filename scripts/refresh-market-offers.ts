@@ -265,6 +265,14 @@ async function recordRefreshOutcome(
   return change;
 }
 
+async function markOfferObserved(sql: Sql, offer: OfferRow) {
+  if (offer.kind === "component") {
+    await sql`update public.component_market_offers set current_observed_at = now() where id = ${offer.id}`;
+  } else {
+    await sql`update public.component_bundle_market_offers set current_observed_at = now() where id = ${offer.id}`;
+  }
+}
+
 function executeLabel(execute: boolean) {
   return execute ? "" : "serait ";
 }
@@ -370,6 +378,13 @@ async function main() {
           console.info(
             `[${offer.slug}] ${formatPrice(offer.priceAmount, offer.priceCurrency)} (inchangé)`,
           );
+          // A successful read is an observation even when the price didn't
+          // move: current_observed_at is what the site's 7-day freshness rule
+          // reads (BUILDER_PUBLIC_MARKET_OFFER_PRICE_MAX_AGE_DAYS). Skipping
+          // it left 82 offers read fine every day looking 2–5 weeks old.
+          if (cli.execute) {
+            await markOfferObserved(sql, offer);
+          }
           continue;
         }
 

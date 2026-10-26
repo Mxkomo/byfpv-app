@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   getAllComponentMarketOffers,
+  loadBuilderPublicMarketOfferRedirectSource,
   loadBuilderPublicMarketOffers,
   mapBuilderPublicMarketOfferRow,
   type BuilderPublicMarketOfferRow,
@@ -395,5 +396,94 @@ describe("comparateur de prix multi-offres (getAllComponentMarketOffers)", () =>
         requiredUnitCount: 1,
       },
     ]);
+  });
+});
+
+describe("offres non relues depuis plus de 7 jours : jamais proposées avec leur vieux prix", () => {
+  const now = new Date("2026-10-26T12:00:00.000Z");
+  const fresh = row({
+    offer_id: "11111111-1111-4111-8111-111111111111",
+    external_product_id: "fresh",
+    observed_at: new Date("2026-10-25T05:00:00.000Z"),
+  });
+  const old = row({
+    offer_id: "44444444-4444-4444-8444-444444444444",
+    external_product_id: "old",
+    observed_at: new Date("2026-10-18T11:00:00.000Z"),
+  });
+  const unknownReadDate = row({
+    offer_id: "55555555-5555-4555-8555-555555555555",
+    external_product_id: "unknown-read-date",
+  });
+  const repository: BuilderPublicMarketOffersRepository = {
+    async loadForMarket() {
+      return [fresh, old, unknownReadDate];
+    },
+    async loadRedirectSource(id) {
+      return [fresh, old].filter((candidate) => candidate.offer_id === id);
+    },
+    async loadForTarget() {
+      return [fresh, old, unknownReadDate];
+    },
+  };
+
+  it("absentes du Builder, du catalogue et du comparateur ; une date inconnue est gardée", async () => {
+    vi.useFakeTimers({ now });
+    try {
+      expect((await loadBuilderPublicMarketOffers({ repository, market: "FR" })).map((offer) => offer.id)).toEqual([
+        fresh.offer_id,
+        unknownReadDate.offer_id,
+      ]);
+      expect(
+        (
+          await getAllComponentMarketOffers({
+            repository,
+            targetType: "component",
+            targetId: fresh.target_id,
+            market: "FR",
+          })
+        ).map((offer) => offer.externalProductId),
+      ).toEqual(expect.arrayContaining(["fresh", "unknown-read-date"]));
+      expect(
+        (
+          await getAllComponentMarketOffers({
+            repository,
+            targetType: "component",
+            targetId: fresh.target_id,
+            market: "FR",
+          })
+        ).map((offer) => offer.externalProductId),
+      ).not.toContain("old");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("jamais de redirection vers une annonce qu'on ne relit plus : traitée comme disparue", async () => {
+    vi.useFakeTimers({ now });
+    try {
+      expect(
+        (await loadBuilderPublicMarketOfferRedirectSource({ repository, offerId: old.offer_id }))?.availability,
+      ).toBe("out-of-stock");
+      expect(
+        (await loadBuilderPublicMarketOfferRedirectSource({ repository, offerId: fresh.offer_id }))?.availability,
+      ).not.toBe("out-of-stock");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("une relecture réussie la fait revenir d'elle-même", async () => {
+    vi.useFakeTimers({ now });
+    try {
+      const reread = { ...old, observed_at: new Date("2026-10-26T10:41:00.000Z") };
+      const offers = await loadBuilderPublicMarketOffers({
+        repository: { ...repository, loadForMarket: async () => [reread] },
+        market: "FR",
+      });
+      expect(offers.map((offer) => offer.id)).toEqual([old.offer_id]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
