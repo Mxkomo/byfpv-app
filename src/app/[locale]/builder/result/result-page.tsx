@@ -39,43 +39,13 @@ import { getSavedBuilderConfigurationNameValidationError } from "../saved-builde
 import { OpenAllOffersButton } from "../open-all-offers-button";
 import { VideoAntennaPolarizationNotice } from "../components/video-antenna-polarization-notice";
 import { createSpecValueLabels } from "../spec-value-labels";
+import { CHECK_ID_CATEGORY_SLUGS } from "../../../../features/builder/builder-check-categories";
 
 const SECONDARY_BUTTON_CLASSNAME =
   "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent-text)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
 const PANEL_CLASSNAME =
   "rounded-[18px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 shadow-lg sm:p-5";
 
-// Category-pair names for each compatibility check id, resolved via
-// Builder.categories at render time. Kept here rather than in
-// builder-result.ts (which still returns a French check.label used as a
-// fallback) to avoid touching that heavily-tested core module for a purely
-// cosmetic label — see project_byfpv-i18n-translation-rollout memory.
-const CHECK_ID_CATEGORY_SLUGS: Record<string, string[]> = {
-  "frame-propeller": ["frame", "propeller"],
-  "frame-motor": ["frame", "motor"],
-  "motor-propeller": ["motor", "propeller"],
-  "motor-battery": ["motor", "battery"],
-  "frame-fpv-camera": ["frame", "fpv-camera"],
-  "battery-fc-esc-stack": ["battery", "fc-esc-stack"],
-  "battery-esc": ["battery", "esc"],
-  "battery-flight-controller": ["battery", "flight-controller"],
-  "esc-flight-controller": ["esc", "flight-controller"],
-  "flight-controller-radio-receiver": ["flight-controller", "radio-receiver"],
-  "battery-video-transmitter": ["battery", "video-transmitter"],
-  "flight-controller-radio-receiver-video-transmitter": [
-    "flight-controller",
-    "radio-receiver",
-    "video-transmitter",
-  ],
-  "flight-controller-radio-receiver-video-transmitter-gps-module": [
-    "flight-controller",
-    "radio-receiver",
-    "video-transmitter",
-    "gps-module",
-  ],
-  "video-transmitter-fpv-camera": ["video-transmitter", "fpv-camera"],
-  "video-transmitter-video-antenna": ["video-transmitter", "video-antenna"],
-};
 
 export function ResultLineCard({
   line,

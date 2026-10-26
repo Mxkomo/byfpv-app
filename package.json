@@ -46,7 +46,8 @@
     "public-component-market-offers:smoke": "vitest run --config vitest.public-component-market-offers-smoke.config.ts",
     "propeller-publication-withdrawal:smoke": "vitest run --config vitest.propeller-publication-withdrawal-smoke.config.ts",
     "motor-publication-withdrawal:smoke": "vitest run --config vitest.motor-publication-withdrawal-smoke.config.ts",
-    "market-offers:refresh": "npx tsx scripts/refresh-market-offers.ts"
+    "market-offers:refresh": "npx tsx scripts/refresh-market-offers.ts",
+    "reference-builds:check": "vitest run --config vitest.reference-builds-check.config.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",

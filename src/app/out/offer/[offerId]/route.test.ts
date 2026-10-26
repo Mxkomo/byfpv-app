@@ -162,3 +162,64 @@ describe("GET handler config failure", () => {
     expect(result.status).toBe(404);
   });
 });
+
+describe("GET /out/offer/[offerId]?from= — retour à la page d'origine", () => {
+  beforeEach(() => {
+    getBuilderPublicMarketOffersRuntime.mockReset();
+    getActiveMarketCountryCode.mockReset().mockResolvedValue("FR");
+  });
+
+  function runtimeWith(rows: BuilderPublicMarketOfferRow[]) {
+    getBuilderPublicMarketOffersRuntime.mockReturnValue({
+      repository: {
+        async loadForMarket() {
+          return [];
+        },
+        async loadRedirectSource(id: string) {
+          return id === offerId ? rows : [];
+        },
+        async loadForTarget() {
+          return [];
+        },
+      },
+    });
+  }
+
+  async function get(query: string) {
+    const { GET } = await import("./route");
+    return GET(new Request(`https://byfpv.test/out/offer/${offerId}${query}`), {
+      params: Promise.resolve({ offerId }),
+    });
+  }
+
+  it("une offre disparue renvoie vers la page du build avec un avis, jamais vers une impasse", async () => {
+    runtimeWith([row({ availability_status: "unavailable" })]);
+
+    const result = await get("?from=%2Fbuilds%2Fdrone-fpv-5-pouces");
+
+    expect(result.status).toBe(303);
+    expect(result.headers.get("location")).toBe(
+      "https://byfpv.test/builds/drone-fpv-5-pouces?offre=indisponible",
+    );
+  });
+
+  it("une offre inconnue aussi", async () => {
+    runtimeWith([]);
+    const result = await get("?from=%2Fen%2Fbuilds%2F5-inch");
+    expect(result.headers.get("location")).toBe("https://byfpv.test/en/builds/5-inch?offre=indisponible");
+  });
+
+  it("refuse toute destination hors site : réponse d'origine", async () => {
+    runtimeWith([row({ availability_status: "unavailable" })]);
+    for (const from of ["https%3A%2F%2Fevil.example%2F", "%2F%2Fevil.example", "%2F%5Cevil.example"]) {
+      const result = await get(`?from=${from}`);
+      expect(result.status, from).toBe(410);
+      expect(result.headers.get("location"), from).toBeNull();
+    }
+  });
+
+  it("sans from : comportement inchangé", async () => {
+    runtimeWith([row({ availability_status: "unavailable" })]);
+    expect((await get("")).status).toBe(410);
+  });
+});

@@ -908,6 +908,7 @@
     "closeMenu": "Fermer le menu",
     "nav": {
       "builder": "Builder",
+      "referenceBuilds": "Builds",
       "components": "Composants",
       "savedConfigurations": "Configurations",
       "community": "Communauté"
@@ -1287,5 +1288,45 @@
     "unverified": "Contenu du lot non vérifié : prix du lot, exclu du total.",
     "unverifiedShort": "Lot non vérifié",
     "excludedFromTotal": "Exclu du total, contenu du lot non vérifié : {categories}."
+  },
+  "ReferenceBuilds": {
+    "index": {
+      "metaTitle": "Builds FPV de référence : listes de pièces vérifiées | ByFPV",
+      "metaDescription": "Builds de drone FPV de référence : composants vérifiés compatibles par le moteur ByFPV, prix d’annonce relevés chaque jour, à ouvrir dans le Builder pour les adapter.",
+      "eyebrow": "Builds de référence",
+      "title": "Builds FPV de référence",
+      "intro": "Des listes de pièces complètes, validées par un pilote, vérifiées par le moteur de compatibilité et chiffrées avec les offres du jour. Ouvre-les dans le Builder pour les adapter.",
+      "empty": "Aucun build de référence publié pour le moment.",
+      "viewBuild": "Voir le build"
+    },
+    "page": {
+      "eyebrow": "Build de référence",
+      "notIncluded": "Non inclus : radiocommande, lunettes, chargeur.",
+      "reviewedOn": "Liste de pièces validée le {date}.",
+      "statusHealthy": "Prix à jour : chaque composant a une offre dont le prix a été relevé il y a moins de 7 jours.",
+      "statusPartial": "Certains composants n’ont pas d’offre au prix vérifiable aujourd’hui : le total n’est pas affiché.",
+      "statusUnderReview": "Ce build est en cours de mise à jour : un composant n’est plus au catalogue ou n’est plus vérifié strictement compatible. Aucun total n’est affiché.",
+      "offerUnavailableNotice": "L’offre que tu as ouverte n’est plus disponible. Les prix ci-dessous sont recalculés à chaque visite.",
+      "total": "Total indicatif",
+      "totalNotice": "Prix d’annonce relevés il y a moins de 7 jours, hors frais de port et hors options.",
+      "partialSubtotal": "Sous-total partiel ({priced}/{required} composants)",
+      "partialSubtotalNotice": "Ce n’est pas le prix du build : les composants sans prix vérifiable n’y sont pas.",
+      "compatibility": "Compatibilité",
+      "compatibilityVerdict": "{compatible}/{total} contrôles compatibles",
+      "checksDetails": "Voir les contrôles",
+      "components": "Composants",
+      "optional": "Option, hors total",
+      "lineStale": "Dernier prix relevé le {date} : à confirmer",
+      "lineNoOffer": "Pas d’offre disponible actuellement",
+      "lineNoLink": "Prix indicatif, pas de lien marchand",
+      "viewOffer": "Voir l’offre",
+      "viewDetails": "Fiche du composant",
+      "why": "Pourquoi ces choix",
+      "openInBuilder": "Ouvrir dans le Builder",
+      "openInBuilderNotice": "Ouvre ce build dans le Builder pour l’adapter : tu pourras l’importer à la place de ta configuration en cours.",
+      "allBuilds": "Tous les builds de référence",
+      "ogSubtitle": "Build de référence · composants vérifiés compatibles"
+    },
+    "builds": {}
   }
 }

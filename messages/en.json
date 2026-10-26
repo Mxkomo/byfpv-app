@@ -908,6 +908,7 @@
     "closeMenu": "Close menu",
     "nav": {
       "builder": "Builder",
+      "referenceBuilds": "Builds",
       "components": "Components",
       "savedConfigurations": "My builds",
       "community": "Community"
@@ -1287,5 +1288,45 @@
     "unverified": "Lot content not verified: lot price, left out of the total.",
     "unverifiedShort": "Unverified lot",
     "excludedFromTotal": "Excluded from the total, lot content not verified: {categories}."
+  },
+  "ReferenceBuilds": {
+    "index": {
+      "metaTitle": "Reference FPV builds: verified part lists | ByFPV",
+      "metaDescription": "Reference FPV drone builds: parts checked compatible by the ByFPV engine, listing prices read daily, ready to open in the Builder and adapt.",
+      "eyebrow": "Reference builds",
+      "title": "Reference FPV builds",
+      "intro": "Complete part lists, validated by a pilot, checked by the compatibility engine and priced with today’s offers. Open them in the Builder to adapt them.",
+      "empty": "No reference build published yet.",
+      "viewBuild": "View the build"
+    },
+    "page": {
+      "eyebrow": "Reference build",
+      "notIncluded": "Not included: radio transmitter, goggles, charger.",
+      "reviewedOn": "Part list validated on {date}.",
+      "statusHealthy": "Prices up to date: every part has an offer whose price was read less than 7 days ago.",
+      "statusPartial": "Some parts have no offer with a verifiable price today: the total isn’t shown.",
+      "statusUnderReview": "This build is being updated: a part is no longer in the catalog or no longer checked strictly compatible. No total is shown.",
+      "offerUnavailableNotice": "The offer you opened is no longer available. The prices below are recomputed on every visit.",
+      "total": "Indicative total",
+      "totalNotice": "Listing prices read less than 7 days ago, shipping and options excluded.",
+      "partialSubtotal": "Partial subtotal ({priced}/{required} parts)",
+      "partialSubtotalNotice": "This isn’t the build’s price: parts without a verifiable price are left out.",
+      "compatibility": "Compatibility",
+      "compatibilityVerdict": "{compatible}/{total} checks compatible",
+      "checksDetails": "See the checks",
+      "components": "Parts",
+      "optional": "Optional, not in the total",
+      "lineStale": "Last price read on {date}: to be confirmed",
+      "lineNoOffer": "No offer available right now",
+      "lineNoLink": "Indicative price, no merchant link",
+      "viewOffer": "View offer",
+      "viewDetails": "Part details",
+      "why": "Why these parts",
+      "openInBuilder": "Open in the Builder",
+      "openInBuilderNotice": "Open this build in the Builder to adapt it: you’ll be able to import it in place of your current configuration.",
+      "allBuilds": "All reference builds",
+      "ogSubtitle": "Reference build · parts checked compatible"
+    },
+    "builds": {}
   }
 }

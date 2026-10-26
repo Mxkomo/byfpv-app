@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getLocalizedAlternates } from "./alternates";
+import { getLocalizedAlternates, getLocalizedAlternatesForPaths } from "./alternates";
 
 describe("getLocalizedAlternates", () => {
   it("la version FR est canonique sur elle-même, sans préfixe", () => {
@@ -25,5 +25,21 @@ describe("getLocalizedAlternates", () => {
       canonical: "/en",
       languages: { fr: "/", en: "/en", "x-default": "/" },
     });
+  });
+});
+
+describe("getLocalizedAlternatesForPaths", () => {
+  const paths = { fr: "/builds/drone-fpv-5-pouces", en: "/builds/5-inch-fpv-build" };
+
+  it("chaque langue est canonique sur son propre chemin traduit", () => {
+    expect(getLocalizedAlternatesForPaths("fr", paths)).toEqual({
+      canonical: "/builds/drone-fpv-5-pouces",
+      languages: {
+        fr: "/builds/drone-fpv-5-pouces",
+        en: "/en/builds/5-inch-fpv-build",
+        "x-default": "/builds/drone-fpv-5-pouces",
+      },
+    });
+    expect(getLocalizedAlternatesForPaths("en", paths).canonical).toBe("/en/builds/5-inch-fpv-build");
   });
 });

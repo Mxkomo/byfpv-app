@@ -26,3 +26,24 @@ export function getLocalizedAlternates(
     },
   };
 }
+
+/**
+ * Same as getLocalizedAlternates, for a page whose path differs per language
+ * (a reference build's slug is translated): each version is canonical on its
+ * own path, declares every language's path, and x-default points at the
+ * default locale's.
+ */
+export function getLocalizedAlternatesForPaths(
+  locale: string,
+  pathnamesByLocale: Readonly<Record<string, string>>,
+): NonNullable<Metadata["alternates"]> {
+  const pathFor = (language: string) =>
+    getLocalizedPathname(language, pathnamesByLocale[language] ?? "/");
+  return {
+    canonical: pathFor(locale),
+    languages: {
+      ...Object.fromEntries(routing.locales.map((language) => [language, pathFor(language)])),
+      "x-default": pathFor(routing.defaultLocale),
+    },
+  };
+}

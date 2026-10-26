@@ -105,6 +105,12 @@ export default async function RootLayout({
                       {t("nav.builder")}
                     </Link>
                     <Link
+                      href={getLocalizedPathname(locale, "/builds")}
+                      className={NAV_LINK_CLASSNAME}
+                    >
+                      {t("nav.referenceBuilds")}
+                    </Link>
+                    <Link
                       href={getLocalizedPathname(locale, "/components")}
                       className={NAV_LINK_CLASSNAME}
                     >

@@ -6,6 +6,8 @@ import { SITE_URL } from "../lib/site-url";
 import { getLocalizedPathname } from "../i18n/pathnames";
 import { routing } from "../i18n/routing";
 import { SELECTABLE_COMPONENT_ROUTE_SLUGS } from "./[locale]/builder/builder-selection-adapters";
+import { REFERENCE_BUILDS_INDEX_PATH } from "../features/reference-builds/reference-builds";
+import { referenceBuildEntries } from "../features/reference-builds/reference-builds-sitemap";
 
 // Régénéré au plus une fois par heure : le catalogue change au plus
 // quelques fois par jour, les posts plus souvent mais sans urgence.
@@ -17,6 +19,7 @@ const STATIC_PATHS = [
   "/builder/catalog",
   "/components",
   "/community",
+  REFERENCE_BUILDS_INDEX_PATH,
   "/builder/select/fc-esc-stack",
   ...SELECTABLE_COMPONENT_ROUTE_SLUGS.map((slug) => `/builder/select/${slug}`),
 ];
@@ -96,6 +99,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = STATIC_PATHS.flatMap((path) =>
     localizedEntries(path),
   );
+
+  entries.push(...referenceBuildEntries());
 
   for (const component of components.data ?? []) {
     const category = Array.isArray(component.component_categories)
