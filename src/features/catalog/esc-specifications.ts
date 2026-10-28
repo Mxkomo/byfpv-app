@@ -28,7 +28,10 @@ export const EscSpecificationsSchema = z
     esc_type: nonEmptyText("esc_type"),
     motor_output_count: positiveInteger("motor_output_count"),
     continuous_current_amps: positiveNumber("continuous_current_amps"),
-    burst_current_amps: positiveNumber("burst_current_amps"),
+    // Nullable : certains fabricants et revendeurs ne donnent que le courant
+    // continu (JHEMCU GHF405AIO-HD : « 40A », aucune rafale publiée).
+    // Affichage uniquement, non consommé par une vérification.
+    burst_current_amps: positiveNumber("burst_current_amps").nullable(),
     min_battery_cells: positiveInteger("min_battery_cells"),
     max_battery_cells: positiveInteger("max_battery_cells"),
     mount_pattern_mm: nonEmptyText("mount_pattern_mm"),
@@ -37,8 +40,8 @@ export const EscSpecificationsSchema = z
     // d'alimentation sur leur propre page officielle (Holybro précise même
     // que le fil batterie doit être soudé, suggérant l'absence de
     // connecteur pré-installé) — aucune valeur inventée plutôt que de
-    // bloquer l'import. Non consommé par une vérification de
-    // compatibilité.
+    // bloquer l'import. Consommé par checkBatteryConnectorCompatibility,
+    // qui ne se prononce que si la valeur est connue et reconnue.
     power_connector_type: nonEmptyText("power_connector_type").nullable(),
     // Nullable : non documenté par certains fabricants (ex. Diatone Mamba
     // F55, absent de la page officielle diatone.us et des revendeurs) —
@@ -48,8 +51,9 @@ export const EscSpecificationsSchema = z
   .strict()
   .refine(
     (specifications) =>
+      specifications.burst_current_amps === null ||
       specifications.burst_current_amps >=
-      specifications.continuous_current_amps,
+        specifications.continuous_current_amps,
     {
       message:
         "burst_current_amps doit être supérieur ou égal à continuous_current_amps.",

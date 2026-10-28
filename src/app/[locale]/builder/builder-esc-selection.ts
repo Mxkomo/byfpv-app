@@ -139,8 +139,10 @@ export function getEscSummaryValues(esc: CatalogEsc) {
     model: esc.model,
     type: esc.specifications.esc_type,
     current:
-      `${esc.specifications.continuous_current_amps} A continu / ` +
-      `${esc.specifications.burst_current_amps} A burst`,
+      esc.specifications.burst_current_amps === null
+        ? `${esc.specifications.continuous_current_amps} A continu`
+        : `${esc.specifications.continuous_current_amps} A continu / ` +
+          `${esc.specifications.burst_current_amps} A burst`,
     batteryRange: formatCellRange(
       esc.specifications.min_battery_cells,
       esc.specifications.max_battery_cells,

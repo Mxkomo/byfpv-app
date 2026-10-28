@@ -439,7 +439,11 @@ function evaluateNumberDifference(
 ) {
   if (typeof humanValue !== "number" || !extracted) return;
   const parsed = EscSpecificationsSchema.shape[field].safeParse(extracted.value);
-  if (!parsed.success || normalizeNumber(humanValue) === normalizeNumber(parsed.data)) {
+  if (
+    !parsed.success ||
+    parsed.data === null ||
+    normalizeNumber(humanValue) === normalizeNumber(parsed.data)
+  ) {
     return;
   }
   addUniqueIssue(

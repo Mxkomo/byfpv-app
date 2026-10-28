@@ -476,7 +476,7 @@ export function createEscPublicationParsedFormPrefill(
     continuous_current_amps: numeric(
       specifications?.continuous_current_amps,
     ),
-    burst_current_amps: numeric(specifications?.burst_current_amps),
+    burst_current_amps: numeric(specifications?.burst_current_amps ?? undefined),
     min_battery_cells: numeric(specifications?.min_battery_cells),
     max_battery_cells: numeric(specifications?.max_battery_cells),
     mount_pattern_mm: specifications?.mount_pattern_mm ?? "",

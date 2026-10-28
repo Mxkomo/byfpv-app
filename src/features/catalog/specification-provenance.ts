@@ -5,7 +5,24 @@
 
 export type SpecificationProvenanceEntry =
   | { provenance: "unsourced"; justification: string | null }
-  | { provenance: "erratum"; erratumId: string; proofUrl: string; proofQuote: string };
+  | { provenance: "erratum"; erratumId: string; proofUrl: string; proofQuote: string }
+  // Read on retailer pages only, the manufacturer publishing nothing for
+  // this exact product: a sourced value the engine may use, with every
+  // source kept.
+  | { provenance: "retailer"; sources: readonly RetailerSource[] };
+
+export type RetailerSource = Readonly<{ url: string; quote: string }>;
+
+function parseRetailerSources(raw: unknown): RetailerSource[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const sources = raw.flatMap((item) => {
+    const source = item as Record<string, unknown> | null;
+    return typeof source?.url === "string" && typeof source.quote === "string"
+      ? [{ url: source.url, quote: source.quote }]
+      : [];
+  });
+  return sources.length === raw.length ? sources : null;
+}
 
 export type SpecificationProvenance = Readonly<Record<string, SpecificationProvenanceEntry>>;
 
@@ -23,6 +40,9 @@ export function parseSpecificationProvenance(raw: unknown): SpecificationProvena
       typeof entry.proofQuote === "string"
     ) {
       entries.push([field, { provenance: "erratum", erratumId: entry.erratumId, proofUrl: entry.proofUrl, proofQuote: entry.proofQuote }]);
+    } else if (entry?.provenance === "retailer") {
+      const sources = parseRetailerSources(entry.sources);
+      if (sources) entries.push([field, { provenance: "retailer", sources }]);
     }
   }
   return Object.fromEntries(entries) as SpecificationProvenance;

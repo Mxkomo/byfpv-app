@@ -86,7 +86,7 @@ export type EscProviderProductPublicationDraft = {
     esc_type: DraftField<string>;
     motor_output_count: DraftField<number>;
     continuous_current_amps: DraftField<number>;
-    burst_current_amps: DraftField<number>;
+    burst_current_amps: DraftField<number | null>;
     min_battery_cells: DraftField<number>;
     max_battery_cells: DraftField<number>;
     mount_pattern_mm: DraftField<string>;
@@ -265,7 +265,7 @@ function validateRelatedOverrides(
       overrides.burst_current_amps,
     );
 
-    if (burst < continuous) {
+    if (burst !== null && burst < continuous) {
       throw new ProviderPublicationDraftError(
         "invalid-input",
         "burst_current_amps must be greater than or equal to continuous_current_amps.",

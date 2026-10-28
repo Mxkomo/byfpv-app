@@ -33,7 +33,7 @@ export type FcEscStackComparisonItem = Readonly<{
     escType: string;
     motorOutputCount: number;
     continuousCurrentAmps: number;
-    burstCurrentAmps: number;
+    burstCurrentAmps: number | null;
     firmware: string;
     powerConnectorType: string | null;
     weightGrams: number | null;
@@ -222,7 +222,8 @@ const FC_ESC_STACK_COMPARISON_ROWS: FcEscStackComparisonRowDefinition[] = [
   },
   {
     key: "esc-burst-current",
-    getValue: (item) => `${item.esc.burstCurrentAmps} A`,
+    getValue: (item) =>
+      item.esc.burstCurrentAmps === null ? "—" : `${item.esc.burstCurrentAmps} A`,
   },
   {
     key: "esc-firmware",

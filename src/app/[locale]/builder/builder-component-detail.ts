@@ -328,7 +328,12 @@ export function getBuilderComponentSpecificationRows(
         row("type", "type", spec.esc_type),
         row("motor-outputs", "motorOutputs", spec.motor_output_count),
         row("continuous-current", "continuousCurrent", `${spec.continuous_current_amps} A`),
-        row("burst-current", "burstCurrent", `${spec.burst_current_amps} A`),
+        // Null burst (not published): the row is left out.
+        row(
+          "burst-current",
+          "burstCurrent",
+          spec.burst_current_amps === null ? null : `${spec.burst_current_amps} A`,
+        ),
         row("battery-range", "batteryRange", formatCellRange(spec.min_battery_cells, spec.max_battery_cells)),
         row("mount-pattern", "mount", `${spec.mount_pattern_mm} mm`),
         row("firmware", "firmware", spec.firmware),

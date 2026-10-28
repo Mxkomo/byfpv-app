@@ -381,7 +381,7 @@ const escShape = {
   continuous_current_amps: optionalNumericText(
     EscSpecificationsSchema.shape.continuous_current_amps,
   ),
-  burst_current_amps: optionalNumericText(
+  burst_current_amps: optionalNullableNumericText(
     EscSpecificationsSchema.shape.burst_current_amps,
   ),
   min_battery_cells: optionalNumericText(
@@ -663,7 +663,9 @@ export const EscPublicationFormPublishSchema = EscPublicationFormSchema.required
   esc_weight_grams: true,
 })
   .refine(
-    (value) => value.burst_current_amps >= value.continuous_current_amps,
+    (value) =>
+      value.burst_current_amps === null ||
+      value.burst_current_amps >= value.continuous_current_amps,
     { path: ["burst_current_amps"], message: "Courant de pointe ESC invalide." },
   )
   .refine(

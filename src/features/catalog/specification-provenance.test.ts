@@ -32,3 +32,29 @@ describe("specification provenance", () => {
     expect(checkVideoTransmitterVideoAntennaCompatibility(vtx, erratumBand as never).verdict).toBe("compatible");
   });
 });
+
+describe("provenance revendeur", () => {
+  const sources = [
+    { url: "https://example.test/a", quote: "40A" },
+    { url: "https://example.test/b", quote: "2S-6S" },
+  ];
+
+  it("garde les sources et reste une valeur utilisable par le moteur", () => {
+    const provenance = parseSpecificationProvenance({
+      continuous_current_amps: { provenance: "retailer", sources },
+    });
+    expect(provenance.continuous_current_amps).toEqual({ provenance: "retailer", sources });
+    expect(
+      withUnsourcedAsMissing({ continuous_current_amps: 40 }, provenance).continuous_current_amps,
+    ).toBe(40);
+  });
+
+  it("ignore une entrée revendeur sans source valide", () => {
+    expect(
+      parseSpecificationProvenance({
+        a: { provenance: "retailer", sources: [] },
+        b: { provenance: "retailer", sources: [{ url: "x" }] },
+      }),
+    ).toEqual({});
+  });
+});

@@ -45,7 +45,7 @@ function ItemSpecifications({ draft }: { draft: FcEscStackPublicationDraft }) {
         <dl className="mt-3 grid grid-cols-2 gap-2 text-sm text-zinc-700">
           <dt>Type</dt><dd className="font-semibold">{escSpecifications?.esc_type}</dd>
           <dt>Courant continu</dt><dd className="font-semibold">{escSpecifications?.continuous_current_amps} A</dd>
-          <dt>Courant burst</dt><dd className="font-semibold">{escSpecifications?.burst_current_amps} A</dd>
+          <dt>Courant burst</dt><dd className="font-semibold">{escSpecifications?.burst_current_amps == null ? "Non communiqué" : `${escSpecifications.burst_current_amps} A`}</dd>
           <dt>Firmware</dt><dd className="font-semibold">{escSpecifications?.firmware}</dd>
         </dl>
       </article>
