@@ -59,6 +59,14 @@ function buildParams(
       .join(", ");
   }
 
+  if (Array.isArray(result.frameStackMountPatternsMm)) {
+    params.frameStackMountPatternsDisplay = (
+      result.frameStackMountPatternsMm as string[]
+    )
+      .map((pattern) => `${pattern} mm`)
+      .join(", ");
+  }
+
   if (Array.isArray(result.frameCameraWidthsMm)) {
     params.frameCameraWidthsDisplay = (result.frameCameraWidthsMm as number[])
       .map((width) => `${width} mm`)

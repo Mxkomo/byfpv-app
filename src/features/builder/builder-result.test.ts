@@ -836,6 +836,12 @@ describe("builder result compatibility checks — build avec stack FC+ESC native
     "flight-controller-radio-receiver-video-transmitter-gps-module",
     "video-transmitter-fpv-camera",
     "video-transmitter-video-antenna",
+    // Rules that only speak when both values are known — the fixtures
+    // carry them (30.5x30.5 stack on the frame, XT60 on battery and ESC).
+    // Absent: frame-duct-propeller (no ducts) and motor-shaft-propeller
+    // (5 mm shaft, not a press-fit micro motor).
+    "frame-fc-esc-stack",
+    "battery-connector-fc-esc-stack",
   ];
 
   it("agrège toutes les vérifications indépendantes du FC/ESC, pas seulement le contrôle batterie-stack", () => {

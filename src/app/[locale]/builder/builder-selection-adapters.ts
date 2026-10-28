@@ -32,6 +32,8 @@ import { checkFrameDigitalVtxSystemCompatibility } from "../../../features/compa
 import { checkFrameMotorCompatibility } from "../../../features/compatibility/frame-motor-compatibility";
 import { checkFramePropellerCompatibility } from "../../../features/compatibility/frame-propeller-compatibility";
 import { checkMotorPropellerCompatibility } from "../../../features/compatibility/motor-propeller-compatibility";
+import { checkFrameDuctPropellerCompatibility } from "../../../features/compatibility/frame-duct-propeller-compatibility";
+import { checkMotorShaftPropellerCompatibility } from "../../../features/compatibility/motor-shaft-propeller-compatibility";
 import {
   resolveCompatibilityMessage,
   type CompatTranslator,
@@ -562,17 +564,30 @@ export function getPropellerSelectionOptions({
       selectedFrame.specifications,
       propeller.specifications,
     );
-    const compatibilityStatus = classifyCompatibilityResult(compatibility);
+    // Ducted (whoop) frames only: null for every frame without ducts.
+    const ductCompatibility = checkFrameDuctPropellerCompatibility(
+      selectedFrame.specifications,
+      propeller.specifications,
+    );
+    const compatibilityStatus = aggregateCompatibilityStatuses([
+      classifyCompatibilityResult(compatibility),
+      ...(ductCompatibility ? [classifyCompatibilityResult(ductCompatibility)] : []),
+    ]);
     const isCompatible = compatibilityStatus !== "incompatible";
     const resolvedMessage = resolveCompatibilityMessage(t, compatibility);
+    const resolvedDuctMessage = ductCompatibility
+      ? resolveCompatibilityMessage(t, ductCompatibility)
+      : null;
 
     return optionForComponent({
       component: propeller,
       compatibilityStatus,
       isSelected: isCompatible && propeller.id === selectedPropellerId,
-      compatibilityMessages: [resolvedMessage],
-      incompatibilityMessages:
-        compatibilityStatus === "compatible" ? [] : [resolvedMessage],
+      compatibilityMessages: [resolvedMessage, ...(resolvedDuctMessage ? [resolvedDuctMessage] : [])],
+      incompatibilityMessages: [
+        classifyCompatibilityResult(compatibility) === "compatible" ? null : resolvedMessage,
+        ductCompatibility && !ductCompatibility.compatible ? resolvedDuctMessage : null,
+      ].filter((message): message is string => Boolean(message)),
       t,
       primaryDetails: [
         {
@@ -638,9 +653,15 @@ export function getMotorSelectionOptions({
       motor.specifications,
       selectedPropeller.specifications,
     );
+    // Null when the propeller's hole size is unknown.
+    const shaftCompatibility = checkMotorShaftPropellerCompatibility(
+      motor.specifications,
+      selectedPropeller.specifications,
+    );
     const compatibilityStatus = aggregateCompatibilityStatuses([
       classifyCompatibilityResult(frameCompatibility),
       classifyCompatibilityResult(propellerCompatibility),
+      ...(shaftCompatibility ? [classifyCompatibilityResult(shaftCompatibility)] : []),
     ]);
     const isCompatible = compatibilityStatus !== "incompatible";
     const resolvedFrameMessage = resolveCompatibilityMessage(t, frameCompatibility);
@@ -648,16 +669,24 @@ export function getMotorSelectionOptions({
       t,
       propellerCompatibility,
     );
+    const resolvedShaftMessage = shaftCompatibility
+      ? resolveCompatibilityMessage(t, shaftCompatibility)
+      : null;
     const incompatibilityMessages = [
       frameCompatibility.compatible ? null : resolvedFrameMessage,
       propellerCompatibility.compatible ? null : resolvedPropellerMessage,
+      shaftCompatibility && !shaftCompatibility.compatible ? resolvedShaftMessage : null,
     ].filter((message): message is string => Boolean(message));
 
     return optionForComponent({
       component: motor,
       compatibilityStatus,
       isSelected: isCompatible && motor.id === selectedMotorId,
-      compatibilityMessages: [resolvedFrameMessage, resolvedPropellerMessage],
+      compatibilityMessages: [
+        resolvedFrameMessage,
+        resolvedPropellerMessage,
+        ...(resolvedShaftMessage ? [resolvedShaftMessage] : []),
+      ],
       incompatibilityMessages,
       t,
       primaryDetails: [

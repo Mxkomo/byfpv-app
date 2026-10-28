@@ -1,7 +1,8 @@
 import type { CatalogFcEscStack } from "../../../features/catalog/get-fc-esc-stacks";
+import { checkBatteryConnectorCompatibility } from "../../../features/compatibility/battery-connector-compatibility";
 import { checkBatteryFcEscStackCompatibility } from "../../../features/compatibility/battery-fc-esc-stack-compatibility";
 import { checkEscFlightControllerCompatibility } from "../../../features/compatibility/esc-flight-controller-compatibility";
-import { normalizeMountPatternMm } from "../../../features/compatibility/normalize-mount-pattern";
+import { areMountPatternsEquivalent } from "../../../features/compatibility/normalize-mount-pattern";
 import {
   resolveCompatibilityMessage,
   type CompatTranslator,
@@ -68,8 +69,7 @@ export function evaluateFcEscStackCompatibility({
   // s'applique qu'aux stacks). Vérifiée séparément.
   if (
     stack.mountPatternMm !== undefined &&
-    normalizeMountPatternMm(stack.mountPatternMm) !==
-      normalizeMountPatternMm(fc.mount_pattern_mm)
+    !areMountPatternsEquivalent(stack.mountPatternMm, fc.mount_pattern_mm)
   ) {
     messages.push(t("Compat.FC_ESC_STACK_MOUNT_MISMATCH"));
   }
@@ -103,10 +103,8 @@ export function evaluateFcEscStackCompatibility({
   if (!frame) {
     hasMissingPrerequisite = true;
   } else if (
-    !frame.specifications.stack_mount_patterns_mm.some(
-      (pattern) =>
-        normalizeMountPatternMm(pattern) ===
-        normalizeMountPatternMm(stack.mountPatternMm),
+    !frame.specifications.stack_mount_patterns_mm.some((pattern) =>
+      areMountPatternsEquivalent(pattern, stack.mountPatternMm),
     )
   ) {
     messages.push(
@@ -138,6 +136,18 @@ export function evaluateFcEscStackCompatibility({
       hasMissingPrerequisite = true;
     } else if (!batteryResult.compatible) {
       messages.push(resolveCompatibilityMessage(t, batteryResult));
+    }
+  }
+
+  // Battery plug ↔ the stack ESC's lead or the AIO's soldered plug, only
+  // when both sides are known (null otherwise: no message, no block).
+  if (battery) {
+    const connectorResult = checkBatteryConnectorCompatibility(
+      battery.specifications.connector_type,
+      [esc.power_connector_type, fc.battery_connector],
+    );
+    if (connectorResult && !connectorResult.compatible) {
+      messages.push(resolveCompatibilityMessage(t, connectorResult));
     }
   }
 

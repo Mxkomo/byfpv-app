@@ -1246,7 +1246,15 @@
     "FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS": "The stack's motor output count is insufficient.",
     "DIGITAL_VTX_SYSTEM_MOUNT_PATTERN_FITS_FRAME": "The {systemMountPatternMm} mm pattern is accepted by the frame.",
     "DIGITAL_VTX_SYSTEM_MOUNT_PATTERN_NOT_SUPPORTED_BY_FRAME": "The {systemMountPatternMm} mm pattern is not accepted by the frame. Accepted patterns: {frameDigitalVtxMountPatternsDisplay}.",
-    "FRAME_DIGITAL_VTX_SYSTEM_COMPATIBILITY_MISSING_DATA": "The digital video system or frame mount pattern is not documented: compatibility cannot be verified."
+    "FRAME_DIGITAL_VTX_SYSTEM_COMPATIBILITY_MISSING_DATA": "The digital video system or frame mount pattern is not documented: compatibility cannot be verified.",
+    "BOARD_MOUNT_PATTERN_FITS_FRAME": "The frame takes the {boardMountPatternMm} mm mount.",
+    "BOARD_MOUNT_PATTERN_NOT_SUPPORTED_BY_FRAME": "The frame doesn't take the {boardMountPatternMm} mm mount. Supported mounts: {frameStackMountPatternsDisplay}.",
+    "PROPELLER_HOLE_FITS_MOTOR_SHAFT": "The {propellerShaftHoleMm} mm propeller hole matches the {motorShaftDiameterMm} mm motor shaft.",
+    "PROPELLER_HOLE_DIFFERS_FROM_MOTOR_SHAFT": "The {propellerShaftHoleMm} mm propeller hole doesn't match the {motorShaftDiameterMm} mm motor shaft.",
+    "PROPELLER_FITS_FRAME_DUCTS": "The {propellerDiameterMm} mm propeller matches the frame's {frameDuctDiameterMm} mm ducts.",
+    "PROPELLER_DOES_NOT_FIT_FRAME_DUCTS": "The {propellerDiameterMm} mm propeller doesn't match the frame's ducts, made for {frameDuctDiameterMm} mm propellers.",
+    "BATTERY_CONNECTOR_FITS": "The battery's {batteryConnector} plug fits the {deviceConnector} socket.",
+    "BATTERY_CONNECTOR_DIFFERS": "The battery's {batteryConnector} plug doesn't fit the {deviceConnector} socket."
   },
   "DigitalVtxSystem": {
     "proprietarySystemWarning": "Closed proprietary system — requires compatible {brand} goggles. Check your existing gear before buying."

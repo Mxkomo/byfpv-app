@@ -18,6 +18,10 @@ import type { CatalogVideoTransmitter } from "../catalog/video-transmitter-catal
 import type { CatalogFcEscStack } from "../catalog/get-fc-esc-stacks";
 import { checkBatteryEscCompatibility } from "../compatibility/battery-esc-compatibility";
 import { checkBatteryFcEscStackCompatibility } from "../compatibility/battery-fc-esc-stack-compatibility";
+import { checkBatteryConnectorCompatibility } from "../compatibility/battery-connector-compatibility";
+import { checkFrameBoardMountCompatibility } from "../compatibility/frame-board-mount-compatibility";
+import { checkFrameDuctPropellerCompatibility } from "../compatibility/frame-duct-propeller-compatibility";
+import { checkMotorShaftPropellerCompatibility } from "../compatibility/motor-shaft-propeller-compatibility";
 import { checkBatteryFlightControllerCompatibility } from "../compatibility/battery-flight-controller-compatibility";
 import { checkBatteryVideoTransmitterCompatibility } from "../compatibility/battery-video-transmitter-compatibility";
 import { checkEscFlightControllerCompatibility } from "../compatibility/esc-flight-controller-compatibility";
@@ -758,6 +762,19 @@ function buildCheck(
   };
 }
 
+/** A rule that only speaks when both of its values are known (the tinywhoop
+ * rules: board mount, shaft, duct, battery connector) returns null
+ * otherwise — no check at all rather than a "missing data" verdict, so a
+ * catalog item without the new fields keeps the verdict it had. */
+function buildOptionalCheck(
+  id: string,
+  label: string,
+  result: Parameters<typeof buildCheck>[2] | null,
+  t: CompatTranslator,
+): BuilderResultCompatibilityCheck[] {
+  return result ? [buildCheck(id, label, result, t)] : [];
+}
+
 /**
  * Un stack FC+ESC fournit ses propres snapshots de specs FC/ESC
  * (`fcEscStack.flightControllerSpecifications`/`escSpecifications`), à la
@@ -824,6 +841,52 @@ function getCompatibilityChecks(
       checkMotorPropellerCompatibility(
         components.motor.specifications,
         components.propeller.specifications,
+      ),
+      t,
+    ),
+    ...buildOptionalCheck(
+      "frame-duct-propeller",
+      "Frame - Hélice (conduits)",
+      checkFrameDuctPropellerCompatibility(
+        components.frame.specifications,
+        components.propeller.specifications,
+      ),
+      t,
+    ),
+    ...buildOptionalCheck(
+      "motor-shaft-propeller",
+      "Moteur - Hélice (arbre)",
+      checkMotorShaftPropellerCompatibility(
+        components.motor.specifications,
+        components.propeller.specifications,
+      ),
+      t,
+    ),
+    ...(components.fcEscStack
+      ? buildOptionalCheck(
+          "frame-fc-esc-stack",
+          "Frame - Stack FC + ESC",
+          checkFrameBoardMountCompatibility(
+            components.frame.specifications,
+            components.fcEscStack.mountPatternMm,
+          ),
+          t,
+        )
+      : buildOptionalCheck(
+          "frame-flight-controller",
+          "Frame - Contrôleur de vol",
+          checkFrameBoardMountCompatibility(
+            components.frame.specifications,
+            flightControllerSpecs.mount_pattern_mm,
+          ),
+          t,
+        )),
+    ...buildOptionalCheck(
+      components.fcEscStack ? "battery-connector-fc-esc-stack" : "battery-connector",
+      "Batterie - Prise",
+      checkBatteryConnectorCompatibility(
+        components.battery.specifications.connector_type,
+        [escSpecs.power_connector_type, flightControllerSpecs.battery_connector],
       ),
       t,
     ),

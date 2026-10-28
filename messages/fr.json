@@ -1246,7 +1246,15 @@
     "FC_ESC_STACK_INSUFFICIENT_MOTOR_OUTPUTS": "Le nombre de sorties moteur de la stack est insuffisant.",
     "DIGITAL_VTX_SYSTEM_MOUNT_PATTERN_FITS_FRAME": "Le motif {systemMountPatternMm} mm est accepté par la frame.",
     "DIGITAL_VTX_SYSTEM_MOUNT_PATTERN_NOT_SUPPORTED_BY_FRAME": "Le motif {systemMountPatternMm} mm n’est pas accepté par la frame. Motifs acceptés : {frameDigitalVtxMountPatternsDisplay}.",
-    "FRAME_DIGITAL_VTX_SYSTEM_COMPATIBILITY_MISSING_DATA": "Le motif de montage du système vidéo numérique ou de la frame n’est pas renseigné : la compatibilité ne peut pas être vérifiée."
+    "FRAME_DIGITAL_VTX_SYSTEM_COMPATIBILITY_MISSING_DATA": "Le motif de montage du système vidéo numérique ou de la frame n’est pas renseigné : la compatibilité ne peut pas être vérifiée.",
+    "BOARD_MOUNT_PATTERN_FITS_FRAME": "La frame accepte le montage {boardMountPatternMm} mm.",
+    "BOARD_MOUNT_PATTERN_NOT_SUPPORTED_BY_FRAME": "La frame n’accepte pas le montage {boardMountPatternMm} mm. Montages acceptés : {frameStackMountPatternsDisplay}.",
+    "PROPELLER_HOLE_FITS_MOTOR_SHAFT": "Le trou d’hélice de {propellerShaftHoleMm} mm correspond à l’arbre moteur de {motorShaftDiameterMm} mm.",
+    "PROPELLER_HOLE_DIFFERS_FROM_MOTOR_SHAFT": "Le trou d’hélice de {propellerShaftHoleMm} mm ne correspond pas à l’arbre moteur de {motorShaftDiameterMm} mm.",
+    "PROPELLER_FITS_FRAME_DUCTS": "L’hélice de {propellerDiameterMm} mm correspond aux conduits de {frameDuctDiameterMm} mm de la frame.",
+    "PROPELLER_DOES_NOT_FIT_FRAME_DUCTS": "L’hélice de {propellerDiameterMm} mm ne correspond pas aux conduits de la frame, prévus pour des hélices de {frameDuctDiameterMm} mm.",
+    "BATTERY_CONNECTOR_FITS": "La prise {batteryConnector} de la batterie se branche sur la prise {deviceConnector}.",
+    "BATTERY_CONNECTOR_DIFFERS": "La prise {batteryConnector} de la batterie ne se branche pas sur la prise {deviceConnector}."
   },
   "DigitalVtxSystem": {
     "proprietarySystemWarning": "Système propriétaire fermé — nécessite des lunettes {brand} compatibles. Vérifie ton équipement existant avant achat."
