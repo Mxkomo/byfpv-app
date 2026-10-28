@@ -32,6 +32,11 @@ import { checkFrameDigitalVtxSystemCompatibility } from "../../../features/compa
 import { checkFrameMotorCompatibility } from "../../../features/compatibility/frame-motor-compatibility";
 import { checkFramePropellerCompatibility } from "../../../features/compatibility/frame-propeller-compatibility";
 import { checkMotorPropellerCompatibility } from "../../../features/compatibility/motor-propeller-compatibility";
+import {
+  createIntegratedVideoTransmitter,
+  getAioCoveredSlugs,
+  isSlugHiddenForFrameClass,
+} from "../../../features/builder/builder-integrated-coverage";
 import { checkFrameDuctPropellerCompatibility } from "../../../features/compatibility/frame-duct-propeller-compatibility";
 import { checkMotorShaftPropellerCompatibility } from "../../../features/compatibility/motor-shaft-propeller-compatibility";
 import {
@@ -120,6 +125,9 @@ export type SelectedBuilderComponents = {
   videoAntenna: CatalogVideoAntenna | undefined;
   digitalVtxSystem: CatalogDigitalVtxSystem | undefined;
   electronics: BuilderElectronicsContext | undefined;
+  /** The VTX the camera and antenna steps check against: the standalone one,
+   * or the whoop AIO's integrated VTX (createIntegratedVideoTransmitter). */
+  videoTransmitterForDependencies: CatalogVideoTransmitter | undefined;
 };
 
 export type BuilderElectronicsContext = Readonly<{
@@ -127,6 +135,9 @@ export type BuilderElectronicsContext = Readonly<{
   sourceId: string;
   escSpecifications: CatalogEsc["specifications"];
   flightControllerSpecifications: CatalogFlightController["specifications"];
+  /** Steps a whoop AIO covers (receiver, VTX, soldered antenna); empty for
+   * a two-board stack. */
+  aioCoveredSlugs?: ReadonlySet<string>;
 }>;
 
 export type SelectionPageOption = {
@@ -924,10 +935,12 @@ function getVideoTransmitterOptions({
   selectedBattery,
   selectedFlightController,
   selectedRadioReceiver,
+  radioReceiverIntegrated = false,
   videoTransmitters,
   selectedVideoTransmitterId,
   t,
 }: {
+  radioReceiverIntegrated?: boolean;
   selectedBattery: CatalogBattery | undefined;
   selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
@@ -939,6 +952,7 @@ function getVideoTransmitterOptions({
     selectedBattery,
     selectedFlightController,
     selectedRadioReceiver,
+    radioReceiverIntegrated,
     videoTransmitters,
     selectedVideoTransmitterId,
     t,
@@ -951,7 +965,9 @@ function getVideoTransmitterOptions({
         option.videoTransmitter.id === selectedVideoTransmitterId,
       compatibilityMessages: [
         resolveCompatibilityMessage(t, option.batteryCompatibility),
-        resolveCompatibilityMessage(t, option.uartBudgetCompatibility),
+        ...(option.uartBudgetCompatibility
+          ? [resolveCompatibilityMessage(t, option.uartBudgetCompatibility)]
+          : []),
       ],
       incompatibilityMessages: option.incompatibilityMessages,
       t,
@@ -1277,6 +1293,7 @@ export function getSelectedBuilderComponents(
         sourceId: nativeStack.id,
         escSpecifications: nativeStack.escSpecifications,
         flightControllerSpecifications: nativeStack.flightControllerSpecifications,
+        aioCoveredSlugs: getAioCoveredSlugs(nativeStack),
       }
     : standaloneEsc
       ? undefined
@@ -1295,19 +1312,29 @@ export function getSelectedBuilderComponents(
   const flightControllerForDependencies = electronics
     ? { specifications: electronics.flightControllerSpecifications }
     : standaloneFlightController;
-  const radioReceiver = getRadioReceiverStepState({
-    selectedFlightController: flightControllerForDependencies,
-    radioReceivers: catalogs.radioReceivers,
-    selectedRadioReceiverId: selection.radioReceiverId,
-  }).selectedRadioReceiver;
-  const videoTransmitter = getVideoTransmitterStepState({
-    selectedBattery: battery,
-    selectedFlightController: flightControllerForDependencies,
-    selectedRadioReceiver: radioReceiver,
-    videoTransmitters: catalogs.videoTransmitters,
-    selectedVideoTransmitterId: selection.videoTransmitterId,
-    t,
-  }).selectedVideoTransmitter;
+  const aioCovered = electronics?.aioCoveredSlugs ?? new Set<string>();
+  // A step the AIO covers has no standalone component.
+  const radioReceiver = aioCovered.has("radio-receiver")
+    ? undefined
+    : getRadioReceiverStepState({
+        selectedFlightController: flightControllerForDependencies,
+        radioReceivers: catalogs.radioReceivers,
+        selectedRadioReceiverId: selection.radioReceiverId,
+      }).selectedRadioReceiver;
+  const videoTransmitter = aioCovered.has("video-transmitter")
+    ? undefined
+    : getVideoTransmitterStepState({
+        selectedBattery: battery,
+        selectedFlightController: flightControllerForDependencies,
+        selectedRadioReceiver: radioReceiver,
+        radioReceiverIntegrated: aioCovered.has("radio-receiver"),
+        videoTransmitters: catalogs.videoTransmitters,
+        selectedVideoTransmitterId: selection.videoTransmitterId,
+        t,
+      }).selectedVideoTransmitter;
+  const videoTransmitterForDependencies =
+    (nativeStack ? createIntegratedVideoTransmitter(nativeStack) : undefined) ??
+    videoTransmitter;
   const gpsModule = getGpsModuleStepState({
     selectedFlightController: flightControllerForDependencies,
     selectedRadioReceiver: radioReceiver,
@@ -1322,18 +1349,20 @@ export function getSelectedBuilderComponents(
     selectedBuzzerId: selection.buzzerId,
   }).selectedBuzzer;
   const fpvCamera = getFpvCameraStepState({
-    selectedVideoTransmitter: videoTransmitter,
+    selectedVideoTransmitter: videoTransmitterForDependencies,
     fpvCameras: catalogs.fpvCameras,
     selectedFpvCameraId: selection.fpvCameraId,
     t,
     selectedFrame: frame,
   }).selectedFpvCamera;
-  const videoAntenna = getVideoAntennaStepState({
-    selectedVideoTransmitter: videoTransmitter,
-    videoAntennas: catalogs.videoAntennas,
-    selectedVideoAntennaId: selection.videoAntennaId,
-    t,
-  }).selectedVideoAntenna;
+  const videoAntenna = aioCovered.has("video-antenna")
+    ? undefined
+    : getVideoAntennaStepState({
+        selectedVideoTransmitter: videoTransmitterForDependencies,
+        videoAntennas: catalogs.videoAntennas,
+        selectedVideoAntennaId: selection.videoAntennaId,
+        t,
+      }).selectedVideoAntenna;
   const digitalVtxSystem = catalogs.digitalVtxSystems.find(
     (candidate) => candidate.id === selection.digitalVtxSystemId,
   );
@@ -1353,6 +1382,7 @@ export function getSelectedBuilderComponents(
     videoAntenna,
     digitalVtxSystem,
     electronics,
+    videoTransmitterForDependencies,
   };
 }
 
@@ -1399,7 +1429,10 @@ export function getMissingPrerequisiteTarget(
       if (!selected.flightController && !selected.electronics) {
         return "flightController";
       }
-      return selected.radioReceiver ? null : "radioReceiver";
+      return selected.radioReceiver ||
+        selected.electronics?.aioCoveredSlugs?.has("radio-receiver")
+        ? null
+        : "radioReceiver";
     case "gps-module":
       if (!selected.flightController && !selected.electronics) {
         return "flightController";
@@ -1412,7 +1445,7 @@ export function getMissingPrerequisiteTarget(
       return selected.battery ? null : "battery";
     case "fpv-camera":
     case "video-antenna":
-      return selected.videoTransmitter ? null : "videoTransmitter";
+      return selected.videoTransmitterForDependencies ? null : "videoTransmitter";
     case "digital-vtx-system":
       return null;
   }
@@ -1618,6 +1651,28 @@ export function getSelectionPageState({
     };
   }
 
+  // A whoop AIO covers its integrated receiver / VTX / soldered antenna; a
+  // camera + VTX combo covers the camera; a tinywhoop frame hides GPS and
+  // buzzer.
+  const coveredMessage = selected.electronics?.aioCoveredSlugs?.has(slug)
+    ? t("Builder.dashboard.messages.aioProvidesComponent")
+    : slug === "fpv-camera" &&
+        !selectedDigitalVtxSystem &&
+        selected.videoTransmitter?.specifications.includes_camera === true
+      ? t("Builder.dashboard.messages.videoTransmitterProvidesCamera")
+      : isSlugHiddenForFrameClass(slug, selected.frame?.specifications.frame_class)
+        ? t("Builder.dashboard.messages.notUsedOnFrameClass")
+        : null;
+  if (coveredMessage) {
+    return {
+      ...disabledState,
+      isDisabled: true,
+      message: coveredMessage,
+      changePrerequisiteRedirect: null,
+      options: getDisabledPrerequisiteOptions({ slug, catalogs, message: coveredMessage, t }),
+    };
+  }
+
   if (
     slug === "digital-vtx-system" &&
     (selection.videoTransmitterId || selection.videoAntennaId)
@@ -1731,6 +1786,9 @@ export function getSelectionPageState({
           selectedBattery: selected.battery,
           selectedFlightController: selectedFlightControllerForRules,
           selectedRadioReceiver: selected.radioReceiver,
+          radioReceiverIntegrated: Boolean(
+            selected.electronics?.aioCoveredSlugs?.has("radio-receiver"),
+          ),
           videoTransmitters: catalogs.videoTransmitters,
           selectedVideoTransmitterId: selection.videoTransmitterId,
           t,
@@ -1749,14 +1807,14 @@ export function getSelectionPageState({
       case "fpv-camera":
         return getFpvCameraOptions(
           selected.frame,
-          selected.videoTransmitter,
+          selected.videoTransmitterForDependencies,
           catalogs.fpvCameras,
           selection.fpvCameraId,
           t,
         );
       case "video-antenna":
         return getVideoAntennaOptions(
-          selected.videoTransmitter,
+          selected.videoTransmitterForDependencies,
           catalogs.videoAntennas,
           selection.videoAntennaId,
           t,

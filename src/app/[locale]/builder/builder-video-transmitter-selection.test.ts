@@ -284,11 +284,11 @@ describe("builder video transmitter integration", () => {
     t: testFrenchCompatTranslator,
     });
 
-    expect(state.videoTransmitterOptions[0]?.uartBudgetCompatibility.compatible).toBe(
+    expect(state.videoTransmitterOptions[0]?.uartBudgetCompatibility!.compatible).toBe(
       true,
     );
     expect(
-      state.videoTransmitterOptions[0]?.uartBudgetCompatibility.totalRequiredUartCount,
+      state.videoTransmitterOptions[0]?.uartBudgetCompatibility!.totalRequiredUartCount,
     ).toBe(2);
   });
 
@@ -304,11 +304,11 @@ describe("builder video transmitter integration", () => {
     t: testFrenchCompatTranslator,
     });
 
-    expect(state.videoTransmitterOptions[0]?.uartBudgetCompatibility.compatible).toBe(
+    expect(state.videoTransmitterOptions[0]?.uartBudgetCompatibility!.compatible).toBe(
       true,
     );
     expect(
-      state.videoTransmitterOptions[0]?.uartBudgetCompatibility.totalRequiredUartCount,
+      state.videoTransmitterOptions[0]?.uartBudgetCompatibility!.totalRequiredUartCount,
     ).toBe(3);
   });
 
@@ -324,11 +324,11 @@ describe("builder video transmitter integration", () => {
     t: testFrenchCompatTranslator,
     });
 
-    expect(state.videoTransmitterOptions[0]?.uartBudgetCompatibility.compatible).toBe(
+    expect(state.videoTransmitterOptions[0]?.uartBudgetCompatibility!.compatible).toBe(
       false,
     );
     expect(
-      state.videoTransmitterOptions[0]?.uartBudgetCompatibility.totalRequiredUartCount,
+      state.videoTransmitterOptions[0]?.uartBudgetCompatibility!.totalRequiredUartCount,
     ).toBe(3);
   });
 
@@ -343,7 +343,7 @@ describe("builder video transmitter integration", () => {
     const option = getOption(batteryIncompatibleVideoTransmitter.id);
 
     expect(option?.batteryCompatibility.compatible).toBe(false);
-    expect(option?.uartBudgetCompatibility.compatible).toBe(true);
+    expect(option?.uartBudgetCompatibility!.compatible).toBe(true);
     expect(option?.isDisabled).toBe(true);
   });
 
@@ -351,7 +351,7 @@ describe("builder video transmitter integration", () => {
     const option = getOption(uartIncompatibleVideoTransmitter.id);
 
     expect(option?.batteryCompatibility.compatible).toBe(true);
-    expect(option?.uartBudgetCompatibility.compatible).toBe(false);
+    expect(option?.uartBudgetCompatibility!.compatible).toBe(false);
     expect(option?.isDisabled).toBe(true);
   });
 
@@ -359,7 +359,7 @@ describe("builder video transmitter integration", () => {
     const option = getOption(bothIncompatibleVideoTransmitter.id);
 
     expect(option?.batteryCompatibility.compatible).toBe(false);
-    expect(option?.uartBudgetCompatibility.compatible).toBe(false);
+    expect(option?.uartBudgetCompatibility!.compatible).toBe(false);
     expect(option?.incompatibilityMessages).toHaveLength(2);
   });
 

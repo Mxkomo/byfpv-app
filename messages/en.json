@@ -253,8 +253,12 @@
         "digitalVtxSystemProvidesVideo": "The digital video system provides the video transmitter and antenna. The radio receiver is still needed.",
         "digitalVtxSystemProvidesCamera": "The FPV camera is built into the selected digital video system.",
         "standaloneVideoComponentsSelected": "A standalone video transmitter, antenna, or radio receiver is already selected.",
-        "digitalVtxSystemSelectedRemoveToSeparate": "A digital video system is selected. Remove it to pick these components separately."
-      }
+        "digitalVtxSystemSelectedRemoveToSeparate": "A digital video system is selected. Remove it to pick these components separately.",
+        "aioProvidesComponent": "Built into the selected AIO board.",
+        "videoTransmitterProvidesCamera": "The FPV camera comes with the selected video transmitter (camera + VTX combo).",
+        "notUsedOnFrameClass": "Not used on this frame: a 1S tinywhoop doesn't carry one."
+      },
+      "electronicsSlotTitle": "Stack or AIO board"
     },
     "prerequisites": {
       "selectFirst": "Pick {target} first.",
@@ -297,7 +301,7 @@
         "buzzer": "Pick a buzzer",
         "fpv-camera": "Pick an FPV camera",
         "video-antenna": "Pick a video antenna",
-        "fc-esc-stack": "Pick an FC + ESC stack",
+        "fc-esc-stack": "Pick a stack or an AIO board",
         "digital-vtx-system": "Pick a digital video system"
       },
       "description": "Pick a component from the catalog. Your choice applies the usual compatibility cascades.",
@@ -320,7 +324,7 @@
       },
       "stack": {
         "loading": "Loading stacks…",
-        "description": "A stack replaces the standalone ESC and flight controller with one matched set.",
+        "description": "A stack replaces the standalone ESC and flight controller with one matched set. A whoop AIO board puts the flight controller, the ESC and often the receiver and video transmitter on a single board.",
         "standaloneBlocked": "A standalone ESC or flight controller is already selected. Remove them to use a stack.",
         "remove": "Remove stack",
         "noResultsForFilters": "No stack matches these filters.",

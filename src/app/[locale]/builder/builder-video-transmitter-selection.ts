@@ -38,7 +38,9 @@ type VideoTransmitterStepState = {
 export type VideoTransmitterBuilderOption = {
   videoTransmitter: CatalogVideoTransmitter;
   batteryCompatibility: BatteryVideoTransmitterCompatibilityResult;
-  uartBudgetCompatibility: FlightControllerRadioReceiverVideoTransmitterCompatibilityResult;
+  /** Null when the receiver is integrated on a whoop AIO: it doesn't take
+   * one of the FC's UARTs the way a standalone receiver does. */
+  uartBudgetCompatibility: FlightControllerRadioReceiverVideoTransmitterCompatibilityResult | null;
   compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
@@ -66,12 +68,14 @@ export function getCompatibleVideoTransmitters({
   selectedBattery,
   selectedFlightController,
   selectedRadioReceiver,
+  radioReceiverIntegrated = false,
   videoTransmitters,
   t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
+  radioReceiverIntegrated?: boolean;
   videoTransmitters: CatalogVideoTransmitter[];
   t: CompatTranslator;
 }): CatalogVideoTransmitter[] {
@@ -79,6 +83,7 @@ export function getCompatibleVideoTransmitters({
     selectedBattery,
     selectedFlightController,
     selectedRadioReceiver,
+    radioReceiverIntegrated,
     videoTransmitters,
     t,
   })
@@ -90,16 +95,23 @@ export function getVideoTransmitterBuilderOptions({
   selectedBattery,
   selectedFlightController,
   selectedRadioReceiver,
+  radioReceiverIntegrated = false,
   videoTransmitters,
   t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
+  /** The receiver is on the whoop AIO: no standalone one to wait for. */
+  radioReceiverIntegrated?: boolean;
   videoTransmitters: CatalogVideoTransmitter[];
   t: CompatTranslator;
 }): VideoTransmitterBuilderOption[] {
-  if (!selectedBattery || !selectedFlightController || !selectedRadioReceiver) {
+  if (
+    !selectedBattery ||
+    !selectedFlightController ||
+    (!selectedRadioReceiver && !radioReceiverIntegrated)
+  ) {
     return [];
   }
 
@@ -108,22 +120,23 @@ export function getVideoTransmitterBuilderOptions({
       selectedBattery.specifications,
       videoTransmitter.specifications,
     );
-    const uartBudgetCompatibility =
-      checkFlightControllerRadioReceiverVideoTransmitterCompatibility(
-        selectedFlightController.specifications,
-        selectedRadioReceiver.specifications,
-        videoTransmitter.specifications,
-      );
+    const uartBudgetCompatibility = selectedRadioReceiver
+      ? checkFlightControllerRadioReceiverVideoTransmitterCompatibility(
+          selectedFlightController.specifications,
+          selectedRadioReceiver.specifications,
+          videoTransmitter.specifications,
+        )
+      : null;
     const compatibilityStatus = aggregateCompatibilityStatuses([
       classifyCompatibilityResult(batteryCompatibility),
-      classifyCompatibilityResult(uartBudgetCompatibility),
+      ...(uartBudgetCompatibility ? [classifyCompatibilityResult(uartBudgetCompatibility)] : []),
     ]);
     const isCompatible = compatibilityStatus !== "incompatible";
     const incompatibilityMessages = [
       batteryCompatibility.compatible
         ? null
         : resolveCompatibilityMessage(t, batteryCompatibility),
-      uartBudgetCompatibility.compatible
+      !uartBudgetCompatibility || uartBudgetCompatibility.compatible
         ? null
         : resolveCompatibilityMessage(t, uartBudgetCompatibility),
     ].filter((message): message is string => Boolean(message));
@@ -144,6 +157,7 @@ export function getVideoTransmitterStepState({
   selectedBattery,
   selectedFlightController,
   selectedRadioReceiver,
+  radioReceiverIntegrated = false,
   videoTransmitters,
   selectedVideoTransmitterId,
   t,
@@ -151,11 +165,16 @@ export function getVideoTransmitterStepState({
   selectedBattery: CatalogBattery | undefined;
   selectedFlightController: Pick<CatalogFlightController, "specifications"> | undefined;
   selectedRadioReceiver: CatalogRadioReceiver | undefined;
+  radioReceiverIntegrated?: boolean;
   videoTransmitters: CatalogVideoTransmitter[];
   selectedVideoTransmitterId: string;
   t: CompatTranslator;
 }): VideoTransmitterStepState {
-  if (!selectedBattery || !selectedFlightController || !selectedRadioReceiver) {
+  if (
+    !selectedBattery ||
+    !selectedFlightController ||
+    (!selectedRadioReceiver && !radioReceiverIntegrated)
+  ) {
     return {
       isDisabled: true,
       message: SELECT_DEPENDENCIES_BEFORE_VIDEO_TRANSMITTER_MESSAGE,
@@ -169,6 +188,7 @@ export function getVideoTransmitterStepState({
     selectedBattery,
     selectedFlightController,
     selectedRadioReceiver,
+    radioReceiverIntegrated,
     videoTransmitters,
     t,
   });

@@ -84,6 +84,10 @@ function resolveSlotMessageText(
       return t("dashboard.messages.standaloneVideoComponentsSelected");
     case "digitalVtxSystemSelectedRemoveToSeparate":
       return t("dashboard.messages.digitalVtxSystemSelectedRemoveToSeparate");
+    case "aioProvidesComponent":
+      return t("dashboard.messages.aioProvidesComponent");
+    case "videoTransmitterProvidesCamera":
+      return t("dashboard.messages.videoTransmitterProvidesCamera");
   }
 }
 
@@ -164,7 +168,7 @@ export function BuilderDashboard({
     );
   }
 
-  const progress = getBuilderSelectionProgress(selection);
+  const progress = getBuilderSelectionProgress(selection, catalogs);
 
   const handleReset = () => {
     if (window.confirm(t("dashboard.resetConfirm"))) {
@@ -223,7 +227,11 @@ export function BuilderDashboard({
           {slotStates.map((slot) => {
             const messageText = resolveSlotMessageText(slot.message, t);
             const actionLabelText = t(`dashboard.action.${slot.actionLabel}`);
-            const categoryTitle = t(`categories.${slot.category.slug}`);
+            // The electronics step takes a two-board stack or a whoop AIO.
+            const categoryTitle =
+              slot.category.slug === "fc-esc-stack"
+                ? t("dashboard.electronicsSlotTitle")
+                : t(`categories.${slot.category.slug}`);
 
             const rowContent = (
               <>

@@ -253,8 +253,12 @@
         "digitalVtxSystemProvidesVideo": "Le système vidéo numérique fournit l’émetteur vidéo et l’antenne. Le récepteur radio reste à choisir.",
         "digitalVtxSystemProvidesCamera": "La caméra FPV est intégrée au système vidéo numérique sélectionné.",
         "standaloneVideoComponentsSelected": "Un émetteur vidéo, une antenne ou un récepteur radio séparé est déjà sélectionné.",
-        "digitalVtxSystemSelectedRemoveToSeparate": "Un système vidéo numérique est sélectionné. Retire-le pour choisir ces composants séparément."
-      }
+        "digitalVtxSystemSelectedRemoveToSeparate": "Un système vidéo numérique est sélectionné. Retire-le pour choisir ces composants séparément.",
+        "aioProvidesComponent": "Intégré à la carte AIO sélectionnée.",
+        "videoTransmitterProvidesCamera": "La caméra FPV est fournie avec l’émetteur vidéo sélectionné (combo caméra + VTX).",
+        "notUsedOnFrameClass": "Inutile sur cette frame : un tinywhoop 1S n’en porte pas."
+      },
+      "electronicsSlotTitle": "Stack ou carte AIO"
     },
     "prerequisites": {
       "selectFirst": "Sélectionne d’abord {target}.",
@@ -297,7 +301,7 @@
         "buzzer": "Choisir un buzzer",
         "fpv-camera": "Choisir une caméra FPV",
         "video-antenna": "Choisir une antenne vidéo",
-        "fc-esc-stack": "Choisir une stack FC + ESC",
+        "fc-esc-stack": "Choisir une stack ou une carte AIO",
         "digital-vtx-system": "Choisir un système vidéo numérique"
       },
       "description": "Sélectionne un composant du catalogue. La sélection applique les cascades existantes.",
@@ -320,7 +324,7 @@
       },
       "stack": {
         "loading": "Chargement des stacks…",
-        "description": "Une stack remplace l’ESC et le contrôleur de vol autonomes par un ensemble cohérent.",
+        "description": "Une stack remplace l’ESC et le contrôleur de vol autonomes par un ensemble cohérent. Une carte AIO de whoop réunit sur une seule carte le contrôleur de vol, l’ESC et souvent le récepteur et l’émetteur vidéo.",
         "standaloneBlocked": "Un ESC ou un contrôleur de vol séparé est déjà sélectionné. Retirez-les pour utiliser une stack.",
         "remove": "Retirer la stack",
         "noResultsForFilters": "Aucune stack ne correspond à ces filtres.",

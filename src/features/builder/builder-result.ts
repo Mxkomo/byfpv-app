@@ -22,6 +22,7 @@ import { checkBatteryConnectorCompatibility } from "../compatibility/battery-con
 import { checkFrameBoardMountCompatibility } from "../compatibility/frame-board-mount-compatibility";
 import { checkFrameDuctPropellerCompatibility } from "../compatibility/frame-duct-propeller-compatibility";
 import { checkMotorShaftPropellerCompatibility } from "../compatibility/motor-shaft-propeller-compatibility";
+import { createIntegratedVideoTransmitter, isSlugCoveredByAio } from "./builder-integrated-coverage";
 import { checkBatteryFlightControllerCompatibility } from "../compatibility/battery-flight-controller-compatibility";
 import { checkBatteryVideoTransmitterCompatibility } from "../compatibility/battery-video-transmitter-compatibility";
 import { checkEscFlightControllerCompatibility } from "../compatibility/esc-flight-controller-compatibility";
@@ -442,19 +443,40 @@ function isReplacedByDigitalVtxSystem(
   );
 }
 
-/** Le groupe vidéo est complet avec émetteur + antenne + récepteur
- * autonomes, OU avec un digitalVtxSystem + récepteur — jamais les deux
- * ensembles à la fois requis. */
+/** Un emplacement qu'un autre composant sélectionné prend en charge :
+ * le système vidéo numérique (ci-dessus), une carte AIO de whoop qui
+ * intègre récepteur / VTX / antenne soudée (builder-integrated-coverage.ts),
+ * ou un combo caméra + VTX analogique pour la caméra. */
+function isReplacedSlot(
+  slug: string,
+  resolvedComponents: Pick<
+    BuilderResultResolvedComponents,
+    "digitalVtxSystem" | "fcEscStack" | "videoTransmitter"
+  >,
+) {
+  if (isReplacedByDigitalVtxSystem(slug, resolvedComponents)) return true;
+  if (isSlugCoveredByAio(slug, resolvedComponents.fcEscStack)) return true;
+  return (
+    slug === "fpv-camera" &&
+    !resolvedComponents.digitalVtxSystem &&
+    resolvedComponents.videoTransmitter?.specifications.includes_camera === true
+  );
+}
+
+/** Le groupe vidéo est complet quand récepteur, émetteur et antenne sont
+ * chacun sélectionnés OU pris en charge par un autre composant
+ * (digitalVtxSystem pour émetteur + antenne, carte AIO pour ce qu'elle
+ * intègre) — jamais les deux à la fois requis. Le récepteur n'est remplacé
+ * que par une AIO, jamais par un système vidéo. */
 function isBuilderVideoGroupComplete(
   resolvedComponents: BuilderResultResolvedComponents,
 ) {
-  if (resolvedComponents.digitalVtxSystem) {
-    return Boolean(resolvedComponents.radioReceiver);
-  }
-  return Boolean(
-    resolvedComponents.videoTransmitter &&
-      resolvedComponents.videoAntenna &&
-      resolvedComponents.radioReceiver,
+  const covered = (slug: string, component: unknown) =>
+    Boolean(component) || isReplacedSlot(slug, resolvedComponents);
+  return (
+    covered("radio-receiver", resolvedComponents.radioReceiver) &&
+    covered("video-transmitter", resolvedComponents.videoTransmitter) &&
+    covered("video-antenna", resolvedComponents.videoAntenna)
   );
 }
 
@@ -475,7 +497,7 @@ function getMissingComponentConfigs(
       resolvedComponents.fcEscStack &&
       (config.slug === "esc" || config.slug === "flight-controller")
     ) continue;
-    if (isReplacedByDigitalVtxSystem(config.slug, resolvedComponents)) continue;
+    if (isReplacedSlot(config.slug, resolvedComponents)) continue;
     if (!getComponentFromResolved(config, resolvedComponents)) {
       missingComponents.push(config);
     }
@@ -571,7 +593,7 @@ function getResultLines(
       return [];
     }
 
-    if (isReplacedByDigitalVtxSystem(config.slug, resolvedComponents)) {
+    if (isReplacedSlot(config.slug, resolvedComponents)) {
       return [];
     }
 
@@ -803,6 +825,145 @@ function getEffectiveFlightControllerAndEscSpecifications(
   };
 }
 
+/**
+ * Récepteur, émetteur vidéo, antenne et caméra. Chacun peut être un
+ * composant autonome ou pris en charge par un autre (isReplacedSlot) :
+ * - un digitalVtxSystem remplace émetteur + antenne (et la caméra s'il
+ *   l'intègre). Système propriétaire fermé : sa seule vérification est le
+ *   montage avec la frame, pas de règle fréquence/connecteur/UART ;
+ * - une carte AIO intègre le récepteur et/ou l'émetteur (et l'antenne si
+ *   elle est soudée). Leurs vérifications d'UART et d'alimentation ne
+ *   s'appliquent pas (câblés sur la carte) ; la caméra et une antenne
+ *   séparée restent vérifiées contre l'émetteur intégré ;
+ * - un combo caméra + VTX remplace la caméra.
+ * Le récepteur, toujours requis, est vérifié avec le contrôleur de vol
+ * quand il est autonome.
+ */
+function getVideoGroupChecks(
+  components: CompleteBuilderResultResolvedComponents,
+  flightControllerSpecs: ReturnType<
+    typeof getEffectiveFlightControllerAndEscSpecifications
+  >["flightController"],
+  t: CompatTranslator,
+): BuilderResultCompatibilityCheck[] {
+  const receiverIntegrated = isSlugCoveredByAio("radio-receiver", components.fcEscStack);
+  const transmitterIntegrated = isSlugCoveredByAio("video-transmitter", components.fcEscStack);
+  const receiverChecks = receiverIntegrated
+    ? []
+    : [
+        buildCheck(
+          "flight-controller-radio-receiver",
+          "Contrôleur de vol - Récepteur radio",
+          checkFlightControllerRadioReceiverCompatibility(
+            flightControllerSpecs,
+            components.radioReceiver.specifications,
+          ),
+          t,
+        ),
+      ];
+
+  if (components.digitalVtxSystem) {
+    return [
+      buildCheck(
+        "frame-digital-vtx-system",
+        "Frame - Système vidéo numérique",
+        checkFrameDigitalVtxSystemCompatibility(
+          components.frame.specifications,
+          components.digitalVtxSystem.specifications,
+        ),
+        t,
+      ),
+      ...receiverChecks,
+    ];
+  }
+
+  // The AIO's integrated VTX, as a catalog VTX whose unknown fields are null.
+  const transmitterSpecs = transmitterIntegrated
+    ? createIntegratedVideoTransmitter(components.fcEscStack!)!.specifications
+    : components.videoTransmitter.specifications;
+
+  return [
+    ...receiverChecks,
+    ...(transmitterIntegrated
+      ? []
+      : [
+          buildCheck(
+            "battery-video-transmitter",
+            "Batterie - Émetteur vidéo",
+            checkBatteryVideoTransmitterCompatibility(
+              components.battery.specifications,
+              components.videoTransmitter.specifications,
+            ),
+            t,
+          ),
+        ]),
+    // UART budget: only when the receiver and the VTX are both wired to the
+    // FC's UARTs, never with an AIO that has either on board.
+    ...(receiverIntegrated || transmitterIntegrated
+      ? []
+      : [
+          buildCheck(
+            "flight-controller-radio-receiver-video-transmitter",
+            "Contrôleur de vol - Récepteur radio - Émetteur vidéo",
+            checkFlightControllerRadioReceiverVideoTransmitterCompatibility(
+              flightControllerSpecs,
+              components.radioReceiver.specifications,
+              components.videoTransmitter.specifications,
+            ),
+            t,
+          ),
+          // GPS est optionnel : si absent du build, on ne construit
+          // simplement pas ce check plutôt que de bloquer ou d'inventer un
+          // résultat "non applicable".
+          ...(components.gpsModule
+            ? [
+                buildCheck(
+                  "flight-controller-radio-receiver-video-transmitter-gps-module",
+                  "Contrôleur de vol - Récepteur radio - Émetteur vidéo - Module GPS",
+                  checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility(
+                    flightControllerSpecs,
+                    components.radioReceiver.specifications,
+                    components.videoTransmitter.specifications,
+                    components.gpsModule.specifications,
+                  ),
+                  t,
+                ),
+              ]
+            : []),
+        ]),
+    ...(isReplacedSlot("fpv-camera", components)
+      ? []
+      : [
+          buildCheck(
+            "video-transmitter-fpv-camera",
+            "Émetteur vidéo - Caméra FPV",
+            checkVideoTransmitterFpvCameraCompatibility(
+              transmitterSpecs,
+              components.fpvCamera.specifications,
+            ),
+            t,
+          ),
+        ]),
+    ...(isReplacedSlot("video-antenna", components)
+      ? []
+      : [
+          buildCheck(
+            "video-transmitter-video-antenna",
+            "Émetteur vidéo - Antenne vidéo",
+            checkVideoTransmitterVideoAntennaCompatibility(
+              transmitterSpecs,
+              // An unsourced value is missing data for the engine.
+              withUnsourcedAsMissing(
+                components.videoAntenna.specifications,
+                components.videoAntenna.specificationProvenance,
+              ) as Parameters<typeof checkVideoTransmitterVideoAntennaCompatibility>[1],
+            ),
+            t,
+          ),
+        ]),
+  ];
+}
+
 // Retourne TOUTES les vérifications de compatibilité applicables à la
 // sélection actuelle. Que le FC et l'ESC proviennent d'une stack ou de
 // composants autonomes ne change que la source de leurs specs (voir
@@ -900,7 +1061,7 @@ function getCompatibilityChecks(
       t,
     ),
     // Pas de caméra séparée quand le système numérique l'intègre.
-    ...(isReplacedByDigitalVtxSystem("fpv-camera", components)
+    ...(isReplacedSlot("fpv-camera", components)
       ? []
       : [
           buildCheck(
@@ -956,106 +1117,7 @@ function getCompatibilityChecks(
       checkEscFlightControllerCompatibility(escSpecs, flightControllerSpecs),
       t,
     ),
-    // Émetteur vidéo + antenne + récepteur radio autonomes, OU un
-    // digitalVtxSystem qui les remplace : ce sont deux ensembles de
-    // vérifications mutuellement exclusifs, jamais les deux en même temps
-    // (voir isBuilderVideoGroupComplete). digitalVtxSystem est un système
-    // propriétaire fermé : sa seule vérification automatique est le motif
-    // de montage avec la frame (checkFrameDigitalVtxSystemCompatibility),
-    // pas de règle fréquence/connecteur/UART comme pour les composants
-    // séparés — voir digital-vtx-system-specifications.ts. Le récepteur
-    // radio, toujours requis, est vérifié avec le contrôleur de vol.
-    ...(components.digitalVtxSystem
-      ? [
-          buildCheck(
-            "frame-digital-vtx-system",
-            "Frame - Système vidéo numérique",
-            checkFrameDigitalVtxSystemCompatibility(
-              components.frame.specifications,
-              components.digitalVtxSystem.specifications,
-            ),
-            t,
-          ),
-          buildCheck(
-            "flight-controller-radio-receiver",
-            "Contrôleur de vol - Récepteur radio",
-            checkFlightControllerRadioReceiverCompatibility(
-              flightControllerSpecs,
-              components.radioReceiver.specifications,
-            ),
-            t,
-          ),
-        ]
-      : [
-          buildCheck(
-            "flight-controller-radio-receiver",
-            "Contrôleur de vol - Récepteur radio",
-            checkFlightControllerRadioReceiverCompatibility(
-              flightControllerSpecs,
-              components.radioReceiver.specifications,
-            ),
-            t,
-          ),
-          buildCheck(
-            "battery-video-transmitter",
-            "Batterie - Émetteur vidéo",
-            checkBatteryVideoTransmitterCompatibility(
-              components.battery.specifications,
-              components.videoTransmitter.specifications,
-            ),
-            t,
-          ),
-          buildCheck(
-            "flight-controller-radio-receiver-video-transmitter",
-            "Contrôleur de vol - Récepteur radio - Émetteur vidéo",
-            checkFlightControllerRadioReceiverVideoTransmitterCompatibility(
-              flightControllerSpecs,
-              components.radioReceiver.specifications,
-              components.videoTransmitter.specifications,
-            ),
-            t,
-          ),
-          // GPS est optionnel : si absent du build, on ne construit
-          // simplement pas ce check plutôt que de bloquer ou d'inventer un
-          // résultat "non applicable".
-          ...(components.gpsModule
-            ? [
-                buildCheck(
-                  "flight-controller-radio-receiver-video-transmitter-gps-module",
-                  "Contrôleur de vol - Récepteur radio - Émetteur vidéo - Module GPS",
-                  checkFlightControllerRadioReceiverVideoTransmitterGpsModuleCompatibility(
-                    flightControllerSpecs,
-                    components.radioReceiver.specifications,
-                    components.videoTransmitter.specifications,
-                    components.gpsModule.specifications,
-                  ),
-                  t,
-                ),
-              ]
-            : []),
-          buildCheck(
-            "video-transmitter-fpv-camera",
-            "Émetteur vidéo - Caméra FPV",
-            checkVideoTransmitterFpvCameraCompatibility(
-              components.videoTransmitter.specifications,
-              components.fpvCamera.specifications,
-            ),
-            t,
-          ),
-          buildCheck(
-            "video-transmitter-video-antenna",
-            "Émetteur vidéo - Antenne vidéo",
-            checkVideoTransmitterVideoAntennaCompatibility(
-              components.videoTransmitter.specifications,
-              // An unsourced value is missing data for the engine.
-              withUnsourcedAsMissing(
-                components.videoAntenna.specifications,
-                components.videoAntenna.specificationProvenance,
-              ) as Parameters<typeof checkVideoTransmitterVideoAntennaCompatibility>[1],
-            ),
-            t,
-          ),
-        ]),
+    ...getVideoGroupChecks(components, flightControllerSpecs, t),
     // Pas de vérification batterie↔buzzer : tous les buzzers réels du
     // catalogue sont alimentés par le rail 5V régulé du contrôleur de vol
     // (ou une batterie interne dédiée), jamais directement par le nombre
@@ -1085,7 +1147,7 @@ function hasAllComponents(
         config.slug !== "esc" &&
         config.slug !== "flight-controller" &&
         !VIDEO_GROUP_SLUGS.has(config.slug) &&
-        !isReplacedByDigitalVtxSystem(config.slug, components),
+        !isReplacedSlot(config.slug, components),
     )
     .every((config) => Boolean(getComponentFromResolved(config, components)));
 }

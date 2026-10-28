@@ -26,6 +26,11 @@ import {
   type BuilderMissingPrerequisiteTarget,
 } from "./builder-selection-adapters";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
+import {
+  getAioCoveredSlugs,
+  isSlugCoveredByAio,
+  isSlugHiddenForFrameClass,
+} from "../../../features/builder/builder-integrated-coverage";
 import type { CompatTranslator } from "../../../features/compatibility/resolve-compatibility-message";
 import {
   BUILDER_SELECTION_SLOT_SLUGS,
@@ -50,7 +55,9 @@ export type BuilderDashboardSlotMessage =
   | { kind: "digitalVtxSystemProvidesVideo" }
   | { kind: "digitalVtxSystemProvidesCamera" }
   | { kind: "standaloneVideoComponentsSelected" }
-  | { kind: "digitalVtxSystemSelectedRemoveToSeparate" };
+  | { kind: "digitalVtxSystemSelectedRemoveToSeparate" }
+  | { kind: "aioProvidesComponent" }
+  | { kind: "videoTransmitterProvidesCamera" };
 
 export type BuilderDashboardSlotState = {
   category: Pick<BuilderComponentCategoryConfig, "title" | "position"> & {
@@ -96,11 +103,33 @@ const INDEPENDENT_SELECTION_ID_KEYS = [
   "videoAntennaId",
 ] as const satisfies readonly (keyof BuilderSelectionIds)[];
 
+const SLUG_BY_SELECTION_KEY: Partial<Record<keyof BuilderSelectionIds, string>> = {
+  radioReceiverId: "radio-receiver",
+  videoTransmitterId: "video-transmitter",
+  videoAntennaId: "video-antenna",
+};
+
+/** With the catalogs, a step covered by the selected whoop AIO (or the
+ * camera by a camera + VTX combo) counts as done. */
 export function getBuilderSelectionProgress(
   selection: BuilderSelectionIds,
+  catalogs?: Pick<BuilderCatalogs, "fcEscStacks" | "videoTransmitters">,
 ): BuilderSelectionProgress {
+  const aioCovered = getAioCoveredSlugs(
+    catalogs?.fcEscStacks.find((stack) => stack.id === selection.fcEscStackId),
+  );
+  const cameraCovered =
+    catalogs?.videoTransmitters.find((vtx) => vtx.id === selection.videoTransmitterId)
+      ?.specifications.includes_camera === true;
+  const isCovered = (key: keyof BuilderSelectionIds) => {
+    const slug = SLUG_BY_SELECTION_KEY[key];
+    return (
+      (slug !== undefined && aioCovered.has(slug as never)) ||
+      (key === "fpvCameraId" && cameraCovered)
+    );
+  };
   const selectedCount = INDEPENDENT_SELECTION_ID_KEYS.filter(
-    (key) => selection[key] !== "",
+    (key) => selection[key] !== "" || isCovered(key),
   ).length + (isBuilderElectronicsGroupComplete(selection) ? 1 : 0);
   const totalCount = INDEPENDENT_SELECTION_ID_KEYS.length + 1;
 
@@ -323,6 +352,35 @@ function resolveUnitDashboardSlot({
     };
   }
 
+  const selectedStack = catalogs.fcEscStacks.find(
+    (stack) => stack.id === selection.fcEscStackId,
+  );
+  if (isSlugCoveredByAio(slot.slug, selectedStack)) {
+    return {
+      ...unitSlot,
+      status: "disabled",
+      href: null,
+      isDisabled: true,
+      message: { kind: "aioProvidesComponent" },
+      required: false,
+    };
+  }
+
+  if (
+    slot.slug === "fpv-camera" &&
+    !selectedDigitalVtxSystem &&
+    selected.videoTransmitter?.specifications.includes_camera === true
+  ) {
+    return {
+      ...unitSlot,
+      status: "disabled",
+      href: null,
+      isDisabled: true,
+      message: { kind: "videoTransmitterProvidesCamera" },
+      required: false,
+    };
+  }
+
   if (
     selection.digitalVtxSystemId !== "" &&
     (slot.slug === "video-transmitter" || slot.slug === "video-antenna")
@@ -349,7 +407,12 @@ export function getBuilderDashboardSlotStates({
   marketOffers?: Record<string, BuilderPublicMarketOffer>;
 }): BuilderDashboardSlotState[] {
   const selected = getSelectedBuilderComponents(selection, catalogs);
-  return BUILDER_SELECTION_SLOT_SLUGS.map((slug) => {
+  // Optional chaining on specifications too: some callers pass partial frames.
+  const frameClass = selected.frame?.specifications?.frame_class;
+  return BUILDER_SELECTION_SLOT_SLUGS
+    // A tinywhoop frame hides the steps it never uses (GPS, buzzer).
+    .filter((slug) => !isSlugHiddenForFrameClass(slug, frameClass))
+    .map((slug) => {
     const slot = BUILDER_SELECTION_SLOTS.find((candidate) => candidate.slug === slug);
     if (!slot) {
       throw new Error(`Slot Builder introuvable: ${slug}`);
