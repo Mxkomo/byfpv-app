@@ -165,6 +165,29 @@ describe("offres marchandes publiques du Builder", () => {
     ).toBe("new");
   });
 
+  // Promis par la page « Fonctionnement du comparateur » (art. D111-7) :
+  // le lien affilié n'entre pas dans le classement.
+  it("ne favorise jamais une offre parce qu'elle est affiliée", () => {
+    const rank = (offers: BuilderPublicMarketOffer[]) =>
+      selectBestBuilderPublicMarketOffer({ offers, market: "FR", currency: "EUR" })?.id;
+
+    expect(
+      rank([
+        offer({ id: "affiliee", priceCents: 1_200 }),
+        offer({ id: "sans-lien", priceCents: 1_000, affiliateUrlAvailable: false }),
+      ]),
+    ).toBe("sans-lien");
+    // À égalité, seule la date départage, dans les deux ordres.
+    const affiliated = offer({ id: "affiliee", updatedAt: "2026-07-30T10:00:00.000Z" });
+    const withoutLink = offer({
+      id: "sans-lien",
+      affiliateUrlAvailable: false,
+      updatedAt: "2026-07-31T10:00:00.000Z",
+    });
+    expect(rank([affiliated, withoutLink])).toBe("sans-lien");
+    expect(rank([withoutLink, affiliated])).toBe("sans-lien");
+  });
+
   it("n'invente ni livraison ni CTA affilié", () => {
     const withoutAffiliate = offer({
       shippingPriceCents: null,

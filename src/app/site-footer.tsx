@@ -1,11 +1,13 @@
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { getLocalizedPathname } from "../i18n/pathnames";
+import { COMPARATOR_METHOD_PATH } from "./comparator-method-link";
 
 export async function SiteFooter({ locale }: { locale: string }) {
   const t = await getTranslations("SiteFooter");
   const mentionsHref = getLocalizedPathname(locale, "/mentions-legales");
   const confidentialiteHref = getLocalizedPathname(locale, "/confidentialite");
+  const comparatorHref = getLocalizedPathname(locale, COMPARATOR_METHOD_PATH);
 
   return (
     <footer className="border-t border-[var(--byfpv-border)] bg-[var(--byfpv-surface)]">
@@ -32,6 +34,13 @@ export async function SiteFooter({ locale }: { locale: string }) {
             className="underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline"
           >
             {t("privacyPolicy")}
+          </Link>
+          {" · "}
+          <Link
+            href={comparatorHref}
+            className="underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline"
+          >
+            {t("comparatorMethod")}
           </Link>
         </p>
       </div>

@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "../../../../i18n/navigation";
+import { ComparatorMethodLink } from "../../../comparator-method-link";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../../i18n/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -970,6 +971,12 @@ export function BuilderComponentComparisonPage({
             })}
           </section>
         )}
+
+        {resolution.details.length > 0 ? (
+          <p>
+            <ComparatorMethodLink label={t("ComparatorMethod.linkLabel")} />
+          </p>
+        ) : null}
 
         {resolution.details.length === 1 ? (
           <p className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-5 text-sm font-semibold leading-6 text-[var(--byfpv-muted)]">

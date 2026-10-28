@@ -923,10 +923,11 @@
     "logout": "Log out"
   },
   "SiteFooter": {
-    "affiliateNotice": "This site contains AliExpress affiliate links.",
+    "affiliateNotice": "This site contains affiliate links: a purchase made through them may earn us a commission.",
     "learnMore": "Learn more",
     "legalNotice": "Legal notice",
-    "privacyPolicy": "Privacy policy"
+    "privacyPolicy": "Privacy policy",
+    "comparatorMethod": "How the price comparison works"
   },
   "Auth": {
     "signIn": {
@@ -1084,7 +1085,7 @@
       },
       "affiliateLinks": {
         "title": "Affiliate links",
-        "body": "This site takes part in the AliExpress affiliate program. Some links on this site are affiliate links: if you buy a product through them, we may earn a commission at no extra cost to you. That's what lets us keep the service running and improve it for free."
+        "body": "Some links on this site are affiliate links to merchants: if you buy a product through them, we may earn a commission at no extra cost to you. That's what lets us keep the service running and improve it for free. Which merchants are involved, and why these commissions don't affect how offers are ranked, is explained in <link>How the price comparison works</link>."
       },
       "intellectualProperty": {
         "title": "Intellectual property",
@@ -1133,6 +1134,48 @@
       "contact": {
         "title": "Contact",
         "body": "For any question: <email>contact@byfpv.app</email>"
+      }
+    },
+    "comparator": {
+      "metaTitle": "How the price comparison works | ByFPV",
+      "metaDescription": "Where the offers shown on ByFPV come from, how they are ranked, how ByFPV is paid and how often prices are updated.",
+      "title": "How the price comparison works",
+      "intro": "ByFPV shows offers from online merchants for the components in its catalog. This page explains where those offers come from, how they are ranked, how ByFPV is paid and how often prices are updated.",
+      "merchants": {
+        "title": "Listed merchants",
+        "list": "Currently, a single merchant is listed: AliExpress.",
+        "scope": "Only offers available for France, in euros, are shown.",
+        "notExhaustive": "The comparison is not exhaustive: a component may be sold elsewhere, possibly for less, without appearing on ByFPV. A component may also have no offer at all."
+      },
+      "ranking": {
+        "title": "How offers are ranked",
+        "best": "When a single offer is highlighted for a component (component page, build result, component comparison, reference builds), it is the first one according to these criteria, applied in this order:",
+        "variant": "an offer priced for the component's exact variant comes before an offer at the overall listing price, which may be the price of another variant;",
+        "availability": "an available offer comes before an offer whose availability is unknown;",
+        "computable": "an offer whose cost for a build can be computed comes before an offer with no known price, or sold in lots of unknown content (propellers, motors);",
+        "price": "then the lowest cost for a build (for example two lots of two pairs for four propellers), and at equal cost the lowest displayed price;",
+        "tie": "if still tied, the most recently updated offer.",
+        "table": "The “Compare prices” table on a component page lists every available offer, sorted by displayed price, lowest first. Offers with no known price come last.",
+        "neutral": "Whether an offer is an affiliate link or not, and the amount of any commission, play no part in any of these criteria. An offer with no merchant link (indicative price) is ranked like the others.",
+        "excluded": "Never shown: offers that are out of stock or removed by the merchant, and offers whose price could not be read again for more than 7 days."
+      },
+      "remuneration": {
+        "title": "Relationship with merchants and payment",
+        "affiliate": "ByFPV takes part in the AliExpress affiliate program. The “View offer” buttons lead to the merchant through an affiliate link: if you buy through it, ByFPV may earn a commission at no extra cost to you.",
+        "noOther": "This affiliate program is the only contractual relationship between ByFPV and the listed merchants. No merchant pays to be listed or ranked higher, and ByFPV has no capital ties with any of them.",
+        "noEffect": "These commissions have no effect on how offers are ranked, as described above."
+      },
+      "prices": {
+        "title": "Displayed prices",
+        "components": "The displayed price is the one the merchant offers for France at the time of the last reading. Shipping costs are not included: they are not read. Any fees, taxes, coupons or discounts apply on the merchant's site.",
+        "lots": "For parts sold in lots (propellers, motors), the displayed price is the lot price; the number of parts per lot is shown when known.",
+        "conditions": "Terms of sale (warranty, returns, delivery times) are the merchant's. Only the price and availability shown on the merchant's site at the time of purchase apply."
+      },
+      "updates": {
+        "title": "Price updates",
+        "daily": "Prices are read again automatically from the merchant once a day. The date of the last reading is shown on the offer of each component page (“Price read on”).",
+        "maxAge": "An offer whose price could not be read again for more than 7 days is no longer shown anywhere, until the next successful reading.",
+        "removed": "A listing the merchant reports as not found on three readings in a row is treated as removed and is no longer offered."
       }
     }
   },
@@ -1347,5 +1390,8 @@
         "why": "Frame: the GEPRC Vapor-X5 (squashed-X, 230 mm wheelbase) takes 20×20 and 30.5×30.5 stacks and 19 or 20 mm cameras, with props up to 5 inches.\n\nElectronics: the SpeedyBee F7 V3 stack pairs an STM32F722 flight controller (BMI270 gyro, barometer, OSD) with a 50 A continuous BLHeli_32 ESC, 3 to 6S.\n\nPower: iFlight XING2 2207 1855KV motors meant for 6S, with HQProp Ethix S5 props and a Tattu R-Line 3.0 6S 1300 mAh XT60 battery.\n\nVideo and radio: RushFPV Rush Tank Solo video transmitter (up to 1.6 W, MMCX, powered straight from 2 to 6S), RunCam Phoenix 2 SP camera (Starlight sensor, 19 mm) and Lumenier AXII 2 RHCP antenna; RadioMaster RP1 V2 ELRS 2.4 GHz receiver and self-powered Vifly Finder 2 buzzer.\n\nOptional, not in the total: the BZGNSS BZ-251 GPS (M10 with compass, on one UART), for Betaflight’s GPS Rescue."
       }
     }
+  },
+  "ComparatorMethod": {
+    "linkLabel": "How offers are ranked"
   }
 }

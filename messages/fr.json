@@ -923,10 +923,11 @@
     "logout": "Se déconnecter"
   },
   "SiteFooter": {
-    "affiliateNotice": "Ce site contient des liens affiliés AliExpress.",
+    "affiliateNotice": "Ce site contient des liens affiliés : un achat fait via ces liens peut nous rapporter une commission.",
     "learnMore": "En savoir plus",
     "legalNotice": "Mentions légales",
-    "privacyPolicy": "Politique de confidentialité"
+    "privacyPolicy": "Politique de confidentialité",
+    "comparatorMethod": "Fonctionnement du comparateur"
   },
   "Auth": {
     "signIn": {
@@ -1084,7 +1085,7 @@
       },
       "affiliateLinks": {
         "title": "Liens affiliés",
-        "body": "Ce site participe au programme d’affiliation AliExpress. Certains liens présents sur ce site sont des liens affiliés : si vous achetez un produit via ces liens, nous pouvons percevoir une commission, sans coût supplémentaire pour vous. Cela nous permet de maintenir et améliorer le service gratuitement."
+        "body": "Certains liens présents sur ce site sont des liens affiliés vers des marchands : si vous achetez un produit via ces liens, nous pouvons percevoir une commission, sans coût supplémentaire pour vous. Cela nous permet de maintenir et améliorer le service gratuitement. Les marchands concernés et l’absence d’effet de ces commissions sur le classement des offres sont détaillés dans <link>Fonctionnement du comparateur</link>."
       },
       "intellectualProperty": {
         "title": "Propriété intellectuelle",
@@ -1133,6 +1134,48 @@
       "contact": {
         "title": "Contact",
         "body": "Pour toute question : <email>contact@byfpv.app</email>"
+      }
+    },
+    "comparator": {
+      "metaTitle": "Fonctionnement du comparateur | ByFPV",
+      "metaDescription": "D’où viennent les offres affichées sur ByFPV, comment elles sont classées, comment ByFPV est rémunéré et à quelle fréquence les prix sont mis à jour.",
+      "title": "Fonctionnement du comparateur",
+      "intro": "ByFPV affiche, pour les composants de son catalogue, des offres de marchands en ligne. Cette page explique d’où viennent ces offres, comment elles sont classées, comment ByFPV est rémunéré et à quelle fréquence les prix sont mis à jour.",
+      "merchants": {
+        "title": "Marchands référencés",
+        "list": "À ce jour, un seul marchand est référencé : AliExpress.",
+        "scope": "Seules les offres proposées pour la France, en euros, sont affichées.",
+        "notExhaustive": "La comparaison n’est pas exhaustive : un composant peut être vendu ailleurs, éventuellement moins cher, sans apparaître sur ByFPV. Un composant peut aussi n’avoir aucune offre."
+      },
+      "ranking": {
+        "title": "Classement des offres",
+        "best": "Quand une seule offre est mise en avant pour un composant (fiche du composant, résultat d’une configuration, comparaison de composants, builds de référence), c’est la première selon ces critères, appliqués dans cet ordre :",
+        "variant": "une offre dont le prix est celui de la variante exacte du composant passe avant une offre au prix de l’annonce globale, dont le prix peut correspondre à une autre variante ;",
+        "availability": "une offre disponible passe avant une offre dont la disponibilité est inconnue ;",
+        "computable": "une offre dont on peut calculer le coût pour un build passe avant une offre sans prix connu, ou vendue par lots de contenu inconnu (hélices, moteurs) ;",
+        "price": "puis le coût le plus bas pour un build (par exemple deux lots de deux paires pour quatre hélices), et à coût égal le prix affiché le plus bas ;",
+        "tie": "à égalité, l’offre mise à jour le plus récemment.",
+        "table": "Le tableau « Comparer les prix » d’une fiche de composant liste toutes les offres disponibles, triées par prix affiché croissant. Les offres sans prix connu viennent en dernier.",
+        "neutral": "Le fait qu’une offre soit un lien affilié ou non, et le montant d’une éventuelle commission, n’entrent dans aucun de ces critères. Une offre sans lien marchand (prix indicatif) est classée comme les autres.",
+        "excluded": "Ne sont jamais affichées : les offres en rupture ou retirées par le marchand, et les offres dont le prix n’a pas pu être relu depuis plus de 7 jours."
+      },
+      "remuneration": {
+        "title": "Relation avec les marchands et rémunération",
+        "affiliate": "ByFPV participe au programme d’affiliation d’AliExpress. Les boutons « Voir l’offre » mènent au marchand par un lien affilié : si vous achetez via ce lien, ByFPV peut percevoir une commission, sans coût supplémentaire pour vous.",
+        "noOther": "Ce programme d’affiliation est le seul lien contractuel entre ByFPV et les marchands référencés. Aucun marchand ne paie pour être référencé ou mieux classé, et ByFPV n’a aucun lien capitalistique avec eux.",
+        "noEffect": "Ces commissions n’ont aucun effet sur le classement des offres, décrit ci-dessus."
+      },
+      "prices": {
+        "title": "Prix affichés",
+        "components": "Le prix affiché est celui que le marchand propose pour la France au moment du dernier relevé. Les frais de livraison ne sont pas inclus : ils ne sont pas relevés. D’éventuels frais, taxes, coupons ou remises s’appliquent sur le site du marchand.",
+        "lots": "Pour les pièces vendues par lots (hélices, moteurs), le prix affiché est celui du lot ; le nombre de pièces par lot est indiqué quand il est connu.",
+        "conditions": "Les conditions de vente (garantie, retours, délais de livraison) sont celles du marchand. Seuls le prix et la disponibilité affichés sur le site du marchand au moment de l’achat font foi."
+      },
+      "updates": {
+        "title": "Mise à jour des prix",
+        "daily": "Les prix sont relus automatiquement une fois par jour auprès du marchand. La date du dernier relevé est indiquée sur l’offre de chaque fiche de composant (« Prix relevé le »).",
+        "maxAge": "Une offre dont le prix n’a pas pu être relu depuis plus de 7 jours n’est plus affichée nulle part, jusqu’à la prochaine lecture réussie.",
+        "removed": "Une annonce que le marchand déclare introuvable trois relevés de suite est considérée comme retirée et n’est plus proposée."
       }
     }
   },
@@ -1347,5 +1390,8 @@
         "why": "Cadre : le GEPRC Vapor-X5 (squashed-X, 230 mm d’empattement) accepte les stacks 20×20 et 30,5×30,5 et les caméras de 19 ou 20 mm, avec des hélices jusqu’à 5 pouces.\n\nÉlectronique : la stack SpeedyBee F7 V3 associe un contrôleur STM32F722 (gyro BMI270, baromètre, OSD) à un ESC BLHeli_32 de 50 A en continu, en 3 à 6S.\n\nPropulsion : des iFlight XING2 2207 1855KV prévus pour le 6S, avec des HQProp Ethix S5 et une batterie Tattu R-Line 3.0 6S 1300 mAh en XT60.\n\nVidéo et radio : émetteur RushFPV Rush Tank Solo (jusqu’à 1,6 W, MMCX, alimenté en direct de 2 à 6S), caméra RunCam Phoenix 2 SP (capteur Starlight, 19 mm) et antenne Lumenier AXII 2 RHCP ; récepteur RadioMaster RP1 V2 en ELRS 2,4 GHz et buzzer autonome Vifly Finder 2.\n\nEn option, hors total : le GPS BZGNSS BZ-251 (M10 avec boussole, sur un UART), pour le GPS Rescue de Betaflight."
       }
     }
+  },
+  "ComparatorMethod": {
+    "linkLabel": "Comment les offres sont classées"
   }
 }

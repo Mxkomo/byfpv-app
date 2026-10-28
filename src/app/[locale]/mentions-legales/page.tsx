@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "../../../i18n/navigation";
+import { COMPARATOR_METHOD_PATH } from "../../comparator-method-link";
 import { LegalPageSection } from "../../legal-page-section";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -103,7 +104,18 @@ export default async function MentionsLegalesPage() {
         </LegalPageSection>
 
         <LegalPageSection title={t("affiliateLinks.title")}>
-          <p>{t("affiliateLinks.body")}</p>
+          <p>
+            {t.rich("affiliateLinks.body", {
+              link: (chunks) => (
+                <Link
+                  href={COMPARATOR_METHOD_PATH}
+                  className="text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline"
+                >
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </p>
         </LegalPageSection>
 
         <LegalPageSection title={t("intellectualProperty.title")}>

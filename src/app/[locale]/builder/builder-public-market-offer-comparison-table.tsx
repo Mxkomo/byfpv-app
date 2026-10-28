@@ -5,6 +5,7 @@ import {
   getBuilderPublicMarketOfferPurchase,
 } from "../../../features/builder/builder-public-market-offer";
 import type { BuilderPublicComponentMarketOffer } from "@/server/builder-public-market-offers";
+import { ComparatorMethodLink } from "../../comparator-method-link";
 
 function formatOfferPrice(
   offer: Pick<BuilderPublicComponentMarketOffer, "priceAmount" | "priceCurrency">,
@@ -70,6 +71,7 @@ export async function BuilderPublicMarketOfferComparisonTable({
 
   const t = await getTranslations("Builder.detail.compareOffers");
   const tPack = await getTranslations("OfferPack");
+  const tMethod = await getTranslations("ComparatorMethod");
   const locale = await getLocale();
 
   return (
@@ -78,7 +80,8 @@ export async function BuilderPublicMarketOfferComparisonTable({
         {t("title")}
       </h2>
       <p className="mt-2 text-sm leading-6 text-[var(--byfpv-muted)]">
-        {t("subtitle", { count: offers.length })}
+        {t("subtitle", { count: offers.length })}{" "}
+        <ComparatorMethodLink label={tMethod("linkLabel")} />
       </p>
       <div className="mt-5 overflow-x-auto rounded-lg border border-[var(--byfpv-border)]">
         <table className="w-full min-w-[420px] text-left text-sm">

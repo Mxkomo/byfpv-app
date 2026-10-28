@@ -7,6 +7,7 @@ import {
   type BuilderPublicMarketOffer,
 } from "../../../features/builder/builder-public-market-offer";
 import { formatComponentPrice } from "../../../features/builder/format-component-price";
+import { ComparatorMethodLink } from "../../comparator-method-link";
 
 function formatUpdatedAt(updatedAt: string, fallback: string, locale: string) {
   const date = new Date(updatedAt);
@@ -29,6 +30,7 @@ export async function BuilderPublicMarketOfferCard({
   const t = await getTranslations("Builder.detail.offer");
   const tDetail = await getTranslations("Builder.detail");
   const tPack = await getTranslations("OfferPack");
+  const tMethod = await getTranslations("ComparatorMethod");
 
   if (!offer) {
     return (
@@ -143,6 +145,9 @@ export async function BuilderPublicMarketOfferCard({
           {t("listingNotice")}
         </p>
       ) : null}
+      <p className="mt-3">
+        <ComparatorMethodLink label={tMethod("linkLabel")} />
+      </p>
     </div>
   );
 }

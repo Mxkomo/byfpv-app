@@ -5,6 +5,7 @@ import { Link } from "../../../../i18n/navigation";
 import { getLocalizedPathname } from "../../../../i18n/pathnames";
 import { getLocalizedAlternatesForPaths } from "../../../../i18n/alternates";
 import { buildShareMetadata } from "../../../share-card/share-metadata";
+import { ComparatorMethodLink } from "../../../comparator-method-link";
 import {
   OFFER_UNAVAILABLE_QUERY_KEY,
   OFFER_UNAVAILABLE_QUERY_VALUE,
@@ -95,12 +96,13 @@ export default async function ReferenceBuildRoute({
 }) {
   const { locale: rawLocale, slug } = await params;
   const { build, locale } = resolveBuild(rawLocale, slug);
-  const [query, t, tBuild, tCategories, tPack, { evaluation }] = await Promise.all([
+  const [query, t, tBuild, tCategories, tPack, tMethod, { evaluation }] = await Promise.all([
     searchParams,
     getTranslations({ locale, namespace: "ReferenceBuilds.page" }),
     getTranslations({ locale, namespace: `ReferenceBuilds.builds.${build.id}` }),
     getTranslations({ locale, namespace: "Builder.categories" }),
     getTranslations({ locale, namespace: "OfferPack" }),
+    getTranslations({ locale, namespace: "ComparatorMethod" }),
     loadReferenceBuildEvaluation(build),
   ]);
   const pagePath = getLocalizedPathname(locale, getReferenceBuildPath(build, locale));
@@ -176,6 +178,9 @@ export default async function ReferenceBuildRoute({
 
         <section>
           <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">{t("components")}</h2>
+          <p className="mt-2">
+            <ComparatorMethodLink label={tMethod("linkLabel")} />
+          </p>
           <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {evaluation.lines.map((entry) => (
               <ReferenceBuildLineCard

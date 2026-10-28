@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { getLocalizedPathname } from "../../../../i18n/pathnames";
 import { Link } from "../../../../i18n/navigation";
+import { ComparatorMethodLink } from "../../../comparator-method-link";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "../../../../i18n/navigation";
 import { useState } from "react";
@@ -677,7 +678,8 @@ export function BuilderResultPage({
                 {t("componentDetailsTitle")}
               </h2>
               <p className="mt-2 text-sm font-semibold text-[var(--byfpv-muted)]">
-                {offerCoverageLabel}
+                {offerCoverageLabel}{" "}
+                <ComparatorMethodLink label={tRoot("ComparatorMethod.linkLabel")} />
               </p>
               <div className="mt-4">
                 <OpenAllOffersButton offerPaths={offerPaths} />
