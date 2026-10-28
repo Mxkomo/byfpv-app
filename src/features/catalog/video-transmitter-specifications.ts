@@ -30,6 +30,10 @@ const booleanValue = (fieldName: string) =>
 
 export const VideoTransmitterSpecificationsSchema = z
   .object({
+    // Optionnel et nullable, comme sur digital-vtx-system : un combo
+    // caméra + VTX analogique (BetaFPV C02/C03 + M03) remplace aussi l'étape
+    // caméra du Builder. Absent ou null = VTX seul.
+    includes_camera: booleanValue("includes_camera").nullable().optional(),
     transmitter_type: nonEmptyText("transmitter_type"),
     video_system: nonEmptyText("video_system"),
     frequency_band: nonEmptyText("frequency_band"),

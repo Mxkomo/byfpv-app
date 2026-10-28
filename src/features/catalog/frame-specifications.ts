@@ -15,6 +15,16 @@ const nonEmptyText = (fieldName: string) =>
     .trim()
     .min(1, `${fieldName} ne doit pas être vide.`);
 
+/** Segments de frame connus. Null (toutes les frames d'avant le segment
+ * tinywhoop) = comportement historique du Builder. */
+export const FRAME_CLASSES = ["tinywhoop-65", "tinywhoop-75"] as const;
+
+export type FrameClass = (typeof FRAME_CLASSES)[number];
+
+export function isTinywhoopFrameClass(frameClass: FrameClass | null | undefined) {
+  return frameClass === "tinywhoop-65" || frameClass === "tinywhoop-75";
+}
+
 export const FrameSpecificationsSchema = z
   .object({
     wheelbase_mm: positiveNumber("wheelbase_mm"),
@@ -58,6 +68,20 @@ export const FrameSpecificationsSchema = z
       })
       .nonempty("digital_vtx_mount_patterns_mm doit contenir au moins une valeur.")
       .nullable(),
+    // Optionnel et nullable : absent de toutes les frames publiées avant le
+    // segment tinywhoop. Diamètre d'hélice nominal que prennent les conduits
+    // d'une frame à conduits (31 pour une 65 mm, 40 pour une 75 mm) : une
+    // hélice plus petite y flotte, une plus grande ne rentre pas. Null pour
+    // une frame sans conduits. Consommé par checkFrameDuctPropellerCompatibility,
+    // qui ne se prononce que si les deux valeurs sont connues.
+    duct_diameter_mm: positiveNumber("duct_diameter_mm").nullable().optional(),
+    // Optionnel et nullable : segment de la frame. Ne pilote que l'affichage
+    // du Builder (étapes masquées, catalogues filtrés) — jamais une règle de
+    // compatibilité. Null = comportement historique (5").
+    frame_class: z
+      .enum(FRAME_CLASSES, { error: "frame_class doit être une classe de frame connue." })
+      .nullable()
+      .optional(),
   })
   .strict();
 

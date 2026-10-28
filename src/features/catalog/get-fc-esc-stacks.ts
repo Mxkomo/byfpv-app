@@ -14,12 +14,18 @@ import {
 import {
   FlightControllerSpecificationsSchema,
 } from "./flight-controller-specifications";
+import {
+  IntegratedRadioReceiverSpecificationsSchema,
+  IntegratedVideoTransmitterSpecificationsSchema,
+  type IntegratedRadioReceiverSpecifications,
+  type IntegratedVideoTransmitterSpecifications,
+} from "./aio-integrated-specifications";
 import type { CatalogEsc } from "./esc-catalog";
 import type { CatalogFlightController } from "./flight-controller-catalog";
 
 const BundleItemSchema = z
   .object({
-    role: z.enum(["flight-controller", "esc"]),
+    role: z.enum(["flight-controller", "esc", "radio-receiver", "video-transmitter"]),
     specifications: z.unknown(),
   })
   .strict();
@@ -32,12 +38,17 @@ const BundleRowSchema = z
     slug: z.string().trim().min(1),
     description: z.string().nullable(),
     image_url: z.string().nullable(),
+    // Optional: rows selected before the tinywhoop segment omit it (read as
+    // a two-board stack).
+    integration_mode: z.enum(["two-board-stack", "aio"]).optional(),
     mount_pattern_mm: z.string().trim().min(1).optional(),
     fc_esc_connection: z.string().trim().min(1).optional(),
     stack_height_mm: z.number().finite().positive().nullable().optional(),
     total_weight_grams: z.number().finite().positive(),
     catalog_status: z.enum(["active", "withdrawn"]),
-    component_bundle_items: z.array(BundleItemSchema).length(2),
+    // One flight-controller and one esc, plus — on an AIO only — at most one
+    // integrated receiver and one integrated VTX (enforced by the database).
+    component_bundle_items: z.array(BundleItemSchema).min(2).max(4),
   })
   .strict();
 
@@ -74,6 +85,13 @@ export type CatalogFcEscStack = Readonly<{
   catalogStatus: "active" | "withdrawn";
   flightControllerSpecifications: import("./flight-controller-specifications").FlightControllerSpecifications;
   escSpecifications: import("./esc-specifications").EscSpecifications;
+  /** "aio": one board (whoop AIO), which may also carry the receiver and
+   * the VTX below — each replaces the Builder's own step when present.
+   * Omitted = a two-board stack with nothing integrated (every stack built
+   * before the tinywhoop segment). */
+  integrationMode?: "two-board-stack" | "aio";
+  integratedRadioReceiver?: IntegratedRadioReceiverSpecifications | null;
+  integratedVideoTransmitter?: IntegratedVideoTransmitterSpecifications | null;
 }>;
 
 
@@ -232,6 +250,28 @@ export function mapCatalogFcEscStackRow(
   if (!fcSpecifications.success || !escSpecifications.success) {
     throw new FcEscStackCatalogSupabaseError();
   }
+  const integrationMode = bundle.integration_mode ?? "two-board-stack";
+  const radioReceiverItem = bundle.component_bundle_items.find(
+    (item) => item.role === "radio-receiver",
+  );
+  const videoTransmitterItem = bundle.component_bundle_items.find(
+    (item) => item.role === "video-transmitter",
+  );
+  if ((radioReceiverItem || videoTransmitterItem) && integrationMode !== "aio") {
+    throw new FcEscStackCatalogSupabaseError();
+  }
+  const integratedRadioReceiver = radioReceiverItem
+    ? IntegratedRadioReceiverSpecificationsSchema.safeParse(radioReceiverItem.specifications)
+    : null;
+  const integratedVideoTransmitter = videoTransmitterItem
+    ? IntegratedVideoTransmitterSpecificationsSchema.safeParse(videoTransmitterItem.specifications)
+    : null;
+  if (
+    (integratedRadioReceiver && !integratedRadioReceiver.success) ||
+    (integratedVideoTransmitter && !integratedVideoTransmitter.success)
+  ) {
+    throw new FcEscStackCatalogSupabaseError();
+  }
   const market = options.market ?? DEFAULT_MARKET_COUNTRY_CODE;
   if (
     bundle.mount_pattern_mm === undefined ||
@@ -256,6 +296,9 @@ export function mapCatalogFcEscStackRow(
     catalogStatus: bundle.catalog_status,
     flightControllerSpecifications: fcSpecifications.data,
     escSpecifications: escSpecifications.data,
+    integrationMode,
+    integratedRadioReceiver: integratedRadioReceiver?.data ?? null,
+    integratedVideoTransmitter: integratedVideoTransmitter?.data ?? null,
   };
 }
 
@@ -283,7 +326,7 @@ export async function getFcEscStacks(
     supabase
       .from("component_bundles")
       .select(
-        "id, brand, model, slug, description, image_url, mount_pattern_mm, fc_esc_connection, stack_height_mm, total_weight_grams, catalog_status, component_bundle_items(role, specifications), component_bundle_market_offers(public_bundle_id, country_code, availability_status, price_amount, price_currency)",
+        "id, brand, model, slug, description, image_url, integration_mode, mount_pattern_mm, fc_esc_connection, stack_height_mm, total_weight_grams, catalog_status, component_bundle_items(role, specifications), component_bundle_market_offers(public_bundle_id, country_code, availability_status, price_amount, price_currency)",
         { count: "exact" },
       )
       .eq("bundle_type", "fc-esc-stack")

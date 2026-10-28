@@ -55,6 +55,12 @@ export const FlightControllerSpecificationsSchema = z
     blackbox_storage_mb: positiveInteger("blackbox_storage_mb").nullable(),
     has_barometer: booleanValue("has_barometer"),
     fc_weight_grams: positiveNumber("fc_weight_grams"),
+    // Optionnel et nullable : connecteur de batterie soudé sur la carte,
+    // seulement quand la batterie s'y branche directement (AIO 1S : BT2.0,
+    // A30, PH2.0…). Null pour un FC alimenté par l'ESC (5"). Consommé par
+    // checkBatteryConnectorCompatibility, qui ne se prononce que si les
+    // deux valeurs sont connues.
+    battery_connector: nonEmptyText("battery_connector").nullable().optional(),
   })
   .strict()
   .refine(

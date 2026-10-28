@@ -29,6 +29,17 @@ export const COMPONENT_BUNDLE_ITEM_ROLES = [
 export type ComponentBundleItemRole =
   (typeof COMPONENT_BUNDLE_ITEM_ROLES)[number];
 
+/** Extra items an AIO bundle (integration_mode 'aio') may carry, at most one
+ * of each: the receiver and the VTX soldered onto a whoop AIO board. A
+ * two-board stack never has them (enforced by the database). */
+export const COMPONENT_BUNDLE_AIO_ITEM_ROLES = [
+  "radio-receiver",
+  "video-transmitter",
+] as const;
+
+export type ComponentBundleAioItemRole =
+  (typeof COMPONENT_BUNDLE_AIO_ITEM_ROLES)[number];
+
 type ComponentBundleItemSpecifications = Readonly<{
   "flight-controller": FlightControllerSpecifications;
   esc: EscSpecifications;
