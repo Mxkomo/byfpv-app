@@ -823,12 +823,14 @@ function getEscOptions(
 function getFlightControllerOptions({
   selectedBattery,
   selectedEsc,
+  selectedFrame,
   flightControllers,
   selectedFlightControllerId,
   t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedEsc: Pick<CatalogEsc, "specifications"> | undefined;
+  selectedFrame: CatalogFrame | undefined;
   flightControllers: CatalogFlightController[];
   selectedFlightControllerId: string;
   t: CompatTranslator;
@@ -836,6 +838,7 @@ function getFlightControllerOptions({
   return getFlightControllerStepState({
     selectedBattery,
     selectedEsc,
+    selectedFrame,
     flightControllers,
     selectedFlightControllerId,
     t,
@@ -849,6 +852,9 @@ function getFlightControllerOptions({
       compatibilityMessages: [
         resolveCompatibilityMessage(t, option.batteryCompatibility),
         resolveCompatibilityMessage(t, option.escCompatibility),
+        ...(option.frameCompatibility
+          ? [resolveCompatibilityMessage(t, option.frameCompatibility)]
+          : []),
       ],
       incompatibilityMessages: option.incompatibilityMessages,
       t,
@@ -1304,6 +1310,7 @@ export function getSelectedBuilderComponents(
     selectedEsc: electronics
       ? { specifications: electronics.escSpecifications }
       : standaloneEsc,
+    selectedFrame: frame,
     flightControllers: catalogs.flightControllers,
     selectedFlightControllerId: selection.flightControllerId,
     t,
@@ -1770,6 +1777,7 @@ export function getSelectionPageState({
         return getFlightControllerOptions({
           selectedBattery: selected.battery,
           selectedEsc: selectedEscForRules,
+          selectedFrame: selected.frame,
           flightControllers: catalogs.flightControllers,
           selectedFlightControllerId: selection.flightControllerId,
           t,

@@ -540,3 +540,50 @@ describe("builder flight controller integration", () => {
     expect(flightControllers).toEqual(initialFlightControllers);
   });
 });
+
+describe("frame ↔ FC à l'étape Contrôleur de vol", () => {
+  // Same mount rule as the result page's frame-flight-controller check.
+  const frameWith = (patterns: [string, ...string[]]) => ({
+    specifications: {
+      wheelbase_mm: 225,
+      max_prop_size_inches: 5,
+      motor_mount_patterns_mm: ["16x16"] as [string, ...string[]],
+      stack_mount_patterns_mm: patterns,
+      camera_widths_mm: null,
+      frame_weight_grams: null,
+      frame_format: null,
+      digital_vtx_mount_patterns_mm: null,
+    },
+  });
+
+  it("désactive un FC dont la frame ne prend pas le montage, avec le message du résultat", () => {
+    const state = getFlightControllerStepState({
+      selectedBattery: battery,
+      selectedEsc: esc,
+      selectedFrame: frameWith(["30.5x30.5"]),
+      flightControllers: [compatibleFlightController],
+      selectedFlightControllerId: compatibleFlightController.id,
+      t: testFrenchCompatTranslator,
+    });
+    const [option] = state.flightControllerOptions;
+
+    expect(option?.frameCompatibility?.verdict).toBe("incompatible");
+    expect(option?.isDisabled).toBe(true);
+    expect(option?.incompatibilityMessages.join(" ")).toContain("n’accepte pas le montage");
+    expect(state.selectedFlightController).toBeUndefined();
+  });
+
+  it("laisse le FC compatible quand la frame prend son montage, et sans frame", () => {
+    for (const selectedFrame of [frameWith(["20x20", "30.5x30.5"]), undefined]) {
+      const state = getFlightControllerStepState({
+        selectedBattery: battery,
+        selectedEsc: esc,
+        selectedFrame,
+        flightControllers: [compatibleFlightController],
+        selectedFlightControllerId: "",
+        t: testFrenchCompatTranslator,
+      });
+      expect(state.flightControllerOptions[0]?.isCompatible).toBe(true);
+    }
+  });
+});

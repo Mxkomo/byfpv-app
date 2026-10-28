@@ -1,6 +1,11 @@
 import type { CatalogBattery } from "../../../features/catalog/battery-catalog";
 import type { CatalogEsc } from "../../../features/catalog/esc-catalog";
 import type { CatalogFlightController } from "../../../features/catalog/flight-controller-catalog";
+import type { CatalogFrame } from "../../../features/catalog/frame-catalog";
+import {
+  checkFrameBoardMountCompatibility,
+  type FrameBoardMountCompatibilityResult,
+} from "../../../features/compatibility/frame-board-mount-compatibility";
 import {
   checkBatteryFlightControllerCompatibility,
   type BatteryFlightControllerCompatibilityResult,
@@ -42,6 +47,9 @@ export type FlightControllerBuilderOption = {
   flightController: CatalogFlightController;
   batteryCompatibility: BatteryFlightControllerCompatibilityResult;
   escCompatibility: EscFlightControllerCompatibilityResult;
+  /** Frame ↔ FC mount, the same rule as the result page
+   * (frame-flight-controller). Null without a frame. */
+  frameCompatibility: FrameBoardMountCompatibilityResult | null;
   compatibilityStatus: CompatibilityStatus;
   isCompatible: boolean;
   isDisabled: boolean;
@@ -59,17 +67,20 @@ function formatCellRange(minCellCount: number, maxCellCount: number) {
 export function getCompatibleFlightControllers({
   selectedBattery,
   selectedEsc,
+  selectedFrame,
   flightControllers,
   t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedEsc: Pick<CatalogEsc, "specifications"> | undefined;
+  selectedFrame?: Pick<CatalogFrame, "specifications">;
   flightControllers: CatalogFlightController[];
   t: CompatTranslator;
 }): CatalogFlightController[] {
   return getFlightControllerBuilderOptions({
     selectedBattery,
     selectedEsc,
+    selectedFrame,
     flightControllers,
     t,
   })
@@ -80,11 +91,13 @@ export function getCompatibleFlightControllers({
 export function getFlightControllerBuilderOptions({
   selectedBattery,
   selectedEsc,
+  selectedFrame,
   flightControllers,
   t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedEsc: Pick<CatalogEsc, "specifications"> | undefined;
+  selectedFrame?: Pick<CatalogFrame, "specifications">;
   flightControllers: CatalogFlightController[];
   t: CompatTranslator;
 }): FlightControllerBuilderOption[] {
@@ -106,20 +119,29 @@ export function getFlightControllerBuilderOptions({
       selectedEsc.specifications,
       flightController.specifications,
     );
+    const frameResult = selectedFrame
+      ? checkFrameBoardMountCompatibility(
+          selectedFrame.specifications,
+          flightController.specifications.mount_pattern_mm,
+        )
+      : null;
     const compatibilityStatus = aggregateCompatibilityStatuses([
       classifyCompatibilityResult(batteryResult),
       classifyCompatibilityResult(escResult),
+      ...(frameResult ? [classifyCompatibilityResult(frameResult)] : []),
     ]);
     const isCompatible = compatibilityStatus !== "incompatible";
     const incompatibilityMessages = [
       batteryResult.compatible ? null : resolveCompatibilityMessage(t, batteryResult),
       escResult.compatible ? null : resolveCompatibilityMessage(t, escResult),
+      !frameResult || frameResult.compatible ? null : resolveCompatibilityMessage(t, frameResult),
     ].filter((message): message is string => Boolean(message));
 
     return {
       flightController,
       batteryCompatibility: batteryResult,
       escCompatibility: escResult,
+      frameCompatibility: frameResult,
       compatibilityStatus,
       isCompatible,
       isDisabled: !isCompatible,
@@ -131,12 +153,14 @@ export function getFlightControllerBuilderOptions({
 export function getFlightControllerStepState({
   selectedBattery,
   selectedEsc,
+  selectedFrame,
   flightControllers,
   selectedFlightControllerId,
   t,
 }: {
   selectedBattery: CatalogBattery | undefined;
   selectedEsc: Pick<CatalogEsc, "specifications"> | undefined;
+  selectedFrame?: Pick<CatalogFrame, "specifications">;
   flightControllers: CatalogFlightController[];
   selectedFlightControllerId: string;
   t: CompatTranslator;
@@ -164,6 +188,7 @@ export function getFlightControllerStepState({
   const flightControllerOptions = getFlightControllerBuilderOptions({
     selectedBattery,
     selectedEsc,
+    selectedFrame,
     flightControllers,
     t,
   });
