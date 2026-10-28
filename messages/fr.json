@@ -179,7 +179,13 @@
         "video-antenna": "Antennes vidéo",
         "digital-vtx-system": "Systèmes vidéo numériques"
       },
-      "digital-vtx-system": "Système vidéo numérique"
+      "digital-vtx-system": "Système vidéo numérique",
+      "aspects": {
+        "duct": "conduits",
+        "shaft": "arbre",
+        "plug": "prise",
+        "mount": "montage"
+      }
     },
     "unknownCategory": "Catégorie inconnue",
     "catalogActiveCategory": "Catégorie active : {category}",

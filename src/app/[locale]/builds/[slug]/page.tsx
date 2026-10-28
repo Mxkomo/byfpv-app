@@ -12,7 +12,7 @@ import {
 } from "../../../out/offer/[offerId]/public-market-offer-redirect-handler";
 import { createBuilderSharePath } from "../../builder/builder-selection-share";
 import { createBuilderComponentDetailPath } from "../../builder/builder-component-detail";
-import { CHECK_ID_CATEGORY_SLUGS } from "@/features/builder/builder-check-categories";
+import { formatCheckCategoryLabel } from "@/features/builder/builder-check-categories";
 import { formatComponentPrice } from "@/features/builder/format-component-price";
 import {
   findReferenceBuildBySlug,
@@ -167,7 +167,7 @@ export default async function ReferenceBuildRoute({
                 {evaluation.result.compatibilityChecks.map((check) => (
                   <li key={check.id}>
                     {check.compatibilityStatus === "compatible" ? "✓" : "✗"}{" "}
-                    {(CHECK_ID_CATEGORY_SLUGS[check.id] ?? []).map((category) => tCategories(category)).join(" - ") ||
+                    {formatCheckCategoryLabel(check.id, (key) => tCategories(key as never)) ??
                       check.label}
                   </li>
                 ))}

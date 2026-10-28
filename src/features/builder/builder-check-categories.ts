@@ -35,3 +35,28 @@ export const CHECK_ID_CATEGORY_SLUGS: Record<string, string[]> = {
   "video-transmitter-fpv-camera": ["video-transmitter", "fpv-camera"],
   "video-transmitter-video-antenna": ["video-transmitter", "video-antenna"],
 };
+
+/** What a check compares, when two checks share the same category pair
+ * (frame-propeller and frame-duct-propeller are both "Frame - Hélice"):
+ * shown in brackets after the pair, from Builder.categories.aspects. */
+export const CHECK_ID_ASPECT: Record<string, "duct" | "shaft" | "plug" | "mount"> = {
+  "frame-duct-propeller": "duct",
+  "motor-shaft-propeller": "shaft",
+  "battery-connector-fc-esc-stack": "plug",
+  "battery-connector": "plug",
+  "frame-fc-esc-stack": "mount",
+  "frame-flight-controller": "mount",
+};
+
+/** "Frame - Hélice (conduits)": the check's category pair, plus its aspect
+ * when it has one; null for a check id without categories. */
+export function formatCheckCategoryLabel(
+  checkId: string,
+  tCategories: (key: string) => string,
+): string | null {
+  const categories = CHECK_ID_CATEGORY_SLUGS[checkId];
+  if (!categories || categories.length === 0) return null;
+  const pair = categories.map((slug) => tCategories(slug)).join(" - ");
+  const aspect = CHECK_ID_ASPECT[checkId];
+  return aspect ? `${pair} (${tCategories(`aspects.${aspect}`)})` : pair;
+}

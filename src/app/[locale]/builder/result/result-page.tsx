@@ -40,7 +40,7 @@ import { getSavedBuilderConfigurationNameValidationError } from "../saved-builde
 import { OpenAllOffersButton } from "../open-all-offers-button";
 import { VideoAntennaPolarizationNotice } from "../components/video-antenna-polarization-notice";
 import { createSpecValueLabels } from "../spec-value-labels";
-import { CHECK_ID_CATEGORY_SLUGS } from "../../../../features/builder/builder-check-categories";
+import { formatCheckCategoryLabel } from "../../../../features/builder/builder-check-categories";
 
 const SECONDARY_BUTTON_CLASSNAME =
   "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent-text)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
@@ -634,9 +634,7 @@ export function BuilderResultPage({
                 {result.compatibilityChecks.map((check) => (
                   <article key={check.id} className={`min-w-0 ${PANEL_CLASSNAME}`}>
                     <h3 className="break-words text-lg font-bold tracking-normal text-[var(--byfpv-text)]">
-                      {(CHECK_ID_CATEGORY_SLUGS[check.id] ?? [])
-                        .map((slug) => tCategories(slug))
-                        .join(" - ") || check.label}
+                      {formatCheckCategoryLabel(check.id, tCategories) ?? check.label}
                     </h3>
                     <p
                       className={`mt-2 inline-flex rounded-md px-2 py-1 text-sm font-semibold ${
