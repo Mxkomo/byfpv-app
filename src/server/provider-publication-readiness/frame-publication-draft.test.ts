@@ -473,6 +473,21 @@ describe("frame publication draft required specifications", () => {
 });
 
 describe("frame publication draft final shape", () => {
+  it("publishes the reviewer's tinywhoop fields (ducts, frame class)", () => {
+    const draft = prepare({
+      extraction: null,
+      overrides: completeOverrides({
+        specifications: { duct_diameter_mm: 31, frame_class: "tinywhoop-65" },
+      }),
+    });
+
+    expect(draft.readiness.status).toBe("ready-for-publication-validation");
+    expect(validateReadyFrameDraftSpecifications(draft)).toMatchObject({
+      duct_diameter_mm: 31,
+      frame_class: "tinywhoop-65",
+    });
+  });
+
   it("becomes ready with all seven confirmed specifications", () => {
     const draft = prepare({
       extraction: null,
@@ -499,6 +514,9 @@ describe("frame publication draft final shape", () => {
       frame_weight_grams: 118,
       frame_format: "freestyle-x",
       digital_vtx_mount_patterns_mm: null,
+      // Tinywhoop fields, null unless the reviewer sets them.
+      duct_diameter_mm: null,
+      frame_class: null,
     });
     expect(FrameSpecificationsSchema.safeParse(specifications).success).toBe(true);
 

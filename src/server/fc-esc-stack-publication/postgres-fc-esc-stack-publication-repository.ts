@@ -715,8 +715,9 @@ async function publishInTransaction(
     createdAt: input.publishedAt,
   });
 
-  await insertBundleItem({ transaction, item: items[0] });
-  await insertBundleItem({ transaction, item: items[1] });
+  for (const item of items) {
+    await insertBundleItem({ transaction, item });
+  }
   await validateExactBundleMembers(transaction);
   await publishBundleMarketOffers({
     transaction,

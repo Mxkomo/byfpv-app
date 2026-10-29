@@ -1,3 +1,7 @@
+import {
+  IntegratedRadioReceiverSpecificationsSchema,
+  IntegratedVideoTransmitterSpecificationsSchema,
+} from "../../features/catalog/aio-integrated-specifications";
 import { z } from "zod";
 import { EscSpecificationsSchema } from "../../features/catalog/esc-specifications";
 import { FlightControllerSpecificationsSchema } from "../../features/catalog/flight-controller-specifications";
@@ -70,6 +74,9 @@ const FcEscStackStructuredDraftSchema = z
       .object({
         flightController: FlightControllerSpecificationsSchema,
         esc: EscSpecificationsSchema,
+        // Whoop AIO only (the publication refuses them on a two-board stack).
+        radioReceiver: IntegratedRadioReceiverSpecificationsSchema.optional(),
+        videoTransmitter: IntegratedVideoTransmitterSpecificationsSchema.optional(),
       })
       .strict(),
   })

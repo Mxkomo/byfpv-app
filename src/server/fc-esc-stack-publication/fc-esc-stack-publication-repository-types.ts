@@ -54,14 +54,19 @@ export type FcEscStackPublicationBundleInsertParameters = Readonly<{
   updated_at: Date;
 }>;
 
+type BundleItemSpecificationsByRole = {
+  "flight-controller": PublishableFcEscStack["items"]["flightController"]["specifications"];
+  esc: PublishableFcEscStack["items"]["esc"]["specifications"];
+  "radio-receiver": NonNullable<PublishableFcEscStack["items"]["radioReceiver"]>["specifications"];
+  "video-transmitter": NonNullable<PublishableFcEscStack["items"]["videoTransmitter"]>["specifications"];
+};
+
 export type FcEscStackPublicationBundleItemInsertParameters<
-  TRole extends "flight-controller" | "esc" = "flight-controller" | "esc",
+  TRole extends keyof BundleItemSpecificationsByRole = keyof BundleItemSpecificationsByRole,
 > = Readonly<{
   bundle_id: string;
   role: TRole;
-  specifications: TRole extends "flight-controller"
-    ? PublishableFcEscStack["items"]["flightController"]["specifications"]
-    : PublishableFcEscStack["items"]["esc"]["specifications"];
+  specifications: BundleItemSpecificationsByRole[TRole];
   created_at: Date;
   updated_at: Date;
 }>;

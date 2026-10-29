@@ -66,6 +66,8 @@ const draft = {
     frame_weight_grams: missing<number>(),
     frame_format: suggested("freestyle-x"),
     digital_vtx_mount_patterns_mm: { status: "confirmed", source: "human", value: null },
+    duct_diameter_mm: { status: "confirmed", source: "human", value: null },
+    frame_class: { status: "confirmed", source: "human", value: null },
   },
   price: {
     priceCents: null,

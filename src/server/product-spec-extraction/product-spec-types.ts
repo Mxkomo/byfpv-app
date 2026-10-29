@@ -1,3 +1,7 @@
+import type {
+  IntegratedRadioReceiverSpecifications,
+  IntegratedVideoTransmitterSpecifications,
+} from "../../features/catalog/aio-integrated-specifications";
 import { BUILDER_COMPONENT_ROUTE_SLUGS } from "../../features/builder/builder-component-routes";
 import type { EscSpecifications } from "../../features/catalog/esc-specifications";
 import type { FlightControllerSpecifications } from "../../features/catalog/flight-controller-specifications";
@@ -261,6 +265,8 @@ export type FcEscStackCanonicalSpecs = {
   items?: {
     flightController: FlightControllerSpecifications;
     esc: EscSpecifications;
+    radioReceiver?: IntegratedRadioReceiverSpecifications;
+    videoTransmitter?: IntegratedVideoTransmitterSpecifications;
   };
 };
 

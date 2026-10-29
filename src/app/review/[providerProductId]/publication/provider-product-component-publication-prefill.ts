@@ -28,6 +28,8 @@ export type FramePublicationPrefillValues = Readonly<{
     max_prop_size_inches: string;
     frame_weight_grams: string;
     frame_format: string;
+    duct_diameter_mm: string;
+    frame_class: string;
   }>;
   repeated: Readonly<{
     motor_mount_patterns_mm: readonly string[];
@@ -142,6 +144,7 @@ export type FlightControllerPublicationPrefillValues = Readonly<{
   blackbox_storage_mb: string;
   has_barometer: string;
   fc_weight_grams: string;
+  battery_connector: string;
 }>;
 
 export function draftFieldInitialValue(
@@ -237,6 +240,10 @@ export function createFramePublicationDraftPrefill(
       frame_format: draftFieldInitialValue(
         draft.specifications.frame_format,
       ),
+      duct_diameter_mm: draftFieldInitialValue(
+        draft.specifications.duct_diameter_mm,
+      ),
+      frame_class: draftFieldInitialValue(draft.specifications.frame_class),
     },
     repeated: {
       motor_mount_patterns_mm: draftFieldInitialValues(
@@ -521,6 +528,9 @@ export function createFlightControllerPublicationDraftPrefill(
     has_barometer: draftFieldInitialValue(
       draft.specifications.has_barometer,
     ),
+    battery_connector: draftFieldInitialValue(
+      draft.specifications.battery_connector,
+    ),
     fc_weight_grams: draftFieldInitialValue(
       draft.specifications.fc_weight_grams,
     ),
@@ -563,6 +573,7 @@ export function createFlightControllerPublicationParsedFormPrefill(
         : String(specifications.blackbox_storage_mb),
     has_barometer: value(specifications?.has_barometer),
     fc_weight_grams: value(specifications?.fc_weight_grams),
+    battery_connector: specifications?.battery_connector ?? "",
   };
 }
 
@@ -594,6 +605,12 @@ export function createFramePublicationParsedFormPrefill(
           ? ""
           : String(specifications.frame_weight_grams),
       frame_format: specifications?.frame_format ?? "",
+      duct_diameter_mm:
+        specifications?.duct_diameter_mm === undefined ||
+        specifications.duct_diameter_mm === null
+          ? ""
+          : String(specifications.duct_diameter_mm),
+      frame_class: specifications?.frame_class ?? "",
     },
     repeated: {
       motor_mount_patterns_mm:

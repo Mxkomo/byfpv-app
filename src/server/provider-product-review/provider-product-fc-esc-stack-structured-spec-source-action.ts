@@ -17,6 +17,8 @@ export async function saveProviderProductFcEscStackStructuredSpecSourceAction(fo
     const parsed = parseProviderProductFcEscStackPublicationActionInput(formData);
     const fc = parsed.items.find((item) => item.role === "flight-controller");
     const esc = parsed.items.find((item) => item.role === "esc");
+    const radioReceiver = parsed.items.find((item) => item.role === "radio-receiver");
+    const videoTransmitter = parsed.items.find((item) => item.role === "video-transmitter");
     if (!fc || !esc) return failure("invalid-input", "La source structurée FC/ESC est invalide.");
 
     const runtime = getProviderProductReviewRuntime();
@@ -37,7 +39,12 @@ export async function saveProviderProductFcEscStackStructuredSpecSourceAction(fo
           fcEscConnection: parsed.fcEscConnection,
           stackHeightMm: parsed.stackHeightMm,
           totalWeightGrams: parsed.totalWeightGrams,
-          items: { flightController: fc.specifications, esc: esc.specifications },
+          items: {
+            flightController: fc.specifications,
+            esc: esc.specifications,
+            ...(radioReceiver ? { radioReceiver: radioReceiver.specifications } : {}),
+            ...(videoTransmitter ? { videoTransmitter: videoTransmitter.specifications } : {}),
+          },
         },
       },
     });

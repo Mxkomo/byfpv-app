@@ -32,6 +32,7 @@ const specifications: FlightControllerSpecifications = {
   blackbox_storage_mb: 16,
   has_barometer: false,
   fc_weight_grams: 8.2,
+  battery_connector: null,
 };
 
 function source(
@@ -221,7 +222,7 @@ describe("flight controller provider product publication", () => {
     expect(harness.inserts).toEqual([
       { specifications, priceCents: null },
     ]);
-    expect(Object.keys(harness.inserts[0]?.specifications ?? {})).toHaveLength(13);
+    expect(Object.keys(harness.inserts[0]?.specifications ?? {})).toHaveLength(14);
     expect(harness.order).toEqual([
       "lock",
       "source",

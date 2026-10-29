@@ -437,6 +437,9 @@ const flightControllerShape = {
     FlightControllerSpecificationsSchema.shape.blackbox_storage_mb,
   ),
   has_barometer: optionalBooleanText,
+  battery_connector: optionalNullableSpecificationText(
+    FlightControllerSpecificationsSchema.shape.battery_connector.unwrap(),
+  ),
   fc_weight_grams: optionalNumericText(
     FlightControllerSpecificationsSchema.shape.fc_weight_grams,
   ),
@@ -469,6 +472,12 @@ const frameShape = {
   ),
   frame_format: optionalNullableSpecificationText(
     FrameSpecificationsSchema.shape.frame_format,
+  ),
+  duct_diameter_mm: optionalNullableNumericText(
+    FrameSpecificationsSchema.shape.duct_diameter_mm.unwrap(),
+  ),
+  frame_class: optionalNullableSpecificationText(
+    FrameSpecificationsSchema.shape.frame_class.unwrap(),
   ),
   qualityWarningAcknowledgement: z.array(FrameAcknowledgementSchema),
 };

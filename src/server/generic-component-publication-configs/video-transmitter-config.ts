@@ -44,6 +44,7 @@ export const VIDEO_TRANSMITTER_PUBLICATION_CONFIG: GenericPublicationCategoryCon
     "pit_mode_supported",
     "microphone_supported",
     "vtx_weight_grams",
+    "includes_camera",
   ],
   fieldMeta: {
     transmitter_type: { label: "Type d’émetteur" },
@@ -60,6 +61,7 @@ export const VIDEO_TRANSMITTER_PUBLICATION_CONFIG: GenericPublicationCategoryCon
     pit_mode_supported: { label: "Mode Pit" },
     microphone_supported: { label: "Microphone" },
     vtx_weight_grams: { label: "Poids", unit: "g" },
+    includes_camera: { label: "Caméra incluse (combo caméra + VTX)" },
   },
   criticalField: {
     catalogField: "video_system",

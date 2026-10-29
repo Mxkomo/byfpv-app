@@ -48,7 +48,9 @@ type FrameScalarFieldName =
   | "wheelbase_mm"
   | "max_prop_size_inches"
   | "frame_weight_grams"
-  | "frame_format";
+  | "frame_format"
+  | "duct_diameter_mm"
+  | "frame_class";
 
 export type FrameRepeatedFieldName =
   | "motor_mount_patterns_mm"
@@ -75,6 +77,8 @@ const EMPTY_SCALAR_VALUES: FrameFormValues = {
   max_prop_size_inches: "",
   frame_weight_grams: "",
   frame_format: "",
+  duct_diameter_mm: "",
+  frame_class: "",
 };
 
 const COMMON_FIELDS = [
@@ -102,6 +106,16 @@ const SPECIFICATION_FIELDS = [
     inputType: "number",
   },
   { name: "frame_format", label: "Format de frame", inputType: "text" },
+  {
+    name: "duct_diameter_mm",
+    label: "Conduits : diamètre d'hélice prévu (mm, vide sans conduits)",
+    inputType: "number",
+  },
+  {
+    name: "frame_class",
+    label: "Classe de frame (tinywhoop-65, tinywhoop-75, vide pour un 5\")",
+    inputType: "text",
+  },
 ] as const satisfies readonly {
   name: FrameScalarFieldName;
   label: string;
@@ -143,6 +157,8 @@ const FRAME_FIELD_LABELS = {
   camera_widths_mm: "Largeurs caméra",
   frame_weight_grams: "Poids de la frame",
   frame_format: "Format de frame",
+  duct_diameter_mm: "Diamètre des conduits",
+  frame_class: "Classe de frame",
 } as const;
 
 const FRAME_WARNING_LABELS = {

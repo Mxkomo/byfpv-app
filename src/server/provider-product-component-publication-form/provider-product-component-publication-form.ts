@@ -1,3 +1,4 @@
+import type { FrameSpecifications } from "../../features/catalog/frame-specifications";
 import type { z } from "zod";
 import {
   requireAvailableComponentPublicationCategoryDefinition,
@@ -243,6 +244,7 @@ const FLIGHT_CONTROLLER_FORM_FIELDS = new Set([
   "blackbox_storage_mb",
   "has_barometer",
   "fc_weight_grams",
+  "battery_connector",
   "qualityWarningAcknowledgement",
 ]);
 
@@ -414,6 +416,7 @@ function flightControllerRawFields(formData: FormData) {
     has_osd: formData.get("has_osd"),
     blackbox_storage_mb: formData.get("blackbox_storage_mb"),
     has_barometer: formData.get("has_barometer"),
+    battery_connector: formData.get("battery_connector"),
     fc_weight_grams: formData.get("fc_weight_grams"),
     qualityWarningAcknowledgement: formData.getAll(
       "qualityWarningAcknowledgement",
@@ -437,6 +440,8 @@ function frameRawFields(formData: FormData) {
     camera_widths_mm: repeatedValues(formData, "camera_widths_mm"),
     frame_weight_grams: formData.get("frame_weight_grams"),
     frame_format: formData.get("frame_format"),
+    duct_diameter_mm: formData.get("duct_diameter_mm"),
+    frame_class: formData.get("frame_class"),
     qualityWarningAcknowledgement: formData.getAll(
       "qualityWarningAcknowledgement",
     ),
@@ -684,6 +689,9 @@ function flightControllerOverrides(
   if (fields.has_barometer !== undefined) {
     specifications.has_barometer = fields.has_barometer;
   }
+  if (fields.battery_connector !== undefined) {
+    specifications.battery_connector = fields.battery_connector;
+  }
   if (fields.fc_weight_grams !== undefined) {
     specifications.fc_weight_grams = fields.fc_weight_grams;
   }
@@ -729,6 +737,14 @@ function frameOverrides(fields: ParsedFramePublicationFormFields) {
   }
   if (fields.frame_format !== undefined) {
     specifications.frame_format = fields.frame_format;
+  }
+  if (fields.duct_diameter_mm !== undefined) {
+    specifications.duct_diameter_mm = fields.duct_diameter_mm;
+  }
+  if (fields.frame_class !== undefined) {
+    // Already piped through the catalog enum by the form schema; the text
+    // helper only widens its type to string.
+    specifications.frame_class = fields.frame_class as FrameSpecifications["frame_class"];
   }
   if (Object.keys(specifications).length > 0) {
     overrides.specifications = specifications;

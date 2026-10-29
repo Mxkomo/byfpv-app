@@ -67,7 +67,8 @@ type FlightControllerSpecificationFieldName =
   | "has_osd"
   | "blackbox_storage_mb"
   | "has_barometer"
-  | "fc_weight_grams";
+  | "fc_weight_grams"
+  | "battery_connector";
 
 type FlightControllerFieldName =
   | FlightControllerIdentityFieldName
@@ -116,6 +117,7 @@ const EMPTY_VALUES: FlightControllerPublicationPrefillValues = {
   blackbox_storage_mb: "",
   has_barometer: "",
   fc_weight_grams: "",
+  battery_connector: "",
 };
 
 const IDENTITY_FIELDS = [
@@ -187,6 +189,12 @@ const SPECIFICATION_FIELDS = [
     min: "0.01",
     step: "any",
   },
+  {
+    name: "battery_connector",
+    label: "Prise batterie sur la carte",
+    inputType: "text",
+    help: "Seulement si la batterie se branche directement sur la carte (AIO de whoop : BT2.0, A30, PH2.0…). Vide pour un FC alimenté par l’ESC.",
+  },
 ] as const satisfies readonly FlightControllerScalarFieldDefinition[];
 
 const FLIGHT_CONTROLLER_FIELD_LABELS: Readonly<Record<string, string>> = {
@@ -208,6 +216,7 @@ const FLIGHT_CONTROLLER_FIELD_LABELS: Readonly<Record<string, string>> = {
   "specifications.blackbox_storage_mb": "Stockage Blackbox en Mo",
   "specifications.has_barometer": "Baromètre intégré",
   "specifications.fc_weight_grams": "Poids du contrôleur",
+  "specifications.battery_connector": "Prise batterie sur la carte",
 };
 
 const FLIGHT_CONTROLLER_WARNING_LABELS = {
@@ -384,6 +393,7 @@ function draftField(
     case "blackbox_storage_mb":
     case "has_barometer":
     case "fc_weight_grams":
+    case "battery_connector":
       return draft.specifications[name];
   }
 }

@@ -26,6 +26,8 @@ const FRAME_SPECIFICATION_FIELDS = [
   "frame_weight_grams",
   "frame_format",
   "digital_vtx_mount_patterns_mm",
+  "duct_diameter_mm",
+  "frame_class",
 ] as const;
 
 const FrameSpecificationOverridesSchema = FrameSpecificationsSchema.partial();
@@ -87,6 +89,8 @@ export type FrameProviderProductPublicationDraft = {
     frame_weight_grams: DraftField<number | null>;
     frame_format: DraftField<string | null>;
     digital_vtx_mount_patterns_mm: DraftField<string[] | null>;
+    duct_diameter_mm: DraftField<number | null>;
+    frame_class: DraftField<NonNullable<FrameSpecifications["frame_class"]> | null>;
   };
   price: {
     priceCents: null;
@@ -438,6 +442,19 @@ function buildSpecifications(
     digital_vtx_mount_patterns_mm: humanField(
       hasOwn(specificationOverrides, "digital_vtx_mount_patterns_mm")
         ? (specificationOverrides.digital_vtx_mount_patterns_mm ?? null)
+        : null,
+    ),
+    // Tinywhoop fields, human-only like the one above: no extraction
+    // produces them, null (a frame without ducts, no segment) unless the
+    // reviewer sets them — never blocking readiness.
+    duct_diameter_mm: humanField(
+      hasOwn(specificationOverrides, "duct_diameter_mm")
+        ? (specificationOverrides.duct_diameter_mm ?? null)
+        : null,
+    ),
+    frame_class: humanField(
+      hasOwn(specificationOverrides, "frame_class")
+        ? (specificationOverrides.frame_class ?? null)
         : null,
     ),
   };

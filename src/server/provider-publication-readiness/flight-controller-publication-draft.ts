@@ -44,6 +44,7 @@ export const FLIGHT_CONTROLLER_SPECIFICATION_FIELDS = [
   "blackbox_storage_mb",
   "has_barometer",
   "fc_weight_grams",
+  "battery_connector",
 ] as const;
 
 type FlightControllerSpecificationField =
@@ -106,6 +107,7 @@ export type FlightControllerProviderProductPublicationDraft = {
     blackbox_storage_mb: DraftField<number | null>;
     has_barometer: DraftField<boolean>;
     fc_weight_grams: DraftField<number>;
+    battery_connector: DraftField<string | null>;
   };
   price: {
     priceCents: null;
@@ -443,6 +445,13 @@ function buildSpecifications(
       "fc_weight_grams",
       specificationOverrides,
       extracted?.fcWeightGrams,
+    ),
+    // Human-only (no extraction produces it): null — a FC powered by its ESC
+    // — unless the reviewer sets the plug of a whoop AIO. Never blocking.
+    battery_connector: humanField(
+      hasOwn(specificationOverrides, "battery_connector")
+        ? (specificationOverrides.battery_connector ?? null)
+        : null,
     ),
   };
 }

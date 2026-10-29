@@ -211,6 +211,7 @@ function flightControllerDraft(): FlightControllerProviderProductPublicationDraf
       mount_pattern_mm: missingField(), firmware: missingField(),
       has_osd: missingField(), blackbox_storage_mb: missingField(),
       has_barometer: missingField(), fc_weight_grams: missingField(),
+      battery_connector: missingField(),
     },
     price: { priceCents: null, source: "market-offer-not-global-price" },
     readiness: {
@@ -243,6 +244,8 @@ function frameDraft(): FrameProviderProductPublicationDraft {
       frame_weight_grams: missingField(),
       frame_format: missingField(),
       digital_vtx_mount_patterns_mm: missingField(),
+      duct_diameter_mm: missingField(),
+      frame_class: missingField(),
     },
     price: {
       priceCents: null,
@@ -1539,7 +1542,7 @@ describe("flight controller publication evaluator", () => {
     ).toHaveLength(5);
     expect(
       Object.keys(harness.drafts.flightController.specifications),
-    ).toHaveLength(13);
+    ).toHaveLength(14);
   });
 
   it("returns an incomplete draft when extraction is absent", async () => {

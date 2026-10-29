@@ -33,6 +33,8 @@ function completeSpecifications(
     frame_weight_grams: 118,
     frame_format: "freestyle-x",
     digital_vtx_mount_patterns_mm: null,
+    duct_diameter_mm: null,
+    frame_class: null,
     ...overrides,
   };
 }
@@ -201,7 +203,7 @@ describe("frame publication nominal contract", () => {
     expect(store.components[0]?.categoryId).toBe("category-frame");
   });
 
-  it("inserts exactly the eight validated frame specifications", async () => {
+  it("inserts exactly the ten validated frame specifications", async () => {
     const store = createStore();
     await publishWithStore(store);
 
@@ -214,6 +216,8 @@ describe("frame publication nominal contract", () => {
       "frame_weight_grams",
       "frame_format",
       "digital_vtx_mount_patterns_mm",
+      "duct_diameter_mm",
+      "frame_class",
     ]);
     expect(store.components[0]?.specifications).toEqual(completeSpecifications());
   });

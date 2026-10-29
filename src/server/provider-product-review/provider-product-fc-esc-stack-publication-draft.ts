@@ -1,3 +1,7 @@
+import {
+  IntegratedRadioReceiverSpecificationsSchema,
+  IntegratedVideoTransmitterSpecificationsSchema,
+} from "../../features/catalog/aio-integrated-specifications";
 import { z } from "zod";
 import {
   EscSpecificationsSchema,
@@ -84,6 +88,9 @@ const FcEscStackSpecExtractionSchema = z
       .object({
         flightController: FlightControllerSpecificationsSchema,
         esc: EscSpecificationsSchema,
+        // Whoop AIO only (the publication refuses them on a two-board stack).
+        radioReceiver: IntegratedRadioReceiverSpecificationsSchema.optional(),
+        videoTransmitter: IntegratedVideoTransmitterSpecificationsSchema.optional(),
       })
       .strict(),
   })
@@ -139,6 +146,22 @@ function freezeDraft(
         role: "esc" as const,
         specifications: Object.freeze({ ...parsed.items.esc }),
       }),
+      ...(parsed.items.radioReceiver
+        ? [
+            Object.freeze({
+              role: "radio-receiver" as const,
+              specifications: Object.freeze({ ...parsed.items.radioReceiver }),
+            }),
+          ]
+        : []),
+      ...(parsed.items.videoTransmitter
+        ? [
+            Object.freeze({
+              role: "video-transmitter" as const,
+              specifications: Object.freeze({ ...parsed.items.videoTransmitter }),
+            }),
+          ]
+        : []),
     ]),
   });
 }

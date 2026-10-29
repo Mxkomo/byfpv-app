@@ -70,6 +70,12 @@ function unwrapNullable(schema: z.ZodTypeAny): {
   const def = (schema as unknown as { def?: { type?: string; innerType?: z.ZodTypeAny } })
     .def;
 
+  // An optional field (added after rows were published, e.g. the VTX's
+  // includes_camera) is described by its inner type.
+  if (def?.type === "optional" && def.innerType) {
+    return unwrapNullable(def.innerType);
+  }
+
   if (def?.type === "nullable" && def.innerType) {
     return { inner: def.innerType, nullable: true };
   }

@@ -1,4 +1,8 @@
 import type {
+  IntegratedRadioReceiverSpecifications,
+  IntegratedVideoTransmitterSpecifications,
+} from "../../features/catalog/aio-integrated-specifications";
+import type {
   ComponentBundleIntegrationMode,
   ComponentBundleItemForRole,
   ComponentBundleItemRole,
@@ -26,6 +30,9 @@ export const FC_ESC_STACK_PUBLICATION_BLOCKER_CODES = [
   "mount-pattern-mismatch",
   "battery-range-mismatch",
   "insufficient-motor-outputs",
+  "integrated-item-on-two-board-stack",
+  "invalid-integrated-radio-receiver-specifications",
+  "invalid-integrated-video-transmitter-specifications",
 ] as const;
 
 export const FC_ESC_STACK_PUBLICATION_WARNING_CODES = [
@@ -96,6 +103,15 @@ export type PublishableFcEscStack = Readonly<
     items: Readonly<{
       flightController: PublishableFcEscStackItem<"flight-controller">;
       esc: PublishableFcEscStackItem<"esc">;
+      // Whoop AIO only: the receiver and VTX soldered on the board.
+      radioReceiver?: Readonly<{
+        role: "radio-receiver";
+        specifications: IntegratedRadioReceiverSpecifications;
+      }>;
+      videoTransmitter?: Readonly<{
+        role: "video-transmitter";
+        specifications: IntegratedVideoTransmitterSpecifications;
+      }>;
     }>;
   }
 >;

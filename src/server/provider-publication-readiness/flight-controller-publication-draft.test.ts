@@ -10,6 +10,7 @@ import { ProviderPublicationDraftError } from "./provider-publication-draft-erro
 import {
   FLIGHT_CONTROLLER_SPECIFICATION_FIELDS,
   prepareFlightControllerPublicationDraft,
+  validateReadyFlightControllerDraftSpecifications,
   type FlightControllerPublicationDraftOverrides,
   type PrepareFlightControllerPublicationDraftInput,
 } from "./flight-controller-publication-draft";
@@ -222,22 +223,36 @@ describe("flight controller publication draft", () => {
     });
   });
 
+  it("publishes the reviewer's battery plug (whoop AIO)", () => {
+    const draft = prepare({
+      overrides: completeOverrides({ specifications: { battery_connector: "BT2.0" } }),
+    });
+
+    expect(draft.readiness.status).toBe("ready-for-publication-validation");
+    expect(validateReadyFlightControllerDraftSpecifications(draft).battery_connector).toBe("BT2.0");
+  });
+
   it("keeps a draft incomplete without extraction and invents no specification", () => {
     const draft = prepare({ extraction: null });
 
     expect(draft.readiness.status).toBe("incomplete");
+    // battery_connector is human-only and optional: confirmed null, never
+    // missing (a 5" FC is powered by its ESC).
+    const requiredFields = FLIGHT_CONTROLLER_SPECIFICATION_FIELDS.filter(
+      (field) => field !== "battery_connector",
+    );
     expect(draft.readiness.missingFields).toEqual([
       "identity.brand",
       "identity.slug",
-      ...FLIGHT_CONTROLLER_SPECIFICATION_FIELDS.map(
-        (field) => `specifications.${field}`,
-      ),
+      ...requiredFields.map((field) => `specifications.${field}`),
     ]);
     expect(
-      Object.values(draft.specifications).every(
-        (field) => field.status === "missing",
-      ),
+      requiredFields.every((field) => draft.specifications[field].status === "missing"),
     ).toBe(true);
+    expect(draft.specifications.battery_connector).toMatchObject({
+      status: "confirmed",
+      value: null,
+    });
   });
 
   it("tracks confirmations, confidence and variant sensitivity deterministically", () => {

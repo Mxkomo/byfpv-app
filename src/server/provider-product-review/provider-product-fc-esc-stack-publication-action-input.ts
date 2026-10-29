@@ -42,6 +42,19 @@ const FORM_FIELDS = [
   "escFirmware",
   "escPowerConnectorType",
   "escWeightGrams",
+  // Whoop AIO: the plug on the board, and the receiver / VTX it carries.
+  // Each group is emitted as a bundle item only when its first field is
+  // filled (radio protocol, video system).
+  "fcBatteryConnector",
+  "rxRadioProtocol",
+  "rxFrequencyBand",
+  "rxTelemetrySupported",
+  "rxAntennaCount",
+  "vtxVideoSystem",
+  "vtxFrequencyBand",
+  "vtxMaxOutputPowerMw",
+  "vtxAntennaConnector",
+  "vtxIncludesAntenna",
 ] as const;
 
 const FORM_FIELD_SET = new Set<string>(FORM_FIELDS);
@@ -66,6 +79,14 @@ const optionalText = z.preprocess(
       ? null
       : value,
   z.string().trim().min(1).nullable(),
+);
+const optionalBooleanText = z.preprocess(
+  (value) =>
+    value === null ||
+    (typeof value === "string" && value.trim().length === 0)
+      ? null
+      : value,
+  booleanText.nullable(),
 );
 const optionalHttpUrl = z.preprocess(
   (value) =>
@@ -133,13 +154,26 @@ const FormSchema = z
     escType: requiredText,
     escMotorOutputCount: integerText,
     escContinuousCurrentAmps: finiteNumericText,
-    escBurstCurrentAmps: finiteNumericText,
+    // Optional: some ESCs only publish a continuous current.
+    escBurstCurrentAmps: optionalNumericText,
     escMinBatteryCells: integerText,
     escMaxBatteryCells: integerText,
     escMountPatternMm: requiredText,
     escFirmware: requiredText,
-    escPowerConnectorType: requiredText,
+    // Optional: on a whoop AIO the battery plugs into the board
+    // (fcBatteryConnector), not into an ESC lead.
+    escPowerConnectorType: optionalText,
     escWeightGrams: finiteNumericText,
+    fcBatteryConnector: optionalText,
+    rxRadioProtocol: optionalText,
+    rxFrequencyBand: optionalText,
+    rxTelemetrySupported: optionalBooleanText,
+    rxAntennaCount: optionalIntegerText,
+    vtxVideoSystem: optionalText,
+    vtxFrequencyBand: optionalText,
+    vtxMaxOutputPowerMw: optionalNumericText,
+    vtxAntennaConnector: optionalText,
+    vtxIncludesAntenna: optionalBooleanText,
   })
   .strict();
 
@@ -234,7 +268,39 @@ export function parseProviderProductFcEscStackPublicationActionInput(
     blackbox_storage_mb: fields.fcBlackboxStorageMb,
     has_barometer: fields.fcHasBarometer,
     fc_weight_grams: fields.fcWeightGrams,
+    battery_connector: fields.fcBatteryConnector,
   }) satisfies FlightControllerSpecifications;
+  // Integrated items: the prepare step checks them against the integrated
+  // schemas (a missing frequency band blocks publication there).
+  const integratedItems = [
+    ...(fields.rxRadioProtocol
+      ? [
+          Object.freeze({
+            role: "radio-receiver" as const,
+            specifications: Object.freeze({
+              radio_protocol: fields.rxRadioProtocol,
+              frequency_band: fields.rxFrequencyBand,
+              telemetry_supported: fields.rxTelemetrySupported,
+              antenna_count: fields.rxAntennaCount,
+            }),
+          }),
+        ]
+      : []),
+    ...(fields.vtxVideoSystem
+      ? [
+          Object.freeze({
+            role: "video-transmitter" as const,
+            specifications: Object.freeze({
+              video_system: fields.vtxVideoSystem,
+              frequency_band: fields.vtxFrequencyBand,
+              max_output_power_mw: fields.vtxMaxOutputPowerMw,
+              antenna_connector: fields.vtxAntennaConnector,
+              includes_antenna: fields.vtxIncludesAntenna,
+            }),
+          }),
+        ]
+      : []),
+  ];
   const escSpecifications = Object.freeze({
     esc_type: fields.escType,
     motor_output_count: fields.escMotorOutputCount,
@@ -270,6 +336,7 @@ export function parseProviderProductFcEscStackPublicationActionInput(
         role: "esc" as const,
         specifications: escSpecifications,
       }),
+      ...integratedItems,
     ]),
   });
 }

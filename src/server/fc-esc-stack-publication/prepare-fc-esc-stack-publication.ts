@@ -6,6 +6,12 @@ import {
   type EscSpecifications,
 } from "../../features/catalog/esc-specifications";
 import {
+  IntegratedRadioReceiverSpecificationsSchema,
+  IntegratedVideoTransmitterSpecificationsSchema,
+  type IntegratedRadioReceiverSpecifications,
+  type IntegratedVideoTransmitterSpecifications,
+} from "../../features/catalog/aio-integrated-specifications";
+import {
   FlightControllerSpecificationsSchema,
   type FlightControllerSpecifications,
 } from "../../features/catalog/flight-controller-specifications";
@@ -265,7 +271,12 @@ function validateItems(
   const escItems = draft.items.filter((item) => item.role === "esc");
 
   draft.items.forEach((item, index) => {
-    if (item.role !== "flight-controller" && item.role !== "esc") {
+    if (
+      item.role !== "flight-controller" &&
+      item.role !== "esc" &&
+      item.role !== "radio-receiver" &&
+      item.role !== "video-transmitter"
+    ) {
       addBlocker(
         blockers,
         blocker(
@@ -345,6 +356,70 @@ function validateItems(
     );
   }
 
+  // Integrated receiver / VTX: a whoop AIO only, at most one of each.
+  const integrated = (
+    role: "radio-receiver" | "video-transmitter",
+    field: "radioReceiver" | "videoTransmitter",
+  ) => {
+    const items = draft.items.filter((item) => item.role === role);
+    if (items.length === 0) return null;
+    if (draft.integrationMode !== "aio") {
+      addBlocker(
+        blockers,
+        blocker(
+          "integrated-item-on-two-board-stack",
+          "Seule une carte AIO peut intégrer un récepteur ou un émetteur vidéo.",
+          [`items.${field}`],
+          { role },
+        ),
+      );
+      return null;
+    }
+    if (items.length > 1) {
+      addBlocker(
+        blockers,
+        blocker(
+          "duplicate-member-role",
+          "Un rôle intégré ne peut apparaître qu'une fois.",
+          [`items.${field}`],
+          { role },
+        ),
+      );
+      return null;
+    }
+    return items[0]!.specifications;
+  };
+  const radioReceiverSource = integrated("radio-receiver", "radioReceiver");
+  const videoTransmitterSource = integrated("video-transmitter", "videoTransmitter");
+  const radioReceiverResult =
+    radioReceiverSource === null
+      ? null
+      : IntegratedRadioReceiverSpecificationsSchema.safeParse(radioReceiverSource);
+  const videoTransmitterResult =
+    videoTransmitterSource === null
+      ? null
+      : IntegratedVideoTransmitterSpecificationsSchema.safeParse(videoTransmitterSource);
+  if (radioReceiverResult && !radioReceiverResult.success) {
+    addBlocker(
+      blockers,
+      blocker(
+        "invalid-integrated-radio-receiver-specifications",
+        "Les spécifications du récepteur intégré sont invalides.",
+        ["items.radioReceiver.specifications"],
+      ),
+    );
+  }
+  if (videoTransmitterResult && !videoTransmitterResult.success) {
+    addBlocker(
+      blockers,
+      blocker(
+        "invalid-integrated-video-transmitter-specifications",
+        "Les spécifications de l'émetteur vidéo intégré sont invalides.",
+        ["items.videoTransmitter.specifications"],
+      ),
+    );
+  }
+
   return {
     flightControllerSpecifications:
       flightControllerResult?.success === true
@@ -352,6 +427,10 @@ function validateItems(
         : null,
     escSpecifications:
       escResult?.success === true ? escResult.data : null,
+    radioReceiverSpecifications:
+      radioReceiverResult?.success === true ? radioReceiverResult.data : null,
+    videoTransmitterSpecifications:
+      videoTransmitterResult?.success === true ? videoTransmitterResult.data : null,
   };
 }
 
@@ -442,6 +521,8 @@ function publishableStack(
   integrationMode: ComponentBundleIntegrationMode,
   flightControllerSpecifications: FlightControllerSpecifications,
   escSpecifications: EscSpecifications,
+  radioReceiverSpecifications: IntegratedRadioReceiverSpecifications | null,
+  videoTransmitterSpecifications: IntegratedVideoTransmitterSpecifications | null,
 ): PublishableFcEscStack {
   const flightController = Object.freeze({
     role: "flight-controller" as const,
@@ -465,7 +546,26 @@ function publishableStack(
     totalWeightGrams: draft.totalWeightGrams,
     catalogStatus: "active",
     withdrawnAt: null,
-    items: Object.freeze({ flightController, esc }),
+    items: Object.freeze({
+      flightController,
+      esc,
+      ...(radioReceiverSpecifications
+        ? {
+            radioReceiver: Object.freeze({
+              role: "radio-receiver" as const,
+              specifications: freezeSpecifications(radioReceiverSpecifications),
+            }),
+          }
+        : {}),
+      ...(videoTransmitterSpecifications
+        ? {
+            videoTransmitter: Object.freeze({
+              role: "video-transmitter" as const,
+              specifications: freezeSpecifications(videoTransmitterSpecifications),
+            }),
+          }
+        : {}),
+    }),
   });
 }
 
@@ -525,10 +625,12 @@ export function prepareFcEscStackPublication(
 
   validateCommonFields(draft, normalized, blockers);
   validateIntegration(draft, normalized, blockers);
-  const { flightControllerSpecifications, escSpecifications } = validateItems(
-    draft,
-    blockers,
-  );
+  const {
+    flightControllerSpecifications,
+    escSpecifications,
+    radioReceiverSpecifications,
+    videoTransmitterSpecifications,
+  } = validateItems(draft, blockers);
   validateInternalCompatibility(
     normalized,
     flightControllerSpecifications,
@@ -554,6 +656,8 @@ export function prepareFcEscStackPublication(
             integrationMode,
             flightControllerSpecifications,
             escSpecifications,
+            radioReceiverSpecifications,
+            videoTransmitterSpecifications,
           ),
         })
       : Object.freeze({

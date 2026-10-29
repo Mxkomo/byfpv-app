@@ -522,3 +522,65 @@ describe("prepareFcEscStackPublication", () => {
     expect(blockerCodes({ brand: " " })).toEqual(["missing-brand"]);
   });
 });
+
+describe("carte AIO de whoop : récepteur et VTX intégrés", () => {
+  const radioReceiver = {
+    role: "radio-receiver",
+    specifications: { radio_protocol: "ELRS", frequency_band: "2.4 GHz", telemetry_supported: true, antenna_count: 1 },
+  };
+  const videoTransmitter = {
+    role: "video-transmitter",
+    specifications: {
+      video_system: "Analog",
+      frequency_band: "5.8 GHz",
+      max_output_power_mw: 400,
+      antenna_connector: null,
+      includes_antenna: true,
+    },
+  };
+  const aio = (extraItems: FcEscStackPublicationDraft["items"]) =>
+    validDraft({
+      integrationMode: "aio",
+      fcEscConnection: "integrated",
+      stackHeightMm: null,
+      items: [...validDraft().items, ...extraItems],
+    });
+
+  it("publie l'AIO avec ses éléments intégrés", () => {
+    const preparation = prepareFcEscStackPublication(aio([radioReceiver, videoTransmitter]));
+
+    expect(preparation.readiness.ready).toBe(true);
+    expect(preparation.readiness.publishable?.items.radioReceiver?.specifications.radio_protocol).toBe("ELRS");
+    expect(preparation.readiness.publishable?.items.videoTransmitter?.specifications.includes_antenna).toBe(true);
+  });
+
+  it("refuse un élément intégré sur une stack à deux cartes", () => {
+    const preparation = prepareFcEscStackPublication(
+      validDraft({ items: [...validDraft().items, radioReceiver] }),
+    );
+    expect(preparation.readiness.blockers.map((blocker) => blocker.code)).toContain(
+      "integrated-item-on-two-board-stack",
+    );
+  });
+
+  it("refuse un récepteur intégré incomplet (bande manquante)", () => {
+    const preparation = prepareFcEscStackPublication(
+      aio([{ ...radioReceiver, specifications: { ...radioReceiver.specifications, frequency_band: null } }]),
+    );
+    expect(preparation.readiness.blockers.map((blocker) => blocker.code)).toContain(
+      "invalid-integrated-radio-receiver-specifications",
+    );
+  });
+
+  it("accepte un ESC sans courant de rafale publié", () => {
+    const preparation = prepareFcEscStackPublication(
+      validDraft({
+        items: [
+          validDraft().items[0]!,
+          { role: "esc", specifications: { ...escSpecifications, burst_current_amps: null } },
+        ],
+      }),
+    );
+    expect(preparation.readiness.ready).toBe(true);
+  });
+});

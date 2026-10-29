@@ -205,3 +205,46 @@ describe("FC ESC stack structured source FormData contract", () => {
     expect([...input.entries()]).toEqual(before);
   });
 });
+
+describe("champs d'une carte AIO de whoop", () => {
+  it("ajoute récepteur et VTX intégrés quand le protocole et le système vidéo sont remplis", () => {
+    const parsed = parseProviderProductFcEscStackPublicationActionInput(
+      form({
+        integrationMode: "aio",
+        fcBatteryConnector: "BT2.0",
+        rxRadioProtocol: "ELRS",
+        rxFrequencyBand: "2.4 GHz",
+        rxTelemetrySupported: "true",
+        rxAntennaCount: "",
+        vtxVideoSystem: "Analog",
+        vtxFrequencyBand: "5.8 GHz",
+        vtxMaxOutputPowerMw: "400",
+        vtxAntennaConnector: "",
+        vtxIncludesAntenna: "true",
+      }),
+    );
+
+    expect(parsed.items.map((item) => item.role)).toEqual([
+      "flight-controller",
+      "esc",
+      "radio-receiver",
+      "video-transmitter",
+    ]);
+    expect(parsed.items[0]?.specifications).toMatchObject({ battery_connector: "BT2.0" });
+    expect(parsed.items[2]?.specifications).toEqual({
+      radio_protocol: "ELRS",
+      frequency_band: "2.4 GHz",
+      telemetry_supported: true,
+      antenna_count: null,
+    });
+    expect(parsed.items[3]?.specifications).toMatchObject({ antenna_connector: null, includes_antenna: true });
+  });
+
+  it("garde deux éléments quand les champs AIO sont vides, et accepte un ESC sans rafale", () => {
+    const parsed = parseProviderProductFcEscStackPublicationActionInput(
+      form({ rxRadioProtocol: "", vtxVideoSystem: "", escBurstCurrentAmps: "", fcBatteryConnector: "" }),
+    );
+    expect(parsed.items.map((item) => item.role)).toEqual(["flight-controller", "esc"]);
+    expect(parsed.items[1]?.specifications).toMatchObject({ burst_current_amps: null });
+  });
+});

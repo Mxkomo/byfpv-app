@@ -192,6 +192,8 @@ function frameDraft(): FrameProviderProductPublicationDraft {
       frame_weight_grams: missingField(),
       frame_format: missingField(),
       digital_vtx_mount_patterns_mm: missingField(),
+      duct_diameter_mm: missingField(),
+      frame_class: missingField(),
     },
     price: {
       priceCents: null,

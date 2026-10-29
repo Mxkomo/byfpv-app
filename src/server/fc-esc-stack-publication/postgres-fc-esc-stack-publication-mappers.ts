@@ -67,7 +67,9 @@ export function toFcEscStackBundleItemInsertParameters({
 }>): readonly [
   FcEscStackPublicationBundleItemInsertParameters<"flight-controller">,
   FcEscStackPublicationBundleItemInsertParameters<"esc">,
+  ...FcEscStackPublicationBundleItemInsertParameters<"radio-receiver" | "video-transmitter">[],
 ] {
+  const { radioReceiver, videoTransmitter } = stack.items;
   return [
     {
       bundle_id: publicBundleId,
@@ -83,6 +85,29 @@ export function toFcEscStackBundleItemInsertParameters({
       created_at: createdAt,
       updated_at: createdAt,
     },
+    // A whoop AIO's integrated receiver and VTX, when it has them.
+    ...(radioReceiver
+      ? [
+          {
+            bundle_id: publicBundleId,
+            role: "radio-receiver" as const,
+            specifications: radioReceiver.specifications,
+            created_at: createdAt,
+            updated_at: createdAt,
+          },
+        ]
+      : []),
+    ...(videoTransmitter
+      ? [
+          {
+            bundle_id: publicBundleId,
+            role: "video-transmitter" as const,
+            specifications: videoTransmitter.specifications,
+            created_at: createdAt,
+            updated_at: createdAt,
+          },
+        ]
+      : []),
   ];
 }
 

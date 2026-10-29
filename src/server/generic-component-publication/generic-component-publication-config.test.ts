@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { describeCatalogField } from "./generic-component-publication-config";
+import { buildFieldDefinitions, describeCatalogField } from "./generic-component-publication-config";
 
 describe("describeCatalogField", () => {
   it("detects a required text field", () => {
@@ -43,5 +43,17 @@ describe("describeCatalogField", () => {
       inputType: "text",
       nullable: true,
     });
+  });
+});
+
+describe("champ optionnel ajouté après publication (includes_camera du VTX)", () => {
+  it("apparaît dans le formulaire VTX comme booléen facultatif", async () => {
+    const { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } = await import(
+      "../generic-component-publication-configs/video-transmitter-config"
+    );
+    const field = buildFieldDefinitions(VIDEO_TRANSMITTER_PUBLICATION_CONFIG).find(
+      (definition) => definition.name === "includes_camera",
+    );
+    expect(field).toMatchObject({ inputType: "boolean", nullable: true });
   });
 });

@@ -28,6 +28,10 @@ function ItemSpecifications({ draft }: { draft: FcEscStackPublicationDraft }) {
     | FlightControllerSpecifications
     | undefined;
   const escSpecifications = esc?.specifications as EscSpecifications | undefined;
+  const integratedReceiver = draft.items.find((item) => item.role === "radio-receiver")
+    ?.specifications as Record<string, unknown> | undefined;
+  const integratedTransmitter = draft.items.find((item) => item.role === "video-transmitter")
+    ?.specifications as Record<string, unknown> | undefined;
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -49,6 +53,25 @@ function ItemSpecifications({ draft }: { draft: FcEscStackPublicationDraft }) {
           <dt>Firmware</dt><dd className="font-semibold">{escSpecifications?.firmware}</dd>
         </dl>
       </article>
+      {integratedReceiver ? (
+        <article className="rounded-md border border-zinc-200 p-4">
+          <h3 className="font-bold text-zinc-950">Récepteur intégré</h3>
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-sm text-zinc-700">
+            <dt>Protocole</dt><dd className="font-semibold">{String(integratedReceiver.radio_protocol)}</dd>
+            <dt>Bande</dt><dd className="font-semibold">{String(integratedReceiver.frequency_band)}</dd>
+          </dl>
+        </article>
+      ) : null}
+      {integratedTransmitter ? (
+        <article className="rounded-md border border-zinc-200 p-4">
+          <h3 className="font-bold text-zinc-950">Émetteur vidéo intégré</h3>
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-sm text-zinc-700">
+            <dt>Système</dt><dd className="font-semibold">{String(integratedTransmitter.video_system)}</dd>
+            <dt>Puissance</dt><dd className="font-semibold">{String(integratedTransmitter.max_output_power_mw)} mW</dd>
+            <dt>Antenne</dt><dd className="font-semibold">{integratedTransmitter.includes_antenna === true ? "soudée" : String(integratedTransmitter.antenna_connector ?? "—")}</dd>
+          </dl>
+        </article>
+      ) : null}
     </div>
   );
 }
