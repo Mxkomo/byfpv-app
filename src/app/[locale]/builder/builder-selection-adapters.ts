@@ -1663,6 +1663,9 @@ export function getSelectionPageState({
   // buzzer.
   const coveredMessage = selected.electronics?.aioCoveredSlugs?.has(slug)
     ? t("Builder.dashboard.messages.aioProvidesComponent")
+    : slug === "digital-vtx-system" &&
+        selected.electronics?.aioCoveredSlugs?.has("video-transmitter")
+      ? t("Builder.dashboard.messages.aioHasVideoTransmitter")
     : slug === "fpv-camera" &&
         !selectedDigitalVtxSystem &&
         selected.videoTransmitter?.specifications.includes_camera === true

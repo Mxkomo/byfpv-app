@@ -409,9 +409,19 @@ export function getBuilderDashboardSlotStates({
   const selected = getSelectedBuilderComponents(selection, catalogs);
   // Optional chaining on specifications too: some callers pass partial frames.
   const frameClass = selected.frame?.specifications?.frame_class;
+  const selectedStack = catalogs.fcEscStacks.find(
+    (stack) => stack.id === selection.fcEscStackId,
+  );
   return BUILDER_SELECTION_SLOT_SLUGS
-    // A tinywhoop frame hides the steps it never uses (GPS, buzzer).
-    .filter((slug) => !isSlugHiddenForFrameClass(slug, frameClass))
+    // A tinywhoop frame hides the steps it never uses (GPS, buzzer); an AIO
+    // with an integrated VTX hides the digital video system (it already
+    // carries the video link). An AIO without a VTX keeps it: that's how a
+    // receiver-only HD AIO gets its video.
+    .filter(
+      (slug) =>
+        !isSlugHiddenForFrameClass(slug, frameClass) &&
+        !(slug === "digital-vtx-system" && isSlugCoveredByAio("video-transmitter", selectedStack)),
+    )
     .map((slug) => {
     const slot = BUILDER_SELECTION_SLOTS.find((candidate) => candidate.slug === slug);
     if (!slot) {
@@ -438,7 +448,12 @@ export function getBuilderDashboardSlotStates({
       catalogs,
       marketOffers,
     });
-  });
+  })
+    // Hidden steps leave no gap: positions run 1, 2, 3… over what's shown.
+    .map((state, index) => ({
+      ...state,
+      category: { ...state.category, position: index + 1 },
+    }));
 }
 
 export function getBuilderDashboardResultCardState({

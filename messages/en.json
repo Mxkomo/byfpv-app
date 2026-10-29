@@ -262,7 +262,8 @@
         "digitalVtxSystemSelectedRemoveToSeparate": "A digital video system is selected. Remove it to pick these components separately.",
         "aioProvidesComponent": "Built into the selected AIO board.",
         "videoTransmitterProvidesCamera": "The FPV camera comes with the selected video transmitter (camera + VTX combo).",
-        "notUsedOnFrameClass": "Not used on this frame: a 1S tinywhoop doesn't carry one."
+        "notUsedOnFrameClass": "Not used on this frame: a 1S tinywhoop doesn't carry one.",
+        "aioHasVideoTransmitter": "The selected AIO board already has a built-in video transmitter."
       },
       "electronicsSlotTitle": "Stack or AIO board"
     },

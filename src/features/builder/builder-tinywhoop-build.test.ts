@@ -341,6 +341,31 @@ describe("build tinywhoop 1S complet", () => {
   });
 });
 
+describe("dashboard whoop : numérotation et système vidéo numérique", () => {
+  it("numérote les étapes affichées sans trou quand GPS et buzzer sont masqués", () => {
+    const positions = getBuilderDashboardSlotStates({ selection: whoopSelection, catalogs }).map(
+      (slot) => slot.category.position,
+    );
+    expect(positions).toEqual(positions.map((_, index) => index + 1));
+  });
+
+  it("masque le système vidéo numérique quand l'AIO intègre un VTX, pas quand elle n'a qu'un récepteur", () => {
+    const slugsWith = (stack: CatalogFcEscStack) =>
+      getBuilderDashboardSlotStates({
+        selection: { ...whoopSelection, fcEscStackId: stack.id },
+        catalogs: { ...catalogs, fcEscStacks: [stack] },
+      }).map((slot) => slot.category.slug);
+
+    expect(slugsWith(whoopAio)).not.toContain("digital-vtx-system");
+    expect(slugsWith({ ...whoopAio, id: "rx-only-aio", integratedVideoTransmitter: null })).toContain(
+      "digital-vtx-system",
+    );
+    expect(
+      getSelectionPageState({ slug: "digital-vtx-system", selection: whoopSelection, catalogs, t }).message,
+    ).toBe(t("Builder.dashboard.messages.aioHasVideoTransmitter"));
+  });
+});
+
 describe("sans classe de frame, le 5\" ne change pas", () => {
   it("garde GPS et buzzer au dashboard et aucune étape « incluse »", () => {
     const slots = getBuilderDashboardSlotStates({ selection: fiveInchSelection, catalogs: fiveInchCatalogs });
@@ -348,6 +373,10 @@ describe("sans classe de frame, le 5\" ne change pas", () => {
 
     expect(slugs).toContain("gps-module");
     expect(slugs).toContain("buzzer");
+    expect(slugs).toContain("digital-vtx-system");
+    expect(slots.map((slot) => slot.category.position)).toEqual(
+      Array.from({ length: 14 }, (_, index) => index + 1),
+    );
     expect(slots.some((slot) => slot.message?.kind === "aioProvidesComponent")).toBe(false);
   });
 

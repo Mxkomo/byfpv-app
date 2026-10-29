@@ -262,7 +262,8 @@
         "digitalVtxSystemSelectedRemoveToSeparate": "Un système vidéo numérique est sélectionné. Retire-le pour choisir ces composants séparément.",
         "aioProvidesComponent": "Intégré à la carte AIO sélectionnée.",
         "videoTransmitterProvidesCamera": "La caméra FPV est fournie avec l’émetteur vidéo sélectionné (combo caméra + VTX).",
-        "notUsedOnFrameClass": "Inutile sur cette frame : un tinywhoop 1S n’en porte pas."
+        "notUsedOnFrameClass": "Inutile sur cette frame : un tinywhoop 1S n’en porte pas.",
+        "aioHasVideoTransmitter": "La carte AIO sélectionnée intègre déjà un émetteur vidéo."
       },
       "electronicsSlotTitle": "Stack ou carte AIO"
     },
