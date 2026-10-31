@@ -53,3 +53,58 @@ c'est un historique, rien ne la relit pour l'affichage.
   corrige pas sans source relue.
 - Le sens de rotation des deux autres XING2 n'est sourcé nulle part : il reste
   inconnu (pas « CCW » par déduction).
+
+## Étape 1 — schéma et rattachement (aucun changement visible)
+
+**Migration** `supabase/migrations/20261031120000_add_component_families.sql`
+(appliquée en local par psql, testée sur la stack jetable) :
+
+- table `component_families` (catégorie, marque, nom, slug, description,
+  image), lisible publiquement tant qu'elle a au moins une variante active ;
+- `components.family_id` facultatif ; une clé étrangère composite
+  (`family_id`, `category_id`) garantit que la famille est dans la catégorie
+  de la variante ;
+- **unicité de la combinaison d'axes** : index unique sur (`family_id`,
+  `connector_type`, `polarization`, `antenna_length_mm`, `kv`,
+  `rotation_direction`) lus dans les specs de la variante, `nulls not
+  distinct`, variantes actives seulement. Les axes ne sont jamais recopiés
+  ailleurs : ils ne peuvent pas contredire les specs. Une catégorie n'a que
+  ses propres axes renseignés, les autres valent null sur tous ses membres ;
+  deux batteries d'une même famille qui ne diffèrent que par la capacité sont
+  donc refusées (décision : une autre capacité = un autre produit) ;
+- un slug de famille, un slug de fiche et un alias ne peuvent jamais être
+  égaux (même espace d'URL `/builder/components/<catégorie>/<slug>`) : trigger
+  sur les familles, et les deux triggers existants étendus.
+
+Additive : aucune colonne existante ne change, toutes les requêtes lisent des
+colonnes explicites.
+
+`rotation_direction` : aucune source ne donne aujourd'hui le sens de rotation
+d'un moteur ; la clé est prête, le champ entrera dans le schéma moteur quand
+une source le donnera.
+
+**Rattachement** `scripts/cloud/attach-product-families-2026-10-31.sql`
+(**à relire**) : liste explicite de 17 familles et de leurs membres. Une
+famille n'est créée que si au moins deux membres sont actifs dans le
+catalogue visé. En local : 17 familles, 41 variantes. Sur un catalogue comme
+celui du cloud : 5 familles (Lollipop 4 Plus, Hammer Mini, XING2 2207,
+Axii 2 avec 3 variantes, Cherry II) — les autres antennes n'y sont pas encore
+publiées.
+
+Écarté : `iflight-xing2-2207-1750kv-cw` (voir étape 0 : rotation non sourcée,
+specs douteuses ; sans rotation, ce serait la même variante que la 1750KV).
+Slug à relire : `foxeer-lollipop-4-plus` est pris par la variante SMA, la
+famille prend `foxeer-lollipop-4-plus-5-8g`.
+
+`scripts/export-catalog-snapshot.mjs` exporte aussi les familles (aucune tant
+que le cloud n'a pas la migration).
+
+### Ordre de déploiement (cloud)
+
+1. Migration `20261031120000_add_component_families.sql` — avant le code de
+   l'étape 2 (qui lit `family_id` et `component_families`) ; sans risque pour
+   le code actuel, qui l'ignore.
+2. `scripts/cloud/catalog-cleanup-before-families-2026-10-31.sql` (étape 0) —
+   n'importe quand, mais avant 3.
+3. `scripts/cloud/attach-product-families-2026-10-31.sql`, après relecture.
+4. Code de l'étape 2.

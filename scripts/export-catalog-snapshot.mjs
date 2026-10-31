@@ -74,6 +74,13 @@ function inserts(table, rows, conflict, overrides = {}) {
 const categories = await readAll("component_categories", "select=id,slug");
 const categorySlugById = new Map(categories.map((category) => [category.id, category.slug]));
 
+// Product families (migration 20261031120000): absent from a project that
+// does not have the migration yet — the snapshot then carries none.
+const families = await readAll("component_families", "select=*&order=id").catch((error) => {
+  if (/component_families: HTTP 404/.test(error.message)) return [];
+  throw error;
+});
+
 const components = await readAll(
   "components",
   "select=*&catalog_status=eq.active&is_fixture=eq.false&order=id",
@@ -111,6 +118,14 @@ const snapshot = `${SNAPSHOT_BEGIN}
 
 begin;
 
+${inserts("public.component_families", families, "(id)", {
+  category_id: (row) => {
+    const slug = categorySlugById.get(row.category_id);
+    if (!slug) throw new Error(`famille ${row.slug} : catégorie inconnue.`);
+    return `(select id from public.component_categories where slug = ${literal(slug)})`;
+  },
+})}
+
 ${inserts("public.components", components, "(id)", {
   category_id: (row) => {
     const slug = categorySlugById.get(row.category_id);
@@ -142,5 +157,5 @@ const updatedSeed =
     : `${seed.slice(0, begin)}${snapshot}${seed.slice(end + SNAPSHOT_END.length + 1)}`;
 writeFileSync(seedFile, updatedSeed);
 console.log(
-  `supabase/seed.sql (snapshot) : ${components.length} composants, ${bundles.length} stacks, ${items.length} éléments de stack, ${aliases.length} alias, ${offers.length} offres composant, ${bundleOffers.length} offres stack.`,
+  `supabase/seed.sql (snapshot) : ${families.length} familles, ${components.length} composants, ${bundles.length} stacks, ${items.length} éléments de stack, ${aliases.length} alias, ${offers.length} offres composant, ${bundleOffers.length} offres stack.`,
 );
