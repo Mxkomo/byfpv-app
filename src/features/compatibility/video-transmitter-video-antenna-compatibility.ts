@@ -14,6 +14,8 @@ export const VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES = {
   frequencyDiffers: "VIDEO_TRANSMITTER_FREQUENCY_DIFFERS_FROM_VIDEO_ANTENNA",
   connectorDiffers:
     "VIDEO_TRANSMITTER_CONNECTOR_DIFFERS_FROM_VIDEO_ANTENNA",
+  connectorAdaptable:
+    "VIDEO_TRANSMITTER_CONNECTOR_ADAPTABLE_TO_VIDEO_ANTENNA",
   frequencyAndConnectorDiffer:
     "VIDEO_TRANSMITTER_FREQUENCY_AND_CONNECTOR_DIFFER_FROM_VIDEO_ANTENNA",
   missingData: "VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_MISSING_DATA",
@@ -59,6 +61,10 @@ type VideoTransmitterVideoAntennaCompatibilityContext = {
   videoAntennaConnector: string | null;
   frequencyBandMatches: boolean;
   connectorMatches: boolean;
+  /** Adaptateur nécessaire (connecteur côté VTX → connecteur côté antenne),
+   * uniquement sur le verdict "warning" — null partout ailleurs. */
+  adapterFromConnector: string | null;
+  adapterToConnector: string | null;
   /** Kept on every verdict (including "compatible") for backward
    * compatibility — this field pre-dates the shared verdict type. */
   incompatibilityMessages: string[];
@@ -79,6 +85,31 @@ function frequencyBandsOverlap(
     videoAntennaRange !== null &&
     frequencyBandRangesOverlap(videoTransmitterRange, videoAntennaRange)
   );
+}
+
+/** Familles de connecteurs RF d'antenne FPV, toutes 50 Ω et reliables entre
+ * elles par un adaptateur ou un pigtail courant (MMCX vers SMA, U.FL vers
+ * RP-SMA…). Les alias (IPEX, IPX, MHF1 = U.FL) suivent ceux du parseur de
+ * citations (spec-quote-parsers.ts). Un connecteur hors de ces familles
+ * reste comparé à l'égalité stricte : on ne sait pas quel adaptateur le
+ * relierait. */
+const ADAPTABLE_ANTENNA_CONNECTORS: ReadonlyArray<[string, RegExp]> = [
+  ["RP-SMA", /^rp-?sma$/],
+  ["U.FL", /^(u\.?fl|ipex(-?1)?|ipx|mhf-?1?)$/],
+  ["MMCX", /^mmcx$/],
+  ["SMA", /^sma$/],
+];
+
+function canonicalizeAntennaConnector(connector: string): string | null {
+  const normalized = normalizeCompatibilityString(connector);
+
+  for (const [family, pattern] of ADAPTABLE_ANTENNA_CONNECTORS) {
+    if (pattern.test(normalized)) {
+      return family;
+    }
+  }
+
+  return null;
 }
 
 function buildFrequencyMismatchMessage(
@@ -103,7 +134,11 @@ function buildConnectorMismatchMessage(
 
 // Vérifie uniquement que les plages de fréquence se chevauchent (une antenne
 // "5.5-6.0 GHz" couvre un VTX "5.8GHz", voir parse-frequency-band.ts) et
-// l'égalité du connecteur.
+// le connecteur : identique → compatible ; différent mais adaptable (U.FL,
+// MMCX, SMA, RP-SMA, voir ADAPTABLE_ANTENNA_CONNECTORS) → "warning" qui nomme
+// l'adaptateur ; sinon → incompatible. Les builds de référence n'acceptent
+// que "compatible" (reference-build-health.ts), donc exigent un connecteur
+// direct.
 // La polarisation, le gain, l'impédance, le VSWR, la puissance admissible,
 // les longueurs, le montage, la résistance aux intempéries, le poids,
 // la puissance du VTX et son système vidéo sont ignorés.
@@ -187,6 +222,8 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
             videoAntennaFrequencyBand,
           ),
         connectorMatches: false,
+        adapterFromConnector: null,
+        adapterToConnector: null,
         incompatibilityMessages: [],
       };
     }
@@ -206,6 +243,8 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
       videoAntennaConnector,
       frequencyBandMatches: false,
       connectorMatches: false,
+      adapterFromConnector: null,
+      adapterToConnector: null,
       incompatibilityMessages: [],
     };
   }
@@ -248,6 +287,8 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
       videoAntennaConnector: confirmedVideoAntennaConnector,
       frequencyBandMatches: false,
       connectorMatches: false,
+      adapterFromConnector: null,
+      adapterToConnector: null,
       incompatibilityMessages: [],
     };
   }
@@ -256,9 +297,22 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
     videoTransmitterFrequencyRange,
     videoAntennaFrequencyRange,
   );
+  const videoTransmitterConnectorFamily = canonicalizeAntennaConnector(
+    confirmedVideoTransmitterAntennaConnector,
+  );
+  const videoAntennaConnectorFamily = canonicalizeAntennaConnector(
+    confirmedVideoAntennaConnector,
+  );
+  // "IPEX" et "U.FL" désignent le même connecteur : même famille = égalité.
   const connectorMatches =
     normalizeCompatibilityString(confirmedVideoTransmitterAntennaConnector) ===
-    normalizeCompatibilityString(confirmedVideoAntennaConnector);
+      normalizeCompatibilityString(confirmedVideoAntennaConnector) ||
+    (videoTransmitterConnectorFamily !== null &&
+      videoTransmitterConnectorFamily === videoAntennaConnectorFamily);
+  const connectorAdaptable =
+    !connectorMatches &&
+    videoTransmitterConnectorFamily !== null &&
+    videoAntennaConnectorFamily !== null;
   const compatible = frequencyBandMatches && connectorMatches;
 
   const baseResult = {
@@ -266,6 +320,8 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
     videoAntennaFrequencyBand: confirmedVideoAntennaFrequencyBand,
     videoTransmitterAntennaConnector: confirmedVideoTransmitterAntennaConnector,
     videoAntennaConnector: confirmedVideoAntennaConnector,
+    adapterFromConnector: null,
+    adapterToConnector: null,
   };
 
   if (compatible) {
@@ -305,6 +361,33 @@ export function checkVideoTransmitterVideoAntennaCompatibility(
         `Le VTX utilise la bande ${confirmedVideoTransmitterFrequencyBand}, ` +
         `mais l'antenne vidéo utilise ${confirmedVideoAntennaFrequencyBand}. ` +
         `Le connecteur ${confirmedVideoTransmitterAntennaConnector} correspond.`,
+    };
+  }
+
+  // Bande commune, connecteurs différents mais adaptables : sélectionnable
+  // avec un avertissement qui nomme l'adaptateur. Une bande différente reste
+  // incompatible (branches ci-dessous), adaptateur ou pas.
+  if (frequencyBandMatches && connectorAdaptable) {
+    const adapterFromConnector = videoTransmitterConnectorFamily as string;
+    const adapterToConnector = videoAntennaConnectorFamily as string;
+    const message =
+      `Compatible avec adaptateur : le VTX fournit le connecteur ` +
+      `${confirmedVideoTransmitterAntennaConnector} et l'antenne vidéo attend ` +
+      `${confirmedVideoAntennaConnector}. Il faut un adaptateur ` +
+      `${adapterFromConnector} vers ${adapterToConnector}.`;
+
+    return {
+      ...baseResult,
+      verdict: "warning",
+      compatible: true,
+      code: VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES.connectorAdaptable,
+      frequencyBandMatches: true,
+      connectorMatches: false,
+      adapterFromConnector,
+      adapterToConnector,
+      incompatibilityMessages: [],
+      warningMessages: [message],
+      message,
     };
   }
 

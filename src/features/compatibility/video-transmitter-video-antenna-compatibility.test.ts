@@ -5,6 +5,11 @@ import {
   VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES,
   checkVideoTransmitterVideoAntennaCompatibility,
 } from "./video-transmitter-video-antenna-compatibility";
+import { resolveCompatibilityDisplayMessages } from "./resolve-compatibility-message";
+import {
+  testEnglishCompatTranslator,
+  testFrenchCompatTranslator,
+} from "./test-compat-translator";
 
 type VideoTransmitterWithNullableFrequencyAndConnector = Omit<
   VideoTransmitterSpecifications,
@@ -115,7 +120,7 @@ describe("checkVideoTransmitterVideoAntennaCompatibility", () => {
       }),
       createVideoAntennaSpecifications({
         frequency_band: "5.8 GHz",
-        connector_type: "MMCX",
+        connector_type: "TNC",
       }),
     );
 
@@ -162,7 +167,7 @@ describe("checkVideoTransmitterVideoAntennaCompatibility", () => {
   it("retourne le code de connecteur différent correct", () => {
     const result = checkVideoTransmitterVideoAntennaCompatibility(
       createVideoTransmitterSpecifications({ antenna_connector: "U.FL" }),
-      createVideoAntennaSpecifications({ connector_type: "MMCX" }),
+      createVideoAntennaSpecifications({ connector_type: "TNC" }),
     );
 
     expect(result.code).toBe(
@@ -230,7 +235,7 @@ describe("checkVideoTransmitterVideoAntennaCompatibility", () => {
   it("expose true et false pour un connecteur différent", () => {
     const result = checkVideoTransmitterVideoAntennaCompatibility(
       createVideoTransmitterSpecifications({ antenna_connector: "U.FL" }),
-      createVideoAntennaSpecifications({ connector_type: "MMCX" }),
+      createVideoAntennaSpecifications({ connector_type: "TNC" }),
     );
 
     expect(result.frequencyBandMatches).toBe(true);
@@ -277,13 +282,13 @@ describe("checkVideoTransmitterVideoAntennaCompatibility", () => {
   it("expose exactement un message de connecteur pour un connecteur différent", () => {
     const result = checkVideoTransmitterVideoAntennaCompatibility(
       createVideoTransmitterSpecifications({ antenna_connector: "U.FL" }),
-      createVideoAntennaSpecifications({ connector_type: "MMCX" }),
+      createVideoAntennaSpecifications({ connector_type: "TNC" }),
     );
 
     expect(result.incompatibilityMessages).toHaveLength(1);
     expect(result.incompatibilityMessages[0]).toContain("connecteur");
     expect(result.incompatibilityMessages[0]).toContain("U.FL");
-    expect(result.incompatibilityMessages[0]).toContain("MMCX");
+    expect(result.incompatibilityMessages[0]).toContain("TNC");
   });
 
   it("expose deux messages dans l'ordre attendu pour une double différence", () => {
@@ -428,7 +433,7 @@ describe("checkVideoTransmitterVideoAntennaCompatibility", () => {
       }),
       createVideoAntennaSpecifications({
         frequency_band: "5.8 GHz",
-        connector_type: "MMCX",
+        connector_type: "TNC",
       }),
     );
     const doubleMismatch = checkVideoTransmitterVideoAntennaCompatibility(
@@ -545,7 +550,7 @@ describe("checkVideoTransmitterVideoAntennaCompatibility", () => {
         }),
         createVideoAntennaSpecifications({
           frequency_band: "5.5-6.0 GHz",
-          connector_type: "MMCX",
+          connector_type: "TNC",
         }),
       );
 
@@ -779,6 +784,110 @@ describe("checkVideoTransmitterVideoAntennaCompatibility", () => {
       expect(result.missingFields).toEqual([
         { component: "videoTransmitter", field: "antenna_connector" },
         { component: "videoAntenna", field: "connector_type" },
+      ]);
+    });
+  });
+
+  describe("connecteurs adaptables", () => {
+    it.each([
+      ["MMCX", "SMA"],
+      ["U.FL", "SMA"],
+      ["U.FL", "RP-SMA"],
+      ["MMCX", "RP-SMA"],
+      ["U.FL", "MMCX"],
+      ["SMA", "RP-SMA"],
+    ])("%s → %s : avertissement qui nomme l'adaptateur", (vtxConnector, antennaConnector) => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ antenna_connector: vtxConnector }),
+        createVideoAntennaSpecifications({ connector_type: antennaConnector }),
+      );
+
+      expect(result).toMatchObject({
+        verdict: "warning",
+        compatible: true,
+        code: VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES.connectorAdaptable,
+        frequencyBandMatches: true,
+        connectorMatches: false,
+        adapterFromConnector: vtxConnector,
+        adapterToConnector: antennaConnector,
+        incompatibilityMessages: [],
+      });
+      expect(result.message).toContain(`${vtxConnector} vers ${antennaConnector}`);
+    });
+
+    it("nomme l'adaptateur par la famille canonique (ipex → U.FL, rp sma → RP-SMA)", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ antenna_connector: "IPEX" }),
+        createVideoAntennaSpecifications({ connector_type: "rp sma" }),
+      );
+
+      expect(result).toMatchObject({
+        verdict: "warning",
+        adapterFromConnector: "U.FL",
+        adapterToConnector: "RP-SMA",
+        videoTransmitterAntennaConnector: "IPEX",
+        videoAntennaConnector: "rp sma",
+      });
+    });
+
+    it("traite deux alias du même connecteur (IPEX / U.FL) comme une correspondance", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ antenna_connector: "IPEX" }),
+        createVideoAntennaSpecifications({ connector_type: "U.FL" }),
+      );
+
+      expect(result.verdict).toBe("compatible");
+      expect(result.connectorMatches).toBe(true);
+    });
+
+    it("reste incompatible quand la bande diffère, même avec des connecteurs adaptables", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({
+          frequency_band: "5.8 GHz",
+          antenna_connector: "MMCX",
+        }),
+        createVideoAntennaSpecifications({
+          frequency_band: "1.3 GHz",
+          connector_type: "SMA",
+        }),
+      );
+
+      expect(result).toMatchObject({
+        verdict: "incompatible",
+        compatible: false,
+        code: VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES.frequencyAndConnectorDiffer,
+        adapterFromConnector: null,
+        adapterToConnector: null,
+      });
+    });
+
+    it("reste incompatible avec un connecteur hors des familles adaptables", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ antenna_connector: "MMCX" }),
+        createVideoAntennaSpecifications({ connector_type: "TNC" }),
+      );
+
+      expect(result.verdict).toBe("incompatible");
+      expect(result.code).toBe(
+        VIDEO_TRANSMITTER_VIDEO_ANTENNA_COMPATIBILITY_CODES.connectorDiffers,
+      );
+    });
+
+    it("affiche l'avertissement en français et en anglais", () => {
+      const result = checkVideoTransmitterVideoAntennaCompatibility(
+        createVideoTransmitterSpecifications({ antenna_connector: "MMCX" }),
+        createVideoAntennaSpecifications({ connector_type: "SMA" }),
+      );
+
+      expect(
+        resolveCompatibilityDisplayMessages(testFrenchCompatTranslator, result, "warning"),
+      ).toEqual([
+        "Compatible avec adaptateur : le VTX fournit le connecteur MMCX et l’antenne vidéo attend SMA. Il faut un adaptateur MMCX vers SMA.",
+      ]);
+      expect(
+        resolveCompatibilityDisplayMessages(testEnglishCompatTranslator, result, "warning"),
+      ).toEqual([
+        "Compatible with an adapter: the VTX provides the MMCX connector and the video antenna expects SMA. You need a MMCX to SMA adapter.",
       ]);
     });
   });

@@ -116,7 +116,12 @@ const compatibleAntenna = createVideoAntenna({
 const connectorMismatchAntenna = createVideoAntenna({
   id: "connector-mismatch",
   frequencyBand: "5.8 GHz",
-  connectorType: "MMCX",
+  connectorType: "TNC",
+});
+const adapterAntenna = createVideoAntenna({
+  id: "adapter",
+  frequencyBand: "5.8 GHz",
+  connectorType: "SMA",
 });
 const doubleMismatchAntenna = createVideoAntenna({
   id: "double-mismatch",
@@ -224,6 +229,24 @@ describe("builder video antenna integration", () => {
     expect(option?.compatibility.compatible).toBe(false);
     expect(option?.compatibility.frequencyBandMatches).toBe(false);
     expect(option?.compatibility.connectorMatches).toBe(false);
+  });
+
+  it("garde sélectionnable, avec un avertissement, une antenne reliable par adaptateur", () => {
+    const state = getVideoAntennaStepState({
+      selectedVideoTransmitter: videoTransmitter,
+      videoAntennas: [adapterAntenna],
+      selectedVideoAntennaId: adapterAntenna.id,
+      t: testFrenchCompatTranslator,
+    });
+    const [option] = state.videoAntennaOptions;
+
+    expect(option.compatibilityStatus).toBe("warning");
+    expect(option.isDisabled).toBe(false);
+    expect(option.incompatibilityMessages).toEqual([
+      "Compatible avec adaptateur : le VTX fournit le connecteur U.FL et l’antenne vidéo attend SMA. Il faut un adaptateur U.FL vers SMA.",
+    ]);
+    expect(state.message).toBeNull();
+    expect(state.selectedVideoAntenna).toBe(adapterAntenna);
   });
 
   it("active une option compatible", () => {

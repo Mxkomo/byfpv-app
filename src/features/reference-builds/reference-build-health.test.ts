@@ -206,4 +206,23 @@ describe("evaluateReferenceBuild", () => {
     expect(evaluation.status).toBe("under-review");
     expect(evaluation.compatibleCheckCount).toBeLessThan(evaluation.checkCount);
   });
+
+  it("en révision : une antenne qui ne passe que par un adaptateur", () => {
+    // The fixture VTX is U.FL: U.FL → SMA needs an adapter.
+    const adapterAntenna = {
+      ...videoAntenna,
+      specifications: { ...videoAntenna.specifications, connector_type: "SMA" },
+    };
+    const evaluation = evaluate(offersWith(), build, {
+      ...catalogs,
+      videoAntennas: [adapterAntenna],
+    });
+    const antennaCheck = evaluation.result.compatibilityChecks.find(
+      (check) => check.id === "video-transmitter-video-antenna",
+    );
+
+    expect(antennaCheck?.compatibilityStatus).toBe("warning");
+    expect(evaluation.status).toBe("under-review");
+    expect(evaluation.totalCents).toBeNull();
+  });
 });
