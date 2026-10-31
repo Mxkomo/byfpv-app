@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createTranslator } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
+import messagesEn from "../../../../../../../messages/en.json";
 import { createBuilderCatalogsFixture } from "../../../builder-test-fixtures";
 import type { BuilderComponentDetail } from "../../../builder-component-detail";
 
@@ -164,7 +167,7 @@ describe("BuilderComponentDetailPage product families", () => {
       params: Promise.resolve({ category: "video-antenna", slug: "rushfpv-cherry-ii" }),
     });
 
-    expect(metadata.title).toBe("RushFPV Cherry II — Antenne vidéo | ByFPV");
+    expect(metadata.title).toBe("RushFPV Cherry II — video-antenna | ByFPV");
     expect(metadata.alternates?.canonical).toBe("/builder/components/video-antenna/rushfpv-cherry-ii");
   });
 
@@ -174,7 +177,7 @@ describe("BuilderComponentDetailPage product families", () => {
       params: Promise.resolve({ category: "video-antenna", slug: "rushfpv-cherry-2-sma" }),
     });
 
-    expect(metadata.title).toBe("RushFPV Cherry II SMA — Antenne vidéo | ByFPV");
+    expect(metadata.title).toBe("RushFPV Cherry II SMA — video-antenna | ByFPV");
     expect(metadata.alternates?.canonical).toBe("/builder/components/video-antenna/rushfpv-cherry-ii");
     expect(metadata.alternates?.languages).toMatchObject({
       en: "/en/builder/components/video-antenna/rushfpv-cherry-ii",
@@ -190,5 +193,88 @@ describe("BuilderComponentDetailPage product families", () => {
     });
 
     expect(metadata.alternates?.canonical).toBe("/builder/components/video-antenna/rushfpv-cherry-2-sma");
+  });
+});
+
+describe("BuilderComponentDetailPage English metadata", () => {
+  const family = {
+    id: "family-1",
+    categorySlug: "video-antenna",
+    brand: "RushFPV",
+    name: "Cherry II",
+    slug: "rushfpv-cherry-ii",
+    description: null,
+    imageUrl: null,
+    updatedAt: "2026-10-31T00:00:00Z",
+    memberSlugs: ["rushfpv-cherry-2-sma"],
+  };
+  const antennaDetail: BuilderComponentDetail = {
+    ...detail,
+    categorySlug: "video-antenna",
+    displayCategorySlug: "video-antenna",
+    categoryLabel: "Antenne vidéo",
+    componentId: "id-sma",
+    componentSlug: "rushfpv-cherry-2-sma",
+    brand: "RushFPV",
+    model: "Cherry II SMA",
+    description: "",
+  };
+
+  beforeEach(() => {
+    vi.mocked(getLocale).mockResolvedValue("en");
+    vi.mocked(getTranslations).mockImplementation((async (namespace: string) =>
+      createTranslator({ locale: "en", messages: messagesEn, namespace: namespace as never })) as never);
+    loadBuilderCatalogs.mockReset().mockResolvedValue(
+      createBuilderCatalogsFixture({
+        videoAntennas: [
+          {
+            id: "id-sma",
+            slug: "rushfpv-cherry-2-sma",
+            model: "Cherry II SMA",
+            priceCents: null,
+            specifications: { connector_type: "SMA", polarization: "LHCP/RHCP", antenna_length_mm: 123 },
+          } as never,
+        ],
+      }),
+    );
+    resolveBuilderComponentDetail.mockReset().mockImplementation((_category: string, slug: string) =>
+      slug === "rushfpv-cherry-2-sma" ? antennaDetail : null,
+    );
+    loadComponentFamilies.mockReset().mockResolvedValue([family]);
+  });
+
+  it("traduit le libellé de catégorie des pages famille et variante", async () => {
+    const { generateMetadata } = await import("./page");
+
+    for (const slug of ["rushfpv-cherry-ii", "rushfpv-cherry-2-sma"]) {
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ category: "video-antenna", slug }),
+      });
+      const name = slug === "rushfpv-cherry-ii" ? "RushFPV Cherry II" : "RushFPV Cherry II SMA";
+
+      expect(metadata.title).toBe(`${name} — Video Antenna | ByFPV`);
+      expect(metadata.openGraph?.title).toBe(`${name} — Video Antenna`);
+      expect(metadata.description).toBe(messagesEn.Builder.detail.metaDescriptionFallback);
+      expect(metadata.alternates?.canonical).toBe("/en/builder/components/video-antenna/rushfpv-cherry-ii");
+      expect(JSON.stringify(metadata)).not.toMatch(/Antenne|vidéo/);
+    }
+  });
+
+  it("traduit « Stack FC + ESC » pour un FC vendu en stack", async () => {
+    loadComponentFamilies.mockResolvedValue([]);
+    resolveBuilderComponentDetail.mockReturnValue({
+      ...detail,
+      categorySlug: "flight-controller",
+      displayCategorySlug: "fc-esc-stack",
+      categoryLabel: "Stack FC + ESC",
+      brand: "SpeedyBee",
+      model: "F405 V4",
+    });
+    const { generateMetadata } = await import("./page");
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ category: "flight-controller", slug: "speedybee-f405-v4" }),
+    });
+
+    expect(metadata.title).toBe("SpeedyBee F405 V4 — FC + ESC Stack | ByFPV");
   });
 });

@@ -139,9 +139,13 @@ valeurs grisées vers la variante la plus proche, specs par variante ;
 canonical/hreflang, redirections 308 des anciens slugs, sitemap (familles
 présentes, variantes absentes).
 
-Hors périmètre, constaté : le titre `<title>` d'une page produit en anglais
-garde le libellé de catégorie français (« — Antenne vidéo ») ; c'était déjà
-le cas avant les familles.
+Titres EN (corrigé le 2026-10-31) : le libellé de catégorie des métadonnées
+(title, Open Graph, Twitter) vient de `Builder.categories` et non plus du
+titre de route français. Vérifié sur une page de chaque catégorie, une stack,
+une famille et une variante en anglais. Le français qui reste dans des
+métadonnées EN vient des données du catalogue (modèles « Générique Buzzer actif
+5V… », « GPS + boussole », descriptions des fiches de démo et de l'O4 Air Unit
+Pro), pas des libellés.
 
 Le Builder et le catalogue ne regroupent pas encore (étape suivante, avec la
 refonte des filtres).

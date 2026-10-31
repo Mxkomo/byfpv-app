@@ -162,11 +162,14 @@ export async function generateMetadata({
     return {};
   }
 
-  const [tDetail, tSite, locale] = await Promise.all([
+  const [tDetail, tSite, tCategories, locale] = await Promise.all([
     getTranslations("Builder.detail"),
     getTranslations("SiteMeta"),
+    getTranslations("Builder.categories"),
     getLocale(),
   ]);
+  // Localized category label (detail.categoryLabel is the French route title).
+  const categoryLabel = tCategories(detail.displayCategorySlug);
   const family = familyContext?.family ?? null;
   const isFamilyPage = familyContext?.kind === "family";
   const name = isFamilyPage && family ? `${family.brand} ${family.name}` : `${detail.brand} ${detail.model}`;
@@ -179,10 +182,10 @@ export async function generateMetadata({
     : `/builder/components/${category}/${slug}`;
 
   return {
-    title: `${name} — ${detail.categoryLabel} | ByFPV`,
+    title: `${name} — ${categoryLabel} | ByFPV`,
     alternates: getLocalizedAlternates(locale, canonicalPath),
     ...buildShareMetadata({
-      title: `${name} — ${detail.categoryLabel}`,
+      title: `${name} — ${categoryLabel}`,
       description,
       path: getLocalizedPathname(locale, canonicalPath),
       ogLocale: tSite("ogLocale"),
