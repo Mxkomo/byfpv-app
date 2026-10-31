@@ -50,6 +50,12 @@ function createPublicClient() {
   });
 }
 
+type SitemapFamilyRow = {
+  slug: string;
+  updated_at: string;
+  component_categories: { slug: string } | Array<{ slug: string }>;
+};
+
 type SitemapComponentRow = {
   slug: string;
   updated_at: string;
@@ -60,7 +66,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createPublicClient();
   // Every list is read page by page: PostgREST truncates at 1000 rows
   // without an error, which would silently drop URLs from the sitemap.
-  const [components, bundles, posts, builds] = await Promise.all([
+  const [components, bundles, posts, builds, families, familyMembers] = await Promise.all([
     fetchAllRows<SitemapComponentRow>((from, to) =>
       supabase
         .from("components")
@@ -94,7 +100,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .order("build_id", { ascending: true })
         .range(from, to),
     ),
+    // Product families (docs/product-families-2026-10-31.md): the family page
+    // is the indexed one, its variants' pages are canonical to it. Read
+    // separately so a database without the migration keeps today's sitemap.
+    fetchAllRows<SitemapFamilyRow>((from, to) =>
+      supabase
+        .from("component_families")
+        .select("slug, updated_at, component_categories!inner(slug)", { count: "exact" })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<{ slug: string }>((from, to) =>
+      supabase
+        .from("components")
+        .select("slug", { count: "exact" })
+        .eq("catalog_status", "active")
+        .not("family_id", "is", null)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
   ]);
+  const familyMemberSlugs =
+    families.error || familyMembers.error
+      ? new Set<string>()
+      : new Set((familyMembers.data ?? []).map((member) => member.slug));
 
   const entries: MetadataRoute.Sitemap = STATIC_PATHS.flatMap((path) =>
     localizedEntries(path),
@@ -106,11 +135,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const category = Array.isArray(component.component_categories)
       ? component.component_categories[0]
       : component.component_categories;
-    if (!category) continue;
+    if (!category || familyMemberSlugs.has(component.slug)) continue;
 
     entries.push(
       ...localizedEntries(`/builder/components/${category.slug}/${component.slug}`, {
         lastModified: component.updated_at,
+      }),
+    );
+  }
+
+  for (const family of familyMembers.error ? [] : (families.data ?? [])) {
+    const category = Array.isArray(family.component_categories)
+      ? family.component_categories[0]
+      : family.component_categories;
+    if (!category) continue;
+
+    entries.push(
+      ...localizedEntries(`/builder/components/${category.slug}/${family.slug}`, {
+        lastModified: family.updated_at,
       }),
     );
   }

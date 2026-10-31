@@ -12,13 +12,17 @@ const {
   resolveBuilderComponentDetail,
   getActiveMarketCountryCode,
   loadBestMarketOffersSafely, loadAllTargetMarketOffersSafely,
+  loadComponentFamilies,
 } = vi.hoisted(() => ({
   loadBuilderCatalogs: vi.fn(),
   resolveBuilderComponentDetail: vi.fn(),
   getActiveMarketCountryCode: vi.fn(),
   loadBestMarketOffersSafely: vi.fn(),
     loadAllTargetMarketOffersSafely: vi.fn(),
+  loadComponentFamilies: vi.fn(),
 }));
+
+vi.mock("@/features/catalog/load-component-families", () => ({ loadComponentFamilies }));
 
 vi.mock("../../../load-builder-catalogs", () => ({ loadBuilderCatalogs }));
 vi.mock("../../../builder-component-detail", () => ({ resolveBuilderComponentDetail }));
@@ -73,6 +77,7 @@ describe("BuilderComponentDetailPage config failure", () => {
     // (see load-market-offers-safely.test.ts); pages only pass it through.
     loadBestMarketOffersSafely.mockReset().mockResolvedValue({});
     loadAllTargetMarketOffersSafely.mockReset().mockResolvedValue([]);
+    loadComponentFamilies.mockReset().mockResolvedValue([]);
   });
 
   it("rend la page sans planter quand les offres sont indisponibles", async () => {
@@ -83,5 +88,107 @@ describe("BuilderComponentDetailPage config failure", () => {
         params: Promise.resolve({ category: "frame", slug: detail.componentSlug }),
       }),
     ).resolves.toBeTruthy();
+  });
+});
+
+describe("BuilderComponentDetailPage product families", () => {
+  const family = {
+    id: "family-1",
+    categorySlug: "video-antenna",
+    brand: "RushFPV",
+    name: "Cherry II",
+    slug: "rushfpv-cherry-ii",
+    description: null,
+    imageUrl: null,
+    updatedAt: "2026-10-31T00:00:00Z",
+    memberSlugs: ["rushfpv-cherry-2-sma", "rushfpv-cherry-2-mmcx"],
+  };
+  const antenna = (slug: string, connector: string, length: number, priceCents: number) =>
+    ({
+      id: `id-${slug}`,
+      slug,
+      brand: "RushFPV",
+      model: `Cherry II ${connector}`,
+      priceCents,
+      specifications: { connector_type: connector, polarization: "LHCP/RHCP", antenna_length_mm: length },
+    }) as never;
+  const variantDetail = (slug: string): BuilderComponentDetail => ({
+    ...detail,
+    categorySlug: "video-antenna",
+    displayCategorySlug: "video-antenna",
+    categoryLabel: "Antenne vidéo",
+    componentId: `id-${slug}`,
+    componentSlug: slug,
+    brand: "RushFPV",
+    model: slug === "rushfpv-cherry-2-sma" ? "Cherry II SMA" : "Cherry II MMCX",
+  });
+
+  beforeEach(() => {
+    loadBuilderCatalogs.mockReset().mockResolvedValue(
+      createBuilderCatalogsFixture({
+        videoAntennas: [
+          antenna("rushfpv-cherry-2-sma", "SMA", 123, 1290),
+          antenna("rushfpv-cherry-2-mmcx", "MMCX", 85, 990),
+        ],
+      }),
+    );
+    resolveBuilderComponentDetail
+      .mockReset()
+      .mockImplementation((_category: string, slug: string) =>
+        family.memberSlugs.includes(slug) ? variantDetail(slug) : null,
+      );
+    getActiveMarketCountryCode.mockReset().mockResolvedValue("FR");
+    loadBestMarketOffersSafely.mockReset().mockResolvedValue({});
+    loadAllTargetMarketOffersSafely.mockReset().mockResolvedValue([]);
+    loadComponentFamilies.mockReset().mockResolvedValue([family]);
+  });
+
+  it("la page famille affiche sa variante la moins chère", async () => {
+    const { default: BuilderComponentDetailPage } = await import("./page");
+
+    await expect(
+      BuilderComponentDetailPage({
+        params: Promise.resolve({ category: "video-antenna", slug: "rushfpv-cherry-ii" }),
+      }),
+    ).resolves.toBeTruthy();
+    expect(resolveBuilderComponentDetail).toHaveBeenCalledWith(
+      "video-antenna",
+      "rushfpv-cherry-2-mmcx",
+      expect.anything(),
+    );
+  });
+
+  it("la page famille est canonique sur elle-même, titrée du nom de famille", async () => {
+    const { generateMetadata } = await import("./page");
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ category: "video-antenna", slug: "rushfpv-cherry-ii" }),
+    });
+
+    expect(metadata.title).toBe("RushFPV Cherry II — Antenne vidéo | ByFPV");
+    expect(metadata.alternates?.canonical).toBe("/builder/components/video-antenna/rushfpv-cherry-ii");
+  });
+
+  it("une page de variante garde son titre mais pointe canonical et hreflang vers la famille", async () => {
+    const { generateMetadata } = await import("./page");
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ category: "video-antenna", slug: "rushfpv-cherry-2-sma" }),
+    });
+
+    expect(metadata.title).toBe("RushFPV Cherry II SMA — Antenne vidéo | ByFPV");
+    expect(metadata.alternates?.canonical).toBe("/builder/components/video-antenna/rushfpv-cherry-ii");
+    expect(metadata.alternates?.languages).toMatchObject({
+      en: "/en/builder/components/video-antenna/rushfpv-cherry-ii",
+      "x-default": "/builder/components/video-antenna/rushfpv-cherry-ii",
+    });
+  });
+
+  it("un produit sans famille reste canonique sur lui-même", async () => {
+    loadComponentFamilies.mockResolvedValue([]);
+    const { generateMetadata } = await import("./page");
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ category: "video-antenna", slug: "rushfpv-cherry-2-sma" }),
+    });
+
+    expect(metadata.alternates?.canonical).toBe("/builder/components/video-antenna/rushfpv-cherry-2-sma");
   });
 });

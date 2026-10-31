@@ -108,3 +108,40 @@ que le cloud n'a pas la migration).
    n'importe quand, mais avant 3.
 3. `scripts/cloud/attach-product-families-2026-10-31.sql`, après relecture.
 4. Code de l'étape 2.
+
+## Étape 2 — page produit
+
+Même route `/builder/components/<catégorie>/<slug>`, trois cas :
+
+| URL | Affiche | canonical / hreflang | Sitemap |
+|---|---|---|---|
+| slug de famille | la famille, avec sa variante par défaut (la moins chère parmi celles qui ont un prix, sinon la première dans l'ordre des axes) | elle-même | oui |
+| slug d'une variante | la famille, cette variante sélectionnée ; titre de la variante | **la famille** | non |
+| fiche sans famille | inchangé | elle-même | oui |
+
+- Sélecteur : une rangée par axe qui varie dans la famille (un axe à valeur
+  unique n'est pas un choix). Chaque valeur est un lien vers la page de la
+  variante qui garde les autres choix ; si cette combinaison n'existe pas, la
+  valeur est **grisée** (bordure pointillée, info-bulle et texte lecteur
+  d'écran nommant la variante affichée) et mène à la variante la plus proche.
+  Rendu serveur, sans état client.
+- Specs, prix, offres et compatibilité sont ceux de la variante affichée (la
+  page existante, résolue sur la variante).
+- En-tête : marque + nom de famille, puis le modèle de la variante.
+- Image Open Graph d'un slug de famille : nom de famille, image d'une variante.
+- Le chargeur (`load-component-families.ts`) ne fait jamais échouer une page :
+  en cas d'erreur de lecture (base sans la migration), il ne renvoie aucune
+  famille et tout s'affiche comme avant. Le sitemap lit les familles à part,
+  pour la même raison.
+
+Vérifié dans Firefox (clics réels, FR et EN) sur Axii 2 et XING2 : liens,
+valeurs grisées vers la variante la plus proche, specs par variante ;
+canonical/hreflang, redirections 308 des anciens slugs, sitemap (familles
+présentes, variantes absentes).
+
+Hors périmètre, constaté : le titre `<title>` d'une page produit en anglais
+garde le libellé de catégorie français (« — Antenne vidéo ») ; c'était déjà
+le cas avant les familles.
+
+Le Builder et le catalogue ne regroupent pas encore (étape suivante, avec la
+refonte des filtres).

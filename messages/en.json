@@ -560,7 +560,19 @@
         "unknownPrice": "Unknown price"
       },
       "stackBundleHeading": "Bundle",
-      "motorOutputs": "{count, plural, one {# motor output} other {# motor outputs}}"
+      "motorOutputs": "{count, plural, one {# motor output} other {# motor outputs}}",
+      "variants": "Variants",
+      "variantLabel": "Variant shown: {model}",
+      "variantAxis": {
+        "connector": "Connector",
+        "polarization": "Polarization",
+        "length": "Length",
+        "kv": "KV",
+        "rotation": "Rotation"
+      },
+      "variantUnavailable": "{value} isn’t available with your other current choices: this link shows {model}.",
+      "variantValueMm": "{value} mm",
+      "variantValueKv": "{value} KV"
     },
     "result": {
       "backToConfiguration": "Back to configuration",

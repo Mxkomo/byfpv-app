@@ -31,6 +31,20 @@ import { BuilderPublicMarketOfferCard } from "../../../builder-public-market-off
 import { BuilderPublicMarketOfferComparisonTable } from "../../../builder-public-market-offer-comparison-table";
 import { loadBuilderCatalogs } from "../../../load-builder-catalogs";
 import { ComponentCompatibilityPanel } from "./component-compatibility-panel";
+import { ComponentFamilyVariantSelector } from "./component-family-variant-selector";
+import { getCatalogComponentForRoute } from "../../../builder-selection-adapters";
+import {
+  buildComponentFamilyVariantSelectors,
+  chooseDefaultComponentFamilyVariant,
+  createComponentFamilyPath,
+  resolveComponentFamilyRoute,
+  sortComponentFamilyVariants,
+  type ComponentFamily,
+  type ComponentFamilyVariant,
+} from "@/features/catalog/component-families";
+import { loadComponentFamilies } from "@/features/catalog/load-component-families";
+import type { BuilderCatalogs } from "../../../load-builder-catalogs";
+import type { BuilderPublicMarketOffer } from "@/features/builder/builder-public-market-offer";
 
 function truncateDescription(description: string, fallback: string) {
   const text = description.replaceAll(/<[^>]*>/g, "").trim();
@@ -48,6 +62,61 @@ const getDetail = cache(async (category: string, slug: string) => {
 
   return { catalogs, detail };
 });
+
+/** The family a slug belongs to (as its own slug or a variant's), with the
+ * variants present in the Builder catalogs; null for a standalone product. */
+const getFamilyContext = cache(async (category: string, slug: string) => {
+  const families = await loadComponentFamilies();
+  const route = resolveComponentFamilyRoute(families, category, slug);
+
+  if (route.kind === "standalone" || !isBuilderComponentRouteSlug(category)) {
+    return null;
+  }
+
+  const { catalogs } = await getDetail(category, slug);
+  const variants = familyVariants(route.family, category, catalogs);
+
+  return variants.length === 0 ? null : { ...route, variants };
+});
+
+function familyVariants(
+  family: ComponentFamily,
+  category: Parameters<typeof getCatalogComponentForRoute>[0],
+  catalogs: BuilderCatalogs,
+): ComponentFamilyVariant[] {
+  const members = getCatalogComponentForRoute(category, catalogs).filter((component) =>
+    family.memberSlugs.includes(component.slug),
+  );
+
+  return sortComponentFamilyVariants(
+    family.categorySlug,
+    members.map((component) => ({
+      slug: component.slug,
+      model: component.model,
+      specifications: component.specifications as Record<string, unknown>,
+    })),
+  );
+}
+
+function defaultVariantSlug(
+  family: ComponentFamily,
+  variants: readonly ComponentFamilyVariant[],
+  catalogs: BuilderCatalogs,
+  offers: Record<string, BuilderPublicMarketOffer>,
+) {
+  const priceCentsBySlug: Record<string, number | null> = {};
+  for (const component of getCatalogComponentForRoute(
+    family.categorySlug as Parameters<typeof getCatalogComponentForRoute>[0],
+    catalogs,
+  )) {
+    if (!family.memberSlugs.includes(component.slug)) continue;
+    priceCentsBySlug[component.slug] =
+      offers[createBuilderPublicMarketOfferTargetKey("component", component.id)]?.priceCents ??
+      component.priceCents;
+  }
+
+  return chooseDefaultComponentFamilyVariant(family.categorySlug, variants, priceCentsBySlug)?.slug ?? null;
+}
 
 const getAliasRedirectPath = cache(async (category: string, slug: string) => {
   const canonicalSlug = await resolveActiveComponentSlugAlias(category, slug);
@@ -70,7 +139,17 @@ export async function generateMetadata({
     return {};
   }
 
-  const { detail } = await getDetail(category, slug);
+  const [{ catalogs, detail: requestedDetail }, familyContext] = await Promise.all([
+    getDetail(category, slug),
+    getFamilyContext(category, slug),
+  ]);
+  // A family page describes the family with its first variant's category
+  // label; a variant page keeps its own title but is canonical to its family.
+  const detail =
+    requestedDetail ??
+    (familyContext
+      ? resolveBuilderComponentDetail(category, familyContext.variants[0].slug, catalogs)
+      : null);
 
   if (!detail) {
     const redirectPath = await getAliasRedirectPath(category, slug);
@@ -88,18 +167,24 @@ export async function generateMetadata({
     getTranslations("SiteMeta"),
     getLocale(),
   ]);
+  const family = familyContext?.family ?? null;
+  const isFamilyPage = familyContext?.kind === "family";
+  const name = isFamilyPage && family ? `${family.brand} ${family.name}` : `${detail.brand} ${detail.model}`;
   const description = truncateDescription(
-    detail.description,
+    (isFamilyPage ? family?.description : null) ?? detail.description,
     tDetail("metaDescriptionFallback"),
   );
+  const canonicalPath = family
+    ? createComponentFamilyPath(family)
+    : `/builder/components/${category}/${slug}`;
 
   return {
-    title: `${detail.brand} ${detail.model} — ${detail.categoryLabel} | ByFPV`,
-    alternates: getLocalizedAlternates(locale, `/builder/components/${category}/${slug}`),
+    title: `${name} — ${detail.categoryLabel} | ByFPV`,
+    alternates: getLocalizedAlternates(locale, canonicalPath),
     ...buildShareMetadata({
-      title: `${detail.brand} ${detail.model} — ${detail.categoryLabel}`,
+      title: `${name} — ${detail.categoryLabel}`,
       description,
-      path: getLocalizedPathname(locale, `/builder/components/${category}/${slug}`),
+      path: getLocalizedPathname(locale, canonicalPath),
       ogLocale: tSite("ogLocale"),
       type: "website",
     }),
@@ -145,7 +230,20 @@ export default async function BuilderComponentDetailPage({
     notFound();
   }
 
-  const { catalogs, detail } = await getDetail(category, slug);
+  const [{ catalogs, detail: requestedDetail }, familyContext] = await Promise.all([
+    getDetail(category, slug),
+    getFamilyContext(category, slug),
+  ]);
+  const activeMarket = await getActiveMarketCountryCode();
+  const offers = await loadBestMarketOffersSafely(activeMarket);
+  // The family's own URL shows its default variant (cheapest priced one).
+  const familyDefaultSlug =
+    familyContext?.kind === "family"
+      ? defaultVariantSlug(familyContext.family, familyContext.variants, catalogs, offers)
+      : null;
+  const detail =
+    requestedDetail ??
+    (familyDefaultSlug ? resolveBuilderComponentDetail(category, familyDefaultSlug, catalogs) : null);
 
   if (!detail) {
     const redirectPath = await getAliasRedirectPath(category, slug);
@@ -162,15 +260,15 @@ export default async function BuilderComponentDetailPage({
   const tSpecs = await getTranslations("Builder.specs");
   const tSpecValue = await getTranslations("SpecValue");
   const tDetail = await getTranslations("Builder.detail");
-  const activeMarket = await getActiveMarketCountryCode();
-  const [offers, allOffers] = await Promise.all([
-    loadBestMarketOffersSafely(activeMarket),
-    loadAllTargetMarketOffersSafely({
-      targetType: "component",
-      targetId: detail.componentId,
-      market: activeMarket,
-    }),
-  ]);
+  const allOffers = await loadAllTargetMarketOffersSafely({
+    targetType: "component",
+    targetId: detail.componentId,
+    market: activeMarket,
+  });
+  const family = familyContext?.family ?? null;
+  const familySelectors = familyContext
+    ? buildComponentFamilyVariantSelectors(category, familyContext.variants, detail.componentSlug)
+    : [];
   const marketOffer =
     offers[
       createBuilderPublicMarketOfferTargetKey(
@@ -228,14 +326,23 @@ export default async function BuilderComponentDetailPage({
         ) : null}
 
         <header className="flex flex-col gap-5 rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5 sm:flex-row sm:items-center">
-          <ComponentImage detail={detail} />
+          <ComponentImage
+            detail={
+              family && !detail.imageUrl ? { ...detail, imageUrl: family.imageUrl } : detail
+            }
+          />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
-              {detail.brand}
+              {family?.brand ?? detail.brand}
             </p>
             <h1 className="mt-1 break-words text-3xl font-bold text-[var(--byfpv-text)] sm:text-4xl">
-              {detail.model}
+              {family?.name ?? detail.model}
             </h1>
+            {family ? (
+              <p className="mt-1 break-words text-base font-semibold text-[var(--byfpv-text)]">
+                {detail.model}
+              </p>
+            ) : null}
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center rounded-md bg-[var(--byfpv-surface)] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">
                 {tCategories(detail.displayCategorySlug)}
@@ -252,6 +359,15 @@ export default async function BuilderComponentDetailPage({
             </div>
           </div>
         </header>
+
+        {familyContext && familySelectors.length > 0 ? (
+          <ComponentFamilyVariantSelector
+            categorySlug={category}
+            selectors={familySelectors}
+            variants={familyContext.variants}
+            selectedModel={detail.model}
+          />
+        ) : null}
 
         <section className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-5">
           <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">

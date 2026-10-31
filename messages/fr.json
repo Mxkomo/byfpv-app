@@ -560,7 +560,19 @@
         "unknownPrice": "Prix inconnu"
       },
       "stackBundleHeading": "Ensemble",
-      "motorOutputs": "{count, plural, one {# sortie moteur} other {# sorties moteur}}"
+      "motorOutputs": "{count, plural, one {# sortie moteur} other {# sorties moteur}}",
+      "variants": "Variantes",
+      "variantLabel": "Variante affichée : {model}",
+      "variantAxis": {
+        "connector": "Connecteur",
+        "polarization": "Polarisation",
+        "length": "Longueur",
+        "kv": "KV",
+        "rotation": "Sens de rotation"
+      },
+      "variantUnavailable": "{value} n’existe pas avec les autres choix actuels : ce lien affiche {model}.",
+      "variantValueMm": "{value} mm",
+      "variantValueKv": "{value} KV"
     },
     "result": {
       "backToConfiguration": "Retour à la configuration",
