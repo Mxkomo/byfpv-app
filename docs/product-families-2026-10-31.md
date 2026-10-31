@@ -145,3 +145,17 @@ le cas avant les familles.
 
 Le Builder et le catalogue ne regroupent pas encore (étape suivante, avec la
 refonte des filtres).
+
+## Retrait de la XING2 1750KV CW (2026-10-31)
+
+Script `scripts/cloud/withdraw-xing2-1750kv-cw-2026-10-31.sql` (appliqué en
+local, pas au cloud ; idempotent, testé deux fois sur la stack jetable et en
+local) : la fiche est retirée (slug d'archive
+`iflight-xing2-2207-1750kv-cw-retire`) ; `iflight-xing2-2207-1750kv-cw` et
+l'ancien alias `iflight-xing2-2207-1750kv-2` redirigent vers
+`iflight-xing2-2207-1750kv`. Son offre (annonce 1005008743044210, 92,39 €,
+nombre d'unités inconnu — probablement un lot) est supprimée, pas déplacée :
+sur la 1750KV elle se lirait comme le prix d'un moteur seul.
+
+Ordre : après le script de nettoyage de l'étape 0 ; aucune migration,
+indépendant du code.
