@@ -7,6 +7,7 @@ import { parseCloudSavedBuildRecords } from "../../builder/saved-builder-configu
 import { BuildConfigDisplay } from "../../../build/build-config-display";
 import { CommunityPostOwnerActions } from "./community-post-owner-actions";
 import { CommunityPostComments } from "./community-post-comments";
+import { CommunityPostPhotoGallery } from "./community-post-photo-gallery";
 import { LikeButton } from "../like-button";
 import { getLocalizedPathname } from "../../../../i18n/pathnames";
 import { getLocalizedAlternates } from "../../../../i18n/alternates";
@@ -221,17 +222,21 @@ export default async function CommunityPostPage({
         </header>
 
         {photos && photos.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-            {(photos as CommunityPostPhotoRow[]).map((photo) => (
-              // eslint-disable-next-line @next/next/no-img-element -- URL Supabase Storage dynamique, hors domaines connus de next/image
-              <img
-                key={photo.id}
-                src={photo.photo_url}
-                alt=""
-                className="aspect-square w-full rounded-md border border-[var(--byfpv-border)] object-cover"
-              />
-            ))}
-          </div>
+          <CommunityPostPhotoGallery
+            photos={(photos as CommunityPostPhotoRow[]).map((photo) => ({
+              id: photo.id,
+              photoUrl: photo.photo_url,
+            }))}
+            labels={{
+              // Raw templates: the client component fills {index}/{count}.
+              openPhoto: t.raw("photoViewer.openPhoto") as string,
+              dialog: t("photoViewer.dialog"),
+              close: t("photoViewer.close"),
+              previous: t("photoViewer.previous"),
+              next: t("photoViewer.next"),
+              counter: t.raw("photoViewer.counter") as string,
+            }}
+          />
         ) : null}
 
         <h2 className="text-2xl font-bold tracking-normal text-[var(--byfpv-text)]">

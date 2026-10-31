@@ -834,7 +834,15 @@
       "removePhoto": "Remove this photo",
       "photoUploading": "Uploading photo…",
       "photoAdded": "Photo added.",
-      "photoRemoved": "Photo removed."
+      "photoRemoved": "Photo removed.",
+      "photoViewer": {
+        "openPhoto": "Enlarge photo {index} of {count}",
+        "dialog": "Post photos",
+        "close": "Close",
+        "previous": "Previous photo",
+        "next": "Next photo",
+        "counter": "{index} / {count}"
+      }
     },
     "comments": {
       "heading": "Comments",

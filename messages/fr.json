@@ -834,7 +834,15 @@
       "removePhoto": "Retirer cette photo",
       "photoUploading": "Envoi de la photo…",
       "photoAdded": "Photo ajoutée.",
-      "photoRemoved": "Photo retirée."
+      "photoRemoved": "Photo retirée.",
+      "photoViewer": {
+        "openPhoto": "Agrandir la photo {index} sur {count}",
+        "dialog": "Photos du post",
+        "close": "Fermer",
+        "previous": "Photo précédente",
+        "next": "Photo suivante",
+        "counter": "{index} / {count}"
+      }
     },
     "comments": {
       "heading": "Commentaires",
