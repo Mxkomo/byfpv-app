@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { powerConnectorMounting } from "./power-connector-mounting";
 
 const positiveNumber = (fieldName: string) =>
   z
@@ -61,6 +62,11 @@ export const FlightControllerSpecificationsSchema = z
     // checkBatteryConnectorCompatibility, qui ne se prononce que si les
     // deux valeurs sont connues.
     battery_connector: nonEmptyText("battery_connector").nullable().optional(),
+    // Optionnel et nullable : même sens que esc.power_connector_mounting
+    // (« pigtail » remplaçable / « board » intégrée ; absent = inconnu).
+    battery_connector_mounting: powerConnectorMounting("battery_connector_mounting")
+      .nullable()
+      .optional(),
   })
   .strict()
   .refine(

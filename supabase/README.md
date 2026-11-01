@@ -550,6 +550,10 @@ Les spécifications techniques des ESC utilisent les champs suivants :
 - `mount_pattern_mm` : motif de montage en millimètres ;
 - `firmware` : firmware prévu pour l'ESC ;
 - `power_connector_type` : type de connecteur d'alimentation ;
+- `power_connector_mounting` (optionnel) : `pigtail` (prise au bout d'un câble
+  soudé, remplaçable : une autre prise batterie donne un avertissement « prise à
+  remplacer ») ou `board` (prise intégrée à la carte, reste incompatible) ;
+  absent ou null = inconnu, traité comme non remplaçable ;
 - `esc_weight_grams` : poids de l'ESC en grammes.
 
 Les règles internes `burst_current_amps >= continuous_current_amps` et

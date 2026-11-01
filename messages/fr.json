@@ -1286,6 +1286,7 @@
     "PROPELLER_FITS_FRAME_DUCTS": "L’hélice de {propellerDiameterMm} mm correspond aux conduits de {frameDuctDiameterMm} mm de la frame.",
     "PROPELLER_DOES_NOT_FIT_FRAME_DUCTS": "L’hélice de {propellerDiameterMm} mm ne correspond pas aux conduits de la frame, prévus pour des hélices de {frameDuctDiameterMm} mm.",
     "BATTERY_CONNECTOR_FITS": "La prise {batteryConnector} de la batterie se branche sur la prise {deviceConnector}.",
+    "BATTERY_CONNECTOR_PIGTAIL_TO_REPLACE": "Prise à remplacer : la batterie a une prise {batteryConnector} et le câble d’alimentation se termine par une prise {deviceConnector}. Il faut souder une prise {batteryConnector} à la place.",
     "BATTERY_CONNECTOR_DIFFERS": "La prise {batteryConnector} de la batterie ne se branche pas sur la prise {deviceConnector}."
   },
   "DigitalVtxSystem": {

@@ -1047,7 +1047,13 @@ function getCompatibilityChecks(
       "Batterie - Prise",
       checkBatteryConnectorCompatibility(
         components.battery.specifications.connector_type,
-        [escSpecs.power_connector_type, flightControllerSpecs.battery_connector],
+        [
+          { connector: escSpecs.power_connector_type, mounting: escSpecs.power_connector_mounting },
+          {
+            connector: flightControllerSpecs.battery_connector,
+            mounting: flightControllerSpecs.battery_connector_mounting,
+          },
+        ],
       ),
       t,
     ),

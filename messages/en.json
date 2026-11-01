@@ -1286,6 +1286,7 @@
     "PROPELLER_FITS_FRAME_DUCTS": "The {propellerDiameterMm} mm propeller matches the frame's {frameDuctDiameterMm} mm ducts.",
     "PROPELLER_DOES_NOT_FIT_FRAME_DUCTS": "The {propellerDiameterMm} mm propeller doesn't match the frame's ducts, made for {frameDuctDiameterMm} mm propellers.",
     "BATTERY_CONNECTOR_FITS": "The battery's {batteryConnector} plug fits the {deviceConnector} socket.",
+    "BATTERY_CONNECTOR_PIGTAIL_TO_REPLACE": "Plug to replace: the battery uses {batteryConnector} and the power lead ends in {deviceConnector}. Solder {batteryConnector} onto the lead in its place.",
     "BATTERY_CONNECTOR_DIFFERS": "The battery's {batteryConnector} plug doesn't fit the {deviceConnector} socket."
   },
   "DigitalVtxSystem": {

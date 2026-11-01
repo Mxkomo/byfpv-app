@@ -136,23 +136,26 @@ describe("taille d'hélice exacte pour une frame à conduits", () => {
 
 describe("prise batterie ↔ ESC / FC / AIO", () => {
   it("accepte une batterie A30 sur une AIO BT2.0", () => {
-    expect(checkBatteryConnectorCompatibility("A30", [null, "BT2.0"])?.verdict).toBe("compatible");
+    expect(checkBatteryConnectorCompatibility("A30", [{ connector: null }, { connector: "BT2.0", mounting: "board" }])?.verdict).toBe("compatible");
   });
 
   it("signale la première prise qui ne prend pas la batterie", () => {
-    const result = checkBatteryConnectorCompatibility("PH2.0", ["BT2.0"]);
+    const result = checkBatteryConnectorCompatibility("PH2.0", [{ connector: "BT2.0", mounting: "board" }]);
     expect(result?.verdict).toBe("incompatible");
     expect(result?.deviceConnector).toBe("BT2.0");
   });
 
   it("ne se prononce pas sans prise connue d'un côté ou de l'autre", () => {
-    expect(checkBatteryConnectorCompatibility("XT60", [null, undefined])).toBeNull();
-    expect(checkBatteryConnectorCompatibility(null, ["XT60"])).toBeNull();
+    expect(checkBatteryConnectorCompatibility("XT60", [{ connector: null }, { connector: undefined }])).toBeNull();
+    expect(checkBatteryConnectorCompatibility(null, [{ connector: "XT60", mounting: "pigtail" }])).toBeNull();
   });
 
   it("tient une valeur non reconnue pour inconnue (ESC de stack « Non communiqué »)", () => {
     expect(
-      checkBatteryConnectorCompatibility("XT60", ["Non communiqué par le fabricant", null]),
+      checkBatteryConnectorCompatibility("XT60", [
+        { connector: "Non communiqué par le fabricant", mounting: "pigtail" },
+        { connector: null },
+      ]),
     ).toBeNull();
     expect(canonicalizeBatteryConnector("Non communiqué par le fabricant")).toBeNull();
   });

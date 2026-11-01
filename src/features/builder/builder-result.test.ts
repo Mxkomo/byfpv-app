@@ -225,6 +225,44 @@ describe("builder result completeness", () => {
     expect(result.status).toBe("incompatible");
   });
 
+  it("avertit « prise à remplacer » pour une batterie XT30 sur le pigtail XT60 d'un ESC, sans bloquer", () => {
+    const xt30Battery = {
+      ...battery,
+      specifications: { ...battery.specifications, connector_type: "XT30" },
+    };
+    const pigtailEsc = {
+      ...esc,
+      specifications: { ...esc.specifications, power_connector_mounting: "pigtail" as const },
+    };
+    const result = getBuilderResult(
+      completeSelection,
+      { ...catalogs, batteries: [xt30Battery], escs: [pigtailEsc] },
+      testFrenchCompatTranslator,
+    );
+    const connectorCheck = result.compatibilityChecks.find((check) => check.id === "battery-connector");
+
+    expect(connectorCheck?.compatibilityStatus).toBe("warning");
+    expect(connectorCheck?.reasons.join(" ")).toContain("Prise à remplacer");
+    expect(result.status).toBe("compatible");
+  });
+
+  it("reste incompatible pour une batterie XT30 sur un ESC XT60 dont le montage de la prise est inconnu", () => {
+    const xt30Battery = {
+      ...battery,
+      specifications: { ...battery.specifications, connector_type: "XT30" },
+    };
+    const result = getBuilderResult(
+      completeSelection,
+      { ...catalogs, batteries: [xt30Battery] },
+      testFrenchCompatTranslator,
+    );
+
+    expect(
+      result.compatibilityChecks.find((check) => check.id === "battery-connector")?.compatibilityStatus,
+    ).toBe("incompatible");
+    expect(result.status).toBe("incompatible");
+  });
+
   it("résout les douze composants sélectionnés", () => {
     // digitalVtxSystem est légitimement undefined ici : ce fixture utilise
     // un émetteur vidéo/antenne/récepteur radio autonomes, pas un système

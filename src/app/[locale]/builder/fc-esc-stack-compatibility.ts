@@ -140,11 +140,15 @@ export function evaluateFcEscStackCompatibility({
   }
 
   // Battery plug ↔ the stack ESC's lead or the AIO's soldered plug, only
-  // when both sides are known (null otherwise: no message, no block).
+  // when both sides are known (null otherwise: no message, no block). A
+  // plug to swap on a pigtail is a warning (compatible): no block here.
   if (battery) {
     const connectorResult = checkBatteryConnectorCompatibility(
       battery.specifications.connector_type,
-      [esc.power_connector_type, fc.battery_connector],
+      [
+        { connector: esc.power_connector_type, mounting: esc.power_connector_mounting },
+        { connector: fc.battery_connector, mounting: fc.battery_connector_mounting },
+      ],
     );
     if (connectorResult && !connectorResult.compatible) {
       messages.push(resolveCompatibilityMessage(t, connectorResult));

@@ -225,4 +225,27 @@ describe("evaluateReferenceBuild", () => {
     expect(evaluation.status).toBe("under-review");
     expect(evaluation.totalCents).toBeNull();
   });
+
+  it("en révision : une batterie dont la prise est à remplacer sur le pigtail de l'ESC", () => {
+    const xt30Battery = {
+      ...battery,
+      specifications: { ...battery.specifications, connector_type: "XT30" },
+    };
+    const pigtailEsc = {
+      ...esc,
+      specifications: { ...esc.specifications, power_connector_mounting: "pigtail" as const },
+    };
+    const evaluation = evaluate(offersWith(), build, {
+      ...catalogs,
+      batteries: [xt30Battery],
+      escs: [pigtailEsc],
+    });
+    const connectorCheck = evaluation.result.compatibilityChecks.find(
+      (check) => check.id === "battery-connector",
+    );
+
+    expect(connectorCheck?.compatibilityStatus).toBe("warning");
+    expect(evaluation.status).toBe("under-review");
+    expect(evaluation.totalCents).toBeNull();
+  });
 });

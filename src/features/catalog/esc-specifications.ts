@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { powerConnectorMounting } from "./power-connector-mounting";
 
 const positiveNumber = (fieldName: string) =>
   z
@@ -43,6 +44,14 @@ export const EscSpecificationsSchema = z
     // bloquer l'import. Consommé par checkBatteryConnectorCompatibility,
     // qui ne se prononce que si la valeur est connue et reconnue.
     power_connector_type: nonEmptyText("power_connector_type").nullable(),
+    // Optionnel et nullable : la prise ci-dessus est-elle au bout d'un câble
+    // soudé (« pigtail », remplaçable : une batterie à autre prise donne un
+    // avertissement « prise à remplacer ») ou intégrée à la carte
+    // (« board », reste incompatible) ? Absent ou null = inconnu, traité
+    // comme non remplaçable — jamais supposé.
+    power_connector_mounting: powerConnectorMounting("power_connector_mounting")
+      .nullable()
+      .optional(),
     // Nullable : non documenté par certains fabricants (ex. Diatone Mamba
     // F55, absent de la page officielle diatone.us et des revendeurs) —
     // même raison que ci-dessus.
