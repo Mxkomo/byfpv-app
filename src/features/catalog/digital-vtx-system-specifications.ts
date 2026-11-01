@@ -47,12 +47,25 @@ export const DigitalVtxSystemSpecificationsSchema = z
     // Nullable, même raison que latency_ms — convention identique à tous
     // les autres poids du catalogue (vtx_weight_grams, antenna_weight_grams...).
     weight_grams: positiveNumber("weight_grams").nullable(),
-    // Nullable : système propriétaire fermé, pas toujours de standard de
-    // montage documenté. Consommé par checkFrameDigitalVtxSystemCompatibility
-    // (src/features/compatibility/) : la donnée manquante produit un
-    // verdict "missing-data" explicite plutôt qu'un faux
-    // compatible/incompatible (voir Priorité 5).
-    mount_pattern_mm: nonEmptyText("mount_pattern_mm").nullable(),
+    // Entraxes de fixation de l'unité aérienne — une liste : l'O4 Air Unit
+    // Pro en a deux (20 × 20 et 25,5 × 25,5, manuel DJI p. 6). Nullable :
+    // système propriétaire fermé, pas toujours de standard documenté.
+    // Consommé par checkFrameDigitalVtxSystemCompatibility : compatible si
+    // un entraxe correspond à un de ceux de la frame ; donnée manquante →
+    // "missing-data" (voir Priorité 5). Lire via
+    // getDigitalVtxSystemMountPatterns, qui tient compte de l'ancien champ.
+    mount_patterns_mm: z
+      .array(nonEmptyText("mount_patterns_mm"), {
+        error: "mount_patterns_mm doit être un tableau.",
+      })
+      .nonempty("mount_patterns_mm doit contenir au moins une valeur.")
+      .nullable()
+      .optional(),
+    // Ancien champ à un seul entraxe, encore accepté pour que le code se
+    // déploie avant le SQL qui le remplace par mount_patterns_mm
+    // (scripts/cloud/digital-vtx-mount-patterns-2026-11-01.sql). Jamais
+    // écrit : le formulaire de publication ne connaît que mount_patterns_mm.
+    mount_pattern_mm: nonEmptyText("mount_pattern_mm").nullable().optional(),
     // Nullable : uniquement pertinent quand le kit est vendu sans lunettes
     // (includes_goggles = false) ; affichage uniquement, non consommé par
     // une vérification de compatibilité automatique (système fermé).
@@ -63,6 +76,15 @@ export const DigitalVtxSystemSpecificationsSchema = z
 export type DigitalVtxSystemSpecifications = z.infer<
   typeof DigitalVtxSystemSpecificationsSchema
 >;
+
+/** Entraxes de fixation du système, nouveau champ d'abord, ancien champ
+ * (une valeur) sinon ; null quand aucun n'est renseigné. */
+export function getDigitalVtxSystemMountPatterns(
+  specifications: Pick<DigitalVtxSystemSpecifications, "mount_patterns_mm" | "mount_pattern_mm">,
+): string[] | null {
+  if (specifications.mount_patterns_mm) return [...specifications.mount_patterns_mm];
+  return specifications.mount_pattern_mm ? [specifications.mount_pattern_mm] : null;
+}
 
 export function parseDigitalVtxSystemSpecifications(
   input: unknown,

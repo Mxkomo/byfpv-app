@@ -11,7 +11,7 @@ import type { ExtractedSpecValue } from "../product-spec-extraction/product-spec
 export type GenericPublicationFieldDefinition = Readonly<{
   name: string;
   label: string;
-  inputType: "text" | "number" | "boolean";
+  inputType: "text" | "number" | "boolean" | "list";
   nullable: boolean;
   unit?: string;
 }>;
@@ -89,7 +89,7 @@ function unwrapNullable(schema: z.ZodTypeAny): {
  * between the catalog schema and the form/quality config).
  */
 export function describeCatalogField(schema: z.ZodTypeAny): {
-  inputType: "text" | "number" | "boolean";
+  inputType: "text" | "number" | "boolean" | "list";
   nullable: boolean;
 } {
   const { inner, nullable } = unwrapNullable(schema);
@@ -101,6 +101,10 @@ export function describeCatalogField(schema: z.ZodTypeAny): {
 
   if (typeName === "boolean") {
     return { inputType: "boolean", nullable };
+  }
+
+  if (typeName === "array") {
+    return { inputType: "list", nullable };
   }
 
   return { inputType: "text", nullable };

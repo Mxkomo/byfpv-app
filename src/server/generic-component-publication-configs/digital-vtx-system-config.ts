@@ -23,7 +23,7 @@ export const DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG: GenericPublicationCategoryCo
     "max_resolution",
     "latency_ms",
     "weight_grams",
-    "mount_pattern_mm",
+    "mount_patterns_mm",
     "compatible_goggles",
   ],
   fieldMeta: {
@@ -35,7 +35,7 @@ export const DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG: GenericPublicationCategoryCo
     max_resolution: { label: "Résolution maximale" },
     latency_ms: { label: "Latence", unit: "ms" },
     weight_grams: { label: "Poids (air unit)", unit: "g" },
-    mount_pattern_mm: { label: "Motif de montage", unit: "mm" },
+    mount_patterns_mm: { label: "Entraxes de fixation", unit: "mm" },
     compatible_goggles: { label: "Lunettes compatibles" },
   },
   // Pas de champ critique : pas de recherche/classification automatique

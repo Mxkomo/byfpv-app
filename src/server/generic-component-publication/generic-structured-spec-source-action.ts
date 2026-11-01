@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { revalidatePath } from "next/cache";
 import type { BuilderComponentRouteSlug } from "../../features/builder/builder-component-routes";
+import { parseListFieldText } from "../../features/catalog/list-field-text";
 import { saveProviderProductStructuredSpecSource } from "../provider-product-structured-spec-source/provider-product-structured-spec-source";
 import { ProviderProductStructuredSpecSourceError } from "../provider-product-structured-spec-source/provider-product-structured-spec-source-errors";
 import type { ProviderProductStructuredSpecSourceCategory } from "../provider-product-structured-spec-source/provider-product-structured-spec-source-types";
@@ -60,9 +61,13 @@ function formNullableBoolean(formData: FormData, name: string): boolean | null {
 function fieldValueFromFormData(
   formData: FormData,
   name: string,
-  inputType: "text" | "number" | "boolean",
+  inputType: "text" | "number" | "boolean" | "list",
   nullable: boolean,
 ): unknown {
+  if (inputType === "list") {
+    return parseListFieldText(formText(formData, name)) ?? (nullable ? null : []);
+  }
+
   if (inputType === "number") {
     return nullable
       ? formNullableNumber(formData, name)

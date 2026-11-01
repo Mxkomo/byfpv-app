@@ -57,3 +57,27 @@ describe("champ optionnel ajouté après publication (includes_camera du VTX)", 
     expect(field).toMatchObject({ inputType: "boolean", nullable: true });
   });
 });
+
+describe("champ liste (entraxes de fixation du système vidéo numérique)", () => {
+  it("apparaît comme liste facultative et se saisit « 20x20; 25.5x25.5 »", async () => {
+    const { DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG } = await import(
+      "../generic-component-publication-configs/digital-vtx-system-config"
+    );
+    const { buildGenericPublicationFormSchemas } = await import("./generic-component-publication-form");
+    const field = buildFieldDefinitions(DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG).find(
+      (definition) => definition.name === "mount_patterns_mm",
+    );
+    expect(field).toMatchObject({ inputType: "list", nullable: true });
+
+    const { FormSchema } = buildGenericPublicationFormSchemas(DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG);
+    const parse = (text: string) =>
+      (FormSchema as unknown as z.ZodType<{ mount_patterns_mm?: string[] | null }>).safeParse({
+        description: "",
+        imageUrl: "",
+        mount_patterns_mm: text,
+        qualityWarningAcknowledgement: [],
+      });
+    expect(parse("20x20; 25.5x25.5").data?.mount_patterns_mm).toEqual(["20x20", "25.5x25.5"]);
+    expect(parse("").data?.mount_patterns_mm).toBeNull();
+  });
+});

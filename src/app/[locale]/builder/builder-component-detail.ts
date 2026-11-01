@@ -8,6 +8,7 @@ import { formatBuilderWeight } from "../../../features/builder/builder-result";
 import type { CatalogBattery } from "../../../features/catalog/battery-catalog";
 import type { CatalogBuzzer } from "../../../features/catalog/buzzer-catalog";
 import type { CatalogDigitalVtxSystem } from "../../../features/catalog/digital-vtx-system-catalog";
+import { getDigitalVtxSystemMountPatterns } from "../../../features/catalog/digital-vtx-system-specifications";
 import type { CatalogEsc } from "../../../features/catalog/esc-catalog";
 import type { CatalogFlightController } from "../../../features/catalog/flight-controller-catalog";
 import type { CatalogFrame } from "../../../features/catalog/frame-catalog";
@@ -596,7 +597,7 @@ export function getBuilderComponentSpecificationRows(
         row(
           "mount-pattern",
           "mount",
-          spec.mount_pattern_mm === null ? null : `${spec.mount_pattern_mm} mm`,
+          getDigitalVtxSystemMountPatterns(spec)?.map((pattern) => `${pattern} mm`) ?? null,
         ),
         row("compatible-goggles", "compatibleGoggles", spec.compatible_goggles),
         row(

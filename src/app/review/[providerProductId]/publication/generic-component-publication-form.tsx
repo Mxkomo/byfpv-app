@@ -27,6 +27,7 @@ import type { DraftField } from "../../../../server/provider-publication-readine
 import { ProviderProductComponentPublicationFeedback } from "./provider-product-component-publication-feedback";
 import { ProviderProductPublicationTechnicalSummary } from "./provider-product-publication-technical-summary";
 import { PUBLICATION_SLUG_HELP } from "./provider-product-component-publication-prefill";
+import { formatListFieldValue } from "@/features/catalog/list-field-text";
 
 type Category = AvailableComponentPublicationCategory;
 
@@ -47,7 +48,7 @@ type LastSuccessfulPreview<K extends Category> = Readonly<{
 function draftFieldInitialValue(field: DraftField<unknown>) {
   return field.status === "missing" || field.value === null || field.value === undefined
     ? ""
-    : String(field.value);
+    : formatListFieldValue(field.value);
 }
 
 function createPublicationSlugSuggestion({
@@ -128,7 +129,7 @@ function createFormValuesFromParsedForm(
 
   for (const field of fields) {
     const raw = specifications[field.name];
-    values[field.name] = raw === undefined || raw === null ? "" : String(raw);
+    values[field.name] = formatListFieldValue(raw);
   }
 
   return values;
@@ -563,7 +564,10 @@ export function GenericComponentPublicationForm<K extends Category>({
         fields={fields.map((field) => ({
           name: field.name,
           label: field.label,
-          inputType: field.inputType === "boolean" ? ("text" as const) : field.inputType,
+          inputType:
+            field.inputType === "boolean" || field.inputType === "list"
+              ? ("text" as const)
+              : field.inputType,
           unit: field.unit,
         }))}
         values={values}

@@ -1,4 +1,7 @@
-import type { DigitalVtxSystemSpecifications } from "@/features/catalog/digital-vtx-system-specifications";
+import {
+  getDigitalVtxSystemMountPatterns,
+  type DigitalVtxSystemSpecifications,
+} from "@/features/catalog/digital-vtx-system-specifications";
 import type { FrameSpecifications } from "@/features/catalog/frame-specifications";
 import { findMissingCompatibilityFields } from "./compatibility-missing-data";
 import type { CompatibilityCheckOutcome } from "./compatibility-verdict";
@@ -15,38 +18,41 @@ type FrameDigitalVtxSystemCompatibilityCode =
 
 type FrameDigitalVtxSystemCompatibilityContext = {
   code: FrameDigitalVtxSystemCompatibilityCode;
-  systemMountPatternMm: string | null;
+  systemMountPatternsMm: string[] | null;
+  /** The system's first pattern the frame accepts — "compatible" only. */
+  matchingMountPatternMm: string | null;
   frameDigitalVtxMountPatternsMm: string[] | null;
 };
 
 export type FrameDigitalVtxSystemCompatibilityResult =
   CompatibilityCheckOutcome<FrameDigitalVtxSystemCompatibilityContext>;
 
-function formatMountPattern(pattern: string) {
-  return `${pattern} mm`;
+function formatMountPatterns(patterns: readonly string[]) {
+  return patterns.map((pattern) => `${pattern} mm`).join(", ");
 }
 
-// Vérifie uniquement le motif de montage, avec la même normalisation
+// Vérifie uniquement les entraxes de fixation, avec la même normalisation
 // insensible à la casse/décimale que checkFrameMotorCompatibility
 // (normalizeMountPatternMm) — un système propriétaire fermé n'a pas de
 // règle de compatibilité fréquence/connecteur/récepteur : voir
-// digital-vtx-system-specifications.ts. mount_pattern_mm est nullable des
-// deux côtés (système sans standard documenté, ou frame sans standard
-// documenté pour ce type de montage) : une donnée manquante produit un
-// verdict "missing-data" explicite plutôt qu'un faux compatible/incompatible
-// (voir Priorité 5).
+// digital-vtx-system-specifications.ts. Les deux côtés sont des listes
+// (l'O4 Air Unit Pro se fixe en 20 × 20 ou en 25,5 × 25,5) : compatible dès
+// qu'un entraxe du système figure parmi ceux de la frame. Les deux sont
+// nullables (système ou frame sans standard documenté) : une donnée
+// manquante produit un verdict "missing-data" explicite plutôt qu'un faux
+// compatible/incompatible (voir Priorité 5).
 export function checkFrameDigitalVtxSystemCompatibility(
   frame: FrameSpecifications,
-  system: DigitalVtxSystemSpecifications,
+  system: Pick<DigitalVtxSystemSpecifications, "mount_patterns_mm" | "mount_pattern_mm">,
 ): FrameDigitalVtxSystemCompatibilityResult {
-  const systemMountPatternMm = system.mount_pattern_mm;
+  const systemMountPatternsMm = getDigitalVtxSystemMountPatterns(system);
   const frameDigitalVtxMountPatternsMm = frame.digital_vtx_mount_patterns_mm;
 
   const missingFields = findMissingCompatibilityFields([
     {
       component: "digitalVtxSystem",
-      field: "mount_pattern_mm",
-      value: systemMountPatternMm,
+      field: "mount_patterns_mm",
+      value: systemMountPatternsMm,
     },
     {
       component: "frame",
@@ -64,41 +70,44 @@ export function checkFrameDigitalVtxSystemCompatibility(
         "Le motif de montage du système vidéo numérique ou de la frame " +
         "n'est pas renseigné : la compatibilité ne peut pas être vérifiée.",
       missingFields,
-      systemMountPatternMm,
+      systemMountPatternsMm,
+      matchingMountPatternMm: null,
       frameDigitalVtxMountPatternsMm,
     };
   }
 
   // Non-null: findMissingCompatibilityFields already returned above otherwise.
-  const mountPatternMm = systemMountPatternMm as string;
-  const frameMountPatternsMm = frameDigitalVtxMountPatternsMm as string[];
-  const normalizedSystemMountPatternMm = normalizeMountPatternMm(mountPatternMm);
+  const systemPatterns = systemMountPatternsMm as string[];
+  const framePatterns = frameDigitalVtxMountPatternsMm as string[];
+  const normalizedFramePatterns = new Set(framePatterns.map(normalizeMountPatternMm));
+  const matchingMountPatternMm =
+    systemPatterns.find((pattern) =>
+      normalizedFramePatterns.has(normalizeMountPatternMm(pattern)),
+    ) ?? null;
 
-  if (
-    frameMountPatternsMm.some(
-      (pattern) =>
-        normalizeMountPatternMm(pattern) === normalizedSystemMountPatternMm,
-    )
-  ) {
+  if (matchingMountPatternMm !== null) {
     return {
       verdict: "compatible",
       compatible: true,
       code: FRAME_DIGITAL_VTX_SYSTEM_COMPATIBILITY_CODES.fitsFrame,
-      message: `Le motif ${formatMountPattern(mountPatternMm)} est accepté par la frame.`,
-      systemMountPatternMm: mountPatternMm,
-      frameDigitalVtxMountPatternsMm: frameMountPatternsMm,
+      message: `Le motif ${matchingMountPatternMm} mm du système est accepté par la frame.`,
+      systemMountPatternsMm: systemPatterns,
+      matchingMountPatternMm,
+      frameDigitalVtxMountPatternsMm: framePatterns,
     };
   }
 
+  const message =
+    `Aucun motif du système (${formatMountPatterns(systemPatterns)}) n'est accepté ` +
+    `par la frame. Motifs acceptés : ${formatMountPatterns(framePatterns)}.`;
   return {
     verdict: "incompatible",
     compatible: false,
     code: FRAME_DIGITAL_VTX_SYSTEM_COMPATIBILITY_CODES.notSupportedByFrame,
-    message: `Le motif ${formatMountPattern(mountPatternMm)} n'est pas accepté par la frame. Motifs acceptés : ${frameMountPatternsMm.map(formatMountPattern).join(", ")}.`,
-    incompatibilityMessages: [
-      `Le motif ${formatMountPattern(mountPatternMm)} n'est pas accepté par la frame. Motifs acceptés : ${frameMountPatternsMm.map(formatMountPattern).join(", ")}.`,
-    ],
-    systemMountPatternMm: mountPatternMm,
-    frameDigitalVtxMountPatternsMm: frameMountPatternsMm,
+    message,
+    incompatibilityMessages: [message],
+    systemMountPatternsMm: systemPatterns,
+    matchingMountPatternMm: null,
+    frameDigitalVtxMountPatternsMm: framePatterns,
   };
 }

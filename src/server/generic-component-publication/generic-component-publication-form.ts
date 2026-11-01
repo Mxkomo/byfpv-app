@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseListFieldText } from "../../features/catalog/list-field-text";
 import type { BuilderComponentRouteSlug } from "../../features/builder/builder-component-routes";
 import { ProviderProductComponentPublicationFormError } from "../provider-product-component-publication-form/provider-product-component-publication-form-errors";
 import {
@@ -122,6 +123,18 @@ function optionalNullableBooleanText(
   );
 }
 
+function optionalListText(schema: z.ZodTypeAny, nullable: boolean) {
+  return z.preprocess(
+    (value) =>
+      value === null
+        ? undefined
+        : typeof value === "string"
+          ? (parseListFieldText(value) ?? (nullable ? null : undefined))
+          : value,
+    schema.optional(),
+  );
+}
+
 function acknowledgementJson<TSchema extends z.ZodType>(schema: TSchema) {
   return z
     .string()
@@ -145,6 +158,10 @@ function fieldFormSchema(fieldSchema: z.ZodTypeAny) {
           fieldSchema as z.ZodType<number | null, number | null>,
         )
       : optionalNumericText(fieldSchema as z.ZodType<number, number>);
+  }
+
+  if (inputType === "list") {
+    return optionalListText(fieldSchema, nullable);
   }
 
   if (inputType === "boolean") {

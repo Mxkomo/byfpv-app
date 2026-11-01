@@ -81,6 +81,12 @@ function buildParams(
       .join(", ");
   }
 
+  if (Array.isArray(result.systemMountPatternsMm)) {
+    params.systemMountPatternsDisplay = (result.systemMountPatternsMm as string[])
+      .map((pattern) => `${pattern} mm`)
+      .join(", ");
+  }
+
   if (typeof result.remainingUartCount === "number") {
     params.remainingUartAbs = Math.abs(result.remainingUartCount);
   }

@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import type { GenericPublicationFieldDefinition } from "@/server/generic-component-publication";
+import { formatListFieldValue } from "@/features/catalog/list-field-text";
 
 export type GenericStructuredSpecSourceActionResult =
   | Readonly<{
@@ -48,7 +49,7 @@ function fieldDefaultValue(
   initialDraft: Readonly<Record<string, unknown>> | null,
 ) {
   const value = initialDraft ? initialDraft[field.name] : undefined;
-  return value === null || value === undefined ? "" : String(value);
+  return formatListFieldValue(value);
 }
 
 export function GenericStructuredSpecSourceForm({
@@ -117,9 +118,12 @@ export function GenericStructuredSpecSourceForm({
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         {fields.map((field) => {
           const id = `generic-structured-source-${field.name}`;
-          const placeholder = field.nullable
-            ? "Laisser vide si non communiqué"
-            : undefined;
+          const placeholder =
+            field.inputType === "list"
+              ? "Séparer les valeurs par « ; » (ex. 20x20; 25.5x25.5)"
+              : field.nullable
+                ? "Laisser vide si non communiqué"
+                : undefined;
 
           return (
             <div key={field.name}>
