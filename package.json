@@ -47,6 +47,8 @@
     "propeller-publication-withdrawal:smoke": "vitest run --config vitest.propeller-publication-withdrawal-smoke.config.ts",
     "motor-publication-withdrawal:smoke": "vitest run --config vitest.motor-publication-withdrawal-smoke.config.ts",
     "market-offers:refresh": "npx tsx scripts/refresh-market-offers.ts",
+    "offers:propose": "node --conditions=react-server --import tsx scripts/match-catalog-offers.ts --from-cloud",
+    "offers:import-proposals": "node --env-file=.env.local --import tsx scripts/import-offer-proposals.ts",
     "reference-builds:check": "vitest run --config vitest.reference-builds-check.config.ts"
   },
   "dependencies": {

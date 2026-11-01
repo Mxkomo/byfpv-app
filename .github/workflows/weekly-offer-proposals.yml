@@ -1,0 +1,89 @@
+name: Propositions hebdomadaires d'offres AliExpress
+
+# Chaque lundi, après le rafraîchissement quotidien des prix : cherche des
+# annonces AliExpress pour les fiches du cloud qui n'ont plus d'offre
+# proposable (FR, chiffrée, pas retirée, relue il y a moins de 7 jours) et
+# produit un fichier de propositions (artefact « offer-proposals ») avec le
+# score, la source (search / hot) et le prix.
+#
+# AUCUNE écriture dans le cloud : le cloud est lu avec la clé publique, et ce
+# job n'a pas DATABASE_URL. Rien n'est publié ni rattaché : le fichier est
+# importé en local (scripts/import-offer-proposals.ts), validé dans
+# /review/offers, puis porté au cloud par l'export SQL habituel.
+#
+# Secrets GitHub requis (Settings > Secrets and variables > Actions) :
+#   - ALIEXPRESS_APP_KEY, ALIEXPRESS_APP_SECRET, ALIEXPRESS_TRACKING_ID :
+#     les mêmes que pour refresh-prices.yml ;
+#   - CLOUD_SUPABASE_URL : https://<ref>.supabase.co ;
+#   - CLOUD_SUPABASE_PUBLISHABLE_KEY : la clé publique (sb_publishable_…),
+#     lecture seule — jamais la clé service ni DATABASE_URL.
+#
+# En cas d'échec, une issue « Propositions d'offres : échec » est ouverte
+# (ou commentée si elle existe déjà) : GitHub la notifie par e-mail.
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  propose-offers:
+    name: Propositions d'offres
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Installation de Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Cache des dépendances npm
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+
+      - name: Installation des dépendances
+        run: npm ci
+
+      - name: Recherche des propositions (lecture seule)
+        run: npm run offers:propose -- --out offer-proposals/offer-proposals.json
+        env:
+          ALIEXPRESS_APP_KEY: ${{ secrets.ALIEXPRESS_APP_KEY }}
+          ALIEXPRESS_APP_SECRET: ${{ secrets.ALIEXPRESS_APP_SECRET }}
+          ALIEXPRESS_TRACKING_ID: ${{ secrets.ALIEXPRESS_TRACKING_ID }}
+          CLOUD_SUPABASE_URL: ${{ secrets.CLOUD_SUPABASE_URL }}
+          CLOUD_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.CLOUD_SUPABASE_PUBLISHABLE_KEY }}
+
+      - name: Fichier de propositions (artefact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offer-proposals
+          path: offer-proposals/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Notification d'échec
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Propositions d'offres : échec"
+          body="La recherche hebdomadaire des propositions d'offres a échoué le $(date -u +%Y-%m-%d) : $RUN_URL"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
