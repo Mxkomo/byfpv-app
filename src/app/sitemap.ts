@@ -8,6 +8,7 @@ import { routing } from "../i18n/routing";
 import { SELECTABLE_COMPONENT_ROUTE_SLUGS } from "./[locale]/builder/builder-selection-adapters";
 import { REFERENCE_BUILDS_INDEX_PATH } from "../features/reference-builds/reference-builds";
 import { referenceBuildEntries } from "../features/reference-builds/reference-builds-sitemap";
+import { CATALOG_CATEGORY_SLUGS, createCatalogCategoryPath } from "./[locale]/components/catalog-categories";
 
 // Régénéré au plus une fois par heure : le catalogue change au plus
 // quelques fois par jour, les posts plus souvent mais sans urgence.
@@ -16,8 +17,10 @@ export const revalidate = 3600;
 const STATIC_PATHS = [
   "/",
   "/builder",
-  "/builder/catalog",
   "/components",
+  // Pages de catégorie du catalogue, sans paramètre de filtre (une liste
+  // filtrée a pour canonique la catégorie : jamais dans le sitemap).
+  ...CATALOG_CATEGORY_SLUGS.map(createCatalogCategoryPath),
   "/community",
   REFERENCE_BUILDS_INDEX_PATH,
   "/builder/select/fc-esc-stack",
