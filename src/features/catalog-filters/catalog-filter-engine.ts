@@ -153,7 +153,7 @@ export function buildFilterRows<E extends FilterEntryBase>(
 function normalizeSearchText(value: string) {
   return value
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 }
 
@@ -497,25 +497,26 @@ export function rowTitle(row: FilterRow<FilterEntryBase>, displayed: FilterEntry
   return row.family ? row.family.name : displayed.component.model;
 }
 
-export function sortDisplayedRows<E extends FilterEntryBase>(
-  rows: readonly DisplayedRow<E>[],
+/** Trie les lignes (en gardant leurs champs propres à la page). */
+export function sortDisplayedRows<R extends DisplayedRow<FilterEntryBase>>(
+  rows: readonly R[],
   sort: CatalogFilterSort,
-  options: { rank?: (entry: E) => number } = {},
-): DisplayedRow<E>[] {
-  const byName = (first: DisplayedRow<E>, second: DisplayedRow<E>) =>
+  options: { rank?: (entry: R["displayed"]) => number } = {},
+): R[] {
+  const byName = (first: R, second: R) =>
     `${first.displayed.component.brand} ${rowTitle(first.row, first.displayed)}`.localeCompare(
       `${second.displayed.component.brand} ${rowTitle(second.row, second.displayed)}`,
       "en",
       { numeric: true, sensitivity: "base" },
     );
-  const price = (row: DisplayedRow<E>) => row.displayed.priceCents;
-  const byPrice = (direction: 1 | -1) => (first: DisplayedRow<E>, second: DisplayedRow<E>) => {
+  const price = (row: R) => row.displayed.priceCents;
+  const byPrice = (direction: 1 | -1) => (first: R, second: R) => {
     const firstPrice = price(first);
     const secondPrice = price(second);
     if (firstPrice === null || secondPrice === null) return comparePrice(firstPrice, secondPrice);
     return (firstPrice - secondPrice) * direction;
   };
-  const sorters: Record<CatalogFilterSort, (first: DisplayedRow<E>, second: DisplayedRow<E>) => number> = {
+  const sorters: Record<CatalogFilterSort, (first: R, second: R) => number> = {
     // Pertinence : les produits qu'on peut acheter d'abord, puis le nom.
     relevance: (first, second) => Number(!first.displayed.hasOffer) - Number(!second.displayed.hasOffer) || byName(first, second),
     "price-asc": (first, second) => byPrice(1)(first, second) || byName(first, second),

@@ -169,6 +169,14 @@ export type SelectionPageState = {
     path: string;
   } | null;
   options: SelectionPageOption[];
+  /** Set when the page is disabled because an earlier step is missing (no
+   * VTX yet for the antenna page…): the list is then shown without any
+   * compatibility verdict, with a link to that step's own selection page —
+   * never as "incompatible" by default. */
+  missingPrerequisite?: {
+    target: BuilderMissingPrerequisiteTarget;
+    path: string;
+  };
 };
 
 export type BuilderChangePrerequisiteKey =
@@ -1408,6 +1416,20 @@ export type BuilderMissingPrerequisiteTarget =
  * identifier rather than a French sentence — used by callers that need to
  * render a localized message (see the Builder.prerequisites messages).
  */
+const MISSING_PREREQUISITE_ROUTE_SLUGS: Record<
+  BuilderMissingPrerequisiteTarget,
+  SelectableComponentRouteSlug
+> = {
+  frame: "frame",
+  propeller: "propeller",
+  motor: "motor",
+  battery: "battery",
+  esc: "esc",
+  flightController: "flight-controller",
+  radioReceiver: "radio-receiver",
+  videoTransmitter: "video-transmitter",
+};
+
 export function getMissingPrerequisiteTarget(
   slug: SelectableComponentRouteSlug,
   selected: SelectedBuilderComponents,
@@ -1700,11 +1722,18 @@ export function getSelectionPageState({
   }
 
   if (missingPrerequisiteMessage) {
+    const target = getMissingPrerequisiteTarget(slug, selected);
+    const targetRoute = target
+      ? getBuilderComponentRoute(MISSING_PREREQUISITE_ROUTE_SLUGS[target])
+      : undefined;
     return {
       ...disabledState,
       isDisabled: true,
       message: missingPrerequisiteMessage,
       changePrerequisiteRedirect: null,
+      ...(target && targetRoute
+        ? { missingPrerequisite: { target, path: targetRoute.path } }
+        : {}),
       options: getDisabledPrerequisiteOptions({
         slug,
         catalogs,

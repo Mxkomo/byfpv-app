@@ -473,5 +473,5 @@ const DEFINITIONS: Record<BuilderComponentRouteSlug, Definition<AnyCatalogCompon
 };
 
 export function getCategoryFilterDefinitions(category: BuilderComponentRouteSlug) {
-  return DEFINITIONS[category];
+  return DEFINITIONS[category] ?? [];
 }

@@ -84,10 +84,10 @@ export function CatalogListingCard({
     >
       <div className="flex gap-3">
         <div
-          className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white bg-contain bg-center bg-no-repeat sm:h-24 sm:w-24"
+          className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--byfpv-surface-raised)] bg-cover bg-center sm:h-24 sm:w-24"
           role={imageUrl ? "img" : undefined}
           aria-label={imageUrl ? imageAlt : undefined}
-          style={imageUrl ? { backgroundImage: `url(${imageUrl})` } : { background: "var(--byfpv-surface-raised)" }}
+          style={imageUrl ? { backgroundImage: `url(${imageUrl})` } : undefined}
         >
           {imageUrl ? null : (
             <span className="flex h-full items-center justify-center px-1 text-center text-[10px] font-medium leading-tight text-[var(--byfpv-muted)]">
@@ -100,9 +100,9 @@ export function CatalogListingCard({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold uppercase tracking-wide text-[var(--byfpv-muted)]">{brand}</p>
-              <h2 id={headingId} className="mt-0.5 break-words text-base font-bold leading-snug text-[var(--byfpv-text)]">
+              <h3 id={headingId} className="mt-0.5 break-words text-base font-bold leading-snug text-[var(--byfpv-text)]">
                 {renderTitleLink ? renderTitleLink(title) : title}
-              </h2>
+              </h3>
             </div>
             {status ? (
               <span
@@ -162,7 +162,7 @@ export function CatalogListingCard({
 
       {details}
 
-      <div className="flex items-center gap-2 border-t border-[var(--byfpv-border)] pt-3">{actions}</div>
+      <div className="flex flex-wrap items-center gap-2 border-t border-[var(--byfpv-border)] pt-3">{actions}</div>
     </article>
   );
 }

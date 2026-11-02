@@ -259,7 +259,7 @@ export function CatalogFilterLayout({
         onClick={(event) => {
           if (event.target === event.currentTarget) closeDialog();
         }}
-        className="m-0 h-full max-h-none w-full max-w-none bg-[var(--byfpv-bg)] p-0 text-[var(--byfpv-text)] backdrop:bg-black/60 lg:hidden"
+        className="m-0 h-full max-h-none w-full max-w-none bg-[var(--byfpv-bg)] p-0 text-[var(--byfpv-text)] [color-scheme:dark] backdrop:bg-black/60 lg:hidden"
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-[var(--byfpv-border)] px-4 py-3">

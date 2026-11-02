@@ -10,7 +10,8 @@ import {
   SELECTABLE_COMPONENT_ROUTE_SLUGS,
   type SelectableComponentRouteSlug,
 } from "../../builder-selection-adapters";
-import { ComponentSelectionPage } from "../component-selection-page";
+import { loadComponentFamilies } from "@/features/catalog/load-component-families";
+import { ComponentSelectionPage, type SelectionFamilies } from "../component-selection-page";
 
 export const dynamicParams = false;
 
@@ -62,17 +63,29 @@ export default async function BuilderComponentSelectionPage({
     notFound();
   }
 
-  const [catalogs, market] = await Promise.all([
+  const [catalogs, market, allFamilies] = await Promise.all([
     loadBuilderCatalogs(),
     getActiveMarketCountryCode(),
+    loadComponentFamilies(),
   ]);
   const marketOffers = await loadBestMarketOffersSafely(market);
+  // Une ligne par famille : le client ne reçoit que les familles de la
+  // catégorie, par slug de variante. Sans familles (lecture en échec), chaque
+  // fiche reste une ligne, comme avant.
+  const families: SelectionFamilies = Object.fromEntries(
+    allFamilies
+      .filter((family) => family.categorySlug === componentType)
+      .flatMap((family) =>
+        family.memberSlugs.map((slug) => [slug, { slug: family.slug, name: family.name, brand: family.brand }]),
+      ),
+  );
 
   return (
     <ComponentSelectionPage
       componentType={componentType}
       catalogs={catalogs}
       marketOffers={marketOffers}
+      families={families}
     />
   );
 }
