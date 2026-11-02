@@ -257,7 +257,7 @@ describe("withdraw propeller publication action feature gate behavior", () => {
       },
     });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/components");
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/builder/catalog");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/components/propeller");
     expect(mocks.revalidatePath).toHaveBeenCalledWith(
       "/builder/select/propeller",
     );

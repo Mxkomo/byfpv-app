@@ -236,7 +236,7 @@ export function mapBuilderPublicMarketOfferRow(
  * BuilderPublicMarketOffersError propagated out of the whole batch. Every
  * caller wraps loadBestBuilderPublicMarketOffers in a try/catch that
  * silently falls back to "no offers at all" (see e.g.
- * src/app/[locale]/builder/catalog/page.tsx), so one bad row meant no
+ * src/app/[locale]/components/[category]/page.tsx), so one bad row meant no
  * prices anywhere on the site — confirmed live in production on
  * 2026-09-19 by two manually-inserted offers with a USD price under the
  * FR (EUR) market. Skips and logs the offending row instead (visibly,

@@ -58,7 +58,7 @@ export function createProviderProductComponentPublicationRevalidationPaths(
   );
   const paths = [
     "/components",
-    "/builder/catalog",
+    `/components/${input.category}`,
     `/builder/select/${input.category}`,
     `/review/${input.providerProductId}`,
     `/review/${input.providerProductId}/publication`,

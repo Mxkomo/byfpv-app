@@ -64,9 +64,6 @@
     "metaTitle": "Composants FPV — ByFPV",
     "metaDescription": "Parcours le catalogue de composants FPV compatibles : frames, moteurs, hélices, batteries, ESC, contrôleurs de vol et plus, vérifiés pour ta configuration.",
     "description": "Consulte les frames, moteurs, hélices, batteries, ESC, contrôleurs de vol, récepteurs radio, émetteurs vidéo, modules GPS, buzzers, caméras FPV et antennes vidéo disponibles pour préparer une configuration de drone FPV compatible.",
-    "availableCount": "{count, plural, one {# composant disponible} other {# composants disponibles}}",
-    "componentCount": "{count, plural, one {# composant} other {# composants}}",
-    "stackCount": "{count, plural, one {# stack} other {# stacks}}",
     "suggestBanner": {
       "text": "Un composant manque ? Propose-le, on l’ajoute après vérification.",
       "cta": "Proposer un composant"
@@ -195,7 +192,6 @@
       }
     },
     "unknownCategory": "Catégorie inconnue",
-    "catalogActiveCategory": "Catégorie active : {category}",
     "comparisonTray": {
       "loading": "Chargement de la comparaison…",
       "unavailableProduct": "Produit indisponible",
@@ -319,12 +315,6 @@
         "digital-vtx-system": "Choisir un système vidéo numérique"
       },
       "description": "Sélectionne un composant du catalogue. La sélection applique les cascades existantes.",
-      "genericSearchPlaceholder": "Rechercher un composant",
-      "genericEmptySearchMessage": "Aucun composant ne correspond à cette recherche",
-      "framePlaceholder": "Rechercher une frame",
-      "frameEmptySearchMessage": "Aucune frame ne correspond à cette recherche",
-      "searchLabel": "Recherche",
-      "optionsVisible": "{count, plural, one {# option visible} other {# options visibles}}",
       "viewDetails": "Voir les détails",
       "select": "Sélectionner",
       "selected": "Sélectionné",
@@ -468,44 +458,9 @@
       "compatibleGoggles": "Lunettes compatibles"
     },
     "filters": {
-      "frameFormat": "Format",
-      "maxPropSize": "Taille hélice max",
-      "stackMount": "Montage stack",
-      "kvRange": "Plage KV",
-      "stator": "Stator",
-      "maxBatteryCells": "Cellules max",
-      "diameter": "Diamètre",
-      "bladeCount": "Nombre de pales",
-      "material": "Matériau",
-      "cellCount": "Cellules",
-      "capacity": "Capacité",
-      "connector": "Connecteur",
-      "maxOutputPower": "Puissance max",
-      "antennaConnector": "Connecteur antenne",
-      "videoSystem": "Système vidéo",
-      "resolution": "Résolution",
-      "protocol": "Protocole",
-      "frequency": "Fréquence",
-      "polarization": "Polarisation",
-      "compassSupported": "Boussole intégrée",
-      "type": "Type",
-      "powerSource": "Alimentation",
-      "mcu": "MCU",
-      "gyro": "Gyro",
-      "mountPattern": "Montage",
-      "continuousCurrent": "Courant continu",
-      "firmware": "Firmware",
       "unknownValue": "Non renseigné",
       "yes": "Oui",
-      "no": "Non",
-      "systemBrand": "Marque du système",
-      "includesGoggles": "Lunettes incluses",
-      "latency": "Latence",
-      "heading": "Filtres",
-      "resultCount": "{count, plural, one {# résultat} other {# résultats}}",
-      "clear": "Effacer les filtres",
-      "rangeMinAriaLabel": "{label} — minimum",
-      "rangeMaxAriaLabel": "{label} — maximum"
+      "no": "Non"
     },
     "detail": {
       "backToSelection": "Retour à la sélection",
@@ -1326,54 +1281,6 @@
     "eyebrow": "Configuration partagée",
     "byLine": "Par {username}",
     "readOnlyNotice": "Vue en lecture seule. Ouvre le Builder pour créer et sauvegarder ta propre configuration."
-  },
-  "BuilderCatalog": {
-    "backToConfiguration": "Retour à la configuration",
-    "title": "Catalogue des composants",
-    "restoring": "Restauration de la configuration…",
-    "loadError": "Ce catalogue n’a pas pu être chargé (configuration invalide ou périmée). Réinitialisez votre configuration pour continuer.",
-    "resetConfiguration": "Réinitialiser la configuration",
-    "subtitle": "Parcours tous les composants disponibles dans le builder, filtre les options selon la configuration courante et ouvre les fiches détaillées sans modifier ta sélection.",
-    "invalidQuery": "Certains filtres de l’URL n’étaient pas valides et ont été réinitialisés.",
-    "searchLabel": "Rechercher des composants",
-    "categoryLabel": "Catégorie",
-    "allCategories": "Toutes les catégories",
-    "sortLabel": "Tri",
-    "statusLabel": "État",
-    "applyFilters": "Appliquer les filtres",
-    "resetFilters": "Réinitialiser les filtres",
-    "noResults": "Aucun composant ne correspond aux filtres.",
-    "resultSummary": "{visible, plural, one {# composant affiché} other {# composants affichés}} sur {total}.",
-    "activeSearch": "Recherche active : {query}",
-    "componentSelected": "Composant sélectionné.",
-    "priceUnknown": "Prix non renseigné",
-    "weightUnknown": "Poids non renseigné",
-    "sort": {
-      "name-asc": "Nom, A à Z",
-      "name-desc": "Nom, Z à A",
-      "price-asc": "Prix croissant",
-      "price-desc": "Prix décroissant",
-      "weight-asc": "Poids croissant",
-      "weight-desc": "Poids décroissant"
-    },
-    "statusFilter": {
-      "all": "Tous les états",
-      "compatible": "Compatible",
-      "incompatible": "Incompatible",
-      "selected": "Sélectionné"
-    },
-    "entryStatus": {
-      "selected": "Sélectionné",
-      "compatible": "Compatible",
-      "incompatible": "Incompatible",
-      "unavailable": "Indisponible"
-    },
-    "entryButton": {
-      "selected": "Composant sélectionné",
-      "select": "Sélectionner",
-      "incompatible": "Composant incompatible",
-      "unavailable": "Composant indisponible"
-    }
   },
   "OfferPack": {
     "lotOf": "{count, plural, one {Lot d’une pièce} other {Lot de # pièces}}",

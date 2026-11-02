@@ -1,17 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { BUILDER_COMPONENT_ROUTES } from "../../../features/builder/builder-component-routes";
 import {
   applyBuilderSelectionChange,
+  getCatalogComponentForRoute,
+  getSelectionPageState,
   type SelectableComponentRouteSlug,
 } from "./builder-selection-adapters";
 import {
-  createBuilderCatalogEntries,
-  createBuilderCatalogPath,
-  filterBuilderCatalogEntryStates,
-  getBuilderCatalogEntryStates,
-  normalizeBuilderCatalogSearchText,
-  parseBuilderCatalogQuery,
-  sortBuilderCatalogEntries,
-} from "./builder-catalog-browser";
+  resolveBuilderCatalogEntryState,
+  type BuilderCatalogEntry,
+} from "./builder-catalog-entry-state";
 import type { BuilderSelectionIds } from "./builder-battery-selection";
 import { createEmptyBuilderSelectionIds } from "./builder-selection-state";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
@@ -340,17 +338,43 @@ const completeSelection: BuilderSelectionIds = {
   digitalVtxSystemId: "",
 };
 
-function getEntries() {
-  return createBuilderCatalogEntries(catalogs);
+function getEntries(): BuilderCatalogEntry[] {
+  return BUILDER_COMPONENT_ROUTES.flatMap((route) =>
+    getCatalogComponentForRoute(route.slug, catalogs).map((component) => ({
+      categorySlug: route.slug,
+      categoryLabel: route.slug,
+      componentId: component.id,
+      componentSlug: component.slug,
+      brand: component.brand,
+      model: component.model,
+      description: "",
+      imageUrl: null,
+      priceCents: null,
+      weightGrams: null,
+      formattedWeight: null,
+      detailPath: "",
+    })),
+  );
+}
+
+function statesFor(entries: BuilderCatalogEntry[], selection: BuilderSelectionIds) {
+  return entries.map((entry) =>
+    resolveBuilderCatalogEntryState(
+      entry,
+      entry.categorySlug === "digital-vtx-system"
+        ? undefined
+        : getSelectionPageState({
+            slug: entry.categorySlug as SelectableComponentRouteSlug,
+            selection,
+            catalogs,
+            t: testFrenchCompatTranslator,
+          }),
+    ),
+  );
 }
 
 function getStates(selection: BuilderSelectionIds) {
-  return getBuilderCatalogEntryStates({
-    entries: getEntries(),
-    selection,
-    catalogs,
-    t: testFrenchCompatTranslator,
-  });
+  return statesFor(getEntries(), selection);
 }
 
 function getStatesWithMissingEntry(selection: BuilderSelectionIds) {
@@ -360,287 +384,11 @@ function getStatesWithMissingEntry(selection: BuilderSelectionIds) {
     throw new Error("Missing base catalog entry.");
   }
 
-  const missingEntry = {
-    ...baseEntry,
-    componentId: "missing-frame",
-    componentSlug: "missing-frame",
-    model: "Missing Frame",
-  };
-
-  return getBuilderCatalogEntryStates({
-    entries: [...getEntries(), missingEntry],
+  return statesFor(
+    [...getEntries(), { ...baseEntry, componentId: "missing-frame", componentSlug: "missing-frame", model: "Missing Frame" }],
     selection,
-    catalogs,
-    t: testFrenchCompatTranslator,
-  });
+  );
 }
-
-describe("builder catalog entries — prix via offre publique", () => {
-  it("utilise le prix catalogue quand aucune offre n'est fournie", () => {
-    const entries = createBuilderCatalogEntries(catalogs);
-    const motorEntry = entries.find((entry) => entry.componentId === motor.id);
-
-    expect(motorEntry?.priceCents).toBeNull();
-  });
-
-  it("utilise le prix de l'offre publique quand le prix catalogue est absent", () => {
-    const entries = createBuilderCatalogEntries(catalogs, {
-      [`component:${motor.id}`]: {
-        id: "offer-motor",
-        targetType: "component",
-        targetId: motor.id,
-        scope: "listing",
-        provider: "aliexpress",
-        market: "FR",
-        currency: "EUR",
-        priceCents: 1599,
-        originalPriceCents: null,
-        shippingPriceCents: null,
-        totalPriceCents: null,
-        sellerName: null,
-        availability: "in-stock",
-        affiliateUrlAvailable: true,
-        isActive: true,
-        updatedAt: "2026-08-06T10:00:00.000Z",
-      },
-    });
-    const motorEntry = entries.find((entry) => entry.componentId === motor.id);
-
-    expect(motorEntry?.priceCents).toBe(1599);
-  });
-
-  it("préfère le prix de l'offre publique au prix catalogue quand les deux existent", () => {
-    const entries = createBuilderCatalogEntries(catalogs, {
-      [`component:${frame.id}`]: {
-        id: "offer-frame",
-        targetType: "component",
-        targetId: frame.id,
-        scope: "listing",
-        provider: "aliexpress",
-        market: "FR",
-        currency: "EUR",
-        priceCents: 9999,
-        originalPriceCents: null,
-        shippingPriceCents: null,
-        totalPriceCents: null,
-        sellerName: null,
-        availability: "in-stock",
-        affiliateUrlAvailable: true,
-        isActive: true,
-        updatedAt: "2026-08-06T10:00:00.000Z",
-      },
-    });
-    const frameEntry = entries.find((entry) => entry.componentId === frame.id);
-
-    expect(frameEntry?.priceCents).toBe(9999);
-  });
-});
-
-describe("builder catalog query parameters", () => {
-  it("parse les valeurs par défaut", () => {
-    expect(parseBuilderCatalogQuery(new URLSearchParams())).toEqual({
-      query: { query: "", category: null, sort: "name-asc", status: "all" },
-      isInvalid: false,
-    });
-  });
-
-  it("parse une URL complète valide", () => {
-    expect(
-      parseBuilderCatalogQuery(
-        new URLSearchParams(
-          "q=analog&category=video-transmitter&sort=price-desc&status=compatible",
-        ),
-      ).query,
-    ).toEqual({
-      query: "analog",
-      category: "video-transmitter",
-      sort: "price-desc",
-      status: "compatible",
-    });
-  });
-
-  it("nettoie et limite q", () => {
-    const parsed = parseBuilderCatalogQuery(
-      new URLSearchParams(`q=${"  abc".padEnd(130, "x")}  `),
-    );
-
-    expect(parsed.query.query).toHaveLength(100);
-    expect(parsed.query.query.startsWith("abc")).toBe(true);
-    expect(parsed.query.query).toBe(parsed.query.query.trim());
-    expect(parsed.isInvalid).toBe(true);
-  });
-
-  it("réinitialise une catégorie inconnue", () => {
-    const parsed = parseBuilderCatalogQuery(
-      new URLSearchParams("category=unknown"),
-    );
-
-    expect(parsed.query.category).toBeNull();
-    expect(parsed.isInvalid).toBe(true);
-  });
-
-  it("réinitialise un tri inconnu", () => {
-    const parsed = parseBuilderCatalogQuery(new URLSearchParams("sort=unknown"));
-
-    expect(parsed.query.sort).toBe("name-asc");
-    expect(parsed.isInvalid).toBe(true);
-  });
-
-  it("réinitialise un statut inconnu", () => {
-    const parsed = parseBuilderCatalogQuery(
-      new URLSearchParams("status=unknown"),
-    );
-    const unavailable = parseBuilderCatalogQuery(
-      new URLSearchParams("status=unavailable"),
-    );
-
-    expect(parsed.query.status).toBe("all");
-    expect(parsed.isInvalid).toBe(true);
-    expect(unavailable.query.status).toBe("all");
-    expect(unavailable.isInvalid).toBe(true);
-  });
-
-  it("détecte les paramètres dupliqués", () => {
-    const parsed = parseBuilderCatalogQuery(
-      new URLSearchParams(
-        "q=a&q=b&category=frame&category=motor&sort=name-desc&sort=price-asc&status=selected&status=all",
-      ),
-    );
-
-    expect(parsed).toEqual({
-      query: { query: "", category: null, sort: "name-asc", status: "all" },
-      isInvalid: true,
-    });
-  });
-
-  it("crée un chemin canonique et déterministe", () => {
-    const query = {
-      query: "émetteur analog",
-      category: "video-transmitter" as const,
-      sort: "weight-desc" as const,
-      status: "compatible" as const,
-    };
-
-    expect(createBuilderCatalogPath(query)).toBe(
-      "/builder/catalog?q=%C3%A9metteur+analog&category=video-transmitter&sort=weight-desc&status=compatible",
-    );
-    expect(createBuilderCatalogPath(query)).toBe(createBuilderCatalogPath(query));
-  });
-});
-
-describe("builder catalog search filters and sort", () => {
-  it("crée des entrées pour les douze catégories", () => {
-    expect(new Set(getEntries().map((entry) => entry.categorySlug)).size).toBe(12);
-  });
-
-  it("recherche sans tenir compte de la casse", () => {
-    const states = getStates(createEmptyBuilderSelectionIds());
-    const visible = filterBuilderCatalogEntryStates(states, {
-      query: "FRAME",
-      category: null,
-      sort: "name-asc",
-      status: "all",
-    });
-
-    expect(visible.map((state) => state.entry.componentId)).toContain(frame.id);
-  });
-
-  it("recherche sans tenir compte des accents", () => {
-    const visible = filterBuilderCatalogEntryStates(
-      getStates(createEmptyBuilderSelectionIds()),
-      {
-        query: "emetteur",
-        category: null,
-        sort: "name-asc",
-        status: "all",
-      },
-    );
-
-    expect(normalizeBuilderCatalogSearchText("Émetteur Démo")).toBe(
-      "emetteur demo",
-    );
-    expect(visible.map((state) => state.entry.categorySlug)).toContain(
-      "video-transmitter",
-    );
-  });
-
-  it("recherche avec plusieurs termes", () => {
-    const visible = filterBuilderCatalogEntryStates(
-      getStates(createEmptyBuilderSelectionIds()),
-      {
-        query: "emetteur analog",
-        category: null,
-        sort: "name-asc",
-        status: "all",
-      },
-    );
-
-    expect(visible.map((state) => state.entry.componentId)).toEqual([
-      videoTransmitter.id,
-    ]);
-  });
-
-  it("filtre par catégorie", () => {
-    const visible = filterBuilderCatalogEntryStates(
-      getStates(createEmptyBuilderSelectionIds()),
-      {
-        query: "",
-        category: "buzzer",
-        sort: "name-asc",
-        status: "all",
-      },
-    );
-
-    expect(visible.map((state) => state.entry.categorySlug)).toEqual(["buzzer"]);
-  });
-
-  it("retourne une liste vide sans résultat", () => {
-    expect(
-      filterBuilderCatalogEntryStates(getStates(createEmptyBuilderSelectionIds()), {
-        query: "missing",
-        category: null,
-        sort: "name-asc",
-        status: "all",
-      }),
-    ).toEqual([]);
-  });
-
-  it("trie par nom", () => {
-    expect(sortBuilderCatalogEntries(getEntries(), "name-asc")[0]?.model).toBe(
-      "Antenna",
-    );
-  });
-
-  it("place les prix inconnus en dernier", () => {
-    const sortedAsc = sortBuilderCatalogEntries(getEntries(), "price-asc");
-    const sortedDesc = sortBuilderCatalogEntries(getEntries(), "price-desc");
-
-    expect(sortedAsc.at(-1)?.componentId).toBe(motor.id);
-    expect(sortedDesc.at(-1)?.componentId).toBe(motor.id);
-  });
-
-  it("place les poids inconnus en dernier", () => {
-    const entries = getEntries().map((entry) =>
-      entry.componentId === frame.id
-        ? { ...entry, weightGrams: null }
-        : entry,
-    );
-
-    expect(sortBuilderCatalogEntries(entries, "weight-asc").at(-1)?.componentId)
-      .toBe(frame.id);
-    expect(sortBuilderCatalogEntries(entries, "weight-desc").at(-1)?.componentId)
-      .toBe(frame.id);
-  });
-
-  it("ne mute pas les entrées sources", () => {
-    const entries = getEntries();
-    const snapshot = structuredClone(entries);
-
-    sortBuilderCatalogEntries(entries, "price-desc");
-
-    expect(entries).toEqual(snapshot);
-  });
-});
 
 describe("builder catalog selection state", () => {
   it("résout un composant sélectionnable", () => {
@@ -675,35 +423,6 @@ describe("builder catalog selection state", () => {
 
     expect(state?.isUnavailable).toBe(true);
     expect(state?.canSelect).toBe(false);
-  });
-
-  it("filtre par état", () => {
-    const states = getStates({ ...createEmptyBuilderSelectionIds(), frameId: frame.id });
-    const selected = filterBuilderCatalogEntryStates(states, {
-      query: "",
-      category: null,
-      sort: "name-asc",
-      status: "selected",
-    });
-    const compatible = filterBuilderCatalogEntryStates(states, {
-      query: "",
-      category: null,
-      sort: "name-asc",
-      status: "compatible",
-    });
-    const incompatible = filterBuilderCatalogEntryStates(states, {
-      query: "",
-      category: null,
-      sort: "name-asc",
-      status: "incompatible",
-    });
-
-    expect(selected.map((state) => state.entry.componentId)).toEqual([frame.id]);
-    expect(compatible.some((state) => state.entry.componentId === propeller.id))
-      .toBe(true);
-    expect(
-      incompatible.some((state) => state.entry.componentId === oversizedPropeller.id),
-    ).toBe(true);
   });
 
   it("applique une sélection sans muter la sélection source", () => {

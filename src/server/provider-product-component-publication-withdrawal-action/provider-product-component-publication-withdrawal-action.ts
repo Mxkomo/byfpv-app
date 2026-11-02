@@ -73,7 +73,7 @@ export function createProviderProductComponentPublicationWithdrawalRevalidationP
 }: SuccessfulWithdrawalRevalidationInput): readonly string[] {
   const paths = [
     "/components",
-    "/builder/catalog",
+    `/components/${category}`,
     `/builder/select/${category}`,
     `/review/${providerProductId}`,
     `/review/${providerProductId}/publication`,

@@ -533,7 +533,7 @@ describe("generic component publication withdrawal execution", () => {
     );
     expect(result.revalidationPaths).toEqual([
       "/components",
-      "/builder/catalog",
+      "/components/battery",
       "/builder/select/battery",
       "/review/provider-battery",
       "/review/provider-battery/publication",
@@ -632,7 +632,7 @@ describe("generic component publication withdrawal execution", () => {
     );
     expect(result.revalidationPaths).toEqual([
       "/components",
-      "/builder/catalog",
+      "/components/esc",
       "/builder/select/esc",
       "/review/provider-esc",
       "/review/provider-esc/publication",
@@ -761,7 +761,7 @@ describe("generic component publication withdrawal execution", () => {
     );
     expect(result.revalidationPaths).toEqual([
       "/components",
-      "/builder/catalog",
+      "/components/flight-controller",
       "/builder/select/flight-controller",
       "/review/provider-flight-controller",
       "/review/provider-flight-controller/publication",
@@ -991,7 +991,7 @@ describe("generic component publication withdrawal execution", () => {
 
     expect(result.revalidationPaths).toEqual([
       "/components",
-      "/builder/catalog",
+      "/components/frame",
       "/builder/select/frame",
       "/review/provider-frame",
       "/review/provider-frame/publication",

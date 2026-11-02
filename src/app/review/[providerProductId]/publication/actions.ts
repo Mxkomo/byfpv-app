@@ -30,7 +30,7 @@ function revalidatePropellerPublicationPaths({
   publicComponentHref: string | null;
 }) {
   revalidatePath("/components");
-  revalidatePath("/builder/catalog");
+  revalidatePath("/components/propeller");
   revalidatePath("/builder/select/propeller");
   revalidatePath(`/review/${providerProductId}`);
   revalidatePath(`/review/${providerProductId}/publication`);
@@ -48,7 +48,7 @@ function revalidateMotorPublicationPaths({
   publicComponentHref: string | null;
 }) {
   revalidatePath("/components");
-  revalidatePath("/builder/catalog");
+  revalidatePath("/components/motor");
   revalidatePath("/builder/select/motor");
   revalidatePath(`/review/${providerProductId}`);
   revalidatePath(`/review/${providerProductId}/publication`);

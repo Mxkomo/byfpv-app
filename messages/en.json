@@ -64,9 +64,6 @@
     "metaTitle": "FPV Components — ByFPV",
     "metaDescription": "Browse the compatible FPV component catalog: frames, motors, propellers, batteries, ESCs, flight controllers, and more, checked against your build.",
     "description": "Browse frames, motors, propellers, batteries, ESCs, flight controllers, radio receivers, video transmitters, GPS modules, buzzers, FPV cameras, and video antennas to put together a compatible FPV drone build.",
-    "availableCount": "{count, plural, one {# component available} other {# components available}}",
-    "componentCount": "{count, plural, one {# component} other {# components}}",
-    "stackCount": "{count, plural, one {# stack} other {# stacks}}",
     "suggestBanner": {
       "text": "Missing a component? Suggest it and we'll add it once verified.",
       "cta": "Suggest a component"
@@ -195,7 +192,6 @@
       }
     },
     "unknownCategory": "Unknown category",
-    "catalogActiveCategory": "Active category: {category}",
     "comparisonTray": {
       "loading": "Loading comparison…",
       "unavailableProduct": "Unavailable product",
@@ -319,12 +315,6 @@
         "digital-vtx-system": "Pick a digital video system"
       },
       "description": "Pick a component from the catalog. Your choice applies the usual compatibility cascades.",
-      "genericSearchPlaceholder": "Search for a component",
-      "genericEmptySearchMessage": "No component matches your search",
-      "framePlaceholder": "Search for a frame",
-      "frameEmptySearchMessage": "No frame matches your search",
-      "searchLabel": "Search",
-      "optionsVisible": "{count, plural, one {# option visible} other {# options visible}}",
       "viewDetails": "View details",
       "select": "Select",
       "selected": "Selected",
@@ -468,44 +458,9 @@
       "compatibleGoggles": "Compatible goggles"
     },
     "filters": {
-      "frameFormat": "Format",
-      "maxPropSize": "Max propeller size",
-      "stackMount": "Stack mount",
-      "kvRange": "KV range",
-      "stator": "Stator",
-      "maxBatteryCells": "Max cells",
-      "diameter": "Diameter",
-      "bladeCount": "Blade count",
-      "material": "Material",
-      "cellCount": "Cells",
-      "capacity": "Capacity",
-      "connector": "Connector",
-      "maxOutputPower": "Max power",
-      "antennaConnector": "Antenna connector",
-      "videoSystem": "Video system",
-      "resolution": "Resolution",
-      "protocol": "Protocol",
-      "frequency": "Frequency",
-      "polarization": "Polarization",
-      "compassSupported": "Built-in compass",
-      "type": "Type",
-      "powerSource": "Power source",
-      "mcu": "MCU",
-      "gyro": "Gyro",
-      "mountPattern": "Mount",
-      "continuousCurrent": "Continuous current",
-      "firmware": "Firmware",
       "unknownValue": "Not specified",
       "yes": "Yes",
-      "no": "No",
-      "systemBrand": "System brand",
-      "includesGoggles": "Includes goggles",
-      "latency": "Latency",
-      "heading": "Filters",
-      "resultCount": "{count, plural, one {# result} other {# results}}",
-      "clear": "Clear filters",
-      "rangeMinAriaLabel": "{label} — minimum",
-      "rangeMaxAriaLabel": "{label} — maximum"
+      "no": "No"
     },
     "detail": {
       "backToSelection": "Back to selection",
@@ -1326,54 +1281,6 @@
     "eyebrow": "Shared build",
     "byLine": "By {username}",
     "readOnlyNotice": "Read-only view. Open the Builder to create and save your own build."
-  },
-  "BuilderCatalog": {
-    "backToConfiguration": "Back to your build",
-    "title": "Parts catalog",
-    "restoring": "Restoring your build…",
-    "loadError": "This catalog couldn’t be loaded (invalid or outdated build). Reset your build to continue.",
-    "resetConfiguration": "Reset build",
-    "subtitle": "Browse every part available in the builder, filter options against your current build and open detail pages without changing your selection.",
-    "invalidQuery": "Some filters in the URL were invalid and have been reset.",
-    "searchLabel": "Search parts",
-    "categoryLabel": "Category",
-    "allCategories": "All categories",
-    "sortLabel": "Sort",
-    "statusLabel": "Status",
-    "applyFilters": "Apply filters",
-    "resetFilters": "Reset filters",
-    "noResults": "No part matches these filters.",
-    "resultSummary": "{visible, plural, one {# part shown} other {# parts shown}} out of {total}.",
-    "activeSearch": "Active search: {query}",
-    "componentSelected": "Part selected.",
-    "priceUnknown": "Price not listed",
-    "weightUnknown": "Weight not listed",
-    "sort": {
-      "name-asc": "Name, A to Z",
-      "name-desc": "Name, Z to A",
-      "price-asc": "Price, low to high",
-      "price-desc": "Price, high to low",
-      "weight-asc": "Weight, light to heavy",
-      "weight-desc": "Weight, heavy to light"
-    },
-    "statusFilter": {
-      "all": "All statuses",
-      "compatible": "Compatible",
-      "incompatible": "Incompatible",
-      "selected": "Selected"
-    },
-    "entryStatus": {
-      "selected": "Selected",
-      "compatible": "Compatible",
-      "incompatible": "Incompatible",
-      "unavailable": "Unavailable"
-    },
-    "entryButton": {
-      "selected": "Part selected",
-      "select": "Select",
-      "incompatible": "Incompatible part",
-      "unavailable": "Unavailable part"
-    }
   },
   "OfferPack": {
     "lotOf": "{count, plural, one {Lot of one part} other {Lot of # parts}}",

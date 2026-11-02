@@ -39,7 +39,7 @@ import {
 } from "../builder-selection-adapters";
 import { useBuilderSelection } from "../builder-selection-provider";
 import type { BuilderSelectionIds } from "../builder-battery-selection";
-import type { BuilderCatalogEntryState } from "../builder-catalog-browser";
+import type { BuilderCatalogEntryState } from "../builder-catalog-entry-state";
 import type { BuilderCatalogs } from "../load-builder-catalogs";
 import { useSanitizedBuilderSelection } from "../use-sanitized-builder-selection";
 import { evaluateFcEscStackCompatibility } from "../fc-esc-stack-compatibility";

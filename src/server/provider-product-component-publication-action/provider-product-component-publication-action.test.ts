@@ -1778,7 +1778,7 @@ describe("revalidation", () => {
       result: frameResult,
     });
 
-    expect(paths).toEqual(expect.arrayContaining(["/components", "/builder/catalog"]));
+    expect(paths).toEqual(expect.arrayContaining(["/components", "/components/frame"]));
   });
 
   it("includes the builder category selection path", () => {

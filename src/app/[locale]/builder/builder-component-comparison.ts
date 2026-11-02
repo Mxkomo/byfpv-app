@@ -13,7 +13,7 @@ import {
   resolveBuilderCatalogEntryState,
   type BuilderCatalogEntry,
   type BuilderCatalogEntryState,
-} from "./builder-catalog-browser";
+} from "./builder-catalog-entry-state";
 import type { SelectionPageState } from "./builder-selection-adapters";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
 import {

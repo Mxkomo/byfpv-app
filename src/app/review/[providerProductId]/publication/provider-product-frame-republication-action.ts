@@ -91,7 +91,7 @@ export async function republishProviderProductFrameAction(
       revalidatePath(`/review/${providerProductId}`);
       revalidatePath(`/review/${providerProductId}/publication`);
       revalidatePath("/components");
-      revalidatePath("/builder/catalog");
+      revalidatePath("/components/frame");
       revalidatePath("/builder/select/frame");
       revalidatePath(result.canonicalPath);
       const oldSlug = text(formData, "expectedOldSlug");
