@@ -339,10 +339,13 @@
       "stack": {
         "loading": "Loading stacks…",
         "description": "A stack replaces the standalone ESC and flight controller with one matched set. A whoop AIO board puts the flight controller, the ESC and often the receiver and video transmitter on a single board.",
-        "standaloneBlocked": "A standalone ESC or flight controller is already selected. Remove them to use a stack.",
         "remove": "Remove stack",
         "noResultsForFilters": "No stack matches these filters.",
-        "loadError": "This stack's compatibility couldn't be computed (invalid or stale configuration)."
+        "loadError": "This stack's compatibility couldn't be computed (invalid or stale configuration).",
+        "replacesEsc": "You picked the {esc} ESC on its own. Choosing a stack replaces it with the stack’s ESC and flight controller.",
+        "replacesFlightController": "You picked the {flightController} flight controller on its own. Choosing a stack replaces it with the stack’s flight controller and ESC.",
+        "replacesBoth": "You picked the {esc} ESC and the {flightController} flight controller separately. Choosing a stack replaces both.",
+        "selectReplacing": "Choose instead"
       },
       "changePrerequisite": {
         "motor": "Change motor",

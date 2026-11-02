@@ -339,10 +339,13 @@
       "stack": {
         "loading": "Chargement des stacks…",
         "description": "Une stack remplace l’ESC et le contrôleur de vol autonomes par un ensemble cohérent. Une carte AIO de whoop réunit sur une seule carte le contrôleur de vol, l’ESC et souvent le récepteur et l’émetteur vidéo.",
-        "standaloneBlocked": "Un ESC ou un contrôleur de vol séparé est déjà sélectionné. Retirez-les pour utiliser une stack.",
         "remove": "Retirer la stack",
         "noResultsForFilters": "Aucune stack ne correspond à ces filtres.",
-        "loadError": "La compatibilité de cette stack n'a pas pu être calculée (configuration invalide ou périmée)."
+        "loadError": "La compatibilité de cette stack n'a pas pu être calculée (configuration invalide ou périmée).",
+        "replacesEsc": "Tu as choisi l’ESC {esc} seul. Choisir une stack le remplacera par l’ESC et le contrôleur de vol de la stack.",
+        "replacesFlightController": "Tu as choisi le contrôleur de vol {flightController} seul. Choisir une stack le remplacera par le contrôleur de vol et l’ESC de la stack.",
+        "replacesBoth": "Tu as choisi l’ESC {esc} et le contrôleur de vol {flightController} séparément. Choisir une stack les remplacera tous les deux.",
+        "selectReplacing": "Choisir à la place"
       },
       "changePrerequisite": {
         "motor": "Changer de moteur",

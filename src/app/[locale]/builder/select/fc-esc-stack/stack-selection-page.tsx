@@ -98,12 +98,13 @@ function stackStatus(entry: StackEntry) {
 
 function StackCard({
   entry,
-  blocked,
+  replacesStandalone,
   isSelected,
   onSelect,
 }: {
   entry: StackEntry;
-  blocked: boolean;
+  /** Un ESC et/ou un FC seuls sont déjà choisis : la stack les remplacera. */
+  replacesStandalone: boolean;
   isSelected: boolean;
   onSelect: () => void;
 }) {
@@ -152,7 +153,7 @@ function StackCard({
         <>
           <button
             type="button"
-            disabled={blocked || isIncompatible || !compatibility}
+            disabled={isIncompatible || !compatibility}
             aria-pressed={isSelected}
             onClick={onSelect}
             className={`flex min-h-10 basis-full items-center justify-center rounded-lg px-3 text-sm font-semibold outline-none sm:flex-1 sm:basis-auto transition-colors focus:ring-2 focus:ring-[var(--byfpv-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -161,7 +162,7 @@ function StackCard({
                 : "border border-[color:var(--byfpv-accent)]/40 bg-[color:var(--byfpv-accent)]/10 text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:bg-[color:var(--byfpv-accent)]/20 hover:text-[var(--byfpv-accent-text)]"
             }`}
           >
-            {isSelected ? t("selected") : t("select")}
+            {isSelected ? t("selected") : replacesStandalone ? t("stack.selectReplacing") : t("select")}
           </button>
           <Link
             href={detailPath}
@@ -197,7 +198,23 @@ function FcEscStackSelectionContent({
     legacyKeys: LEGACY_FILTER_URL_KEYS["fc-esc-stack"],
   });
   const labelContext = useMemo(() => ({ t: tFilters, locale }), [tFilters, locale]);
-  const blocked = selection.escId !== "" || selection.flightControllerId !== "";
+  // Un ESC ou un FC choisis seuls ne bloquent pas : choisir une stack les
+  // remplace (selectFcEscStack vide escId et flightControllerId).
+  const standaloneEsc = catalogs.escs.find((esc) => esc.id === selection.escId);
+  const standaloneFlightController = catalogs.flightControllers.find((fc) => fc.id === selection.flightControllerId);
+  const replacesStandalone = Boolean(standaloneEsc || standaloneFlightController);
+  const replacementNotice = standaloneEsc && standaloneFlightController
+    ? t("stack.replacesBoth", {
+        esc: `${standaloneEsc.brand} ${standaloneEsc.model}`,
+        flightController: `${standaloneFlightController.brand} ${standaloneFlightController.model}`,
+      })
+    : standaloneEsc
+      ? t("stack.replacesEsc", { esc: `${standaloneEsc.brand} ${standaloneEsc.model}` })
+      : standaloneFlightController
+        ? t("stack.replacesFlightController", {
+            flightController: `${standaloneFlightController.brand} ${standaloneFlightController.model}`,
+          })
+        : null;
   const stacks = catalogs.fcEscStacks;
 
   if (!isReady) {
@@ -239,8 +256,8 @@ function FcEscStackSelectionContent({
           </Link>
           <h1 className="mt-6 text-[30px] font-bold sm:text-[34px]">{t("title.fc-esc-stack")}</h1>
           <p className="mt-2 max-w-3xl text-base text-[var(--byfpv-muted)]">{t("stack.description")}</p>
-          {blocked ? (
-            <p className="byfpv-builder-panel mt-5 p-4 text-sm text-[var(--byfpv-muted)]">{t("stack.standaloneBlocked")}</p>
+          {replacementNotice ? (
+            <p role="status" className="byfpv-builder-panel mt-5 p-4 text-sm text-[var(--byfpv-muted)]">{replacementNotice}</p>
           ) : null}
           {selection.fcEscStackId ? (
             <button
@@ -277,7 +294,7 @@ function FcEscStackSelectionContent({
                   card: (
                     <StackCard
                       entry={displayed}
-                      blocked={blocked}
+                      replacesStandalone={replacesStandalone}
                       isSelected={selection.fcEscStackId === displayed.component.id}
                       onSelect={() => {
                         setSelection(selectFcEscStack(selection, displayed.component.id));

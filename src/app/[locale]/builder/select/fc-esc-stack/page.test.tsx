@@ -214,6 +214,29 @@ describe("route native de sélection FC + ESC Stack", () => {
     expect(html).toContain("Core F7 55A Stack");
     expect(html).toContain("Voir la fiche");
   });
+
+  it("ESC déjà choisi seul : bandeau « la stack le remplacera », stack sélectionnable", async () => {
+    clientState.isReady = true;
+    const previousSelection = clientState.selection;
+    clientState.selection = { ...createEmptyBuilderSelectionIds(), escId: "esc-solo" };
+    try {
+      const { FcEscStackSelectionPage } = await import("./stack-selection-page");
+      const html = renderToStaticMarkup(
+        <FcEscStackSelectionPage
+          catalogs={createBuilderCatalogsFixture({
+            fcEscStacks: [stack],
+            escs: [{ id: "esc-solo", brand: "Aikon", model: "AK32 55A" } as never],
+          })}
+        />,
+      );
+
+      expect(html).toContain("Tu as choisi l’ESC Aikon AK32 55A seul. Choisir une stack le remplacera");
+      expect(html).toContain("Choisir à la place");
+      expect(html).not.toMatch(/<button[^>]*disabled[^>]*aria-pressed/);
+    } finally {
+      clientState.selection = previousSelection;
+    }
+  });
 });
 
 function stackOffer(
