@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquettes filtres</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 28px; }
+  .links a { flex: none; }
+  h2 { margin: 36px 0 12px; font-size: 20px; }
+  .frames { display: flex; gap: 24px; align-items: flex-start; overflow-x: auto; padding-bottom: 8px; }
+  .frames figure { margin: 0; flex: none; }
+  .frames figcaption { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .desk { width: 1280px; height: 820px; transform: scale(.62); transform-origin: 0 0; border: 1px solid var(--border); border-radius: 10px; }
+  .desk-box { width: 794px; height: 509px; overflow: hidden; }
+  .mob { width: 390px; height: 780px; border: 1px solid var(--border); border-radius: 22px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .shots a { display: block; text-decoration: none; font-size: 12px; color: var(--muted); }
+  .shots img { width: 100%; height: 200px; object-fit: cover; object-position: top; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Refonte des filtres — maquettes</h1>
+  <p class="lede">Pages statiques interactives (données réelles de la base locale, prix indicatifs). Rapport : <code>docs/filters-redesign-2026-11-02.md</code>. Ajouter <code>?lang=en</code> pour l'anglais ; une fenêtre de 860 px ou moins affiche la version mobile.</p>
+  <div class="links">
+    <a class="btn primary" href="catalogue.html">Catalogue — antennes</a>
+    <a class="btn" href="catalogue.html?cat=motor">Catalogue — moteurs</a>
+    <a class="btn primary" href="builder-antenne.html">Builder — choisir une antenne</a>
+    <a class="btn" href="catalogue.html?lang=en">Catalog (EN)</a>
+    <a class="btn" href="builder-antenne.html?lang=en">Builder (EN)</a>
+  </div>
+
+  <h2>Catalogue /components/video-antenna</h2>
+  <div class="frames">
+    <figure><figcaption>Ordinateur</figcaption><div class="desk-box"><iframe class="desk" src="catalogue.html?connector=mmcx" title="Catalogue, ordinateur"></iframe></div></figure>
+    <figure><figcaption>Mobile</figcaption><iframe class="mob" src="catalogue.html?connector=mmcx" title="Catalogue, mobile"></iframe></figure>
+  </div>
+
+  <h2>Builder — sélection d'antenne (VTX MMCX choisi)</h2>
+  <div class="frames">
+    <figure><figcaption>Ordinateur</figcaption><div class="desk-box"><iframe class="desk" src="builder-antenne.html" title="Builder, ordinateur"></iframe></div></figure>
+    <figure><figcaption>Mobile</figcaption><iframe class="mob" src="builder-antenne.html" title="Builder, mobile"></iframe></figure>
+  </div>
+
+  <h2>Captures</h2>
+  <div class="shots" id="shots"></div>
+</div>
+<script>
+  const shots = [
+    ["existant-components-desktop", "Existant — /components"], ["existant-catalog-desktop", "Existant — /builder/catalog"],
+    ["existant-antenna-desktop", "Existant — sélection d'antenne"], ["existant-antenna-mobile", "Existant — sélection d'antenne, mobile"],
+    ["maquette-catalogue-desktop-filtres", "Maquette — catalogue filtré"], ["maquette-catalogue-moteurs-desktop", "Maquette — moteurs (KV, 6S)"],
+    ["maquette-catalogue-mobile", "Maquette — catalogue mobile"], ["maquette-catalogue-mobile-panneau", "Maquette — panneau de filtres mobile"],
+    ["maquette-builder-antenne-desktop", "Maquette — Builder antenne"], ["maquette-builder-antenne-desktop-complet", "Maquette — Builder, page entière"],
+    ["maquette-builder-antenne-mobile", "Maquette — Builder mobile"], ["maquette-builder-antenne-desktop-en", "Maquette — Builder EN (SMA)"],
+    ["maquette-catalogue-mobile-en", "Maquette — catalogue mobile EN"],
+  ];
+  document.getElementById("shots").innerHTML = shots.map(([f, l]) => `<a href="captures/${f}.png"><img src="captures/${f}.png" alt="${l}" loading="lazy">${l}</a>`).join("");
+</script>
+</body>
+</html>

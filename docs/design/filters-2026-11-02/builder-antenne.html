@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Builder antenne — maquette</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#results-region">Aller aux résultats</a>
+<div class="mock-url" aria-hidden="true">URL : <span id="mock-url"></span></div>
+<header class="site-header">
+  <a class="logo" href="index.html">By<b>FPV</b></a>
+  <nav class="site-nav" aria-label="Principal">
+    <a href="builder-antenne.html" aria-current="page">Builder</a>
+    <a href="catalogue.html" >Composants</a>
+    <span class="lang"><a href="?" >FR</a> / <a href="?lang=en" >EN</a></span>
+  </nav>
+</header>
+<main class="page">
+  <div id="intro"></div>
+  <div class="layout">
+    <aside class="filters" id="filters" aria-label="Filtres"></aside>
+    <div id="results-region" tabindex="-1">
+      <div class="mobile-bar">
+        <button type="button" class="btn" id="open-filters" aria-haspopup="dialog" aria-controls="sheet"><span data-t="filters"></span><span class="badge" data-active-badge hidden></span></button>
+        <label class="sr-only" for="sort-m" data-t="sortLabel"></label>
+        <select id="sort-m" data-sort></select>
+      </div>
+      <div class="toolbar">
+        <p class="result-count" id="result-count" tabindex="-1" aria-live="polite" aria-atomic="true"></p>
+        <div class="sort"><label for="sort-d" data-t="sortLabel"></label><select id="sort-d" data-sort></select></div>
+      </div>
+      <div class="pills" id="pills"></div>
+      <div id="results"></div>
+    </div>
+  </div>
+</main>
+<div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="sheet-head"><h2 id="sheet-title" data-t="filters"></h2><button type="button" class="sheet-close" id="sheet-close" aria-label="Fermer les filtres">✕</button></div>
+  <div class="sheet-body" id="sheet-body"></div>
+  <div class="sheet-foot"><button type="button" class="btn" data-clear data-t="clearAll"></button><button type="button" class="btn primary" id="sheet-apply" data-results-count></button></div>
+</div>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+
+<script>
+(function () {
+  const en = FilterMock.LANG === "en";
+  document.querySelector(".skip").textContent = en ? "Skip to results" : "Aller aux résultats";
+  document.getElementById("sheet-close").setAttribute("aria-label", en ? "Close filters" : "Fermer les filtres");
+  document.getElementById("filters").setAttribute("aria-label", en ? "Filters" : "Filtres");
+  document.querySelectorAll(".lang a").forEach((a, i) => { if ((i === 1) === en) a.setAttribute("aria-current", "true"); });
+  document.querySelector('.site-nav a[href^="catalogue"]').textContent = en ? "Components" : "Composants";
+  document.querySelectorAll(".lang a, .site-nav > a, .logo").forEach((a) => { if (en && !a.getAttribute("href").includes("lang")) a.setAttribute("href", a.getAttribute("href") + (a.getAttribute("href").includes("?") ? "&" : "?") + "lang=en"); });
+})();
+</script>
+<script>
+(function () {
+  const M = FilterMock, en = M.LANG === "en";
+  // Scénario : émetteur vidéo déjà choisi = TBS Unify Pro32 HV MMCX (5.8GHz, MMCX).
+  const VTX = { name: "TBS Unify Pro32 HV MMCX", connector: "MMCX", band: "5.8" };
+  const ADAPTABLE = ["U.FL", "MMCX", "SMA", "RP-SMA"];
+  const g = (x) => M.num(Number(x)) + " GHz";
+  function compat(v) {
+    const bands = M.bandsOf(v.band);
+    const c = M.connectorOf(v);
+    if (!bands.length) return { status: "missing-data", message: en ? "Frequency band not specified: check it on the product page." : "Bande de fréquence non renseignée : à vérifier sur la fiche." };
+    if (!bands.includes(VTX.band)) return { status: "incompatible", message: en ? "Band " + bands.map(g).join(" / ") + ": your transmitter uses 5.8 GHz." : "Bande " + bands.map(g).join(" / ") + " : ton émetteur émet en 5,8 GHz." };
+    if (!c) return { status: "missing-data", message: en ? "Connector not specified." : "Connecteur non renseigné." };
+    if (c.toUpperCase() === VTX.connector) return { status: "compatible", message: en ? "MMCX like your transmitter, 5.8 GHz covered." : "MMCX comme ton émetteur, 5,8 GHz couvert." };
+    if (ADAPTABLE.includes(c)) return { status: "warning", message: en ? "Needs an MMCX → " + c + " adapter." : "Adaptateur MMCX → " + c + " nécessaire." };
+    return { status: "incompatible", message: en ? "Connector " + c + " cannot be adapted to MMCX." : "Connecteur " + c + " non adaptable en MMCX." };
+  }
+  const steps = en ? ["Frame", "Props", "Motors", "Battery", "Stack", "Receiver", "VTX", "Antenna", "Camera"] : ["Frame", "Hélices", "Moteurs", "Batterie", "Stack", "Récepteur", "VTX", "Antenne", "Caméra"];
+  document.getElementById("intro").innerHTML =
+    '<nav class="crumbs" aria-label="' + (en ? "Breadcrumb" : "Fil d’Ariane") + '"><a href="#">' + (en ? "← Back to my build" : "← Retour à ma configuration") + '</a></nav>' +
+    '<h1>' + (en ? "Choose a video antenna" : "Choisir une antenne vidéo") + '</h1>' +
+    '<p class="lede">' + (en ? "Compatible antennas first, each product once with the variant that fits your build. Incompatible ones are grouped at the end." : "Les antennes compatibles d’abord, chaque produit une seule fois avec la variante qui convient à ta configuration. Les incompatibles sont regroupées en fin de liste.") + '</p>' +
+    '<ol class="steps" aria-label="' + (en ? "Build steps" : "Étapes") + '">' + steps.map((s, i) => '<li class="' + (i < 7 ? "done" : i === 7 ? "current" : "") + '"' + (i === 7 ? ' aria-current="step"' : "") + '>' + (i < 7 ? "✓ " : "") + s + '</li>').join("") + '</ol>' +
+    '<div class="context"><div><div class="label">' + (en ? "Your video transmitter" : "Ton émetteur vidéo") + '</div><strong>' + VTX.name + '</strong> <span class="specs">· MMCX · 5,8 GHz</span></div><a href="#">' + (en ? "Change" : "Changer") + '</a></div>';
+  document.title = (en ? "Choose a video antenna" : "Choisir une antenne vidéo") + " — ByFPV (" + (en ? "mockup" : "maquette") + ")";
+  mountListing({ cat: "video-antenna", mode: "builder", compat, basePath: "/builder/select/video-antenna" });
+})();
+</script>
+</body>
+</html>
