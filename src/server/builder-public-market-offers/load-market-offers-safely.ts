@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import "server-only";
 
 import { cache } from "react";
@@ -53,6 +54,9 @@ export const loadBestMarketOffersSafely = cache(
         market,
       });
     } catch (error) {
+      // Signaux internes de Next (rendu dynamique…), y compris en `cause` :
+      // relancés, ce ne sont pas des échecs de lecture des offres.
+      unstable_rethrow(error);
       reportMarketOffersFailure("loadBestMarketOffers", { market }, error);
       return {};
     }
@@ -79,6 +83,7 @@ export async function loadAllTargetMarketOffersSafely({
       market,
     });
   } catch (error) {
+    unstable_rethrow(error);
     reportMarketOffersFailure(
       "loadAllTargetMarketOffers",
       { market, target: `${targetType}:${targetId}` },

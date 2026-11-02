@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "../../lib/supabase/server";
 import type { ComponentFamily } from "./component-families";
@@ -72,6 +73,10 @@ export const loadComponentFamilies = cache(async (): Promise<ComponentFamily[]> 
       ];
     });
   } catch (error) {
+    // Les signaux internes de Next (rendu dynamique, redirection…) ne sont
+    // pas des échecs de lecture : on les relance, sinon le build les journalise
+    // comme une erreur et la page perdrait ses familles sans raison.
+    unstable_rethrow(error);
     console.error("[component-families] read failed", error);
     return [];
   }
