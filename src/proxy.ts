@@ -5,6 +5,7 @@ import createMiddleware from "next-intl/middleware";
 import { getSupabaseEnv } from "./lib/supabase/env";
 import { updateSupabaseSession } from "./lib/supabase/middleware";
 import { routing } from "./i18n/routing";
+import { getLegacyBuilderCatalogRedirectPath } from "./features/catalog-filters/legacy-builder-catalog-redirect";
 
 type ComponentAliasRouteRow = {
   components:
@@ -141,6 +142,17 @@ export function getUnprefixedMetadataImageRewritePath(pathname: string) {
 
 async function handleProxyRequest(request: NextRequest): Promise<NextResponse> {
   const { rest } = splitLocalePrefix(request.nextUrl.pathname);
+
+  // Ancien catalogue du Builder -> /components/<catégorie>, recherche et tri
+  // gardés : un vrai 308 ici, avant tout rendu (une redirection depuis la
+  // page arriverait après le début du streaming, en 200).
+  const legacyCatalogPath = getLegacyBuilderCatalogRedirectPath(
+    request.nextUrl.pathname,
+    request.nextUrl.searchParams,
+  );
+  if (legacyCatalogPath) {
+    return NextResponse.redirect(new URL(legacyCatalogPath, request.nextUrl.origin), 308);
+  }
 
   if (rest.startsWith("/builder/components/")) {
     const redirect = await resolveComponentAliasRedirect(request);

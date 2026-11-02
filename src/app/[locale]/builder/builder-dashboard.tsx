@@ -210,7 +210,7 @@ export function BuilderDashboard({
               {t("dashboard.reset")}
             </button>
             <Link
-              href="/builder/catalog"
+              href="/components"
               className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-muted)] hover:text-[var(--byfpv-text)]"
             >
               {t("dashboard.catalog")}

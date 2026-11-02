@@ -1,31 +1,20 @@
-import type { Metadata } from "next";
-import { getLocale, getTranslations } from "next-intl/server";
-import { getLocalizedAlternates } from "../../../../i18n/alternates";
-import { BuilderCatalogPage } from "./builder-catalog-page";
-import { loadBuilderCatalogs } from "../load-builder-catalogs";
-import { getActiveMarketCountryCode } from "@/lib/market/market-server";
-import { loadBestMarketOffersSafely } from "@/server/builder-public-market-offers";
+import { getLocale } from "next-intl/server";
+import { permanentRedirect } from "../../../../i18n/navigation";
+import { resolveLegacyCatalogRedirect } from "@/features/catalog-filters/legacy-builder-catalog-redirect";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const [t, tMeta, locale] = await Promise.all([
-    getTranslations("BuilderCatalog"),
-    getTranslations("BuilderMeta"),
-    getLocale(),
-  ]);
+/** Ancien catalogue du Builder. Le 308 est normalement fait par le proxy
+ * (src/proxy.ts), avant tout rendu ; cette page n'est qu'un filet si une
+ * requête l'atteint quand même. */
+export default async function LegacyBuilderCatalogPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first !== undefined) params.set(key, first);
+  }
 
-  return {
-    title: `${t("title")} — ByFPV`,
-    description: tMeta("metaDescription"),
-    alternates: getLocalizedAlternates(locale, "/builder/catalog"),
-  };
-}
-
-export default async function BuilderCatalogRoutePage() {
-  const [catalogs, market] = await Promise.all([
-    loadBuilderCatalogs(),
-    getActiveMarketCountryCode(),
-  ]);
-  const marketOffers = await loadBestMarketOffersSafely(market);
-
-  return <BuilderCatalogPage catalogs={catalogs} marketOffers={marketOffers} />;
+  return permanentRedirect({ href: resolveLegacyCatalogRedirect(params), locale: await getLocale() });
 }
