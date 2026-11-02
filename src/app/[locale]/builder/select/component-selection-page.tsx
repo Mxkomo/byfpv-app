@@ -9,10 +9,7 @@ import {
   getBestKnownBuilderPublicMarketOfferPriceCents,
   type BuilderPublicMarketOffer,
 } from "../../../../features/builder/builder-public-market-offer";
-import {
-  getComponentFamilyAxes,
-  sortComponentFamilyVariants,
-} from "@/features/catalog/component-families";
+import { sortComponentFamilyVariants } from "@/features/catalog/component-families";
 import {
   buildFilterRows,
   chooseDisplayedEntry,
@@ -34,6 +31,7 @@ import {
   type ListingCardTone,
 } from "@/features/catalog-filters/ui/catalog-listing-card";
 import { useCatalogFilterUrlState } from "@/features/catalog-filters/ui/use-catalog-filter-url-state";
+import { useFamilyVariantLabel } from "@/features/catalog-filters/ui/use-family-variant-label";
 import type { CompatibilityStatus } from "../builder-compatibility-status";
 import { createBuilderComponentDetailPath } from "../builder-component-detail";
 import {
@@ -106,29 +104,6 @@ function SecondaryDetails({ option }: { option: SelectionPageOption }) {
       </div>
     </details>
   );
-}
-
-/** Libellé court d'une variante : les seuls axes de famille qui varient
- * (connecteur, polarisation, longueur ; KV, rotation). */
-function useVariantLabel(componentType: SelectableComponentRouteSlug) {
-  const tDetail = useTranslations("Builder.detail");
-  const tSpec = useTranslations("SpecValue");
-  const axes = getComponentFamilyAxes(componentType);
-
-  return (entry: SelectionEntry, row: FilterRow<SelectionEntry>) => {
-    const specification = (candidate: SelectionEntry) =>
-      candidate.component.specifications as unknown as Record<string, unknown>;
-    const parts = axes.flatMap((axis) => {
-      const values = new Set(row.entries.map((candidate) => specification(candidate)[axis.specificationKey] ?? null));
-      if (values.size < 2) return [];
-      const value = specification(entry)[axis.specificationKey];
-      if (typeof value !== "string" && typeof value !== "number") return [tSpec("notSpecified")];
-      if (axis.unit === "mm") return [tDetail("variantValueMm", { value })];
-      if (axis.unit === "kv") return [tDetail("variantValueKv", { value })];
-      return [String(value)];
-    });
-    return parts.length > 0 ? parts.join(" · ") : entry.component.model;
-  };
 }
 
 function SelectionCard({
@@ -356,7 +331,7 @@ function ComponentSelectionPageContent({
   });
   // Variante affichée choisie par un clic sur une puce, par ligne.
   const [shownVariants, setShownVariants] = useState<Record<string, string>>({});
-  const variantLabel = useVariantLabel(componentType);
+  const variantLabel = useFamilyVariantLabel(componentType);
   const labelContext = useMemo(() => ({ t: tFilters, locale }), [tFilters, locale]);
 
   if (!isReady) {

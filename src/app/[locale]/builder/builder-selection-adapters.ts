@@ -369,7 +369,7 @@ function getDisabledPrerequisiteOptions({
   );
 }
 
-function getFallbackPrimaryDetails(
+export function getFallbackPrimaryDetails(
   slug: SelectableComponentRouteSlug,
   component: BuilderCatalogComponent,
   t: CompatTranslator,

@@ -146,6 +146,13 @@
         "emptyTitle": "No digital video systems available",
         "emptyDescription": "The digital-vtx-system category exists, but no component has been published to the catalog yet."
       }
+    },
+    "productCount": "{count, plural, =0 {No products} one {# product} other {# products}}",
+    "categoriesLabel": "Catalog categories",
+    "categoryPage": {
+      "metaTitle": "{category} for FPV drones — ByFPV catalog",
+      "breadcrumbRoot": "Components",
+      "categoriesNav": "Other categories"
     }
   },
   "Builder": {

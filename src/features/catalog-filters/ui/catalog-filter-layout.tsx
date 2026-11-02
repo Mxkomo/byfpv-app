@@ -246,7 +246,7 @@ export function CatalogFilterLayout({
           facets={facets}
           onChange={onChange}
           fallbackFocusId={summaryId}
-          className="-mx-5 overflow-x-auto px-5 pb-1 sm:-mx-8 sm:px-8 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
+          className="-mx-5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
         />
 
         {children}
