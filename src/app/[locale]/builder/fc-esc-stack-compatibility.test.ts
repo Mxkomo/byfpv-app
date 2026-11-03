@@ -776,7 +776,7 @@ describe("evaluateFcEscStackCompatibility délègue aux règles canoniques", () 
     expect(result.status).toBe("indeterminate");
   });
 
-  it("prise batterie : un pigtail XT60 à remplacer ne bloque pas la stack, une prise de montage inconnu la bloque", () => {
+  it("prise batterie : un pigtail XT60 à remplacer ne bloque pas la stack mais l'avertit (comme la page Résultat), une prise de montage inconnu la bloque", () => {
     const xt30Catalogs = {
       ...catalogs,
       batteries: [{ ...battery, specifications: { ...battery.specifications, connector_type: "XT30" } }],
@@ -799,7 +799,9 @@ describe("evaluateFcEscStackCompatibility délègue aux règles canoniques", () 
       t: testFrenchCompatTranslator,
     });
 
-    expect(pigtail.status).toBe("compatible");
+    expect(pigtail.status).toBe("warning");
+    expect(pigtail.messages).toHaveLength(1);
+    expect(pigtail.messages[0]).toMatch(/XT30/);
     expect(unknown.status).toBe("incompatible");
     expect(unknown.messages.join(" ")).toContain("ne se branche pas sur la prise XT60");
   });

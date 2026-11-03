@@ -58,3 +58,17 @@ describe("provenance revendeur", () => {
     ).toEqual({});
   });
 });
+
+describe("provenance fabricant", () => {
+  it("garde les sources du fabricant, valeur prouvée utilisable par le moteur", () => {
+    const sources = [{ url: "https://manufacturer.example/product/x/", quote: "XT60 power lead included" }];
+    const provenance = parseSpecificationProvenance({
+      power_connector_mounting: { provenance: "manufacturer", sources },
+      power_connector_type: { provenance: "manufacturer", sources: [] },
+    });
+    expect(provenance).toEqual({ power_connector_mounting: { provenance: "manufacturer", sources } });
+    expect(
+      withUnsourcedAsMissing({ power_connector_mounting: "pigtail" }, provenance).power_connector_mounting,
+    ).toBe("pigtail");
+  });
+});

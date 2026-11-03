@@ -215,6 +215,40 @@ describe("route native de sélection FC + ESC Stack", () => {
     expect(html).toContain("Voir la fiche");
   });
 
+  it("prise à remplacer (XT30 sur une stack XT60 à câble à souder) : stack « À vérifier » avec le message, sélectionnable", async () => {
+    clientState.isReady = true;
+    const previousSelection = clientState.selection;
+    clientState.selection = { ...createEmptyBuilderSelectionIds(), batteryId: "battery-xt30" };
+    try {
+      const { FcEscStackSelectionPage } = await import("./stack-selection-page");
+      const html = renderToStaticMarkup(
+        <FcEscStackSelectionPage
+          catalogs={createBuilderCatalogsFixture({
+            fcEscStacks: [
+              { ...stack, escSpecifications: { ...stack.escSpecifications, power_connector_mounting: "pigtail" } },
+            ],
+            batteries: [
+              {
+                id: "battery-xt30",
+                brand: "ByFPV Test Lab",
+                model: "4S 850mAh XT30",
+                specifications: { cell_count: 4, connector_type: "XT30" },
+              } as never,
+            ],
+          })}
+        />,
+      );
+
+      const text = html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+      expect(text).toContain("À vérifier · 1");
+      expect(text).not.toContain("Compatibles ·");
+      expect(text).toMatch(/XT30.*XT60|XT60.*XT30/);
+      expect(html).not.toMatch(/<button[^>]*disabled[^>]*aria-pressed/);
+    } finally {
+      clientState.selection = previousSelection;
+    }
+  });
+
   it("ESC déjà choisi seul : bandeau « la stack le remplacera », stack sélectionnable", async () => {
     clientState.isReady = true;
     const previousSelection = clientState.selection;

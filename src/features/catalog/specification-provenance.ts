@@ -9,7 +9,11 @@ export type SpecificationProvenanceEntry =
   // Read on retailer pages only, the manufacturer publishing nothing for
   // this exact product: a sourced value the engine may use, with every
   // source kept.
-  | { provenance: "retailer"; sources: readonly RetailerSource[] };
+  | { provenance: "retailer"; sources: readonly RetailerSource[] }
+  // Stated by the manufacturer (page, manual, or its own package photo,
+  // described in the quote): a proved value like an absent entry, its
+  // sources kept so the evidence stays next to the value.
+  | { provenance: "manufacturer"; sources: readonly RetailerSource[] };
 
 export type RetailerSource = Readonly<{ url: string; quote: string }>;
 
@@ -40,9 +44,9 @@ export function parseSpecificationProvenance(raw: unknown): SpecificationProvena
       typeof entry.proofQuote === "string"
     ) {
       entries.push([field, { provenance: "erratum", erratumId: entry.erratumId, proofUrl: entry.proofUrl, proofQuote: entry.proofQuote }]);
-    } else if (entry?.provenance === "retailer") {
+    } else if (entry?.provenance === "retailer" || entry?.provenance === "manufacturer") {
       const sources = parseRetailerSources(entry.sources);
-      if (sources) entries.push([field, { provenance: "retailer", sources }]);
+      if (sources) entries.push([field, { provenance: entry.provenance, sources }]);
     }
   }
   return Object.fromEntries(entries) as SpecificationProvenance;

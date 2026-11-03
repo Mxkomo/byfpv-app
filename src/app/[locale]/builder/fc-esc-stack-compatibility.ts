@@ -11,7 +11,9 @@ import type { BuilderSelectionIds } from "./builder-battery-selection";
 import type { BuilderCatalogs } from "./load-builder-catalogs";
 
 export type FcEscStackCompatibility = Readonly<{
-  status: "compatible" | "incompatible" | "indeterminate";
+  /** "warning" : compatible avec une réserve (ex. prise de batterie à
+   * remplacer sur un câble à souder), la même que sur la page Résultat. */
+  status: "compatible" | "warning" | "incompatible" | "indeterminate";
   messages: string[];
 }>;
 
@@ -22,8 +24,19 @@ export type FcEscStackCompatibility = Readonly<{
  * fonction canonique équivalente à réutiliser ici. */
 const STACK_MINIMUM_MOTOR_OUTPUTS = 4;
 
-function result(messages: string[], hasMissingPrerequisite: boolean, t: CompatTranslator): FcEscStackCompatibility {
+function result(
+  messages: string[],
+  warnings: string[],
+  hasMissingPrerequisite: boolean,
+  t: CompatTranslator,
+): FcEscStackCompatibility {
   if (messages.length > 0) return { status: "incompatible", messages };
+  if (warnings.length > 0) {
+    return {
+      status: "warning",
+      messages: hasMissingPrerequisite ? [...warnings, t("Compat.FC_ESC_STACK_SELECT_MISSING_TO_VERIFY")] : warnings,
+    };
+  }
   return hasMissingPrerequisite
     ? { status: "indeterminate", messages: [t("Compat.FC_ESC_STACK_SELECT_MISSING_TO_VERIFY")] }
     : { status: "compatible", messages: [t("Compat.FC_ESC_STACK_COMPATIBLE")] };
@@ -49,6 +62,13 @@ export function evaluateFcEscStackCompatibility({
     };
   }
   const messages: string[] = [];
+  // Avertissements des règles canoniques (verdict "warning") : jamais
+  // bloquants, mais affichés comme sur la page Résultat.
+  const warnings: string[] = [];
+  const collect = (outcome: { compatible: boolean; verdict?: string } & Parameters<typeof resolveCompatibilityMessage>[1]) => {
+    if (outcome.verdict === "warning") warnings.push(resolveCompatibilityMessage(t, outcome));
+    else if (!outcome.compatible) messages.push(resolveCompatibilityMessage(t, outcome));
+  };
   let hasMissingPrerequisite = false;
 
   // Motif de montage ET nombre de sorties moteur entre l'ESC et le FC de
@@ -59,9 +79,7 @@ export function evaluateFcEscStackCompatibility({
     esc,
     fc,
   );
-  if (!escFlightControllerResult.compatible) {
-    messages.push(resolveCompatibilityMessage(t, escFlightControllerResult));
-  }
+  collect(escFlightControllerResult);
 
   // Motif propre déclaré par le bundle (stack.mountPatternMm) : une
   // troisième donnée, distincte du motif FC et du motif ESC pris
@@ -134,14 +152,14 @@ export function evaluateFcEscStackCompatibility({
     );
     if (batteryResult.verdict === "missing-data") {
       hasMissingPrerequisite = true;
-    } else if (!batteryResult.compatible) {
-      messages.push(resolveCompatibilityMessage(t, batteryResult));
+    } else {
+      collect(batteryResult);
     }
   }
 
   // Battery plug ↔ the stack ESC's lead or the AIO's soldered plug, only
   // when both sides are known (null otherwise: no message, no block). A
-  // plug to swap on a pigtail is a warning (compatible): no block here.
+  // plug to swap on a pigtail is a warning: shown, never blocking.
   if (battery) {
     const connectorResult = checkBatteryConnectorCompatibility(
       battery.specifications.connector_type,
@@ -150,14 +168,12 @@ export function evaluateFcEscStackCompatibility({
         { connector: fc.battery_connector, mounting: fc.battery_connector_mounting },
       ],
     );
-    if (connectorResult && !connectorResult.compatible) {
-      messages.push(resolveCompatibilityMessage(t, connectorResult));
-    }
+    if (connectorResult) collect(connectorResult);
   }
 
   if (!catalogs.motors.some((item) => item.id === selection.motorId)) {
     hasMissingPrerequisite = true;
   }
 
-  return result(messages, hasMissingPrerequisite, t);
+  return result(messages, warnings, hasMissingPrerequisite, t);
 }

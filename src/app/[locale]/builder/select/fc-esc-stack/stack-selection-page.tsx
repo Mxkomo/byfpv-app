@@ -86,6 +86,9 @@ type StackEntry = FilterEntryBase & {
 
 const STACK_STATUS: Record<FcEscStackCompatibility["status"], { group: SelectionGroupKey; tone: ListingCardTone; rank: number }> = {
   compatible: { group: "compatible", tone: "compatible", rank: 0 },
+  // Avertissement (prise à remplacer…) : « à vérifier », avec son message,
+  // comme les antennes avec adaptateur.
+  warning: { group: "review", tone: "review", rank: 1 },
   indeterminate: { group: "review", tone: "review", rank: 1 },
   incompatible: { group: "incompatible", tone: "incompatible", rank: 2 },
 };
