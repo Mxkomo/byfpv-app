@@ -4,7 +4,7 @@
 // the quote parsers.
 
 import type { SpecQuoteField } from "../spec-quote-parsing/spec-quote-parsers";
-import { CATEGORY_FIELDS, inFieldVocabulary } from "../spec-quote-verification/fields";
+import { CATEGORY_FIELDS, inFieldVocabulary, isMountPatternText } from "../spec-quote-verification/fields";
 
 export type ReviewCandidateCategory =
   | "video-antenna"
@@ -12,9 +12,10 @@ export type ReviewCandidateCategory =
   | "video-transmitter"
   | "frame"
   | "flight-controller"
-  | "esc";
+  | "esc"
+  | "aio";
 
-export type ReviewFieldKind = "number" | "enum" | "pattern-list" | "number-list" | "mount" | "range";
+export type ReviewFieldKind = "number" | "enum" | "pattern-list" | "number-list" | "mount" | "range" | "boolean" | "pattern";
 
 export type ReviewFieldDefinition = Readonly<{
   field: SpecQuoteField;
@@ -30,6 +31,10 @@ export type ReviewFieldDefinition = Readonly<{
 }>;
 
 const CONNECTORS = ["sma", "rp-sma", "mmcx", "u.fl"] as const;
+const MCUS = ["F405", "F411", "F722", "F745", "H743", "G473", "AT32F435"] as const;
+const GYROS = ["BMI270", "MPU6000", "ICM42688", "ICM42688P"] as const;
+const BATTERY_CONNECTORS = ["BT2.0", "A30", "PH2.0", "NX69", "EM2.0", "GNB27", "XT30", "XT60"] as const;
+const MOUNT_PATTERN_HELP = "« 25.5x25.5 », ou fixation moteur whoop à 3 vis sous la forme « 3xm1.4@6.6 » (3 vis M1.4 sur un cercle de 6,6 mm).";
 
 export const REVIEW_CANDIDATE_FIELDS: Readonly<Record<ReviewCandidateCategory, readonly ReviewFieldDefinition[]>> = {
   "video-antenna": [
@@ -54,7 +59,16 @@ export const REVIEW_CANDIDATE_FIELDS: Readonly<Record<ReviewCandidateCategory, r
       unit: "mm",
       kind: "number",
       help: "Arbre de fixation de l’hélice (5 pour un arbre M5), pas l’arbre interne du rotor : si la page donne les deux, retenir celui de l’hélice.",
-      compatibility: false,
+      // Read by the shaft ↔ propeller hole rule (≤ 2 mm, 2026-10-28).
+      compatibility: true,
+    },
+    {
+      field: "motorMountPatternMm",
+      label: "Fixation moteur",
+      unit: "mm",
+      kind: "pattern",
+      help: `Motif de la base du moteur : ${MOUNT_PATTERN_HELP}`,
+      compatibility: true,
     },
   ],
   "video-transmitter": [
@@ -62,22 +76,46 @@ export const REVIEW_CANDIDATE_FIELDS: Readonly<Record<ReviewCandidateCategory, r
     { field: "frequencyMhz", label: "Bande de fréquence", unit: "MHz", kind: "number", compatibility: true },
     { field: "connector", label: "Connecteur d’antenne", kind: "enum", options: CONNECTORS, compatibility: true },
     { field: "outputPowerMw", label: "Puissance max", unit: "mW", kind: "number", compatibility: false },
+    {
+      field: "includesCamera",
+      label: "Caméra incluse",
+      kind: "boolean",
+      help: "« oui » si le VTX est vendu avec sa caméra (combo VTX + caméra) : l’étape caméra du Builder est alors couverte.",
+      compatibility: true,
+    },
   ],
   frame: [
     { field: "supportedPropSizeIn", label: "Hélice max", unit: "pouces", kind: "number", compatibility: true },
-    { field: "motorMountPatternsMm", label: "Entraxes moteur", unit: "mm", kind: "pattern-list", compatibility: true },
+    { field: "motorMountPatternsMm", label: "Entraxes moteur", unit: "mm", kind: "pattern-list", help: MOUNT_PATTERN_HELP, compatibility: true },
     { field: "cameraWidthsMm", label: "Largeurs caméra", unit: "mm", kind: "number-list", compatibility: true },
     { field: "wheelbaseMm", label: "Empattement", unit: "mm", kind: "number", compatibility: false },
-    { field: "stackMountPatternsMm", label: "Entraxes stack", unit: "mm", kind: "pattern-list", compatibility: false },
+    // Read by the frame ↔ FC/stack/AIO mount rule since 2026-10-28.
+    { field: "stackMountPatternsMm", label: "Entraxes stack / AIO", unit: "mm", kind: "pattern-list", compatibility: true },
     { field: "frameWeightGrams", label: "Poids du frame", unit: "g", kind: "number", compatibility: false },
     { field: "frameFormat", label: "Format", kind: "enum", options: ["deadcat", "true-x", "squashed-x", "cinewhoop"], compatibility: false },
+    {
+      field: "ductDiameterMm",
+      label: "Hélices des conduits",
+      unit: "mm",
+      kind: "number",
+      help: "Frame à conduits : taille d’hélice pour laquelle les conduits sont faits, en mm écrits sur la page (« Propeller: 31mm »). Vide pour un frame ouvert.",
+      compatibility: true,
+    },
+    {
+      field: "frameClass",
+      label: "Classe de frame",
+      kind: "enum",
+      options: ["tinywhoop-65", "tinywhoop-75"],
+      help: "Whoop de 65 ou 75 mm, d’après une taille écrite (« 65mm whoop frame », « Wheelbase: 75mm »), pas d’après le nom du modèle. Pilote l’affichage du Builder (GPS et buzzer masqués).",
+      compatibility: false,
+    },
   ],
   "flight-controller": [
     { field: "mountingPatternMm", label: "Entraxe de fixation", unit: "mm", kind: "mount", compatibility: true },
     { field: "inputCellMin", label: "Cellules min", unit: "S", kind: "number", compatibility: true },
     { field: "inputCellMax", label: "Cellules max", unit: "S", kind: "number", compatibility: true },
-    { field: "mcu", label: "MCU", kind: "enum", options: ["F405", "F411", "F722", "H743"], compatibility: false },
-    { field: "gyro", label: "Gyroscope", kind: "enum", options: ["BMI270", "MPU6000", "ICM42688", "ICM42688P"], compatibility: false },
+    { field: "mcu", label: "MCU", kind: "enum", options: MCUS, compatibility: false },
+    { field: "gyro", label: "Gyroscope", kind: "enum", options: GYROS, compatibility: false },
   ],
   esc: [
     { field: "inputCellMin", label: "Cellules min", unit: "S", kind: "number", compatibility: true },
@@ -85,6 +123,57 @@ export const REVIEW_CANDIDATE_FIELDS: Readonly<Record<ReviewCandidateCategory, r
     { field: "continuousCurrentA", label: "Courant continu", unit: "A", kind: "number", compatibility: false },
     { field: "burstCurrentA", label: "Courant de pointe", unit: "A", kind: "number", compatibility: false },
     { field: "architecture", label: "Architecture", kind: "enum", options: ["4in1", "single"], compatibility: false },
+  ],
+  // Whoop AIO board. A receiver or VTX field marked « Non applicable »
+  // means the board does not integrate it (a 3in1 without VTX).
+  aio: [
+    { field: "mountingPatternMm", label: "Entraxe de fixation", unit: "mm", kind: "mount", compatibility: true },
+    { field: "inputCellMin", label: "Cellules min", unit: "S", kind: "number", compatibility: true },
+    { field: "inputCellMax", label: "Cellules max", unit: "S", kind: "number", compatibility: true },
+    {
+      field: "batteryConnector",
+      label: "Prise batterie",
+      kind: "enum",
+      options: BATTERY_CONNECTORS,
+      compatibility: true,
+    },
+    {
+      field: "batteryConnectorMounting",
+      label: "Montage de la prise",
+      kind: "enum",
+      options: ["pigtail", "board"],
+      help: "« pigtail » : la prise termine un câble soudé à la carte (remplaçable) ; « board » : la prise est une embase de la carte.",
+      compatibility: true,
+    },
+    {
+      field: "receiverProtocol",
+      label: "Récepteur intégré",
+      kind: "enum",
+      options: ["ELRS", "FrSky", "Crossfire", "Tracer", "Ghost", "DSMX", "Flysky"],
+      help: "Protocole du récepteur soudé sur la carte. « Non applicable » si la carte n’en a pas.",
+      compatibility: true,
+    },
+    { field: "receiverFrequencyMhz", label: "Bande du récepteur", unit: "MHz", kind: "number", compatibility: false },
+    {
+      field: "vtxFrequencyMhz",
+      label: "Bande du VTX intégré",
+      unit: "MHz",
+      kind: "number",
+      help: "« Non applicable » si la carte n’a pas de VTX (carte 3in1 pour un système numérique).",
+      compatibility: true,
+    },
+    { field: "vtxOutputPowerMw", label: "Puissance du VTX", unit: "mW", kind: "number", compatibility: false },
+    {
+      field: "vtxAntenna",
+      label: "Antenne du VTX",
+      kind: "enum",
+      options: ["u.fl", "mmcx", "sma", "rp-sma", "soldered"],
+      help: "Connecteur d’antenne du VTX intégré, ou « soldered » si l’antenne est soudée à la carte (l’étape antenne du Builder est alors couverte).",
+      compatibility: true,
+    },
+    { field: "mcu", label: "MCU", kind: "enum", options: MCUS, compatibility: false },
+    { field: "gyro", label: "Gyroscope", kind: "enum", options: GYROS, compatibility: false },
+    { field: "continuousCurrentA", label: "Courant continu de l’ESC", unit: "A", kind: "number", compatibility: false },
   ],
 };
 
@@ -106,13 +195,16 @@ export function formatReviewFieldValue(definition: ReviewFieldDefinition, value:
     const range = value as { minMhz?: number; maxMhz?: number };
     return range.minMhz === range.maxMhz ? `${range.minMhz}` : `${range.minMhz}–${range.maxMhz}`;
   }
+  if (definition.kind === "boolean" && typeof value === "boolean") return value ? "oui" : "non";
   if (Array.isArray(value)) return value.join(", ");
   return String(value);
 }
 
 // Value typed by a reviewer → field value, or null when it cannot be read.
 export function parseReviewFieldInput(definition: ReviewFieldDefinition, raw: string): unknown {
-  const text = raw.trim().toLowerCase().replace(",", ".").replace(/[×*]/g, "x");
+  // A comma between two digits is a decimal comma ("25,5"); any other comma
+  // separates list items ("16x16, 19x19").
+  const text = raw.trim().toLowerCase().replace(/(?<=\d),(?=\d)/g, ".").replace(/[×*]/g, "x");
   if (!text) return null;
 
   switch (definition.kind) {
@@ -123,10 +215,13 @@ export function parseReviewFieldInput(definition: ReviewFieldDefinition, raw: st
     case "enum":
       return definition.options?.find((option) => option.toLowerCase() === text) ?? null;
     case "pattern-list": {
-      const patterns = text.split(/[\s;,/]+/).filter(Boolean);
-      const valid = patterns.every((pattern) => /^\d{1,2}(\.\d)?x\d{1,2}(\.\d)?$/.test(pattern));
-      return valid && patterns.length ? patterns.map((pattern) => pattern.split("x").map(Number).join("x")) : null;
+      const patterns = text.split(/[\s;,/]+/).filter(Boolean).map(normalizeTypedPattern);
+      return patterns.length && patterns.every((pattern) => pattern !== null) ? patterns : null;
     }
+    case "pattern":
+      return normalizeTypedPattern(text.replace(/\s+/g, ""));
+    case "boolean":
+      return ["oui", "yes", "true", "vrai"].includes(text) ? true : ["non", "no", "false", "faux"].includes(text) ? false : null;
     case "number-list": {
       const values = text.split(/[\s;,/]+/).filter(Boolean).map(Number);
       return values.length && values.every(Number.isFinite) ? [...new Set(values)].sort((a, b) => a - b) : null;
@@ -143,6 +238,15 @@ export function parseReviewFieldInput(definition: ReviewFieldDefinition, raw: st
       return match ? { widthMm: Number(match[1]), heightMm: Number(match[2]) } : null;
     }
   }
+}
+
+// "25.5x25.5" → "25.5x25.5", "16.0x16" → "16x16", "3xm1.4@6.6" kept: the
+// field vocabulary's two forms (isMountPatternText).
+function normalizeTypedPattern(pattern: string): string | null {
+  if (/^\d{1,2}(\.\d)?x\d{1,2}(\.\d)?$/.test(pattern)) return pattern.split("x").map(Number).join("x");
+  const threeScrew = /^3xm(\d(?:\.\d)?)@(\d{1,2}(?:\.\d{1,2})?)$/.exec(pattern);
+  if (threeScrew) return `3xm${Number(threeScrew[1])}@${Number(threeScrew[2])}`;
+  return isMountPatternText(pattern) ? pattern : null;
 }
 
 // The value is in the field's vocabulary (spec-quote-verification/fields.ts).

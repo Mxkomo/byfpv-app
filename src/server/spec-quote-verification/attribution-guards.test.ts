@@ -208,5 +208,45 @@ describe("pageValidity: writing of numbers and units in the target's name", () =
     expect(pageValidity(page("RushFPV Cherry Antenna MMCX-J Straight"), { brand: "RushFPV", model: "Cherry MMCX-JW" })).toBe(false);
     expect(pageValidity(page("RushFPV Cherry Antenna MMCX-JW LHCP"), { brand: "RushFPV", model: "Cherry MMCX-JW" })).toBe(true);
   });
-});
 
+  // Happymodel CrazybeeG473 page (lot tinywhoop-1s-2026-11): the "Related
+  // posts" list names other boards, separated by dates.
+  it("rejects a value from a WordPress 'Related posts' list, even after a date line", () => {
+    const page = [
+      "CrazybeeG473 V1.0 AIO 5-IN-1 flight controller built-in UART ELRS and 5.8G openvtx",
+      "MCU: STM32G473CEU6",
+      "ESC: 5A continuous",
+      "Related posts",
+      "X14 ELRS 5-IN-1 AIO flight controller built-in 2.4G UART ELRS V3.0 and OPENVTX",
+      "10/09/2025",
+      "Super F405HD ELRS AIO 3in1 Flight controller built-in UART 2.4G ELRS and 20A ESC for HD Whoops 25.5×25.5mm mount hole",
+      "01/05/2024",
+    ].join("\n") + PADDING;
+    const identity = { brand: "Happymodel", model: "CrazybeeG473 V1.0" };
+    expect(
+      check("aio", "continuousCurrentA", 20, "Super F405HD ELRS AIO 3in1 Flight controller built-in UART 2.4G ELRS and 20A ESC for HD Whoops 25.5×25.5mm mount hole", page, identity),
+    ).toMatchObject({ ok: false, reason: "other-object" });
+    expect(check("aio", "continuousCurrentA", 5, "ESC: 5A continuous", page, identity)).toEqual({ ok: true });
+  });
+
+  // studiosport.fr Matrix 1S page: the recommendations come before the
+  // product's own specifications, which are about the target again.
+  it("rejects a value under 'Nous vous recommandons' and accepts the specifications after it", () => {
+    const page = [
+      "Contrôleur de vol Matrix 1S 3 en 1 HD V1.0 - BetaFPV",
+      "Nous vous recommandons",
+      "Pack complet Air 65 II Analogique ELRS",
+      "349,00 €",
+      "Contenu du produit",
+      "1 x Contrôleur de vol Matrix 1S Brushless (3 en 1 HD)",
+      "Caractéristiques",
+      "Alimentation 1S uniquement (via connecteur BT2.0)",
+    ].join("\n") + PADDING;
+    const identity = { brand: "BETAFPV", model: "Matrix 1S HD V1.0" };
+    expect(check("aio", "receiverProtocol", "ELRS", "Pack complet Air 65 II Analogique ELRS", page, identity)).toMatchObject({
+      ok: false,
+      reason: "other-object",
+    });
+    expect(check("aio", "batteryConnector", "BT2.0", "Alimentation 1S uniquement (via connecteur BT2.0)", page, identity)).toEqual({ ok: true });
+  });
+});

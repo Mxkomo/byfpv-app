@@ -53,8 +53,18 @@ const INVALID_PAGE = /please log ?in\W+redirect|this page does not exist|page no
 const PRODUCT_LINE = /^(?:product name|model|name)\s*:/;
 // Box contents: "1 x …", "2x …", "… x1", or under an "Includes" heading.
 const PACKAGE_LINE = /^\s*\d+\s*(?:x|pcs?)\b|^\s*x\s*\d+\b|^[^:]*\bx\s*\d+\s*$|^\s*(?:includes?|included|package(?: included| includes)?|packing list|in the box)\s*:/;
-const PACKAGE_HEADING = /^\W*(?:includes?|included|package(?: included| includes| contents)?|packing list|in the box|delivery list|what'?s in the box)\b/;
-const OTHER_PRODUCTS_HEADING = /^\W*(?:recommended|related products?|you may also like|frequently bought|customers also)/;
+// Box contents and other-product sections, in English and in the French and
+// German of the retailers the terms audit allows (studiosport.fr,
+// fpv24.com), plus the "Related posts" of a WordPress manufacturer site
+// (happymodel.cn).
+const PACKAGE_HEADING =
+  /^\W*(?:includes?|included|package(?: included| includes| contents)?|packing list|in the box|delivery list|what'?s in the box|contenu du (?:produit|colis|pack)|lieferumfang)\b/;
+const OTHER_PRODUCTS_HEADING =
+  /^\W*(?:recommended|related (?:products?|posts?)|you may also like|frequently bought|customers also|nous vous recommandons|vous aimerez aussi|produits? (?:associés|similaires)|wird gerne gekauft mit|das könnte (?:dich|sie) auch interessieren|ähnliche produkte)/;
+// Headings that open the target's own description or specifications: they
+// end an other-product or box-contents section.
+const OWN_SECTION_HEADING =
+  /^\W*(?:specifications?|spécifications|caractéristiques|technische spezifikationen|spezifikationen|produktbeschreibung|description|features|points forts)\b/;
 // The noun of each category: a box-contents line naming it is about the
 // target itself ("1 x MMCX 5.8Ghz Antenna" on an antenna page).
 const CATEGORY_NOUN: Record<EvalCategory, RegExp> = {
@@ -64,6 +74,7 @@ const CATEGORY_NOUN: Record<EvalCategory, RegExp> = {
   frame: /\bframe\b/,
   "flight-controller": /flight controller|\bfc\b/,
   esc: /\besc\b/,
+  aio: /\baio\b|flight controller|\bfc\b|\bboard\b/,
 };
 const OTHER_PRODUCT_SENTENCE =
   /\bkit\b|\bcombo\b|\bbundle\b|\bcompatible with\b|\bworks? with\b|\bpair(?:ed)? with\b|\bmatch(?:es|ed)? with\b|\bperfectly match|\bfrequently bought\b|\byou may also like\b|\brelated products?\b/;
@@ -73,6 +84,8 @@ const VERSION = /\bv(\d{1,2}\.\d{1,2}|\d)\b/g;
 // variant axis: variant axes are handled by the variant check).
 const FIELD_LABELS: Partial<Record<string, RegExp>> = {
   outputPowerMw: /\bpower\b(?!\s*(?:input|supply|consumption|in\b))/,
+  vtxOutputPowerMw: /\bpower\b(?!\s*(?:input|supply|consumption|in\b))/,
+  ductDiameterMm: /\bprop(?:eller)?s?\b|\bducts?\b/,
   wheelbaseMm: /\bwheelbase\b|\bempattement\b/,
   frameWeightGrams: /\bweight\b|\bpoids\b/,
   continuousCurrentA: /\bcontinuous\b|\bcont\.?\s*current\b/,
@@ -198,6 +211,19 @@ function sectionHeadingOf(lines: string[], index: number) {
   return "";
 }
 
+// Nearest preceding line that is a KNOWN section heading (other products,
+// box contents, or the target's own specifications), however many product
+// names, prices or dates lie in between ("Related posts" then a title, then
+// "10/09/2025", then another title).
+function knownSectionOf(lines: string[], index: number) {
+  for (let i = index - 1; i >= 0; i -= 1) {
+    const line = lines[i]!.trim();
+    if (line.length > 60) continue;
+    if (OTHER_PRODUCTS_HEADING.test(line) || PACKAGE_HEADING.test(line) || OWN_SECTION_HEADING.test(line)) return line;
+  }
+  return "";
+}
+
 function isAboutOtherObject(
   lines: string[],
   index: number,
@@ -210,8 +236,9 @@ function isAboutOtherObject(
   // A line that names the target is about the target, even in the box
   // contents ("1x Rush FPV Max Solo … VTX w/ Smart Audio - MMCX").
   if (namesTarget(line, identity)) return false;
-  if (PACKAGE_LINE.test(line) || PACKAGE_HEADING.test(heading)) return !CATEGORY_NOUN[category].test(line);
-  if (OTHER_PRODUCTS_HEADING.test(heading)) return true;
+  const section = knownSectionOf(lines, index);
+  if (PACKAGE_LINE.test(line) || PACKAGE_HEADING.test(heading) || PACKAGE_HEADING.test(section)) return !CATEGORY_NOUN[category].test(line);
+  if (OTHER_PRODUCTS_HEADING.test(heading) || OTHER_PRODUCTS_HEADING.test(section)) return true;
   return OTHER_PRODUCT_SENTENCE.test(sentenceAround(line, needle));
 }
 

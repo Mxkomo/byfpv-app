@@ -81,13 +81,20 @@ function legacyParseField(category: EvalCategory, field: string, text: string): 
     title: text,
     rawPayload: {},
   });
-  const specs = result.specs as Record<string, { value: unknown } | undefined>;
+  // A category the title extractor does not know (the whoop AIO board):
+  // no value, never a crash.
+  const specs = (result?.specs ?? {}) as Record<string, { value: unknown } | undefined>;
 
   return specs[field]?.value;
 }
 
 function inBounds(def: FieldDef, value: unknown) {
-  if (!def.bounds || typeof value !== "number") return true;
+  if (!def.bounds) return true;
+  if (def.jsonType === "mount" && value && typeof value === "object") {
+    const mount = value as { widthMm?: number; heightMm?: number };
+    return [mount.widthMm, mount.heightMm].every((side) => typeof side === "number" && side >= def.bounds![0] && side <= def.bounds![1]);
+  }
+  if (typeof value !== "number") return true;
   return value >= def.bounds[0] && value <= def.bounds[1];
 }
 

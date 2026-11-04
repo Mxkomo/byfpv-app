@@ -23,7 +23,33 @@ const ENTITIES: Record<string, string> = {
   micro: "µ",
   ohm: "Ω",
   Omega: "Ω",
+  euro: "€",
+  laquo: "«",
+  raquo: "»",
+  frac12: "½",
+  sup2: "²",
+  sup3: "³",
+  szlig: "ß",
+  oelig: "œ",
+  OElig: "Œ",
+  aelig: "æ",
+  AElig: "Æ",
+  oslash: "ø",
+  Oslash: "Ø",
+  aring: "å",
+  Aring: "Å",
 };
+
+// Accented Latin letters (French, German, Spanish… retailer pages write
+// "h&eacute;lices", "f&uuml;r"): &<letter><accent>; for every letter the
+// accent exists on, lower and upper case.
+const ACCENTS: Record<string, string> = { grave: "\u0300", acute: "\u0301", circ: "\u0302", tilde: "\u0303", uml: "\u0308", cedil: "\u0327" };
+for (const [name, mark] of Object.entries(ACCENTS)) {
+  for (const letter of "aeiouycnAEIOUYCN") {
+    const composed = `${letter}${mark}`.normalize("NFC");
+    if (composed.length === 1) ENTITIES[`${letter}${name}`] = composed;
+  }
+}
 
 export function decodeEntities(value: string) {
   return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {

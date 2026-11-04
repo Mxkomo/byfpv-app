@@ -1,0 +1,114 @@
+[
+ {
+  "id": "W001",
+  "slug": "tinywhoop-1s-2026-11-frames-aio:betafpv-air65-ii-frame",
+  "category": "frame",
+  "target": "BETAFPV Air65 II Brushless Whoop Frame (65 mm)",
+  "url": "https://www.studiosport.fr/chassis-air65-ii-brushless-whoop-betafpv-a32401.html",
+  "kind": "html",
+  "identity": {
+   "brand": "BETAFPV",
+   "model": "Air65 II"
+  },
+  "lot": "tinywhoop-1s-2026-11-frames-aio",
+  "store": "https://www.studiosport.fr"
+ },
+ {
+  "id": "W002",
+  "slug": "tinywhoop-1s-2026-11-frames-aio:betafpv-air65-ii-frame",
+  "category": "frame",
+  "target": "BETAFPV Air65 II Brushless Whoop Frame (65 mm)",
+  "url": "https://www.fpv24.com/de/betafpv/betafpv-air65-ii-whoop-quadcopter-frame-schwarz",
+  "kind": "html",
+  "identity": {
+   "brand": "BETAFPV",
+   "model": "Air65 II"
+  },
+  "lot": "tinywhoop-1s-2026-11-frames-aio",
+  "store": "https://www.fpv24.com"
+ },
+ {
+  "id": "W003",
+  "slug": "tinywhoop-1s-2026-11-frames-aio:betafpv-meteor75-pro-frame",
+  "category": "frame",
+  "target": "BETAFPV Meteor75 Pro Brushless Whoop Frame (75 mm, not the Pro II)",
+  "url": "https://www.studiosport.fr/chassis-meteor75-pro-betafpv-a26453.html",
+  "kind": "html",
+  "identity": {
+   "brand": "BETAFPV",
+   "model": "Meteor75 Pro"
+  },
+  "lot": "tinywhoop-1s-2026-11-frames-aio",
+  "store": "https://www.studiosport.fr"
+ },
+ {
+  "id": "W004",
+  "slug": "tinywhoop-1s-2026-11-frames-aio:happymodel-75mm-v4-whoop-frame",
+  "category": "frame",
+  "target": "Happymodel 75mm V4 whoop frame for Moblite7 / Mobula7 1S",
+  "url": "https://www.happymodel.cn/index.php/2022/01/18/75mm-v4-whoop-frame-for-moblite7-and-mobula7/",
+  "kind": "html",
+  "identity": {
+   "brand": "Happymodel",
+   "model": "75mm V4 Whoop Frame"
+  },
+  "lot": "tinywhoop-1s-2026-11-frames-aio",
+  "store": "https://www.happymodel.cn"
+ },
+ {
+  "id": "W005",
+  "slug": "tinywhoop-1s-2026-11-frames-aio:betafpv-matrix-1s-5in1-ii",
+  "category": "aio",
+  "target": "BETAFPV Matrix 1S 5IN1 II AIO board (FC + 12A ESC + ELRS 2.4G receiver + 5.8G VTX)",
+  "url": "https://www.studiosport.fr/controleur-de-vol-matrix-1s-5-en-1-betafpv-a34388.html",
+  "kind": "html",
+  "identity": {
+   "brand": "BETAFPV",
+   "model": "Matrix 1S 5IN1 II"
+  },
+  "lot": "tinywhoop-1s-2026-11-frames-aio",
+  "store": "https://www.studiosport.fr"
+ },
+ {
+  "id": "W006",
+  "slug": "tinywhoop-1s-2026-11-frames-aio:betafpv-matrix-1s-5in1-ii",
+  "category": "aio",
+  "target": "BETAFPV Matrix 1S 5IN1 II AIO board (FC + 12A ESC + ELRS 2.4G receiver + 5.8G VTX)",
+  "url": "https://www.fpv24.com/de/betafpv/betafpv-matrix-1s-flight-controller-5in1-v2-aio-elrs-solder-free",
+  "kind": "html",
+  "identity": {
+   "brand": "BETAFPV",
+   "model": "Matrix 1S 5IN1 II"
+  },
+  "lot": "tinywhoop-1s-2026-11-frames-aio",
+  "store": "https://www.fpv24.com"
+ },
+ {
+  "id": "W007",
+  "slug": "tinywhoop-1s-2026-11-frames-aio:betafpv-matrix-1s-3in1-hd-v1",
+  "category": "aio",
+  "target": "BETAFPV Matrix 1S 3in1 HD V1.0 AIO board (FC + ESC + ELRS receiver, no VTX)",
+  "url": "https://www.studiosport.fr/controleur-de-vol-matrix-1s-3-en-1-hd-v10-betafpv-a31886.html",
+  "kind": "html",
+  "identity": {
+   "brand": "BETAFPV",
+   "model": "Matrix 1S HD V1.0"
+  },
+  "lot": "tinywhoop-1s-2026-11-frames-aio",
+  "store": "https://www.studiosport.fr"
+ },
+ {
+  "id": "W008",
+  "slug": "tinywhoop-1s-2026-11-frames-aio:happymodel-crazybeeg473-v1",
+  "category": "aio",
+  "target": "Happymodel CrazybeeG473 V1.0 AIO 5-in-1 board (FC + ESC + ELRS 2.4G receiver + 5.8G OpenVTX)",
+  "url": "https://www.happymodel.cn/index.php/2025/08/12/crazyg473-v1-0-aio-5-in-1-flight-controller-built-in-uart-elrs-and-5-8g-openvtx/",
+  "kind": "html",
+  "identity": {
+   "brand": "Happymodel",
+   "model": "CrazybeeG473 V1.0"
+  },
+  "lot": "tinywhoop-1s-2026-11-frames-aio",
+  "store": "https://www.happymodel.cn"
+ }
+]

@@ -8,6 +8,7 @@ export const CATEGORY_LABELS: Record<ReviewCandidateCategory, string> = {
   frame: "Frame",
   "flight-controller": "Contrôleur de vol",
   esc: "ESC",
+  aio: "Carte AIO",
 };
 
 export const CANDIDATE_STATUS_LABELS: Record<ReviewCandidateStatus, string> = {

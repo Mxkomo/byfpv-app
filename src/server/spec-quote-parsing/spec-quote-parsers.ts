@@ -38,6 +38,20 @@ export const SPEC_QUOTE_FIELDS = [
   "continuousCurrentA",
   "burstCurrentA",
   "architecture",
+  // Tinywhoop segment (2026-11): frame ducts and class, 3-screw motor
+  // mount, battery plug and how it is attached, the elements integrated on
+  // an AIO board, a VTX sold with its camera.
+  "ductDiameterMm",
+  "frameClass",
+  "motorMountPatternMm",
+  "batteryConnector",
+  "batteryConnectorMounting",
+  "receiverProtocol",
+  "receiverFrequencyMhz",
+  "vtxFrequencyMhz",
+  "vtxOutputPowerMw",
+  "vtxAntenna",
+  "includesCamera",
 ] as const;
 
 export type SpecQuoteField = (typeof SPEC_QUOTE_FIELDS)[number];
@@ -119,6 +133,11 @@ function frequencyMentionsMhz(text: string): number[] {
   for (const match of withoutRanges.matchAll(/\b(\d+(?:\.\d+)?)\s*(ghz|mhz|g)\b/g)) {
     values.push(toMhz(num(match[1]!), match[2]!));
   }
+  // German compounds: "ELRS-2,4-GHz-Empfänger", "5,8-GHz-VTX" (GHz/MHz
+  // only: a bare "-g" may be a weight).
+  for (const match of withoutRanges.matchAll(/\b(\d+(?:\.\d+)?)-(ghz|mhz)\b/g)) {
+    values.push(toMhz(num(match[1]!), match[2]!));
+  }
   // "Frequency range(MHz):5500-6000" (unit in the label)
   if (/\(mhz\)|\bmhz\s*:/.test(text)) {
     for (const match of text.matchAll(/\b(\d{3,4})\s*(?:-|~)\s*(\d{3,4})\b/g)) {
@@ -153,6 +172,22 @@ function withoutWeights(text: string) {
     .split("\n")
     .map((line) => (WEIGHT_LINE.test(line) ? line.replace(/\b\d+(?:\.\d+)?\s*g\b(?!hz)/g, " ") : line))
     .join("\n");
+}
+
+// The receiver and the VTX of an AIO are told apart by their band: a
+// receiver is 2.4 GHz / 900 MHz, a VTX 5.8 GHz (or 1.3 GHz). A line stating
+// both ("ELRS 2.4GHz receiver and 5.8GHz VTX") gives each its own.
+const RECEIVER_BANDS_MHZ = [2400, 915, 868];
+const VTX_BANDS_MHZ = [5800, 1300];
+
+function parseFrequencyAmong(text: string, centers: readonly number[]): SpecQuoteParse {
+  const parsed = parseFrequency(text);
+  if (parsed.kind === "value") return centers.includes(parsed.value as number) ? parsed : NONE;
+  if (parsed.kind === "ambiguous") {
+    const kept = (parsed.values as Array<number | null>).filter((value): value is number => value !== null && centers.includes(value));
+    return parsed.values.some((value) => value === null) ? parsed : single(kept);
+  }
+  return NONE;
 }
 
 function parseFrequency(text: string): SpecQuoteParse {
@@ -377,13 +412,6 @@ function squareFromSingle(text: string): string[] {
   return out;
 }
 
-function parseMountPatterns(text: string, subject: RegExp, excluded?: RegExp): SpecQuoteParse {
-  if (!subject.test(text) || (excluded && excluded.test(text))) return NONE;
-  const patterns = patternsIn(text);
-  const values = patterns.length ? patterns : squareFromSingle(text);
-  const distinct = unique(values);
-  return distinct.length ? { kind: "value", value: distinct } : NONE;
-}
 
 function parseCameraWidths(text: string): SpecQuoteParse {
   if (!/\bcam(?:era)?\b|\bcaméra\b/.test(text)) return NONE;
@@ -410,7 +438,7 @@ function parseCameraWidths(text: string): SpecQuoteParse {
 function parseWheelbase(text: string): SpecQuoteParse {
   const values: number[] = [];
   const withoutNotes = text.replace(/\([^)]*\)/g, " ");
-  const label = /\b(?:wheelbase|empattement|diagonal)\b/.exec(withoutNotes);
+  const label = /\b(?:wheelbase|empattement|diagonal|radstand)\b/.exec(withoutNotes);
   if (label) {
     // Every distance written after the label counts: "223mm / 226mm" is two
     // configurations, hence ambiguous.
@@ -428,7 +456,7 @@ function parseWheelbase(text: string): SpecQuoteParse {
 function parseFrameWeight(text: string): SpecQuoteParse {
   // Tolerances ("± 10g", "+/- 5g") are removed first.
   const cleaned = text.replace(/(?:±|\+\s*\/\s*-|\+-)\s*\d+(?:\.\d+)?\s*(?:g|grams?)\b/g, " ");
-  if (!/\bweight\b|\bpoids\b/.test(cleaned)) return NONE;
+  if (!/\bweight\b|\bpoids\b|\bgewicht\b/.test(cleaned)) return NONE;
   const values = [...cleaned.matchAll(/\b(\d{1,4}(?:\.\d+)?)\s*(?:g|grams?|grammes?)\b/g)].map((match) => num(match[1]!));
   return single(values.filter((value) => value > 0));
 }
@@ -457,18 +485,25 @@ function parsePropSize(text: string): SpecQuoteParse {
 
 // ---------------------------------------------------------- electronics
 
+// Whoop AIO boards use the G473 (BETAFPV Matrix 1S, Happymodel CrazyG473)
+// and the Artery AT32F435 (NewBeeDrone, Hummingbird).
+const KNOWN_MCUS = ["F405", "F411", "F722", "F745", "H743", "G473", "AT32F435"];
+
 function parseMcu(text: string): SpecQuoteParse {
-  const found = [...text.matchAll(/(?:\b|stm32|at32)(f405|f411|f722|f745|h743|h7a3|g473)/g)].map((match) =>
-    match[1]!.toUpperCase(),
+  const found = [...text.matchAll(/(?:\b|stm32|(at32))(f405|f411|f722|f745|h743|h7a3|g473|f435)/g)].map((match) =>
+    match[2] === "f435" ? (match[1] ? "AT32F435" : "F435") : match[2]!.toUpperCase(),
   );
-  const known = found.filter((value) => ["F405", "F411", "F722", "H743"].includes(value));
+  const known = found.filter((value) => KNOWN_MCUS.includes(value));
   return known.length === found.length ? single(known) : { kind: "ambiguous", values: unique(found) };
 }
 
+// Every gyro named on the line, known or not ("ICM42688P or LSM6DSV16X" is
+// two possible gyros, never the first one), written with or without
+// hyphens and spaces ("ICM-42688-P", "Gyroscope ICM42688P").
 function parseGyro(text: string): SpecQuoteParse {
-  const compact = text.replace(/(?<=[a-z0-9])[\s-](?=[a-z0-9])/g, "");
+  const joined = text.replace(/\b(icm|bmi|mpu)\s*-?\s*(\d{3,5})(?:\s*-?\s*(p)\b)?/g, (_, family: string, digits: string, p?: string) => `${family}${digits}${p ?? ""}`);
   const found: string[] = [];
-  for (const match of compact.matchAll(/\b(icm42688p?|icm42605|bmi270|bmi088|mpu6000|mpu6500)\b/g)) {
+  for (const match of joined.matchAll(/\b(icm\d{5}p?|bmi\d{3}|mpu\d{4}|lsm6[a-z0-9]+|qmi\d{4}[a-z0-9]*)\b/g)) {
     found.push(match[1]!.toUpperCase());
   }
   return single(found);
@@ -498,13 +533,32 @@ function cellRanges(text: string) {
   return ranges;
 }
 
+// A single cell count is the input range only on a line that says it is
+// the board's supply ("Input voltage: 1S", "Power supply: 1S LiPo") — a
+// whoop AIO takes 1S and nothing else. "Rated Voltage(Lipo): 6S" (a motor)
+// is not an input range.
+// French and German retailer sheets: "Alimentation 1S uniquement",
+// "Stromeingang: Nur 1S".
+const CELL_SUPPLY_LABEL =
+  /\binput\b|\bsupply\b|\bsupport(?:s|ed)?\b|\bpower(?:ed)?\s+(?:by|input|source)\b|\bbattery\b|\balimentation\b|\bentrée\b|eingang\b|\bversorgung\b/;
+
 function parseCells(text: string, part: "min" | "max"): SpecQuoteParse {
-  return single(cellRanges(text).map((range) => range[part]));
+  const ranges = cellRanges(text);
+  if (ranges.length) return single(ranges.map((range) => range[part]));
+  if (!CELL_SUPPLY_LABEL.test(text) || /\brated\b/.test(text)) return NONE;
+  const counts = [...text.matchAll(/\b(\d{1,2})\s*s\b/g)].map((match) => num(match[1]!)).filter((value) => value >= 1 && value <= 14);
+  return single(counts);
 }
+
+// Burst current words, English, French and German ("18 A crête", "18A en
+// pic", "18 A Spitze").
+const BURST_WORD = String.raw`(?:burst|peak|spitze|spitzenstrom|crête|pointe|(?:en\s+)?pic)`;
 
 function parseContinuousCurrent(text: string): SpecQuoteParse {
   if (/\b(?:all\s+channels|total|combined)\b/.test(text)) return NONE;
-  const cleaned = text.replace(/\b(?:burst|peak|max(?:imum)?)\b[^,;]*?\b\d{1,3}\s*a\b/g, " ").replace(/\b\d{1,3}\s*a\s*(?:burst|peak)\b/g, " ");
+  const cleaned = text
+    .replace(/\b(?:burst|peak|max(?:imum)?)\b[^,;]*?\b\d{1,3}\s*a\b/g, " ")
+    .replace(new RegExp(String.raw`\b\d{1,3}\s*a\s*${BURST_WORD}(?![a-z])`, "g"), " ");
   if (/\bbec\b/.test(cleaned)) return NONE;
   const values = [...cleaned.matchAll(/\b(\d{1,3})\s*a\b/g)].map((match) => num(match[1]!));
   return single(values);
@@ -514,7 +568,7 @@ function parseBurstCurrent(text: string): SpecQuoteParse {
   if (/\b(?:all\s+channels|total|combined)\b/.test(text)) return NONE;
   const values: number[] = [];
   for (const match of text.matchAll(/\b(?:burst|peak)\b(?:\s*current)?\s*:?\s*(\d{1,3})\s*(?:a\b|\()/g)) values.push(num(match[1]!));
-  for (const match of text.matchAll(/\b(\d{1,3})\s*a\s*(?:burst|peak)\b/g)) values.push(num(match[1]!));
+  for (const match of text.matchAll(new RegExp(String.raw`\b(\d{1,3})\s*a\s*${BURST_WORD}(?![a-z])`, "g"))) values.push(num(match[1]!));
   return single(values);
 }
 
@@ -524,6 +578,181 @@ function parseArchitecture(text: string): SpecQuoteParse {
   if (/\bsingle\b|\bindividual\b/.test(text)) found.push("single");
   return single(found);
 }
+
+// ------------------------------------------------------------ tinywhoop
+
+// 3-screw whoop motor mount: "3-M1.4-6.6mm" (BETAFPV), "3xM1.4@6.6",
+// "3 x M1.4 6.6mm", "Φ6.6mm (3*M1.4)". Same canonical form as the
+// compatibility engine (normalizeThreeScrewMountPattern): "3xm1.4@6.6".
+function threeScrewPatterns(text: string): string[] {
+  const out: string[] = [];
+  // "3 × M1.4 (Ø 6,6 mm Lochkreis)" (fpv24.com) too.
+  for (const match of text.matchAll(/\b3\s*(?:-|x)?\s*m(\d(?:\.\d)?)\s*(?:-|@|x|\s)\s*\(?\s*(?:φ|ø)?\s*(\d{1,2}(?:\.\d{1,2})?)\s*mm\b/g)) {
+    out.push(`3xm${num(match[1]!)}@${num(match[2]!)}`);
+  }
+  for (const match of text.matchAll(/(?:φ|ø)\s*(\d{1,2}(?:\.\d{1,2})?)\s*mm\s*\(?\s*3\s*(?:-|x)\s*m(\d(?:\.\d)?)\b/g)) {
+    out.push(`3xm${num(match[2]!)}@${num(match[1]!)}`);
+  }
+  return out;
+}
+
+// Motor side: one mounting pattern ("Mounting holes: 3-M1.4-6.6mm",
+// "Mounting pattern: 9x9mm").
+function parseMotorMountPattern(text: string): SpecQuoteParse {
+  const threeScrew = threeScrewPatterns(text);
+  if (threeScrew.length) return single(threeScrew);
+  if (!/\bmount|\bhole|\bscrew|\bpattern/.test(text)) return NONE;
+  return single(patternsIn(text));
+}
+
+// The propeller size a ducted frame is made for, in mm: "Propeller: 31mm",
+// "for 40mm propellers", "Duct: 40mm". A size in inches is not converted
+// (1.2" is sold for 31 mm ducts): only a stated millimetre value counts.
+const DUCT_WORD = String.raw`(?:prop(?:eller)?s?|ducts?|hélices?|conduits?)`;
+
+function parseDuctDiameter(text: string): SpecQuoteParse {
+  const values: number[] = [];
+  // "Hélices conseillées Bipales ou tripales de 45 mm" (studiosport.fr).
+  for (const match of text.matchAll(new RegExp(String.raw`\b${DUCT_WORD}\b[^.;,]{0,40}?\b(\d{2}(?:\.\d)?)\s*mm\b`, "g"))) {
+    values.push(num(match[1]!));
+  }
+  for (const match of text.matchAll(new RegExp(String.raw`\b(\d{2}(?:\.\d)?)\s*mm\s*(?:[a-z-]+\s+){0,2}${DUCT_WORD}\b`, "g"))) {
+    values.push(num(match[1]!));
+  }
+  return single(values.filter((value) => value >= 20 && value <= 60));
+}
+
+// "tinywhoop-65" / "tinywhoop-75": a whoop frame of 65 or 75 mm, as stated
+// on the line ("65mm brushless whoop frame", "Wheelbase: 75mm"). A model
+// name ("Air65", "Meteor75") is not a stated size.
+function parseFrameClass(text: string): SpecQuoteParse {
+  const wheelbase = /\b(?:wheelbase|empattement|radstand)\b/.test(text);
+  // "whoop" inside a word too: "Tinywhoop de 75mm".
+  if (!wheelbase && !/whoop/.test(text)) return NONE;
+  const sizes = [...text.matchAll(/(?<![a-z\d.])(\d{2,3}(?:\.\d)?)\s*mm\b/g)].map((match) => num(match[1]!));
+  if (!sizes.length) return NONE;
+  const classes = sizes.map((size) => (size === 65 ? "tinywhoop-65" : size === 75 ? "tinywhoop-75" : null));
+  if (classes.some((value) => value === null)) {
+    // Another size on a wheelbase line: not a whoop class (or two sizes).
+    return wheelbase || classes.every((value) => value === null) ? NONE : { kind: "ambiguous", values: unique(sizes) };
+  }
+  return single(classes);
+}
+
+// Battery plugs, in the engine's spelling (battery-connector.ts).
+const BATTERY_CONNECTOR_PATTERNS: Array<[string, RegExp]> = [
+  ["BT2.0", /\bbt\s*-?\s*2(?:\.0)?\b/g],
+  ["PH2.0", /\b(?:jst\s*-?\s*)?ph\s*-?\s*2(?:\.0)?\b/g],
+  ["EM2.0", /\bem\s*-?\s*2(?:\.0)?\b/g],
+  ["A30", /\ba30\b/g],
+  ["NX69", /\bnx\s*-?\s*69\b/g],
+  ["GNB27", /\bgnb\s*-?\s*27\b/g],
+  ["XT30", /\bxt\s*-?\s*30(?:h|u|pw)?\b/g],
+  ["XT60", /\bxt\s*-?\s*60(?:h|u|pw)?\b/g],
+];
+
+function parseBatteryConnector(text: string): SpecQuoteParse {
+  const found: string[] = [];
+  for (const [value, pattern] of BATTERY_CONNECTOR_PATTERNS) {
+    if (pattern.test(text)) found.push(value);
+    pattern.lastIndex = 0;
+  }
+  return single(found);
+}
+
+// How the plug is attached (power-connector-mounting.ts): "pigtail" — at
+// the end of a lead soldered to the board, replaceable; "board" — a socket
+// of the board itself. Read only on a line about the battery plug.
+function parseBatteryConnectorMounting(text: string): SpecQuoteParse {
+  const aboutPlug =
+    BATTERY_CONNECTOR_PATTERNS.some(([, pattern]) => {
+      const hit = pattern.test(text);
+      pattern.lastIndex = 0;
+      return hit;
+    }) || /\b(?:battery|power)\s+(?:connector|plug|lead|cable|wire|socket|port)\b/.test(text);
+  if (!aboutPlug) return NONE;
+  const found: string[] = [];
+  if (/\bpigtails?\b|\b(?:power|battery)\s+(?:lead|cable|wire)s?\b|\bsoldered\s+(?:on\s+)?(?:lead|cable|wire)\b|\b(?:lead|cable|wire)\s+with\b|\bcâble\b|\bkabel\b/.test(text)) found.push("pigtail");
+  if (/\bon\s*-?\s*board\b|\bboard\s*-?\s*mounted\b|\bsocket\b|\b(?:integrated|built\s*-?\s*in)\s+(?:battery\s+)?(?:connector|plug|port|socket|bt\s*-?\s*2|ph\s*-?\s*2|a30)\b/.test(text)) found.push("board");
+  return single(found);
+}
+
+// Protocol of a receiver integrated on an AIO, in the catalog's spelling
+// ("ELRS", "FrSky", "Crossfire"…). CRSF is a serial protocol used by ELRS
+// receivers too: never read as Crossfire.
+function parseReceiverProtocol(text: string): SpecQuoteParse {
+  const found: string[] = [];
+  if (/\belrs\b|\bexpress\s*-?\s*lrs\b/.test(text)) found.push("ELRS");
+  if (/\bfrsky\b|\baccst\b|\baccess\b(?=.*\b(?:receiver|rx|protocol)\b)/.test(text)) found.push("FrSky");
+  if (/\bcrossfire\b/.test(text)) found.push("Crossfire");
+  if (/\btracer\b/.test(text)) found.push("Tracer");
+  if (/\bghost\b/.test(text)) found.push("Ghost");
+  if (/\bdsm(?:x|2)\b|\bspektrum\b/.test(text)) found.push("DSMX");
+  if (/\bflysky\b|\bafhds\b/.test(text)) found.push("Flysky");
+  return single(found);
+}
+
+// Antenna of a VTX integrated on an AIO: a connector (u.fl, mmcx…) or an
+// antenna soldered to the board ("soldered").
+function parseVtxAntenna(text: string): SpecQuoteParse {
+  if (!/\bantenna\b|\bantenne\b/.test(text)) return NONE;
+  const connector = parseConnector(text);
+  const found: string[] = connector.kind === "value" ? [connector.value as string] : connector.kind === "ambiguous" ? (connector.values as string[]) : [];
+  if (/\b(?:pre\s*-?)?soldered\b|\bwelded\b|\bsoudée?s?\b/.test(text)) found.push("soldered");
+  return single(found);
+}
+
+// A VTX sold with its camera (BETAFPV M03 + C03 kits, VTX/camera AIO):
+// true; a line saying the camera is not included: false.
+function parseIncludesCamera(text: string): SpecQuoteParse {
+  const found: boolean[] = [];
+  if (
+    /\b(?:camera|cam)\s*(?:\+|&|and|with)\s*(?:[\w.-]+\s+){0,2}(?:vtx|video transmitter)\b|\b(?:vtx|video transmitter)\s*(?:\+|&|and|with)\s*(?:[\w.-]+\s+){0,2}(?:camera|cam)\b|\b(?:built\s*-?\s*in|integrated)\s+(?:fpv\s+)?camera\b|\bvtx\s+camera\b|\bcamera\s+vtx\b/.test(
+      text,
+    )
+  ) {
+    found.push(true);
+  }
+  if (/\b(?:no|without|excluding|excludes?)\s+(?:the\s+|a\s+)?camera\b|\bcamera\s+(?:is\s+)?(?:not\s+included|sold\s+separately)\b/.test(text)) found.push(false);
+  return single(found);
+}
+
+// The part of a line that is about one subject, when the line names
+// several ("moteurs 0603, 0702 et 0802, ainsi que les contrôleurs de vol
+// tout-en-un en 25.5 x 25.5 mm": the pattern belongs to the FC). With only
+// this subject named, the whole line; with several, each value belongs to
+// the subject named just before it, and a value before any subject makes
+// the line unreadable (null).
+function ownedSegments(text: string, own: RegExp, others: readonly RegExp[]): string | null {
+  const marks = [
+    ...[...text.matchAll(new RegExp(own.source, "g"))].map((match) => ({ at: match.index!, mine: true })),
+    ...others.flatMap((other) => [...text.matchAll(new RegExp(other.source, "g"))].map((match) => ({ at: match.index!, mine: false }))),
+  ].sort((a, b) => a.at - b.at);
+  if (!marks.some((mark) => mark.mine)) return "";
+  if (marks.every((mark) => mark.mine)) return text;
+  if (/\d/.test(text.slice(0, marks[0]!.at))) return null;
+  return marks
+    .map((mark, index) => (mark.mine ? text.slice(mark.at, marks[index + 1]?.at ?? text.length) : ""))
+    .join(" ");
+}
+
+function parseOwnedMountPatterns(text: string, own: RegExp, others: readonly RegExp[]): SpecQuoteParse {
+  const segment = ownedSegments(text, own, others);
+  if (segment === null) return { kind: "ambiguous", values: [] };
+  if (!segment) return NONE;
+  const threeScrew = own === MOTOR_SUBJECT ? threeScrewPatterns(segment) : [];
+  const squares = patternsIn(segment);
+  const values = unique([...threeScrew, ...(squares.length || threeScrew.length ? squares : squareFromSingle(segment))]);
+  return values.length ? { kind: "value", value: values } : NONE;
+}
+
+const OTHER_MOUNT_SUBJECT = /\bvtx\b|\bcam(?:era)?\b|\bcaméra\b|\bkamera\b/;
+
+// Subjects of a frame's mounting lines, English, French and German
+// ("Motorbefestigung", "contrôleurs de vol tout-en-un en 25.5 x 25.5 mm",
+// "Flight Controller Montage").
+const MOTOR_SUBJECT = /\bmotors?\b|\bmoteurs?\b|\bmotorbefestigung\b|\bmotorhalterung\b/;
+const STACK_SUBJECT = /\bfc\b|\bstack\b|flight\s*controller|\baio\b|\bcontrôleurs?\s+de\s+vol\b|\bflugregler\b|\bflugsteuerung\b/;
 
 // ------------------------------------------------------------------- entry
 
@@ -557,9 +786,10 @@ export function parseSpecQuote(field: SpecQuoteField, quote: string): SpecQuoteP
     case "wheelbaseMm":
       return parseWheelbase(text);
     case "motorMountPatternsMm":
-      return parseMountPatterns(text, /\bmotors?\b|\bmoteurs?\b/);
+      // A whoop frame's 3-screw motor mount too ("Motor mounting: 3-M1.4-6.6mm").
+      return parseOwnedMountPatterns(text, MOTOR_SUBJECT, [STACK_SUBJECT, OTHER_MOUNT_SUBJECT]);
     case "stackMountPatternsMm":
-      return parseMountPatterns(text, /\bfc\b|\bstack\b|flight\s*controller|\baio\b/, /\bvtx\b|\bcamera\b|\bmotors?\b/);
+      return parseOwnedMountPatterns(text, STACK_SUBJECT, [MOTOR_SUBJECT, OTHER_MOUNT_SUBJECT]);
     case "cameraWidthsMm":
       return parseCameraWidths(text);
     case "frameWeightGrams":
@@ -582,5 +812,27 @@ export function parseSpecQuote(field: SpecQuoteField, quote: string): SpecQuoteP
       return parseBurstCurrent(text);
     case "architecture":
       return parseArchitecture(text);
+    case "ductDiameterMm":
+      return parseDuctDiameter(text);
+    case "frameClass":
+      return parseFrameClass(text);
+    case "motorMountPatternMm":
+      return parseMotorMountPattern(text);
+    case "batteryConnector":
+      return parseBatteryConnector(text);
+    case "batteryConnectorMounting":
+      return parseBatteryConnectorMounting(text);
+    case "receiverProtocol":
+      return parseReceiverProtocol(text);
+    case "receiverFrequencyMhz":
+      return parseFrequencyAmong(text, RECEIVER_BANDS_MHZ);
+    case "vtxFrequencyMhz":
+      return parseFrequencyAmong(text, VTX_BANDS_MHZ);
+    case "vtxOutputPowerMw":
+      return parseOutputPower(text);
+    case "vtxAntenna":
+      return parseVtxAntenna(text);
+    case "includesCamera":
+      return parseIncludesCamera(text);
   }
 }

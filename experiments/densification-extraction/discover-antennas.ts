@@ -18,6 +18,8 @@ import { isLocalProductIngestionDatabase, loadProductIngestionDatabaseConfig } f
 import { htmlToText } from "../../src/server/source-pages/html-text";
 import { normalizeQuote, parseSpecQuote, type FrequencyRangeMhz } from "../../src/server/spec-quote-parsing/spec-quote-parsers";
 import { catalogAntennaIdentity, findCatalogDuplicate, type CatalogAntennaIdentity } from "../../src/server/review-candidate-publication/catalog-duplicates";
+import type { TargetIdentity } from "../../src/server/spec-quote-verification/attribution-guards";
+import type { EvalCategory } from "../../src/server/spec-quote-verification/fields";
 import { FetchRefusedError, politeFetch } from "./fetcher";
 import { shortModel } from "./short-model";
 
@@ -44,17 +46,21 @@ type ShopifyProduct = {
   variants: Array<{ title: string; available?: boolean }>;
 };
 
+// One source page of a real lot (lots/<lot>.json). Sources sharing a slug
+// are one component (several pages, one candidate fiche). The antenna lot
+// is built here from Shopify feeds; the tinywhoop lots are written by hand
+// from the sources the terms audit allows (terms-audit.ts).
 export type LotSource = {
   id: string;
   slug: string;
-  category: "video-antenna";
+  category: EvalCategory;
   target: string;
   url: string;
-  kind: "shopify";
-  identity: { brand: string; model: string; variant: { connector: string; polarization?: string } };
+  kind: "shopify" | "html";
+  identity: TargetIdentity;
   lot: string;
   store: string;
-  variantTitles: string[];
+  variantTitles?: string[];
 };
 
 const NOT_A_VIDEO_ANTENNA =

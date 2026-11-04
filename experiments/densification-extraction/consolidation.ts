@@ -27,10 +27,13 @@ import { sameValue, type EvalCategory } from "../../src/server/spec-quote-verifi
 export const COMPATIBILITY_FIELDS: Record<EvalCategory, string[]> = {
   "video-antenna": ["frequencyRangeMhz", "connector"],
   "video-transmitter": ["videoSystem", "frequencyMhz", "connector"],
-  frame: ["supportedPropSizeIn", "motorMountPatternsMm", "cameraWidthsMm"],
-  motor: [],
+  // stackMountPatternsMm: read by the frame ↔ FC/stack/AIO mount rule
+  // (2026-10-28); ductDiameterMm by the duct ↔ propeller rule.
+  frame: ["supportedPropSizeIn", "motorMountPatternsMm", "cameraWidthsMm", "stackMountPatternsMm", "ductDiameterMm"],
+  motor: ["motorMountPatternMm", "shaftDiameterMm"],
   "flight-controller": ["mountingPatternMm", "inputCellMin", "inputCellMax"],
   esc: ["inputCellMin", "inputCellMax"],
+  aio: ["mountingPatternMm", "inputCellMin", "inputCellMax", "batteryConnector", "receiverProtocol", "vtxFrequencyMhz", "vtxAntenna"],
 };
 
 // Official domains per brand (lower-case brand → hosts).
@@ -53,6 +56,12 @@ const MANUFACTURER_DOMAINS: Record<string, string[]> = {
   speedybee: ["www.speedybee.com"],
   emax: ["emaxmodel.com"],
   "t-motor": ["store.tmotor.com"],
+  happymodel: ["www.happymodel.cn"],
+  newbeedrone: ["newbeedrone.com"],
+  rcinpower: ["rcinpower.com"],
+  hqprop: ["www.hqprop.com"],
+  runcam: ["www.runcam.com"],
+  tattu: ["www.genstattu.com"],
 };
 
 export type FieldStatus = "proved-manufacturer" | "proved-2-sources" | "proved-1" | "conflict" | "missing";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { VerifiableDocument } from "./verifiable-document";
-import { pageMentionedValues, verifyClaim } from "./verifier";
+import { pageMentionedValues, selectParsers, verifyClaim } from "./verifier";
 
 function doc(text: string, variants: string[] = []): VerifiableDocument {
   return {
@@ -23,6 +23,30 @@ describe("verifyClaim", () => {
         strict: true,
       }),
     ).toEqual({ accepted: true, value: 1750 });
+  });
+
+  it("refuses a board mount outside the plausible sizes (manufacturer typo, Happymodel CrazybeeG473 page)", () => {
+    selectParsers("quote");
+    const text = "Battery connector: A30\nMounting hole size: 5mm x 25.5mm\nWeight: 3.8g without pigtail and vtx antenna";
+    expect(
+      verifyClaim({
+        category: "aio",
+        claim: { field: "mountingPatternMm", value: { widthMm: 5, heightMm: 25.5 }, quote: "Mounting hole size: 5mm x 25.5mm" },
+        doc: doc(text),
+        targetVariant: null,
+        strict: true,
+      }),
+    ).toMatchObject({ accepted: false, reason: "out-of-bounds" });
+    expect(
+      verifyClaim({
+        category: "aio",
+        claim: { field: "batteryConnector", value: "A30", quote: "Battery connector: A30" },
+        doc: doc(text),
+        targetVariant: null,
+        strict: true,
+      }),
+    ).toEqual({ accepted: true, value: "A30" });
+    selectParsers("legacy");
   });
 
   it("rejects a quote that is not in the downloaded text", () => {

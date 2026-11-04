@@ -15,7 +15,10 @@ import { parseSpecQuote } from "../../src/server/spec-quote-parsing/spec-quote-p
 import type { SourceDocument } from "./documents";
 import { CATEGORY_FIELDS, type EvalCategory, type FieldDef } from "../../src/server/spec-quote-verification/fields";
 
-export const PROMPT_VERSION = "extract-v3";
+// extract-v4 (2026-11-04): same system prompt; new fields and categories of
+// the tinywhoop segment (AIO board, duct, frame class, 3-screw mount,
+// battery plug, VTX camera) in the field list.
+export const PROMPT_VERSION = "extract-v4";
 
 export const SYSTEM_PROMPT = `You extract technical specifications of ONE FPV drone component from the text of a downloaded web page.
 
@@ -38,6 +41,10 @@ function valueSchema(def: FieldDef): Record<string, unknown> {
       return { anyOf: [{ type: "array", items: { type: "string" } }, { type: "null" }] };
     case "number[]":
       return { anyOf: [{ type: "array", items: { type: "number" } }, { type: "null" }] };
+    case "boolean":
+      return { type: ["boolean", "null"] };
+    case "pattern":
+      return { type: ["string", "null"] };
     case "range":
       return {
         anyOf: [

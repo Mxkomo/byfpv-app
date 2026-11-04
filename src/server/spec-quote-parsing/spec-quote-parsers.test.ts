@@ -193,6 +193,106 @@ describe("parseSpecQuote: refuses what is not the field", () => {
     ["frameFormat", "DC and wide X shapes", NONE],
     ["inputCellMin", "Rated Voltage(Lipo): 6S", NONE],
     ["statorDiameterMm", "1750KV", NONE],
-    ["mcu", "STM32G473", AMBIGUOUS],
+    // An MCU outside the known list stays unresolved (H7A3).
+    ["mcu", "STM32H7A3", AMBIGUOUS],
+  ])("%s ← %s", (...testCase) => check(testCase));
+});
+
+// Tinywhoop segment (lot tinywhoop-1s-2026-11): quotes copied from the pages
+// collected on 2026-11-04 — studiosport.fr (FR), fpv24.com (DE),
+// happymodel.cn (EN).
+describe("parseSpecQuote: tinywhoop frames and AIO boards", () => {
+  it.each<Case>([
+    // Frames
+    ["ductDiameterMm", "Max propeller: 40mm", 40],
+    ["ductDiameterMm", "Adaptés pour les hélices de 45mm", 45],
+    ["ductDiameterMm", "Hélices conseillées Bipales ou tripales de 45 mm", 45],
+    ["frameClass", "Radstand: 65 mm", "tinywhoop-65"],
+    ["frameClass", "Wheelbase: 75mm", "tinywhoop-75"],
+    ["frameClass", "Forme du châssis Tinywhoop de 75mm", "tinywhoop-75"],
+    ["motorMountPatternsMm", "Motorbefestigung: 3 × M1.4 (Ø 6,6 mm Lochkreis)", ["3xm1.4@6.6"]],
+    ["motorMountPatternsMm", "Motor mounting: 3-M1.4-6.6mm", ["3xm1.4@6.6"]],
+    ["stackMountPatternsMm", "Flight Controller Montage: 25,5 × 25,5 mm", ["25.5x25.5"]],
+    ["stackMountPatternsMm", "ainsi que les contrôleurs de vol tout-en-un en 25.5 x 25.5 mm", ["25.5x25.5"]],
+    ["frameWeightGrams", "Gewicht: 2,65 g", 2.65],
+    ["wheelbaseMm", "Radstand: 65 mm", 65],
+    // AIO boards
+    ["mountingPatternMm", "Befestigungslochabstand: 26 mm x 26 mm", { widthMm: 26, heightMm: 26 }],
+    ["mountingPatternMm", "Trous de montage 25.5 mm x 25.5 mm (format croix)", { widthMm: 25.5, heightMm: 25.5 }],
+    // Happymodel CrazyG473 page: a typo of the manufacturer, read as
+    // written — the reviewer must catch it (lot report).
+    ["mountingPatternMm", "Mounting hole size: 5mm x 25.5mm", { widthMm: 5, heightMm: 25.5 }],
+    ["inputCellMin", "Stromeingang: Nur 1S", 1],
+    ["inputCellMax", "Stromeingang: Nur 1S", 1],
+    ["inputCellMax", "Alimentation 1S uniquement (via connecteur BT2.0)", 1],
+    ["inputCellMin", "Power input: 1S Only", 1],
+    ["mcu", "MCU: STM32G473CEU6", "G473"],
+    ["mcu", "Processeur STM32G473CEU6", "G473"],
+    ["continuousCurrentA", "Stromstärke: 12 A Dauer, 18 A Spitze", 12],
+    ["continuousCurrentA", "ESC Intégré, 12 A continu / 18 A crête", 12],
+    ["continuousCurrentA", "ESC 12A continu, 18A en pic", 12],
+    ["continuousCurrentA", "Current: 5A continuous, 6A peak", 5],
+    ["burstCurrentA", "Stromstärke: 12 A Dauer, 18 A Spitze", 18],
+    ["burstCurrentA", "ESC Intégré, 12 A continu / 18 A crête", 18],
+    ["batteryConnector", "Akkuanschluss: BT2.0", "BT2.0"],
+    ["batteryConnector", "Battery connector: A30", "A30"],
+    ["batteryConnectorMounting", "et la version avec soudure (solder-required) à 3,76 g, fournie avec connecteurs JST 1,25 mm plaqués or et câble BT2.0", "pigtail"],
+    ["receiverProtocol", "RX: Serielles ELRS 2,4 GHz (V3.4.3)", "ELRS"],
+    ["receiverProtocol", "Récepteur ExpressLRS 2,4 GHz V3.4.3", "ELRS"],
+    ["receiverFrequencyMhz", "RX: Serial ELRS 2.4GHz", 2400],
+    ["vtxFrequencyMhz", "OPENVTX: 5.8GHz 48 channels, Max. 400mW", 5800],
+    ["vtxOutputPowerMw", "OPENVTX: 5.8GHz 48 channels, Max. 400mW", 400],
+    ["vtxOutputPowerMw", "Autres spécifications VTX 5,8 GHz 48 canaux 25 / 100 / 200 / 400 mW / PIT", 400],
+    ["vtxAntenna", "Antenna port: IPEX1/U.FL", "u.fl"],
+    // A line naming motors AND the FC: the pattern after the FC is the FC's.
+    ["stackMountPatternsMm", "Ce châssis accepte la majorité des moteurs 0603, 0702 et 0802 , ainsi que les contrôleurs de vol tout-en-un en 25.5 x 25.5 mm", ["25.5x25.5"]],
+    // Receiver and VTX bands on one line, each field its own band.
+    ["receiverFrequencyMhz", "All-in-One-Integration: Vereint FC, ESC, OSD, seriellen ELRS-2,4-GHz-Empfänger und einen 5,8-GHz-400-mW-VTX in einer einzigen, kompakten Einheit.", 2400],
+    ["vtxFrequencyMhz", "All-in-One-Integration: Vereint FC, ESC, OSD, seriellen ELRS-2,4-GHz-Empfänger und einen 5,8-GHz-400-mW-VTX in einer einzigen, kompakten Einheit.", 5800],
+    ["gyro", "Gyroscope ICM42688P", "ICM42688P"],
+  ])("%s ← %s", (...testCase) => check(testCase));
+
+  it.each<Case>([
+    // A model name is not a stated size; a motor-to-motor distance is not
+    // a whoop class.
+    ["frameClass", "New 75mm v4 frame for Moblite7 Mobula7/Mobula7HD 1S", NONE],
+    ["frameClass", "Distance moteur à moteur 80.8 mm", NONE],
+    // A propeller product in a "bought with" list is not the frame's duct.
+    ["ductDiameterMm", "Gemfan 31mm 1219S-3 3-Blatt Propeller Werdna Green (4CW+4CCW)", NONE],
+    ["inputCellMin", "Rated Voltage(Lipo): 6S", NONE],
+    // Several board versions: not one gyro.
+    ["gyro", "Gyroskop: ICM42688P / ICM42622 / BMI270 / LSM6DSK320X", AMBIGUOUS],
+    // Power levels without a unit, an impedance, a receiver wire antenna.
+    ["vtxOutputPowerMw", "Output power: PIT/10/25/100/400", NONE],
+    ["vtxAntenna", "Antennenanschluss: 50 Ω", NONE],
+    ["vtxAntenna", "RX antenna: Enameled copper wire 31mm length", NONE],
+    // "pigtail" without the battery plug on the line.
+    ["batteryConnectorMounting", "Weight: 3.8g without pigtail and vtx antenna", NONE],
+    // ... and is never a motor mount.
+    ["motorMountPatternsMm", "Ce châssis accepte la majorité des moteurs 0603, 0702 et 0802 , ainsi que les contrôleurs de vol tout-en-un en 25.5 x 25.5 mm", NONE],
+    // Two possible gyros (the board changed during production).
+    ["gyro", "Gyro: ICM42688P or LSM6DSV16X", AMBIGUOUS],
+    // A 5.8 GHz antenna is not the receiver's band.
+    ["receiverFrequencyMhz", "1 x Antenne 5,8 GHz", NONE],
+  ])("%s ← %s", (...testCase) => check(testCase));
+});
+
+// Constructed forms (no page of the first lot states them): the camera of a
+// VTX combo, a motor's own 3-screw mount, a plug soldered on the board.
+describe("parseSpecQuote: tinywhoop forms of the later lots", () => {
+  it.each<Case>([
+    ["includesCamera", "M03 VTX + C03 camera combo", true],
+    ["includesCamera", "VTX with built-in camera", true],
+    ["includesCamera", "Camera not included", false],
+    ["includesCamera", "VTX + camera, camera sold separately", AMBIGUOUS],
+    ["motorMountPatternMm", "Mounting holes: 3-M1.4-6.6mm", "3xm1.4@6.6"],
+    ["motorMountPatternMm", "Mounting pattern: 9x9mm", "9x9"],
+    ["motorMountPatternMm", "Weight: 1.9g", NONE],
+    ["batteryConnectorMounting", "On-board BT2.0 socket", "board"],
+    ["batteryConnectorMounting", "BT2.0 pigtail", "pigtail"],
+    ["batteryConnector", "BT2.0 / PH2.0", AMBIGUOUS],
+    ["vtxAntenna", "Antenna: pre-soldered dipole", "soldered"],
+    ["receiverProtocol", "Built-in SPI FrSky receiver", "FrSky"],
+    ["receiverProtocol", "CRSF protocol", NONE],
   ])("%s ← %s", (...testCase) => check(testCase));
 });
