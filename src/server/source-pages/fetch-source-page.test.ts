@@ -82,6 +82,12 @@ describe("fetchSourcePage", () => {
     expect(web.calls).toHaveLength(1);
   });
 
+  it("never contacts a domain excluded by its terms of use, not even its robots.txt", async () => {
+    const web = fakeWeb({});
+    await expect(createSourcePageFetcher(web.deps)("https://betafpv.com/products/air65-ii-frame")).rejects.toMatchObject({ code: "excluded-domain" });
+    expect(web.calls).toHaveLength(0);
+  });
+
   it("treats a 5xx robots.txt as a full disallow", async () => {
     const web = fakeWeb({ "https://down.example/robots.txt": { status: 503, body: "" } });
     await expect(createSourcePageFetcher(web.deps)("https://down.example/a")).rejects.toMatchObject({ code: "robots-disallowed" });
@@ -131,6 +137,7 @@ describe("fetchSourcePage", () => {
       ["network", { "https://shop.example/a": { throws: new TypeError("fetch failed") } }, "https://shop.example/a"],
       ["unexpected", { "https://shop.example/a": { unreadable: true } }, "https://shop.example/a"],
       ["invalid-url", {}, "ftp://shop.example/a"],
+      ["excluded-domain", {}, "https://www.dji.com/o4-air-unit"],
     ] as const)("%s", async (code, pages, url) => {
       const result = await failure(pages as Record<string, FakePage>, url);
       expect(result).toMatchObject({ code, message: SOURCE_PAGE_FETCH_MESSAGES[code] });

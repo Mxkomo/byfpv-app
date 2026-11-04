@@ -17,6 +17,7 @@ import { createHash } from "node:crypto";
 import { decodeBody } from "./decode-body";
 import { htmlToText, mainContentHtml } from "./html-text";
 import { isAllowedByRobots, parseRobots, type RobotsRules } from "./robots";
+import { sourceDomainExclusion } from "./source-domain-policy";
 import {
   isShopifyProductUrl,
   MAX_SOURCE_TEXT_CHARS,
@@ -46,6 +47,7 @@ export type FetchedSourcePage = Readonly<{
 
 export type SourcePageFetchErrorCode =
   | "invalid-url"
+  | "excluded-domain"
   | "robots-disallowed"
   | "refused"
   | "http-error"
@@ -58,6 +60,8 @@ export type SourcePageFetchErrorCode =
 // What the reviewer reads in the form, per failure.
 export const SOURCE_PAGE_FETCH_MESSAGES: Record<SourcePageFetchErrorCode, string> = {
   "invalid-url": "URL invalide : il faut l’adresse d’une page web publique (http ou https).",
+  "excluded-domain":
+    "Ce site est exclu des sources : ses conditions d’utilisation interdisent ou restreignent la collecte automatique (liste dans source-domain-policy.ts). Utilisez une autre page.",
   "robots-disallowed": "Le site interdit aux robots de lire cette page (robots.txt) : elle ne peut pas servir de source.",
   refused: "Le site a refusé l’accès (403/429) : il n’est plus contacté, cherchez la valeur sur une autre page.",
   "http-error": "La page n’a pas pu être lue (erreur HTTP) : vérifiez l’URL.",
@@ -205,6 +209,10 @@ export function createSourcePageFetcher(deps: SourcePageFetcherDeps = defaultDep
       url = parsed.toString();
     } catch {
       throw new SourcePageFetchError("invalid-url", "URL invalide (page web publique en http ou https attendue).");
+    }
+    const exclusion = sourceDomainExclusion(url);
+    if (exclusion) {
+      throw new SourcePageFetchError("excluded-domain", `${exclusion.domain} est exclu des sources (${exclusion.reason}).`);
     }
 
     if (isShopifyProductUrl(url)) {

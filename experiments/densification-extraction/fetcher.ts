@@ -14,6 +14,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { decodeBody } from "../../src/server/source-pages/decode-body";
 import { isAllowedByRobots, parseRobots, type RobotsRules } from "../../src/server/source-pages/robots";
+import { sourceDomainExclusion } from "../../src/server/source-pages/source-domain-policy";
 
 export const USER_AGENT =
   "ByFPVBot/0.1 (densification prototype; +https://www.byfpv.com)";
@@ -140,7 +141,14 @@ async function robotsFor(origin: string): Promise<RobotsRules> {
   return rules;
 }
 
-export async function politeFetch(url: string): Promise<CachedResponse> {
+// A domain excluded by the source policy (terms of use, source-domain-
+// policy.ts) is never read, not even from the cache: only the terms audit
+// reads such a domain, and only its robots.txt and terms pages.
+export async function politeFetch(url: string, options: { termsAudit?: boolean } = {}): Promise<CachedResponse> {
+  const exclusion = sourceDomainExclusion(url);
+  if (exclusion && !options.termsAudit) {
+    throw new FetchRefusedError(`${exclusion.domain} is excluded from sources (${exclusion.reason}): not read`);
+  }
   const cached = await readCache(url);
   if (cached) return cached;
 
