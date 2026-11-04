@@ -438,7 +438,9 @@ function parseCameraWidths(text: string): SpecQuoteParse {
 function parseWheelbase(text: string): SpecQuoteParse {
   const values: number[] = [];
   const withoutNotes = text.replace(/\([^)]*\)/g, " ");
-  const label = /\b(?:wheelbase|empattement|diagonal|radstand)\b/.exec(withoutNotes);
+  // The wheelbase is the motor-to-motor diagonal ("Distance moteur à
+  // moteur 80.8 mm", studiosport.fr).
+  const label = /\b(?:wheelbase|empattement|diagonal|radstand|distance moteur à moteur|motor[\s-]to[\s-]motor(?: distance)?)\b/.exec(withoutNotes);
   if (label) {
     // Every distance written after the label counts: "223mm / 226mm" is two
     // configurations, hence ambiguous.

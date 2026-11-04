@@ -216,6 +216,7 @@ describe("parseSpecQuote: tinywhoop frames and AIO boards", () => {
     ["stackMountPatternsMm", "ainsi que les contrôleurs de vol tout-en-un en 25.5 x 25.5 mm", ["25.5x25.5"]],
     ["frameWeightGrams", "Gewicht: 2,65 g", 2.65],
     ["wheelbaseMm", "Radstand: 65 mm", 65],
+    ["wheelbaseMm", "Distance moteur à moteur 80.8 mm", 80.8],
     // AIO boards
     ["mountingPatternMm", "Befestigungslochabstand: 26 mm x 26 mm", { widthMm: 26, heightMm: 26 }],
     ["mountingPatternMm", "Trous de montage 25.5 mm x 25.5 mm (format croix)", { widthMm: 25.5, heightMm: 25.5 }],

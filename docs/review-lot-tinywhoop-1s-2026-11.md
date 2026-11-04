@@ -1,6 +1,7 @@
 # Segment tinywhoop 1S : sources, extraction et lot 1 (2026-11-04)
 
-**Local uniquement.** Rien n'est publié, rien n'est écrit dans la base.
+**Local uniquement.** Rien n'est publié. La base locale reçoit les fiches du
+lot 1 (§ 4).
 
 Liste de départ : les 50 composants du rapport de conception du 2026-10-28,
 sans la Happymodel X12 ni la SuperX HD (1–2S, reportées), soit **48
@@ -73,7 +74,7 @@ BetaFPV (frames, cartes Matrix, moteurs, LAVA, C03, M03, ELRS Lite),
 NewBeeDrone, Caddx, DJI et Gemfan. Il faut au moins un revendeur autorisé,
 idéalement deux pour atteindre « prouvé — 2 sources ».
 
-**Pour les lots déjà faits (à décider, rien n'a été modifié)** :
+**Pour les lots déjà faits** (décidé le 2026-11-04, voir § 4) :
 - les textes de pages stockés en local viennent en partie de domaines
   exclus aujourd'hui :
 
@@ -189,12 +190,45 @@ exclus. Options :
 - **Meteor75 Pro** : une seule source revendeur. Ses champs seront au mieux
   « prouvé — 1 source ».
 
-## 4. Suite
+## 4. Décisions du 2026-11-04 et extraction
 
-1. **Extraction du lot 1** : 8 appels au modèle par `claude -p` (un
-   processus Claude séparé, sans outils). Coût estimé ≈ 0,20 $ (le lot
-   antennes : 45 appels, 0,91 $). **Pas lancée : j'attends ton accord**, comme
-   demandé pour tout sous-agent.
+**Décisions** :
+- Pyrodrone et Rotorama restent exclus.
+- Les conditions de RaceDayQuads et WREKD seront lues à la main.
+- La liste passe à **44 composants** : Cockroach / LiteAF, BeeBrain BLV5 et
+  Matrix 1S 5in1 (1re génération) sont retirés.
+- Air65 Champion attend l'autorisation de BetaFPV.
+- Anciens lots : les valeurs publiées sont gardées. Les copies de pages des
+  domaines exclus sont effacées et les valeurs à ressourcer sont listées
+  dans `docs/sources-exclues-a-ressourcer-2026-11-04.md`.
+
+**Extraction du lot 1** : 8 appels, 0,42 $ (le double de l'estimation : pages
+et liste de champs plus longues que pour les antennes), aucune erreur.
+
+Deux défauts trouvés à l'import, corrigés avant d'écrire en base :
+- la borne basse du poids de frame (5 g, héritée du 5") refusait les
+  2,65 g d'un Air65 II. Elle passe à 1 g ;
+- « Distance moteur à moteur 80.8 mm » n'était pas lu comme empattement.
+
+Importé dans le lot `lot-tinywhoop-frames-aio-2026-11` : **6 fiches**.
+
+| Fiche | Prouvés | Candidats refusés | Manquants |
+|---|---:|---:|---:|
+| Air65 II (frame) | 6 / 9 | 0 | 3 |
+| Meteor75 Pro (frame) | 4 / 9 | 1 (« Trou de montage 26 x 26 mm », sans sujet FC) | 4 |
+| Happymodel 75mm V4 (frame) | 4 / 9 | 0 | 5 |
+| Matrix 1S 5IN1 II | 11 / 13 (dont 9 « 2 sources ») | 0 | 2 (montage de la prise, antenne VTX) |
+| Matrix 1S 3in1 HD V1.0 | 9 / 13 | 0 | 4 (dont les 3 champs VTX → N/A) |
+| CrazybeeG473 V1.0 | 10 / 13 | 0 | 3 (dont l'entraxe : le modèle n'a pas repris la coquille) |
+
+Vérifié au navigateur (Firefox sans tête) : la file et la fiche
+CrazybeeG473 s'affichent avec la catégorie « Carte AIO », les nouveaux
+champs, leurs aides et les citations. Aucune fiche n'a été démarrée : les
+chronos de revue sont intacts.
+
+## 5. Suite
+
+1. ~~Extraction du lot 1~~ : faite (§ 4). Commandes, pour mémoire :
    ```sh
    node --import tsx experiments/densification-extraction/extract-lot.ts --lot tinywhoop-1s-2026-11-frames-aio --raw-tag extract-v4
    node --env-file=.env.local --conditions=react-server --import tsx experiments/densification-extraction/import-review-candidates.ts \

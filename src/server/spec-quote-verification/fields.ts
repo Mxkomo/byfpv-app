@@ -103,7 +103,8 @@ export const CATEGORY_FIELDS: Record<EvalCategory, FieldDef[]> = {
     },
     { name: "stackMountPatternsMm", jsonType: "string[]", description: "Flight controller / stack mounting patterns, each as 'WxH' in mm, e.g. ['20x20','30.5x30.5']." },
     { name: "cameraWidthsMm", jsonType: "number[]", description: "FPV camera widths the frame accepts, in mm (e.g. [19, 20])." },
-    { name: "frameWeightGrams", jsonType: "number", bounds: [5, 2000], description: "Weight of the bare frame in grams (not a complete drone)." },
+    // A whoop frame weighs 2–8 g (BETAFPV Air65 II: 2,65 g).
+    { name: "frameWeightGrams", jsonType: "number", bounds: [1, 2000], description: "Weight of the bare frame in grams (not a complete drone)." },
     { name: "frameFormat", jsonType: "string", enumValues: ["deadcat", "true-x", "squashed-x", "cinewhoop"], description: "Frame geometry." },
     {
       name: "ductDiameterMm",
