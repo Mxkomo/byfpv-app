@@ -20,8 +20,7 @@ import path from "node:path";
 import { createAliExpressClient } from "../src/server/aliexpress/aliexpress-client";
 import { loadAliExpressConfig } from "../src/server/aliexpress/aliexpress-config";
 import { isAliExpressCallLimitError, isAliExpressMissingSkuError } from "../src/server/aliexpress/aliexpress-errors";
-import type { AliExpressSkuListing } from "../src/server/aliexpress/aliexpress-sku";
-import { auditOffers, formatAuditReport, type AuditOffer } from "./audit-offer-variant-prices-report";
+import { auditOffers, formatAuditReport, loadCloudOffers, type CachedSkuAnswer } from "./audit-offer-variant-prices-report";
 
 const CALL_INTERVAL_MS = 2_500;
 const LIMIT_PAUSES_MS = [10_000, 20_000, 40_000, 80_000];
@@ -30,75 +29,6 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 function arg(name: string) {
   const index = process.argv.indexOf(`--${name}`);
   return index >= 0 ? process.argv[index + 1]! : null;
-}
-
-export type CachedSkuAnswer =
-  | { status: "found"; fetchedAt: string; listing: AliExpressSkuListing }
-  | { status: "missing"; fetchedAt: string }
-  | { status: "error"; fetchedAt: string; error: string };
-
-type CloudOffer = AuditOffer & { availabilityStatus: string };
-
-export type CloudTarget = {
-  id: string;
-  kind: "component" | "bundle";
-  category: string;
-  slug: string;
-  brand: string;
-  model: string;
-  specifications: Record<string, unknown>;
-};
-
-async function cloud<T>(table: string, select: string): Promise<T[]> {
-  const url = process.env.CLOUD_SUPABASE_URL;
-  const key = process.env.CLOUD_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) throw new Error("CLOUD_SUPABASE_URL / CLOUD_SUPABASE_PUBLISHABLE_KEY required (public read only)");
-  const response = await fetch(`${url}/rest/v1/${table}?select=${encodeURIComponent(select)}&limit=10000`, { headers: { apikey: key } });
-  if (!response.ok) throw new Error(`cloud ${table}: HTTP ${response.status}`);
-  return (await response.json()) as T[];
-}
-
-export async function loadCloudOffers() {
-  type OfferRow = {
-    id: string; public_component_id?: string; public_bundle_id?: string; provider: string; external_product_id: string;
-    price_amount: string | null; price_currency: string | null; pack_unit_count?: number | null; availability_status: string; current_observed_at: string;
-  };
-  const [componentOffers, bundleOffers, components, bundles] = await Promise.all([
-    cloud<OfferRow>("component_market_offers", "*"),
-    cloud<OfferRow>("component_bundle_market_offers", "*"),
-    cloud<{ id: string; slug: string; brand: string; model: string; specifications: Record<string, unknown>; component_categories: { slug: string } }>(
-      "components",
-      "id,slug,brand,model,specifications,component_categories(slug)",
-    ),
-    cloud<{ id: string; slug: string; brand: string; model: string; integration_mode: string; mount_pattern_mm: string }>("component_bundles", "*"),
-  ]);
-  const targets = new Map<string, CloudTarget>();
-  for (const component of components) {
-    targets.set(component.id, {
-      id: component.id, kind: "component", category: component.component_categories.slug, slug: component.slug,
-      brand: component.brand, model: component.model, specifications: component.specifications ?? {},
-    });
-  }
-  for (const bundle of bundles) {
-    targets.set(bundle.id, {
-      id: bundle.id, kind: "bundle", category: "fc-esc-stack", slug: bundle.slug, brand: bundle.brand, model: bundle.model,
-      specifications: { integration_mode: bundle.integration_mode, mount_pattern_mm: bundle.mount_pattern_mm },
-    });
-  }
-  const offers: CloudOffer[] = [...componentOffers.map((row) => ({ row, kind: "component" as const })), ...bundleOffers.map((row) => ({ row, kind: "bundle" as const }))]
-    .filter(({ row }) => row.provider === "aliexpress" && /^\d+$/.test(row.external_product_id))
-    .map(({ row, kind }) => ({
-      kind,
-      id: row.id,
-      targetId: (row.public_component_id ?? row.public_bundle_id)!,
-      externalProductId: row.external_product_id,
-      priceAmount: row.price_amount,
-      priceCurrency: row.price_currency,
-      packUnitCount: row.pack_unit_count ?? null,
-      availabilityStatus: row.availability_status,
-      observedAt: row.current_observed_at,
-    }));
-  return { offers, targets };
 }
 
 async function readCached(cacheDir: string, productId: string): Promise<CachedSkuAnswer | null> {
