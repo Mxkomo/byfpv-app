@@ -1,6 +1,12 @@
 import type { JSONValue, Sql } from "postgres";
 import { isReviewCandidateCategory, type ReviewCandidateCategory } from "./review-candidate-fields";
 import {
+  AIO_INTEGRATED_PARTS,
+  inconsistentAioParts,
+  planAioPartAbsence,
+  type AioIntegratedPart,
+} from "./review-candidate-integrated";
+import {
   ReviewCandidateError,
   type ReviewCandidateClaim,
   type ReviewCandidateDetail,
@@ -285,11 +291,73 @@ export function createPostgresReviewCandidateRepository({ sql }: { sql: Sql }) {
       });
     },
 
-    async finishReview(id: string, outcome: "validated" | "rejected", note: string | null) {
+    // "Pas de VTX intégré" / "Pas de récepteur intégré" on an AIO fiche: every
+    // field of the part becomes « Non applicable », in one transaction, each
+    // logged with the declaration. Refused when a field of the part keeps a
+    // value; the other fields of the fiche are never touched.
+    async declareAioPartAbsent(id: string, part: AioIntegratedPart) {
+      await sql.begin(async (transaction) => {
+        const [row] = (await transaction`
+          select status, category from private.review_candidates where id = ${id} for update
+        `) as Array<{ status: ReviewCandidateStatus; category: string }>;
+        if (!row) throw new ReviewCandidateError("not-found", "Fiche introuvable.");
+        if (row.status !== "in-review") throw new ReviewCandidateError("not-in-review", "Commencez la revue avant de décider.");
+        const fields = (await transaction`
+          select field, decision from private.review_candidate_fields
+          where candidate_id = ${id} and field in ${transaction([...AIO_INTEGRATED_PARTS[part].fields])}
+        `) as Array<{ field: string; decision: ReviewFieldDecision | null }>;
+        const plan = planAioPartAbsence(category(row.category), fields, part);
+        if (!plan.ok) {
+          throw plan.error === "not-aio"
+            ? new ReviewCandidateError("invalid-action", "Déclaration réservée aux cartes AIO.")
+            : new ReviewCandidateError("aio-part-has-values", `Annulez d’abord les valeurs retenues (${plan.detail}).`);
+        }
+        for (const field of plan.fields) {
+          await transaction`
+            update private.review_candidate_fields
+            set decision = 'not-applicable', decided_value = null, human_quote = null, human_quote_document_id = null,
+                human_quote_verified = null, unsourced_justification = null, erratum_id = null, decided_at = now()
+            where candidate_id = ${id} and field = ${field}
+          `;
+          await transaction`
+            insert into private.review_candidate_events (candidate_id, field, event_type, payload)
+            values (${id}, ${field}, 'field-decision',
+                    ${transaction.json({ decision: "not-applicable", value: null, action: "not-applicable", absentPart: part } as JSONValue)})
+          `;
+        }
+      });
+    },
+
+    // Cancels the declaration: the part's « Non applicable » fields go back
+    // to undecided (its other decisions, and the fiche's, are kept).
+    async cancelAioPartAbsent(id: string, part: AioIntegratedPart) {
       await sql.begin(async (transaction) => {
         const [row] = (await transaction`
           select status from private.review_candidates where id = ${id} for update
         `) as Array<{ status: ReviewCandidateStatus }>;
+        if (!row) throw new ReviewCandidateError("not-found", "Fiche introuvable.");
+        if (row.status !== "in-review") throw new ReviewCandidateError("not-in-review", "Commencez la revue avant de décider.");
+        const reset = (await transaction`
+          update private.review_candidate_fields
+          set decision = null, decided_at = null
+          where candidate_id = ${id} and decision = 'not-applicable'
+            and field in ${transaction([...AIO_INTEGRATED_PARTS[part].fields])}
+          returning field
+        `) as Array<{ field: string }>;
+        for (const { field } of reset) {
+          await transaction`
+            insert into private.review_candidate_events (candidate_id, field, event_type, payload)
+            values (${id}, ${field}, 'field-reset', ${transaction.json({ absentPart: part } as JSONValue)})
+          `;
+        }
+      });
+    },
+
+    async finishReview(id: string, outcome: "validated" | "rejected", note: string | null) {
+      await sql.begin(async (transaction) => {
+        const [row] = (await transaction`
+          select status, category from private.review_candidates where id = ${id} for update
+        `) as Array<{ status: ReviewCandidateStatus; category: string }>;
         if (!row) throw new ReviewCandidateError("not-found", "Fiche introuvable.");
         if (row.status !== "in-review") throw new ReviewCandidateError("not-in-review", "La revue n’est pas en cours.");
         // A rejection without a reason teaches nothing (antenna pilot: one
@@ -319,6 +387,18 @@ export function createPostgresReviewCandidateRepository({ sql }: { sql: Sql }) {
           `) as Array<{ count: number }>;
           if (pending && pending.count > 0) {
             throw new ReviewCandidateError("fields-undecided", "Décidez chaque champ prouvé ou candidat avant de valider la fiche.");
+          }
+          // An AIO's receiver / VTX is absent (every field « Non applicable »)
+          // or not: never absent for some of its fields only.
+          const decisions = (await transaction`
+            select field, decision from private.review_candidate_fields where candidate_id = ${id}
+          `) as Array<{ field: string; decision: ReviewFieldDecision | null }>;
+          const inconsistent = inconsistentAioParts(category(row.category), decisions);
+          if (inconsistent.length) {
+            throw new ReviewCandidateError(
+              "aio-part-partly-absent",
+              `${inconsistent.map((part) => AIO_INTEGRATED_PARTS[part].label).join(", ")} : « Non applicable » sur une partie des champs seulement.`,
+            );
           }
         }
         await transaction`

@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
 import { decideReviewField, type ReviewFieldAction } from "@/server/review-candidates/review-candidate-decisions";
 import { getReviewFieldDefinition } from "@/server/review-candidates/review-candidate-fields";
+import { isAioIntegratedPart } from "@/server/review-candidates/review-candidate-integrated";
 import { getReviewCandidateRepository } from "@/server/review-candidates/review-candidate-runtime";
 import { ReviewCandidateError, type ReviewCandidateDetail } from "@/server/review-candidates/review-candidate-types";
 import { getSourcePageFetcher, sourcePageFetchFailure } from "@/server/source-pages/fetch-source-page";
@@ -164,6 +165,18 @@ export async function resetCandidateFieldAction(formData: FormData) {
   const fieldName = text(formData, "field");
   await run(id, () => repository.resetField(id, fieldName), `field-${fieldName}`);
   back(id, {}, `field-${fieldName}`);
+}
+
+// "Pas de VTX intégré" / "Pas de récepteur intégré" on an AIO fiche, and its
+// cancellation ("cancel" = "on").
+export async function declareAioPartAbsentAction(formData: FormData) {
+  const repository = repositoryOr404();
+  const id = candidateIdFrom(formData);
+  const part = text(formData, "part");
+  if (!isAioIntegratedPart(part)) back(id, { error: "invalid-action" });
+  const cancel = text(formData, "cancel") === "on";
+  await run(id, () => (cancel ? repository.cancelAioPartAbsent(id, part) : repository.declareAioPartAbsent(id, part)), `part-${part}`);
+  back(id, {}, `part-${part}`);
 }
 
 export async function finishCandidateReviewAction(formData: FormData) {

@@ -124,8 +124,9 @@ export const REVIEW_CANDIDATE_FIELDS: Readonly<Record<ReviewCandidateCategory, r
     { field: "burstCurrentA", label: "Courant de pointe", unit: "A", kind: "number", compatibility: false },
     { field: "architecture", label: "Architecture", kind: "enum", options: ["4in1", "single"], compatibility: false },
   ],
-  // Whoop AIO board. A receiver or VTX field marked « Non applicable »
-  // means the board does not integrate it (a 3in1 without VTX).
+  // Whoop AIO board. A board without receiver or VTX (a 3in1 for a digital
+  // system) declares it for the whole part (review-candidate-integrated.ts):
+  // every field of the part is then « Non applicable ».
   aio: [
     { field: "mountingPatternMm", label: "Entraxe de fixation", unit: "mm", kind: "mount", compatibility: true },
     { field: "inputCellMin", label: "Cellules min", unit: "S", kind: "number", compatibility: true },
@@ -150,7 +151,7 @@ export const REVIEW_CANDIDATE_FIELDS: Readonly<Record<ReviewCandidateCategory, r
       label: "Récepteur intégré",
       kind: "enum",
       options: ["ELRS", "FrSky", "Crossfire", "Tracer", "Ghost", "DSMX", "Flysky"],
-      help: "Protocole du récepteur soudé sur la carte. « Non applicable » si la carte n’en a pas.",
+      help: "Protocole du récepteur soudé sur la carte. Carte sans récepteur : « Pas de récepteur intégré » en haut de la fiche.",
       compatibility: true,
     },
     { field: "receiverFrequencyMhz", label: "Bande du récepteur", unit: "MHz", kind: "number", compatibility: false },
@@ -159,7 +160,7 @@ export const REVIEW_CANDIDATE_FIELDS: Readonly<Record<ReviewCandidateCategory, r
       label: "Bande du VTX intégré",
       unit: "MHz",
       kind: "number",
-      help: "« Non applicable » si la carte n’a pas de VTX (carte 3in1 pour un système numérique).",
+      help: "Carte sans VTX (3in1 pour un système numérique) : « Pas de VTX intégré » en haut de la fiche.",
       compatibility: true,
     },
     { field: "vtxOutputPowerMw", label: "Puissance du VTX", unit: "mW", kind: "number", compatibility: false },

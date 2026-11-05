@@ -97,6 +97,8 @@ export class ReviewCandidateError extends Error {
       | "unknown-field"
       | "fields-undecided"
       | "rejection-note-required"
+      | "aio-part-has-values"
+      | "aio-part-partly-absent"
       | "invalid-action",
     message: string,
   ) {

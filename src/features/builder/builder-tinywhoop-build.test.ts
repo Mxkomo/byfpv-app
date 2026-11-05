@@ -366,6 +366,34 @@ describe("dashboard whoop : numérotation et système vidéo numérique", () => 
   });
 });
 
+// A 3in1 board for a digital system (BETAFPV Matrix 1S 3in1 HD shape): FC +
+// ESC + receiver, no VTX item — the review declared « Pas de VTX intégré ».
+describe("AIO 3in1 sans VTX intégré", () => {
+  const threeInOne: CatalogFcEscStack = { ...whoopAio, id: "aio-3in1", integratedVideoTransmitter: null };
+  const threeInOneCatalogs: BuilderCatalogs = { ...catalogs, fcEscStacks: [threeInOne] };
+  const selection = { ...whoopSelection, fcEscStackId: threeInOne.id };
+
+  it("couvre le récepteur mais demande un VTX ou un système numérique séparé", () => {
+    const result = getBuilderResult(selection, threeInOneCatalogs, t);
+
+    expect(result.status).toBe("incomplete");
+    expect(result.missingComponentSlugs).toContain("video-transmitter");
+    expect(result.missingComponentSlugs).not.toContain("radio-receiver");
+  });
+
+  it("au dashboard : récepteur « inclus », VTX et système numérique proposés", () => {
+    const slots = getBuilderDashboardSlotStates({ selection, catalogs: threeInOneCatalogs });
+    const slot = (slug: string) => slots.find((candidate) => candidate.category.slug === slug);
+
+    expect(slot("radio-receiver")?.message).toEqual({ kind: "aioProvidesComponent" });
+    expect(slot("video-transmitter")?.message).not.toEqual({ kind: "aioProvidesComponent" });
+    expect(slot("video-antenna")?.message).not.toEqual({ kind: "aioProvidesComponent" });
+    expect(slot("digital-vtx-system")).toBeDefined();
+    const progress = getBuilderSelectionProgress(selection, threeInOneCatalogs);
+    expect(progress.selectedCount).toBeLessThan(progress.totalCount);
+  });
+});
+
 describe("sans classe de frame, le 5\" ne change pas", () => {
   it("garde GPS et buzzer au dashboard et aucune étape « incluse »", () => {
     const slots = getBuilderDashboardSlotStates({ selection: fiveInchSelection, catalogs: fiveInchCatalogs });

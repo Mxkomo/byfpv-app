@@ -11,6 +11,12 @@ import {
 } from "@/server/review-candidates/review-candidate-fields";
 import { quoteContext } from "@/server/review-candidates/review-candidate-quotes";
 import { fieldStatements, targetVariantPin } from "@/server/review-candidates/review-candidate-guards";
+import {
+  AIO_INTEGRATED_PART_NAMES,
+  AIO_INTEGRATED_PARTS,
+  aioIntegratedPartState,
+  type AioIntegratedPartState,
+} from "@/server/review-candidates/review-candidate-integrated";
 import { getReviewCandidateRepository } from "@/server/review-candidates/review-candidate-runtime";
 import type {
   ReviewCandidateClaim,
@@ -21,6 +27,7 @@ import type {
 import { ReviewBadge, ReviewPanel } from "../../review-ui-components";
 import {
   addCandidateSourceAction,
+  declareAioPartAbsentAction,
   decideCandidateFieldAction,
   finishCandidateReviewAction,
   resetCandidateFieldAction,
@@ -59,6 +66,10 @@ const GLOBAL_ERRORS: Record<string, string> = {
   "fields-undecided":
     "Chaque champ prouvé ou avec un candidat doit avoir une décision avant de valider la fiche (les champs manquants passent seuls en « Inconnu »).",
   "unknown-field": "Champ inconnu.",
+  "aio-part-has-values":
+    "Un champ de cet élément intégré garde une valeur retenue : annulez cette décision avant de le déclarer absent.",
+  "aio-part-partly-absent":
+    "Récepteur ou VTX intégré « Non applicable » sur une partie de ses champs seulement : déclarez-le absent en entier (« Pas de … intégré »), ou annulez ces « Non applicable ».",
   "invalid-action": "Action inconnue.",
   "not-found": "Fiche introuvable.",
 };
@@ -417,6 +428,48 @@ function FieldCard({
   );
 }
 
+// AIO fiche: does the board integrate a receiver / a VTX? Declared once per
+// part (a 3in1 has no VTX), which marks its fields « Non applicable ».
+const AIO_PART_STATE_LABELS: Record<AioIntegratedPartState, string> = {
+  absent: "déclaré absent",
+  present: "présent",
+  undetermined: "à déterminer",
+  inconsistent: "« Non applicable » sur une partie des champs",
+};
+
+function AioIntegratedParts({ detail, inReview }: { detail: ReviewCandidateDetail; inReview: boolean }) {
+  return (
+    <ReviewPanel>
+      <h2 className="text-lg font-bold text-[var(--byfpv-text)]">Éléments intégrés à la carte</h2>
+      <p className="mt-1 max-w-prose text-xs text-[var(--byfpv-muted)]">
+        Une carte sans récepteur ou sans VTX (3in1 pour un système numérique) le déclare ici : ses champs passent en « Non applicable » et le
+        Builder demandera l’élément séparé.
+      </p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {AIO_INTEGRATED_PART_NAMES.map((part) => {
+          const state = aioIntegratedPartState(detail.fields, part);
+          return (
+            <div key={part} id={`part-${part}`} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--byfpv-border)] p-3 text-sm">
+              <span className="font-semibold text-[var(--byfpv-text)]">{AIO_INTEGRATED_PARTS[part].label}</span>
+              <ReviewBadge tone={state === "absent" ? "neutral" : state === "present" ? "success" : "warning"}>{AIO_PART_STATE_LABELS[state]}</ReviewBadge>
+              {inReview ? (
+                <form action={declareAioPartAbsentAction} className="ml-auto">
+                  <input type="hidden" name="candidateId" value={detail.candidate.id} />
+                  <input type="hidden" name="part" value={part} />
+                  {state === "absent" ? <input type="hidden" name="cancel" value="on" /> : null}
+                  <button type="submit" className={SECONDARY}>
+                    {state === "absent" ? "Annuler la déclaration" : AIO_INTEGRATED_PARTS[part].absentLabel}
+                  </button>
+                </form>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </ReviewPanel>
+  );
+}
+
 export default async function ReviewCandidatePage({
   params,
   searchParams,
@@ -528,6 +581,8 @@ export default async function ReviewCandidatePage({
         ) : null}
 
         {inReview ? <ReviewShortcuts /> : null}
+
+        {candidate.category === "aio" ? <AioIntegratedParts detail={detail} inReview={inReview} /> : null}
 
         <section className="grid gap-4" aria-label="Champs">
           {detail.fields.map((field) => {
