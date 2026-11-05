@@ -39,7 +39,7 @@ export const REFERENCE_BUILDS: readonly ReferenceBuild[] = [
       fcEscStackId: "speedybee-f405-v4-bls-55a-stack",
       motorId: "t-motor-velox-v2207-v3-1750kv",
       propellerId: "hqprop-ethix-s5",
-      batteryId: "ovonic-1300mah-6s-100c",
+      batteryId: "tattu-r-line-3-0-6s-1300mah-120c",
       radioReceiverId: "radiomaster-rp1-v2-elrs-2-4ghz-nano",
       videoTransmitterId: "speedybee-tx800",
       fpvCameraId: "runcam-robin-3-1200tvl",
@@ -48,7 +48,7 @@ export const REFERENCE_BUILDS: readonly ReferenceBuild[] = [
     },
     optionalCategories: [],
     titlePriceCeilingCents: 35_000,
-    reviewedAt: "2026-10-26",
+    reviewedAt: "2026-11-05",
   },
   {
     id: "five-inch-freestyle-analog-intermediate",
