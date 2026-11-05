@@ -14,7 +14,9 @@
 // "F7 V3 50A" has no current in its bundle row). Lot size is not an axis
 // here: offer-pack-unit-count.ts reads it, the caller compares.
 
+import type { AliExpressSkuVariant } from "../aliexpress/aliexpress-sku";
 import { normalizeQuote } from "../spec-quote-parsing/spec-quote-parsers";
+import { PACK_UNIT_COUNT_CATEGORIES, parseOfferPackUnitCount } from "./offer-pack-unit-count";
 
 export type VariantItem = Readonly<{
   category: string;
@@ -153,6 +155,13 @@ const AXES: readonly Axis[] = [
     fromSpecs: (specs) => (typeof specs.max_output_power_mw === "number" ? [String(specs.max_output_power_mw)] : []),
   },
   {
+    // "F405 V4" is not "F405 V5": a version the item's name and the variant
+    // both write must be the same.
+    name: "génération",
+    categories: "all",
+    read: (raw) => all(raw, /\bv(\d{1,2}(?:\.\d{1,2})?)\b/g),
+  },
+  {
     name: "taille",
     categories: ["frame", "propeller"],
     read: (raw) => all(raw, /\b(\d{1,2}(?:\.\d)?)\s*(?:inch|inches|in|")(?![a-z])/g, (match) => String(Number(match[1]))),
@@ -169,13 +178,15 @@ const AXES: readonly Axis[] = [
 // Another product or edition, unless the item's own name says it.
 const EDITION_WORDS: ReadonlyArray<readonly [string, RegExp]> = [
   // "Straight Angle" is the straight one; "MMCX90" a 90° plug.
-  ["coudée", /^(?!.*\bstraight\b).*(?:\bangle[ds]?\b|\b90\s*(?:°|deg|degree)|\b(?:mmcx|sma|u\.?fl|ipex) 90\b)/],
+  ["coudée", /^(?!.*\bstraight\b).*(?:\bangle[ds]?\b|\belbow\b|\b90\s*(?:°|deg|degree)|\b(?:mmcx|sma|u\.?fl|ipex) 90\b)/],
   ["Y", /(?:^|[\s-])y(?=[\s-]|\d|type\b|$)/],
   ["Stubby", /\bstubby\b/],
   ["Pro", /\bpro\b/],
   ["Lite", /\blite\b/],
   ["Mini", /\bmini\b/],
   ["Nano", /\bnano\b/],
+  ["Micro", /\bmicro\b/],
+  ["Double", /\bdouble\b/],
   ["Long", /\blong\b/],
   ["HD", /\bhd\b/],
 ];
@@ -203,6 +214,13 @@ export function judgeVariantForItem(item: VariantItem, label: string): VariantJu
   }
   const accessory = variant.match(ACCESSORY);
   if (accessory && !ACCESSORY.test(name)) reasons.push(`accessoire (« ${accessory[0]} »)`);
+  // A stack is FC + ESC: a variant selling one of them alone is not it.
+  if (item.category === "fc-esc-stack") {
+    const fc = /\b(?:fc|flight control(?:ler)?)\b/.test(variant);
+    const esc = /\besc\b|\b\d{2,3}\s*a\b|\bbls\b/.test(variant);
+    const both = /\bstack\b|\bfc\b.*\besc\b|\besc\b.*\bfc\b|\bcombo\b|\bset\b/.test(variant);
+    if (/\bonly\b/.test(variant) || (!both && fc !== esc && (fc || esc))) reasons.push(`pièce seule (${fc ? "FC" : "ESC"})`);
+  }
   if (reasons.length) return { verdict: "excluded", reasons };
 
   const itemValues = itemAxisValues(item);
@@ -217,4 +235,62 @@ export function judgeVariantForItem(item: VariantItem, label: string): VariantJu
     }
   }
   return reasons.length ? { verdict: "other", reasons } : { verdict: "match", reasons: [] };
+}
+
+/** Lot size a variant states: the pack parser for propellers and motors,
+ * "N pcs" elsewhere. */
+export function variantLotSize(category: string, label: string) {
+  if (PACK_UNIT_COUNT_CATEGORIES.has(category)) return parseOfferPackUnitCount(category, label);
+  const pieces = /\b(\d{1,2})\s*(?:pcs|pc|pieces|psc)\b/i.exec(label);
+  return pieces ? Number(pieces[1]) : null;
+}
+
+/** judgeVariantForItem, plus the lot: the offer's own count when known, one
+ * unit outside the pack categories (an antenna sold "2pcs" is another price). */
+export function judgeVariantForOffer(item: VariantItem, label: string, packUnitCount: number | null): VariantJudgement {
+  const judgement = judgeVariantForItem(item, label);
+  if (judgement.verdict === "excluded") return judgement;
+  const lot = variantLotSize(item.category, label);
+  const expected = packUnitCount ?? (PACK_UNIT_COUNT_CATEGORIES.has(item.category) ? null : 1);
+  return lot !== null && expected !== null && lot !== expected
+    ? { verdict: "other", reasons: [...judgement.reasons, `lot de ${lot} ≠ ${expected}`] }
+    : judgement;
+}
+
+/** The item's own variant to offer: the cheapest variant judged "match", with
+ * a price. Null when none is identifiable (the offer then stays at listing
+ * level, shown as a "from" price). */
+export function pickItemVariant(item: VariantItem, variants: readonly AliExpressSkuVariant[], packUnitCount: number | null) {
+  const candidates = variants
+    .filter((variant) => variant.salePrice !== null && Number(variant.salePrice) > 0)
+    .filter((variant) => judgeVariantForOffer(item, variant.label, packUnitCount).verdict === "match")
+    .sort((a, b) => Number(a.salePrice) - Number(b.salePrice));
+  return candidates[0] ?? null;
+}
+
+/** The item's axes a variant label states with the item's value (empty: the
+ * variant says nothing that ties it to the item — "A", "Red"). */
+export function statedItemAxes(item: VariantItem, label: string) {
+  const itemValues = itemAxisValues(item);
+  return AXES.filter((axis) => {
+    const expected = itemValues.get(axis.name);
+    const stated = expected ? axis.read(label) : [];
+    const same = axis.same ?? ((a: string, b: string) => a === b);
+    return stated.some((value) => expected!.some((wanted) => same(value, wanted)));
+  }).map((axis) => axis.name);
+}
+
+// Editions only a listing's TITLE may say (its variants then say nothing of
+// it): decided 2026-11-05, an AXII 2 « Stubby » listing is not the AXII 2.
+const TITLE_EDITIONS: ReadonlyArray<readonly [string, RegExp]> = [
+  ["Stubby", /\bstubby\b/],
+  ["Double", /\bdouble\b/],
+  ["Micro", /\bmicro\b/],
+];
+
+/** Editions a listing title names that the item's name does not. */
+export function otherTitleEditions(item: VariantItem, title: string | null) {
+  if (!title) return [];
+  const name = norm(`${item.brand} ${item.model}`);
+  return TITLE_EDITIONS.filter(([, pattern]) => pattern.test(norm(title)) && !pattern.test(name)).map(([word]) => word);
 }

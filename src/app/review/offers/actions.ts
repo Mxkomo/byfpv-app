@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
-import { getOfferMatches } from "@/server/offer-matching/offer-matches-runtime";
+import { getOfferMatches, getVariantOfferProposals } from "@/server/offer-matching/offer-matches-runtime";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -53,4 +53,37 @@ export async function setOfferPackUnitCountAction(formData: FormData) {
   await matches.setPackUnitCount(id, count);
   revalidatePath("/review/offers");
   redirect(`/review/offers#pack-${id}`);
+}
+
+function proposalsOr404() {
+  try {
+    return getVariantOfferProposals();
+  } catch (error) {
+    if (error instanceof ProviderProductReviewUiAccessError) notFound();
+    throw error;
+  }
+}
+
+function proposalIdFrom(formData: FormData) {
+  const id = formData.get("proposalId");
+  if (typeof id !== "string" || !UUID.test(id)) notFound();
+  return id;
+}
+
+// Validating a variant proposal makes the item's offer on that listing a
+// variant offer (created, or the listing-level offer converted).
+export async function acceptVariantOfferProposalAction(formData: FormData) {
+  const proposals = proposalsOr404();
+  const id = proposalIdFrom(formData);
+  await proposals.accept(id);
+  revalidatePath("/review/offers");
+  redirect("/review/offers#variant-proposals");
+}
+
+export async function rejectVariantOfferProposalAction(formData: FormData) {
+  const proposals = proposalsOr404();
+  const id = proposalIdFrom(formData);
+  await proposals.reject(id);
+  revalidatePath("/review/offers");
+  redirect("/review/offers#variant-proposals");
 }

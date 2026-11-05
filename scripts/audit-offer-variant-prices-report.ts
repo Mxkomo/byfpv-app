@@ -17,8 +17,7 @@
 //   listing-missing      SKU API 15/405: listing gone or not promotable;
 //   api-error / not-fetched / unknown-item.
 
-import { parseOfferPackUnitCount, PACK_UNIT_COUNT_CATEGORIES } from "../src/server/offer-matching/offer-pack-unit-count";
-import { judgeVariantForItem } from "../src/server/offer-matching/variant-axes";
+import { judgeVariantForOffer } from "../src/server/offer-matching/variant-axes";
 import type { AliExpressSkuListing, AliExpressSkuVariant } from "../src/server/aliexpress/aliexpress-sku";
 
 export type CachedSkuAnswer =
@@ -124,28 +123,11 @@ export type AuditRow = {
   others: JudgedVariant[];
 };
 
-const PACK_CATEGORIES = new Set<string>(PACK_UNIT_COUNT_CATEGORIES);
 const samePrice = (a: string | null, b: string | null) => a !== null && b !== null && Math.abs(Number(a) - Number(b)) < 0.005;
 
-function lotOf(category: string, label: string) {
-  if (PACK_CATEGORIES.has(category)) return parseOfferPackUnitCount(category, label);
-  const pieces = /\b(\d{1,2})\s*(?:pcs|pc|pieces|psc)\b/i.exec(label);
-  return pieces ? Number(pieces[1]) : null;
-}
-
 function judge(target: CloudTarget, offer: AuditOffer, variant: AliExpressSkuVariant): JudgedVariant {
-  const judgement = judgeVariantForItem(target, variant.label);
-  const reasons = [...judgement.reasons];
-  let verdict = judgement.verdict;
-  // Lot size: the offer's own when known, else one unit outside the pack
-  // categories (an antenna sold "2pcs" is another price).
-  const lot = lotOf(target.category, variant.label);
-  const expected = offer.packUnitCount ?? (PACK_CATEGORIES.has(target.category) ? null : 1);
-  if (lot !== null && expected !== null && lot !== expected && verdict !== "excluded") {
-    verdict = "other";
-    reasons.push(`lot de ${lot} ≠ ${expected}`);
-  }
-  return { variant, verdict, reasons };
+  const judgement = judgeVariantForOffer(target, variant.label, offer.packUnitCount);
+  return { variant, verdict: judgement.verdict, reasons: [...judgement.reasons] };
 }
 
 export function auditOffers(input: {

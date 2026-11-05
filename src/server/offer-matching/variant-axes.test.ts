@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { judgeVariantForItem, type VariantItem } from "./variant-axes";
+import type { AliExpressSkuVariant } from "../aliexpress/aliexpress-sku";
+import { judgeVariantForItem, judgeVariantForOffer, pickItemVariant, type VariantItem } from "./variant-axes";
 
 // Real variant labels (SKU API, 2026-11-05) against catalog items.
 const cherryMmcx: VariantItem = {
@@ -74,5 +75,59 @@ describe("variante ↔ fiche", () => {
     const props: VariantItem = { category: "propeller", brand: "Gemfan", model: "Hurricane 51433", specifications: { diameter_inches: 5.1 } };
     expect(verdict(props, "4 pairs Yellow")).toBe("match");
     expect(verdict(props, "10Pairs Galaxy")).toBe("match");
+  });
+});
+
+const variant = (label: string, salePrice: string): AliExpressSkuVariant => ({
+  skuId: String(label.length) + salePrice.replace(".", ""),
+  properties: { Color: label },
+  label,
+  salePrice,
+  originalPrice: null,
+  currency: "EUR",
+  taxRate: "0.200000",
+  imageUrl: null,
+});
+
+describe("variante à proposer", () => {
+  it("Cherry II MMCX : la moins chère des variantes de la fiche, jamais l'accessoire", () => {
+    const variants = [variant("2 pcs anti-slip", "7.29"), variant("MMCX Angle RHCP83", "22.79"), variant("MMCX LHCP85mm", "22.79"), variant("SMA 123mm LHCP", "20.59")];
+    expect(pickItemVariant(cherryMmcx, variants, null)?.label).toBe("MMCX LHCP85mm");
+    expect(pickItemVariant(cherryMmcx, [variant("2 pcs anti-slip", "7.29")], null)).toBeNull();
+  });
+
+  it("le lot : celui de l'offre pour hélices et moteurs, une unité ailleurs", () => {
+    expect(judgeVariantForOffer(ecoII, "4pcs 2400KV", 4).verdict).toBe("match");
+    expect(judgeVariantForOffer(ecoII, "4pcs 2400KV", 1).verdict).toBe("other");
+    expect(judgeVariantForOffer(ecoII, "4pcs 2400KV", null).verdict).toBe("match");
+    expect(judgeVariantForOffer(cherryMmcx, "2PCS LHCP MMCX 85mm", null)).toEqual({ verdict: "other", reasons: ["lot de 2 ≠ 1"] });
+  });
+
+  it("coudé écrit « elbow », éditions Micro et Double", () => {
+    const axii: VariantItem = { category: "video-antenna", brand: "Lumenier", model: "AXII 2 5.8GHz RHCP MMCX", specifications: { connector_type: "MMCX", polarization: "RHCP" } };
+    expect(verdict(axii, "RHCP elbow")).toBe("excluded");
+    expect(verdict(axii, "RHCP straight head")).toBe("match");
+    expect(verdict(axii, "Micro AXII 2 RHCP")).toBe("excluded");
+    expect(verdict(axii, "Double RHCP")).toBe("excluded");
+  });
+});
+
+describe("stacks et générations", () => {
+  const taker: VariantItem = { category: "fc-esc-stack", brand: "GEPRC", model: "Taker F405 BLS 50A Stack", specifications: {} };
+  const speedybee: VariantItem = { category: "fc-esc-stack", brand: "SpeedyBee", model: "F405 V4 BLS 55A Stack", specifications: {} };
+
+  it("une FC ou un ESC seul n'est pas la stack", () => {
+    expect(verdict(taker, "GEP-F405-HD V2 Only")).toBe("excluded");
+    expect(verdict(taker, "BLS 50A Only")).toBe("excluded");
+    expect(verdict(speedybee, "FPV SB-BLS-55A")).toBe("excluded");
+    expect(verdict({ ...taker, model: "Blitz F7 Stack E55" }, "F7 Flight Controller")).toBe("excluded");
+    expect(verdict(speedybee, "FC and ESC")).toBe("match");
+    expect(verdict(speedybee, "Standard Version")).toBe("match");
+  });
+
+  it("une autre génération écrite n'est pas la fiche", () => {
+    expect(judgeVariantForItem(speedybee, "F405 V5 55A Stack")).toEqual({ verdict: "other", reasons: ["génération 5 ≠ 4"] });
+    expect(verdict(speedybee, "F405 V4 55A Stack")).toBe("match");
+    expect(verdict(cherryMmcx, "22.2V 2Pcs")).toBe("match");
   });
 });

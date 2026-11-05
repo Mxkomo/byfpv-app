@@ -1,11 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getOfferMatches } from "@/server/offer-matching/offer-matches-runtime";
+import { getOfferMatches, getVariantOfferProposals } from "@/server/offer-matching/offer-matches-runtime";
 import type { OfferMatchRow, PackOfferRow } from "@/server/offer-matching/postgres-offer-matches";
+import type { VariantOfferProposalRow } from "@/server/offer-matching/postgres-variant-offer-proposals";
+import { variantSourceUrl } from "@/server/aliexpress/aliexpress-sku";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
 import { ReviewBadge, ReviewEmptyState, ReviewMetric, ReviewPanel } from "../review-ui-components";
-import { acceptOfferMatchAction, rejectOfferMatchAction, setOfferPackUnitCountAction } from "./actions";
+import {
+  acceptOfferMatchAction,
+  acceptVariantOfferProposalAction,
+  rejectOfferMatchAction,
+  rejectVariantOfferProposalAction,
+  setOfferPackUnitCountAction,
+} from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +93,14 @@ function Details({ match }: { match: OfferMatchRow }) {
 
 export default async function ReviewOffersPage() {
   const matches = matchesOr404();
-  const [pending, counts, packOffers] = await Promise.all([matches.listToValidate(), matches.counts(), matches.listPackOffers()]);
+  const variantProposals = getVariantOfferProposals();
+  const [pending, counts, packOffers, pendingVariants, variantCounts] = await Promise.all([
+    matches.listToValidate(),
+    matches.counts(),
+    matches.listPackOffers(),
+    variantProposals.listPending(),
+    variantProposals.counts(),
+  ]);
   const count = (decision: string, status: string) => counts.find((row) => row.decision === decision && row.status === status)?.count ?? 0;
   const byComponent = new Map<string, OfferMatchRow[]>();
   for (const match of pending) {
@@ -112,6 +127,8 @@ export default async function ReviewOffersPage() {
           <ReviewMetric label="Rejetées" value={String(count("to-validate", "rejected"))} />
           <ReviewMetric label="Rattachées automatiquement" value={String(count("auto", "accepted"))} />
         </section>
+
+        <VariantProposalsSection proposals={pendingVariants} counts={variantCounts} />
 
         {pending.length === 0 ? (
           <ReviewEmptyState>Aucune offre à valider : tous les rapprochements incertains ont été traités.</ReviewEmptyState>
@@ -164,6 +181,105 @@ export default async function ReviewOffersPage() {
         <PackOffersSection offers={packOffers} />
       </div>
     </main>
+  );
+}
+
+const SOURCE_LABELS: Record<VariantOfferProposalRow["source"], string> = {
+  "sold-in-listing": "annonce retirée qui vend la fiche",
+  replacement: "autre annonce de la fiche",
+};
+
+// Variant-level offers (SKU API): one variant of a listing for an item whose
+// listing-level offer showed another variant's price. Validating makes the
+// item's offer on that listing a variant offer, priced from that variant only.
+function VariantProposalsSection({ proposals, counts }: { proposals: VariantOfferProposalRow[]; counts: Array<{ status: string; count: number }> }) {
+  const count = (status: string) => counts.find((row) => row.status === status)?.count ?? 0;
+  const byTarget = new Map<string, VariantOfferProposalRow[]>();
+  for (const proposal of proposals) {
+    const target = proposal.public_component_id ?? proposal.public_bundle_id!;
+    byTarget.set(target, [...(byTarget.get(target) ?? []), proposal]);
+  }
+  return (
+    <ReviewPanel as="section">
+      <h2 id="variant-proposals" className="scroll-mt-6 text-xl font-bold text-[var(--byfpv-text)]">
+        Offres de variante à valider
+      </h2>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--byfpv-muted)]">
+        Une variante précise d’une annonce (API SKU), pour une fiche dont l’offre affichait le prix d’une autre variante. Validée,
+        l’offre de la fiche sur cette annonce passe au niveau de la variante : son prix et son lien sont ceux de cette variante, et le
+        rafraîchissement quotidien ne lit plus que la variante. {count("pending")} à valider · {count("accepted")} validée(s) ·{" "}
+        {count("rejected")} rejetée(s).
+      </p>
+      {proposals.length === 0 ? (
+        <p className="mt-4 text-sm text-[var(--byfpv-muted)]">Aucune offre de variante à valider.</p>
+      ) : (
+        <div className="mt-4 grid gap-5">
+          {[...byTarget.values()].map((items) => (
+            <div key={items[0]!.id} className="grid gap-3">
+              <h3 className="font-bold text-[var(--byfpv-text)]">
+                <Link href={`/builder/components/${items[0]!.target_category}/${items[0]!.target_slug}`} className="hover:underline" target="_blank">
+                  {items[0]!.target_name}
+                </Link>
+              </h3>
+              {items.map((proposal) => (
+                <article key={proposal.id} id={`variant-${proposal.id}`} className="rounded-xl border border-[var(--byfpv-border)] bg-[var(--byfpv-bg)] p-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 gap-3">
+                      {proposal.variant_image_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={proposal.variant_image_url} alt="" className="size-16 shrink-0 rounded-lg object-cover" />
+                      ) : null}
+                      <div className="min-w-0">
+                        <p className="text-lg font-bold text-[var(--byfpv-text)]">« {proposal.variant_label} »</p>
+                        <a
+                          href={variantSourceUrl(proposal.external_product_id, proposal.sku_id)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-sm font-semibold text-[var(--byfpv-muted)] hover:underline"
+                        >
+                          {proposal.listing_title ?? `Annonce ${proposal.external_product_id}`}
+                        </a>
+                        <p className="mt-1 text-xs text-[var(--byfpv-muted)]">
+                          annonce {proposal.external_product_id} · variante {proposal.sku_id} · {SOURCE_LABELS[proposal.source]}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {proposal.reason.includes("À VÉRIFIER") ? <ReviewBadge tone="warning">à vérifier</ReviewBadge> : null}
+                      {proposal.pack_unit_count ? <ReviewBadge tone="neutral">lot de {proposal.pack_unit_count}</ReviewBadge> : null}
+                      <span className="font-bold text-[var(--byfpv-text)]">
+                        {proposal.price_amount ? `${proposal.price_amount} ${proposal.price_currency}` : "prix inconnu"}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-sm text-[var(--byfpv-muted)]">{proposal.reason}</p>
+                  <p className="mt-1 text-xs text-[var(--byfpv-muted)]">
+                    {proposal.current_offer_scope
+                      ? `Offre actuelle de la fiche sur cette annonce : ${proposal.current_offer_scope === "variant" ? "variante" : "annonce"}, ${proposal.current_offer_price ?? "—"} €${proposal.current_pack_unit_count ? `, lot de ${proposal.current_pack_unit_count} (conservé)` : ""}.`
+                      : "La fiche n’a pas d’offre sur cette annonce : validée, l’offre de variante est créée."}
+                    {proposal.affiliate_url ? "" : " Aucun lien affilié généré : le rafraîchissement le créera."}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <form action={acceptVariantOfferProposalAction}>
+                      <input type="hidden" name="proposalId" value={proposal.id} />
+                      <button type="submit" className={PRIMARY}>
+                        Valider cette variante
+                      </button>
+                    </form>
+                    <form action={rejectVariantOfferProposalAction}>
+                      <input type="hidden" name="proposalId" value={proposal.id} />
+                      <button type="submit" className={SECONDARY}>
+                        Rejeter
+                      </button>
+                    </form>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </ReviewPanel>
   );
 }
 

@@ -1,5 +1,5 @@
 // Prepares (never applies) the SQL that carries to the cloud what was decided
-// locally:
+// locally (4. variant offers since 2026-11-05):
 //   1. the components published from review lots (private.review_candidate_publications),
 //      with their current local name, specifications, provenance and image;
 //   2. the ACCEPTED offer matches (validated by the reviewer or automatic),
@@ -16,6 +16,8 @@ import path from "node:path";
 import postgres from "postgres";
 import { isLocalProductIngestionDatabase, loadProductIngestionDatabaseConfig } from "../src/server/product-ingestion/database-config";
 import { createPostgresOfferMatches } from "../src/server/offer-matching/postgres-offer-matches";
+import { createPostgresVariantOfferProposals } from "../src/server/offer-matching/postgres-variant-offer-proposals";
+import { variantOfferCloudSql } from "../src/server/offer-matching/variant-offer-cloud-sql";
 import { parseOfferPackUnitCount } from "../src/server/offer-matching/offer-pack-unit-count";
 
 // Migrations the file relies on, to apply first (with every earlier one).
@@ -51,6 +53,8 @@ async function main() {
       order by r.batch, c.brand, c.model
     `) as Array<{ category: string; brand: string; model: string; slug: string; image_url: string; specifications: unknown; specification_provenance: unknown; batch: string }>;
     const accepted = await createPostgresOfferMatches(sql).listAccepted();
+    // Variant-level offers validated in /review/offers (SKU API).
+    const acceptedVariants = await createPostgresVariantOfferProposals(sql).listAccepted();
     // Lot contents (propellers, motors) known locally — read from the title
     // or set in /review/offers — carried to offers that already exist.
     const packCounts = (await sql`
@@ -119,12 +123,17 @@ on conflict (public_component_id, external_product_id, country_code) do nothing;
       `-- 3. ${packUpdates.length} contenus de lot (hélices, moteurs) connus en local`,
       ...packUpdates,
       "",
+      `-- 4. ${acceptedVariants.length} offres de variante validées (API SKU) : l'offre de la fiche sur l'annonce`,
+      "--    est créée ou passée au niveau de la variante. REQUIERT le code du rafraîchissement qui connaît",
+      "--    les offres de variante (scripts/refresh-market-offers.ts, commit a429765) déjà déployé.",
+      ...acceptedVariants.map((proposal) => `${variantOfferCloudSql(proposal)}\n`),
+      "",
       "commit;",
       "",
     ].join("\n");
     await mkdir(path.dirname(out), { recursive: true });
     await writeFile(out, body);
-    console.log(`${components.length} composants, ${accepted.length} offres → ${out} (préparé, non appliqué)`);
+    console.log(`${components.length} composants, ${accepted.length} offres, ${acceptedVariants.length} offres de variante → ${out} (préparé, non appliqué)`);
   } finally {
     await sql.end();
   }
