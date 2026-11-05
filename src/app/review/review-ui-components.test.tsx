@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import ReviewLayout from "./layout";
 import {
   ProviderProductHistoricalExtractionWarning,
@@ -13,13 +13,25 @@ import {
   ReviewStatusBadge,
 } from "./review-ui-components";
 
+const schemaStatus = vi.hoisted(() => ({ current: null as null | { ok: false; missing: string[] } }));
+vi.mock("@/server/provider-product-review/local-schema-check", () => ({
+  checkLocalReviewSchema: async () => schemaStatus.current,
+}));
+
 describe("interface visuelle Review", () => {
-  it("applique un fond ByFPV continu autour de toutes les pages Review", () => {
-    const html = renderToStaticMarkup(
-      <ReviewLayout>
-        <main>Review</main>
-      </ReviewLayout>,
-    );
+  it("ferme les outils de revue et nomme les migrations manquantes quand la base locale est en retard", async () => {
+    schemaStatus.current = { ok: false, missing: ["20260925130000_add_market_offer_missing_product_streak.sql"] };
+    const html = renderToStaticMarkup(await ReviewLayout({ children: <main>Valider cette variante</main> }));
+    schemaStatus.current = null;
+
+    expect(html).toContain("Base locale en retard sur les migrations");
+    expect(html).toContain("20260925130000_add_market_offer_missing_product_streak.sql");
+    expect(html).toContain("npx supabase migration up --local");
+    expect(html).not.toContain("Valider cette variante");
+  });
+
+  it("applique un fond ByFPV continu autour de toutes les pages Review", async () => {
+    const html = renderToStaticMarkup(await ReviewLayout({ children: <main>Review</main> }));
 
     expect(html).toContain('data-testid="review-layout-surface"');
     expect(html).toContain("byfpv-builder-page");

@@ -1,5 +1,6 @@
 "use server";
 
+import { requireCurrentReviewSchema } from "@/server/provider-product-review/local-schema-check";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { reviewProviderProduct } from "@/server/provider-product-review/provider-product-review";
@@ -25,6 +26,7 @@ function formText(formData: FormData, name: string) {
 }
 
 export async function changeProviderProductReviewStatusAction(formData: FormData) {
+  await requireCurrentReviewSchema();
   let runtime;
 
   try {
@@ -118,6 +120,7 @@ export async function changeProviderProductReviewStatusAction(formData: FormData
 }
 
 export async function resolveProviderProductVariantAction(formData: FormData) {
+  await requireCurrentReviewSchema();
   const providerProductId = formText(formData, "providerProductId");
   const candidateKey = formText(formData, "candidateKey");
 
@@ -164,6 +167,7 @@ export async function resolveProviderProductVariantAction(formData: FormData) {
 export async function cancelProviderProductVariantResolutionAction(
   formData: FormData,
 ) {
+  await requireCurrentReviewSchema();
   const providerProductId = formText(formData, "providerProductId");
 
   if (!providerProductId) {

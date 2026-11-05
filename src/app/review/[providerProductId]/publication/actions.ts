@@ -1,5 +1,6 @@
 "use server";
 
+import { requireCurrentReviewSchema } from "@/server/provider-product-review/local-schema-check";
 import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
 import {
@@ -88,6 +89,7 @@ export async function previewPropellerPublicationDraftAction(
   previousState: PropellerPublicationDraftActionState,
   formData: FormData,
 ): Promise<PropellerPublicationDraftActionState> {
+  await requireCurrentReviewSchema();
   try {
     const runtime = getProviderProductReviewRuntime();
     const intent = formData.get("intent");
@@ -141,6 +143,7 @@ export async function previewMotorPublicationDraftAction(
   previousState: MotorPublicationDraftActionState,
   formData: FormData,
 ): Promise<MotorPublicationDraftActionState> {
+  await requireCurrentReviewSchema();
   try {
     try {
       assertProviderProductPublicationUiEnabled();
@@ -193,6 +196,7 @@ export async function withdrawPropellerPublicationAction(
   previousState: PropellerPublicationWithdrawalActionState,
   formData: FormData,
 ): Promise<PropellerPublicationWithdrawalActionState> {
+  await requireCurrentReviewSchema();
   void previousState;
 
   try {

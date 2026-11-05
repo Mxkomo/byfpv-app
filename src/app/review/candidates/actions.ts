@@ -1,5 +1,6 @@
 "use server";
 
+import { requireCurrentReviewSchema } from "@/server/provider-product-review/local-schema-check";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { ProviderProductReviewUiAccessError } from "@/server/provider-product-review/provider-product-review-ui-access";
@@ -49,6 +50,7 @@ async function run(id: string, action: () => Promise<void>, anchor?: string) {
 }
 
 export async function startCandidateReviewAction(formData: FormData) {
+  await requireCurrentReviewSchema();
   const repository = repositoryOr404();
   const id = candidateIdFrom(formData);
   await run(id, () => repository.startReview(id));
@@ -65,6 +67,7 @@ function roleOf(detail: ReviewCandidateDetail, url: string): "manufacturer" | "r
 }
 
 export async function decideCandidateFieldAction(formData: FormData) {
+  await requireCurrentReviewSchema();
   const repository = repositoryOr404();
   const id = candidateIdFrom(formData);
   const fieldName = text(formData, "field");
@@ -124,6 +127,7 @@ export async function decideCandidateFieldAction(formData: FormData) {
 // politely, stored with the fiche's sources, and the reviewer comes back to
 // the field (where its lines are now offered if they state the field).
 export async function addCandidateSourceAction(formData: FormData) {
+  await requireCurrentReviewSchema();
   const repository = repositoryOr404();
   const id = candidateIdFrom(formData);
   const fieldName = text(formData, "field");
@@ -160,6 +164,7 @@ export async function addCandidateSourceAction(formData: FormData) {
 }
 
 export async function resetCandidateFieldAction(formData: FormData) {
+  await requireCurrentReviewSchema();
   const repository = repositoryOr404();
   const id = candidateIdFrom(formData);
   const fieldName = text(formData, "field");
@@ -170,6 +175,7 @@ export async function resetCandidateFieldAction(formData: FormData) {
 // "Pas de VTX intégré" / "Pas de récepteur intégré" on an AIO fiche, and its
 // cancellation ("cancel" = "on").
 export async function declareAioPartAbsentAction(formData: FormData) {
+  await requireCurrentReviewSchema();
   const repository = repositoryOr404();
   const id = candidateIdFrom(formData);
   const part = text(formData, "part");
@@ -180,6 +186,7 @@ export async function declareAioPartAbsentAction(formData: FormData) {
 }
 
 export async function finishCandidateReviewAction(formData: FormData) {
+  await requireCurrentReviewSchema();
   const repository = repositoryOr404();
   const id = candidateIdFrom(formData);
   const outcome = text(formData, "outcome") === "rejected" ? "rejected" : "validated";

@@ -1,5 +1,6 @@
 "use server";
 
+import { requireCurrentReviewSchema } from "@/server/provider-product-review/local-schema-check";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { getOfferMatches, getVariantOfferProposals } from "@/server/offer-matching/offer-matches-runtime";
@@ -24,6 +25,7 @@ function matchIdFrom(formData: FormData) {
 
 // Validating a match attaches the listing to the component (listing level).
 export async function acceptOfferMatchAction(formData: FormData) {
+  await requireCurrentReviewSchema();
   const matches = matchesOr404();
   const id = matchIdFrom(formData);
   await matches.attach(id);
@@ -32,6 +34,7 @@ export async function acceptOfferMatchAction(formData: FormData) {
 }
 
 export async function rejectOfferMatchAction(formData: FormData) {
+  await requireCurrentReviewSchema();
   const matches = matchesOr404();
   const id = matchIdFrom(formData);
   await matches.reject(id);
@@ -43,6 +46,7 @@ export async function rejectOfferMatchAction(formData: FormData) {
 // reviewer on the listing. An empty field clears it: lot content unknown,
 // the Builder shows the lot's price without adding it to a total.
 export async function setOfferPackUnitCountAction(formData: FormData) {
+  await requireCurrentReviewSchema();
   const matches = matchesOr404();
   const id = formData.get("offerId");
   if (typeof id !== "string" || !UUID.test(id)) notFound();
@@ -73,6 +77,7 @@ function proposalIdFrom(formData: FormData) {
 // Validating a variant proposal makes the item's offer on that listing a
 // variant offer (created, or the listing-level offer converted).
 export async function acceptVariantOfferProposalAction(formData: FormData) {
+  await requireCurrentReviewSchema();
   const proposals = proposalsOr404();
   const id = proposalIdFrom(formData);
   await proposals.accept(id);
@@ -81,6 +86,7 @@ export async function acceptVariantOfferProposalAction(formData: FormData) {
 }
 
 export async function rejectVariantOfferProposalAction(formData: FormData) {
+  await requireCurrentReviewSchema();
   const proposals = proposalsOr404();
   const id = proposalIdFrom(formData);
   await proposals.reject(id);
