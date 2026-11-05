@@ -85,7 +85,8 @@ const AXES: readonly Axis[] = [
   {
     name: "polarisation",
     categories: ["video-antenna"],
-    read: (raw) => all(raw, /\b(lhcp|rhcp)\b/g),
+    // "right hand" / "left-handed" is how some sellers write it.
+    read: (raw) => all(raw, /\b(lhcp|rhcp|left[\s-]?hand(?:ed)?|right[\s-]?hand(?:ed)?)\b/g, (match) => (match[1]!.startsWith("l") ? "lhcp" : "rhcp")),
     // "LHCP/RHCP": a fiche covering both.
     fromSpecs: (specs) => all(text(specs.polarization), /\b(lhcp|rhcp)\b/g),
   },
@@ -281,16 +282,31 @@ export function statedItemAxes(item: VariantItem, label: string) {
 }
 
 // Editions only a listing's TITLE may say (its variants then say nothing of
-// it): decided 2026-11-05, an AXII 2 « Stubby » listing is not the AXII 2.
-const TITLE_EDITIONS: ReadonlyArray<readonly [string, RegExp]> = [
-  ["Stubby", /\bstubby\b/],
-  ["Double", /\bdouble\b/],
-  ["Micro", /\bmicro\b/],
-];
+// it), read next to the item's family name: « Micro AXII 2 », « Double AXII 2 »,
+// « Micro Lollipop », « AXII 2 Stubby » (decided 2026-11-05). Never alone:
+// "Micro VTX", "Ratel 2 Micro Starlight" or "XM+ Micro" are sizes, not editions.
+const TITLE_EDITIONS_BEFORE = ["micro", "double", "mini", "nano"] as const;
+const TITLE_EDITIONS_AFTER = ["stubby"] as const;
 
-/** Editions a listing title names that the item's name does not. */
+// What the part is, never its family name ("TBS M10 GPS": the family is not "GPS").
+const NOT_FAMILY = new Set(["gps", "vtx", "camera", "cam", "antenna", "receiver", "motor", "frame", "esc", "stack", "propeller", "props", "buzzer", "battery", "lipo", "aio", "whoop"]);
+
+/** The family name: the model's first word of 3+ letters ("AXII", "Lollipop"). */
+function familyWord(model: string) {
+  return norm(model).split(/[^a-z0-9+]+/).find((word) => /^[a-z][a-z+]{2,}$/.test(word) && !NOT_FAMILY.has(word)) ?? null;
+}
+
+/** Editions a listing title names next to the item's family name, that the
+ * item's own name does not carry. */
 export function otherTitleEditions(item: VariantItem, title: string | null) {
-  if (!title) return [];
+  const family = familyWord(item.model);
+  if (!title || !family) return [];
+  const text = norm(title);
   const name = norm(`${item.brand} ${item.model}`);
-  return TITLE_EDITIONS.filter(([, pattern]) => pattern.test(norm(title)) && !pattern.test(name)).map(([word]) => word);
+  const escaped = family.replace(/[+]/g, "\\+");
+  const found = [
+    ...TITLE_EDITIONS_BEFORE.filter((word) => new RegExp(`\\b${word}\\s+${escaped}\\b`).test(text)),
+    ...TITLE_EDITIONS_AFTER.filter((word) => new RegExp(`\\b${escaped}\\b(?:\\s+\\S+){0,2}\\s+${word}\\b`).test(text)),
+  ];
+  return found.filter((word) => !new RegExp(`\\b${word}\\b`).test(name)).map((word) => word[0]!.toUpperCase() + word.slice(1));
 }

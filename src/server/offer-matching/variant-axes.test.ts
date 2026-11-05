@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AliExpressSkuVariant } from "../aliexpress/aliexpress-sku";
-import { judgeVariantForItem, judgeVariantForOffer, pickItemVariant, type VariantItem } from "./variant-axes";
+import { judgeVariantForItem, judgeVariantForOffer, otherTitleEditions, pickItemVariant, type VariantItem } from "./variant-axes";
 
 // Real variant labels (SKU API, 2026-11-05) against catalog items.
 const cherryMmcx: VariantItem = {
@@ -129,5 +129,34 @@ describe("stacks et générations", () => {
     expect(judgeVariantForItem(speedybee, "F405 V5 55A Stack")).toEqual({ verdict: "other", reasons: ["génération 5 ≠ 4"] });
     expect(verdict(speedybee, "F405 V4 55A Stack")).toBe("match");
     expect(verdict(cherryMmcx, "22.2V 2Pcs")).toBe("match");
+  });
+});
+
+describe("titres d'annonce", () => {
+  const axii: VariantItem = { category: "video-antenna", brand: "Lumenier", model: "AXII 2 5.8GHz RHCP MMCX", specifications: { connector_type: "MMCX", polarization: "RHCP" } };
+  const lollipop: VariantItem = { category: "video-antenna", brand: "Foxeer", model: "Lollipop 4 V4 MMCX", specifications: { connector_type: "MMCX" } };
+  const stubby: VariantItem = { category: "video-antenna", brand: "RushFPV", model: "Cherry Stubby 5.8GHz LHCP SMA", specifications: { connector_type: "SMA" } };
+
+  it("une édition écrite à côté du nom de famille", () => {
+    expect(otherTitleEditions(axii, "Lumenier Double AXII 2 Long Range 5.8GHz FPV Antenna RHCP LHCP Patch SMA")).toEqual(["Double"]);
+    expect(otherTitleEditions(axii, "Lumenier Micro AXII 2 UFL 5.8GHz (RHCP)")).toEqual(["Micro"]);
+    expect(otherTitleEditions(axii, "Lumenier AXII 2 Stubby 5.8GHz 2.2dBi Gain FPV Antenna RHCP")).toEqual(["Stubby"]);
+    expect(otherTitleEditions(lollipop, "RoRuS2pcs FOXEER Micro Lollipop V4 High Gain Antenna")).toEqual(["Micro"]);
+    expect(otherTitleEditions(axii, "Lumenier AXII 2 Long Range 5.8GHz 2.2dBi Gain FPV Antenna RHCP")).toEqual([]);
+  });
+
+  it("jamais un mot de taille seul, ni l'édition de la fiche elle-même", () => {
+    const ratel: VariantItem = { category: "fpv-camera", brand: "Caddx", model: "Ratel 2", specifications: {} };
+    expect(otherTitleEditions(ratel, "Caddx Ratel 2 Micro Starlight 1200TVL Low Latency FPV Camera")).toEqual([]);
+    expect(otherTitleEditions({ ...ratel, brand: "TBS", model: "Unify Pro32 Nano" }, "TBS Unify Pro32 Nano 5G8 Micro VTX")).toEqual([]);
+    expect(otherTitleEditions(stubby, "RUSHFPV Cherry Stubby 5.8G LHCP SMA")).toEqual([]);
+    const m10: VariantItem = { category: "gps-module", brand: "TBS", model: "M10 GPS", specifications: {} };
+    expect(otherTitleEditions(m10, "TBS M10 GPS GLONASS 18Hz Fast Lock Mini GPS for FPV Racing Drones")).toEqual([]);
+  });
+
+  it("« right hand » est une polarisation", () => {
+    const cherryLhcp: VariantItem = { category: "video-antenna", brand: "RushFPV", model: "Cherry RP-SMA LHCP", specifications: { connector_type: "RP-SMA", polarization: "LHCP" } };
+    expect(judgeVariantForItem(cherryLhcp, "right hand")).toEqual({ verdict: "other", reasons: ["polarisation rhcp ≠ lhcp"] });
+    expect(verdict(cherryLhcp, "left-handed")).toBe("match");
   });
 });

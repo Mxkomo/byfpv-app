@@ -10,6 +10,10 @@
 //   other-variant-price  the published price is only the price of a variant
 //                        that is NOT the item (the Cherry II case: 7.29 € =
 //                        "2 pcs anti-slip");
+//   title-other-edition  the listing's TITLE names another edition next to the
+//                        item's family name (« Double AXII 2 », « Micro AXII 2 »,
+//                        « AXII 2 Stubby »): the whole listing is another
+//                        product, whatever its variants say (checked first);
 //   no-item-variant      no variant of the listing is the item;
 //   price-not-in-listing the item's variants exist but none has the published
 //                        price (price changed since the last refresh, or a
@@ -17,7 +21,7 @@
 //   listing-missing      SKU API 15/405: listing gone or not promotable;
 //   api-error / not-fetched / unknown-item.
 
-import { judgeVariantForOffer } from "../src/server/offer-matching/variant-axes";
+import { judgeVariantForOffer, otherTitleEditions } from "../src/server/offer-matching/variant-axes";
 import type { AliExpressSkuListing, AliExpressSkuVariant } from "../src/server/aliexpress/aliexpress-sku";
 
 export type CachedSkuAnswer =
@@ -102,6 +106,7 @@ export type AuditOffer = {
 
 export type AuditOutcome =
   | "ok"
+  | "title-other-edition"
   | "other-variant-price"
   | "no-item-variant"
   | "price-not-in-listing"
@@ -121,6 +126,8 @@ export type AuditRow = {
   /** Variants whose price is the published one. */
   priceOwners: JudgedVariant[];
   others: JudgedVariant[];
+  titleEditions: string[];
+  title: string | null;
 };
 
 const samePrice = (a: string | null, b: string | null) => a !== null && b !== null && Math.abs(Number(a) - Number(b)) < 0.005;
@@ -138,7 +145,7 @@ export function auditOffers(input: {
   return input.offers.map((offer) => {
     const target = input.targets.get(offer.targetId) ?? null;
     const answer = input.answers.get(offer.externalProductId) ?? null;
-    const empty = { variantCount: 0, itemVariants: [], priceOwners: [], others: [] };
+    const empty = { variantCount: 0, itemVariants: [], priceOwners: [], others: [], titleEditions: [], title: null };
     if (!target) return { offer, target, outcome: "unknown-item", ...empty };
     if (!answer) return { offer, target, outcome: "not-fetched", ...empty };
     if (answer.status === "missing") return { offer, target, outcome: "listing-missing", ...empty };
@@ -148,19 +155,23 @@ export function auditOffers(input: {
     const itemVariants = judged.filter((entry) => entry.verdict === "match");
     const others = judged.filter((entry) => entry.verdict !== "match");
     const priceOwners = judged.filter((entry) => samePrice(entry.variant.salePrice, offer.priceAmount));
-    const outcome: AuditOutcome = itemVariants.some((entry) => samePrice(entry.variant.salePrice, offer.priceAmount))
+    const titleEditions = otherTitleEditions(target, answer.listing.title);
+    const outcome: AuditOutcome = titleEditions.length
+      ? "title-other-edition"
+      : itemVariants.some((entry) => samePrice(entry.variant.salePrice, offer.priceAmount))
       ? "ok"
       : itemVariants.length === 0
         ? "no-item-variant"
         : priceOwners.length > 0
           ? "other-variant-price"
           : "price-not-in-listing";
-    return { offer, target, outcome, variantCount: judged.length, itemVariants, priceOwners, others };
+    return { offer, target, outcome, variantCount: judged.length, itemVariants, priceOwners, others, titleEditions, title: answer.listing.title };
   });
 }
 
 const OUTCOME_LABELS: Record<AuditOutcome, string> = {
   ok: "prix d'une variante de la fiche",
+  "title-other-edition": "titre de l'annonce : une autre édition (Double, Micro, Stubby…)",
   "other-variant-price": "prix d'une AUTRE variante (accessoire, autre fiche, autre lot)",
   "no-item-variant": "aucune variante de l'annonce n'est la fiche",
   "price-not-in-listing": "variantes de la fiche présentes, aucune au prix publié",
@@ -213,6 +224,12 @@ export function formatAuditReport(rows: readonly AuditRow[]) {
     euros(row.offer.priceAmount),
   ];
 
+  section(
+    "title-other-edition",
+    "Titre de l'annonce : une autre édition que la fiche",
+    ["Catégorie", "Fiche", "Annonce", "Publié", "Édition", "Titre"],
+    (row) => [...base(row), row.titleEditions.join(", "), (row.title ?? "").slice(0, 90)],
+  );
   section(
     "other-variant-price",
     "Prix publié = prix d'une autre variante",
