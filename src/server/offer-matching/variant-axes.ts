@@ -179,7 +179,8 @@ const AXES: readonly Axis[] = [
 // Another product or edition, unless the item's own name says it.
 const EDITION_WORDS: ReadonlyArray<readonly [string, RegExp]> = [
   // "Straight Angle" is the straight one; "MMCX90" a 90° plug.
-  ["coudée", /^(?!.*\bstraight\b).*(?:\bangle[ds]?\b|\belbow\b|\b90\s*(?:°|deg|degree)|\b(?:mmcx|sma|u\.?fl|ipex) 90\b)/],
+  // Foxeer writes "MMCX-A" (angled) beside "MMCX-S" (straight).
+  ["coudée", /^(?!.*\bstraight\b).*(?:\bangle[ds]?\b|\belbow\b|\b90\s*(?:°|deg|degree)|\b(?:mmcx|sma|u\.?fl|ipex) (?:90|-?a)\b)/],
   ["Y", /(?:^|[\s-])y(?=[\s-]|\d|type\b|$)/],
   ["Stubby", /\bstubby\b/],
   ["Pro", /\bpro\b/],
@@ -191,9 +192,12 @@ const EDITION_WORDS: ReadonlyArray<readonly [string, RegExp]> = [
   ["Long", /\blong\b/],
   ["HD", /\bhd\b/],
 ];
-// Sold alongside, not the item.
-const ACCESSORY =
-  /\b(?:anti[\s-]?slip|silicone|sleeves?|cables?|adapters?|extension|screws?|nuts?|mounts?|holders?|brackets?|case|bag|protectors?|covers?|stickers?|spare|replacement|accessor(?:y|ies)|tools?|charger|straps?|antenna only)\b/;
+// Sold alongside, not the item. A connector to another ("MMCX to RPSMA") is
+// an adapter, however it's spelled ("Adpater").
+const CONNECTOR = "(?:mmcx|rp-?sma|sma|u\\.?fl|ipex)";
+const ACCESSORY = new RegExp(
+  `\\b(?:${CONNECTOR}\\s*to\\s*${CONNECTOR}|anti[\\s-]?slip|silicone|sleeves?|cables?|adapters?|adpaters?|extension|screws?|nuts?|mounts?|holders?|brackets?|case|bag|protectors?|covers?|stickers?|spare|replacement|accessor(?:y|ies)|tools?|charger|straps?|antenna only)\\b`,
+);
 
 export function itemAxisValues(item: VariantItem) {
   const values = new Map<string, string[]>();
@@ -204,6 +208,9 @@ export function itemAxisValues(item: VariantItem) {
   }
   return values;
 }
+
+// A variant that says it is FC + ESC.
+const STACK_BOTH = /\bstack\b|\bfc\b.*\besc\b|\besc\b.*\bfc\b|\bcombo\b|\bset\b/;
 
 export function judgeVariantForItem(item: VariantItem, label: string): VariantJudgement {
   const variant = norm(label);
@@ -217,9 +224,10 @@ export function judgeVariantForItem(item: VariantItem, label: string): VariantJu
   if (accessory && !ACCESSORY.test(name)) reasons.push(`accessoire (« ${accessory[0]} »)`);
   // A stack is FC + ESC: a variant selling one of them alone is not it.
   if (item.category === "fc-esc-stack") {
-    const fc = /\b(?:fc|flight control(?:ler)?)\b/.test(variant);
+    // "Singleflight control": glued, as sellers write it.
+    const fc = /\bfc\b|flight\s*control/.test(variant);
     const esc = /\besc\b|\b\d{2,3}\s*a\b|\bbls\b/.test(variant);
-    const both = /\bstack\b|\bfc\b.*\besc\b|\besc\b.*\bfc\b|\bcombo\b|\bset\b/.test(variant);
+    const both = STACK_BOTH.test(variant);
     if (/\bonly\b/.test(variant) || (!both && fc !== esc && (fc || esc))) reasons.push(`pièce seule (${fc ? "FC" : "ESC"})`);
   }
   if (reasons.length) return { verdict: "excluded", reasons };
@@ -262,8 +270,13 @@ export function judgeVariantForOffer(item: VariantItem, label: string, packUnitC
  * a price. Null when none is identifiable (the offer then stays at listing
  * level, shown as a "from" price). */
 export function pickItemVariant(item: VariantItem, variants: readonly AliExpressSkuVariant[], packUnitCount: number | null) {
+  // A stack listing with several variants sells its parts apart: "Option 2",
+  // "Speedybee F7 V3" beside "Speedybee Stack V3" can be the FC alone. Only a
+  // variant that says FC + ESC is the stack there.
+  const saysStack = (variant: AliExpressSkuVariant) => item.category !== "fc-esc-stack" || variants.length < 2 || STACK_BOTH.test(norm(variant.label));
   const candidates = variants
     .filter((variant) => variant.salePrice !== null && Number(variant.salePrice) > 0)
+    .filter(saysStack)
     .filter((variant) => judgeVariantForOffer(item, variant.label, packUnitCount).verdict === "match")
     .sort((a, b) => Number(a.salePrice) - Number(b.salePrice));
   return candidates[0] ?? null;
@@ -299,14 +312,28 @@ function familyWord(model: string) {
 /** Editions a listing title names next to the item's family name, that the
  * item's own name does not carry. */
 export function otherTitleEditions(item: VariantItem, title: string | null) {
-  const family = familyWord(item.model);
-  if (!title || !family) return [];
+  if (!title) return [];
   const text = norm(title);
   const name = norm(`${item.brand} ${item.model}`);
+  // A generation: the title writes only others than the item's ("F405 V5
+  // OX32 55A Stack" for the F405 V4); "Lollipop 3 V3 … Lollipop 4 V4" names
+  // the item's too, and is kept.
+  const generation = AXES.find((axis) => axis.name === "génération")!;
+  const itemGenerations = generation.read(name);
+  const titleGenerations = generation.read(text);
+  const otherGenerations =
+    itemGenerations.length && titleGenerations.length && !titleGenerations.some((value) => itemGenerations.includes(value))
+      ? [...new Set(titleGenerations)].map((value) => `V${value}`)
+      : [];
+  const family = familyWord(item.model);
+  if (!family) return otherGenerations;
   const escaped = family.replace(/[+]/g, "\\+");
   const found = [
     ...TITLE_EDITIONS_BEFORE.filter((word) => new RegExp(`\\b${word}\\s+${escaped}\\b`).test(text)),
     ...TITLE_EDITIONS_AFTER.filter((word) => new RegExp(`\\b${escaped}\\b(?:\\s+\\S+){0,2}\\s+${word}\\b`).test(text)),
   ];
-  return found.filter((word) => !new RegExp(`\\b${word}\\b`).test(name)).map((word) => word[0]!.toUpperCase() + word.slice(1));
+  return [
+    ...otherGenerations,
+    ...found.filter((word) => !new RegExp(`\\b${word}\\b`).test(name)).map((word) => word[0]!.toUpperCase() + word.slice(1)),
+  ];
 }

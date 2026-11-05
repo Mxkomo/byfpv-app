@@ -103,6 +103,19 @@ describe("variante à proposer", () => {
     expect(judgeVariantForOffer(cherryMmcx, "2PCS LHCP MMCX 85mm", null)).toEqual({ verdict: "other", reasons: ["lot de 2 ≠ 1"] });
   });
 
+  it("un adaptateur d'un connecteur à l'autre n'est pas l'antenne", () => {
+    const lollipop: VariantItem = { category: "video-antenna", brand: "Foxeer", model: "Lollipop 4 V4 MMCX", specifications: { connector_type: "MMCX", polarization: "RHCP" } };
+    expect(verdict(lollipop, "1pcs MMCX to RPSMA")).toBe("excluded");
+    expect(verdict(lollipop, "2pcs rpsma Adpater")).toBe("excluded");
+    expect(verdict(lollipop, "1pcs Black MMCX S V4")).toBe("match");
+    // Foxeer: A = angled, S = straight
+    expect(verdict(lollipop, "V4 Black MMCX-A 59mm")).toBe("excluded");
+    expect(verdict(lollipop, "1pcs Black MMCX A V4")).toBe("excluded");
+    expect(verdict(lollipop, "V4 Black MMCX-S 59mm")).toBe("match");
+    const variants = [variant("1pcs MMCX to RPSMA", "6.89"), variant("1pcs Black MMCX S V4", "13.59"), variant("2pcs MMCX Long 15cm", "19.99")];
+    expect(pickItemVariant(lollipop, variants, null)?.label).toBe("1pcs Black MMCX S V4");
+  });
+
   it("coudé écrit « elbow », éditions Micro et Double", () => {
     const axii: VariantItem = { category: "video-antenna", brand: "Lumenier", model: "AXII 2 5.8GHz RHCP MMCX", specifications: { connector_type: "MMCX", polarization: "RHCP" } };
     expect(verdict(axii, "RHCP elbow")).toBe("excluded");
@@ -123,6 +136,16 @@ describe("stacks et générations", () => {
     expect(verdict({ ...taker, model: "Blitz F7 Stack E55" }, "F7 Flight Controller")).toBe("excluded");
     expect(verdict(speedybee, "FC and ESC")).toBe("match");
     expect(verdict(speedybee, "Standard Version")).toBe("match");
+    // SpeedyBee F7 V3 listings, 2026-11-05
+    expect(verdict({ ...speedybee, model: "F7 V3 BL32 50A Stack" }, "Singleflight control")).toBe("excluded");
+  });
+
+  it("dans une annonce de stack à plusieurs variantes, seule celle qui dit FC + ESC est la stack", () => {
+    const f7: VariantItem = { ...speedybee, model: "F7 V3 BL32 50A Stack" };
+    const parts = [variant("Speedybee 50A ESC", "126.99"), variant("Speedybee F7 V3", "88.99"), variant("Speedybee Stack V3", "201.39")];
+    expect(pickItemVariant(f7, parts, null)?.label).toBe("Speedybee Stack V3");
+    expect(pickItemVariant(f7, [variant("Option 1", "137.39"), variant("Option 2", "70.39")], null)).toBeNull();
+    expect(pickItemVariant(f7, [variant("Category 1", "83.99")], null)?.label).toBe("Category 1");
   });
 
   it("une autre génération écrite n'est pas la fiche", () => {
@@ -136,6 +159,14 @@ describe("titres d'annonce", () => {
   const axii: VariantItem = { category: "video-antenna", brand: "Lumenier", model: "AXII 2 5.8GHz RHCP MMCX", specifications: { connector_type: "MMCX", polarization: "RHCP" } };
   const lollipop: VariantItem = { category: "video-antenna", brand: "Foxeer", model: "Lollipop 4 V4 MMCX", specifications: { connector_type: "MMCX" } };
   const stubby: VariantItem = { category: "video-antenna", brand: "RushFPV", model: "Cherry Stubby 5.8GHz LHCP SMA", specifications: { connector_type: "SMA" } };
+
+  it("un titre qui n'écrit qu'une autre génération", () => {
+    const f405: VariantItem = { category: "fc-esc-stack", brand: "SpeedyBee", model: "F405 V4 BLS 55A Stack", specifications: {} };
+    expect(otherTitleEditions(f405, "VoidFlySpeedyBee F405 V5 OX32 55A Stack Standard/Pro Version3-6s 4in1 FC And ESC")).toEqual(["V5"]);
+    expect(otherTitleEditions(f405, "For Speedybee F405 V4 Stack BLS 55A 4-in-1 ESC&FC")).toEqual([]);
+    const lollipop: VariantItem = { category: "video-antenna", brand: "Foxeer", model: "Lollipop 4 V4 MMCX", specifications: {} };
+    expect(otherTitleEditions(lollipop, "Foxeer Lollipop 3 V3 Antenna 5.8G 2.3Dbi Lollipop 4 V4 Antenna 2.6Dbi RHCP")).toEqual([]);
+  });
 
   it("une édition écrite à côté du nom de famille", () => {
     expect(otherTitleEditions(axii, "Lumenier Double AXII 2 Long Range 5.8GHz FPV Antenna RHCP LHCP Patch SMA")).toEqual(["Double"]);
