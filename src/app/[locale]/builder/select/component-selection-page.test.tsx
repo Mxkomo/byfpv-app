@@ -150,20 +150,20 @@ describe("prix d'une carte de sélection", () => {
     const html = renderToStaticMarkup(<SelectionPrice offer={null} fallbackPriceCents={null} />);
 
     expect(html).toContain("Prix inconnu");
-    expect(html).not.toContain("Prix de l’annonce");
+    expect(html).not.toContain("prix de l’annonce");
   });
 
   it("affiche le prix de l'offre avec la mention « Prix de l’annonce » pour une offre listing", () => {
     const html = renderToStaticMarkup(<SelectionPrice offer={offer()} fallbackPriceCents={null} />);
 
     expect(html).toContain(euros(63.39));
-    expect(html).toContain("Prix de l’annonce");
+    expect(html).toContain("À partir de (prix de l’annonce)");
   });
 
   it("n'affiche pas la mention « Prix de l’annonce » pour une offre exacte (variant)", () => {
     const html = renderToStaticMarkup(<SelectionPrice offer={offer({ scope: "variant" })} fallbackPriceCents={null} />);
 
-    expect(html).not.toContain("Prix de l’annonce");
+    expect(html).not.toContain("prix de l’annonce");
     expect(html).toContain(euros(63.39));
   });
 });

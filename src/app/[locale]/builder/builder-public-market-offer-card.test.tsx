@@ -125,8 +125,8 @@ describe("CTA des offres publiques", () => {
       "/out/offer/11111111-1111-4111-8111-111111111111",
     );
     expect(html).not.toContain("https://");
-    expect(html).toContain("Prix de l’annonce");
-    expect(html).toContain("ne constitue pas un prix exact");
+    expect(html).toContain("À partir de (prix de l’annonce)");
+    expect(html).toContain("celle de cette fiche peut coûter plus");
   });
 
   it("présente une offre de variante comme un prix exact", async () => {
@@ -185,7 +185,7 @@ describe("CTA des offres publiques", () => {
       />,
     );
     expect(html).toContain("71,60");
-    expect(html).toContain("Prix de l’annonce");
+    expect(html).toContain("À partir de (prix de l’annonce)");
     expect(html).toContain("non incluse comme prix exact");
     expect(html.match(/Voir l’offre/g)).toHaveLength(1);
   });
@@ -210,7 +210,7 @@ describe("CTA des offres publiques", () => {
       />,
     );
 
-    expect(html).toContain("Prix de l’annonce");
+    expect(html).toContain("À partir de (prix de l’annonce)");
     expect(html).toContain("25,79");
     expect(html.match(/Prix inconnu/g)).toHaveLength(2);
     expect(html).not.toContain("103,16");

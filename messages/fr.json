@@ -55,7 +55,7 @@
   "CatalogComponentCard": {
     "viewDetails": "Voir la fiche",
     "imageComingSoon": "Image à venir",
-    "listingPrice": "Prix de l’annonce"
+    "listingPrice": "À partir de (prix de l’annonce)"
   },
   "Components": {
     "backToHome": "Retour à l’accueil",
@@ -496,7 +496,7 @@
       "offer": {
         "noOfferForMarket": "Aucune offre disponible pour ce marché.",
         "indicativePriceNoLink": "Prix indicatif, pas de lien marchand.",
-        "priceListing": "Prix de l’annonce",
+        "priceListing": "À partir de (prix de l’annonce)",
         "priceVariant": "Prix de la variante",
         "price": "Prix",
         "shipping": "Livraison",
@@ -511,7 +511,7 @@
         "updatedAt": "Mise à jour",
         "observedAt": "Prix relevé le",
         "viewOffer": "Voir l’offre",
-        "listingNotice": "Cette offre concerne l’annonce fournisseur globale. Son prix ne constitue pas un prix exact pour cette variante."
+        "listingNotice": "Cette offre concerne l’annonce entière : son prix est celui de sa variante la moins chère, celle de cette fiche peut coûter plus."
       },
       "compareOffers": {
         "title": "Comparer les prix",

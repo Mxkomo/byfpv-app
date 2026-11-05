@@ -1,6 +1,8 @@
-// Fills public.component_market_offers.pack_unit_count (propellers, motors)
-// from each offer's listing title, when the title states the lot's content
-// without ambiguity (src/server/offer-matching/offer-pack-unit-count.ts).
+// Fills public.component_market_offers.pack_unit_count (propellers, motors),
+// by priority: the reviewer's count (never touched) > the variant's
+// properties for a variant offer ("4pcs 2400KV", "10Pairs Orange") > the
+// listing title — each read only when it states the lot's content without
+// ambiguity (src/server/offer-matching/offer-pack-unit-count.ts).
 // Offers whose title says nothing stay null: the Builder shows their lot
 // price without adding it to a total, and the reviewer sets them in
 // /review/offers. A count already set (by the reviewer) is never touched.
@@ -32,6 +34,7 @@ type OfferRow = {
   external_product_id: string;
   country_code: string;
   price_amount: string | null;
+  variant_label: string | null;
   title: string | null;
 };
 
@@ -56,6 +59,10 @@ async function main() {
     // the ingested provider product's for offers seeded before matching.
     const offers = (await sql`
       select o.id, k.slug as category, c.slug as component_slug, o.external_product_id, o.country_code, o.price_amount,
+             (select string_agg(attribute.value, ' ' order by attribute.key)
+                from private.provider_product_variants v, jsonb_each_text(v.attributes) attribute
+               where v.id = o.provider_variant_id
+                 and attribute.key not in ('original_price', 'tax_rate', 'image_url')) as variant_label,
              coalesce(
                (select m.title from private.component_offer_matches m
                  where m.public_component_id = o.public_component_id and m.external_product_id = o.external_product_id
@@ -71,7 +78,7 @@ async function main() {
     `) as OfferRow[];
 
     const found = offers.flatMap((offer) => {
-      const count = parseOfferPackUnitCount(offer.category, offer.title);
+      const count = parseOfferPackUnitCount(offer.category, offer.variant_label) ?? parseOfferPackUnitCount(offer.category, offer.title);
       return count === null ? [] : [{ ...offer, count }];
     });
 

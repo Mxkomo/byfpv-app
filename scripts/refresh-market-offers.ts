@@ -4,7 +4,11 @@ import { loadAliExpressConfig } from "../src/server/aliexpress/aliexpress-config
 import {
   AliExpressError,
   isAliExpressMissingProductError,
+  isAliExpressMissingSkuError,
 } from "../src/server/aliexpress/aliexpress-errors";
+import { withAliExpressCallLimitRetry } from "../src/server/aliexpress/aliexpress-retry";
+import { variantSourceUrl } from "../src/server/aliexpress/aliexpress-sku";
+import { decideVariantOfferRefresh, type ListingSkuRead } from "../src/server/market-offer-refresh/variant-offer-refresh";
 import {
   MISSING_PRODUCT_STREAK_THRESHOLD,
   nextOfferRefreshState,
@@ -41,11 +45,18 @@ type OfferRow = {
   affiliateUrl: string | null;
   availabilityStatus: OfferAvailabilityStatus;
   missingProductStreak: number;
+  /** 'variant': priced from its own variant (SKU API), never the listing's cheapest. */
+  offerScope: "listing" | "variant";
+  providerVariantId: string | null;
+  /** The variant's sku_id (private.provider_product_variants.external_variant_id). */
+  skuId: string | null;
 };
 
 type CliArgs = {
   execute: boolean;
   allowRemote: boolean;
+  /** --scope listing|variant: only that kind of offer (both by default). */
+  scope: "listing" | "variant" | null;
 };
 
 function loadLocalEnvironment() {
@@ -86,7 +97,13 @@ function parseCliArgs(argv: readonly string[]): CliArgs {
     }
   }
 
-  return { execute, allowRemote };
+  const scopeIndex = argv.indexOf("--scope");
+  const scope = scopeIndex >= 0 ? argv[scopeIndex + 1] : null;
+  if (scope !== null && scope !== "listing" && scope !== "variant") {
+    throw new Error("--scope attend listing ou variant.");
+  }
+
+  return { execute, allowRemote, scope };
 }
 
 function sleep(milliseconds: number) {
@@ -107,8 +124,13 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
       offer.product_url,
       offer.affiliate_url,
       offer.availability_status,
-      offer.missing_product_streak
+      offer.missing_product_streak,
+      offer.offer_scope,
+      offer.provider_variant_id,
+      variant.external_variant_id as sku_id
     from public.component_market_offers offer
+    left join private.provider_product_variants variant
+      on variant.id = offer.provider_variant_id
     join public.components component
       on component.id = offer.public_component_id
     where offer.provider = 'aliexpress'
@@ -126,6 +148,9 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
     target_id: string;
     availability_status: OfferAvailabilityStatus;
     missing_product_streak: number;
+    offer_scope: "listing" | "variant";
+    provider_variant_id: string | null;
+    sku_id: string | null;
   }>;
 
   const bundleRows = (await sql`
@@ -141,8 +166,13 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
       offer.product_url,
       offer.affiliate_url,
       offer.availability_status,
-      offer.missing_product_streak
+      offer.missing_product_streak,
+      offer.offer_scope,
+      offer.provider_variant_id,
+      variant.external_variant_id as sku_id
     from public.component_bundle_market_offers offer
+    left join private.provider_product_variants variant
+      on variant.id = offer.provider_variant_id
     join public.component_bundles bundle
       on bundle.id = offer.public_bundle_id
     where offer.provider = 'aliexpress'
@@ -160,6 +190,9 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
     target_id: string;
     availability_status: OfferAvailabilityStatus;
     missing_product_streak: number;
+    offer_scope: "listing" | "variant";
+    provider_variant_id: string | null;
+    sku_id: string | null;
   }>;
 
   const toOffer = (kind: OfferKind) => (row: (typeof componentRows)[number]): OfferRow => ({
@@ -176,6 +209,9 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
     affiliateUrl: row.affiliate_url,
     availabilityStatus: row.availability_status,
     missingProductStreak: row.missing_product_streak,
+    offerScope: row.offer_scope,
+    providerVariantId: row.provider_variant_id,
+    skuId: row.sku_id,
   });
 
   return [...componentRows.map(toOffer("component")), ...bundleRows.map(toOffer("bundle"))];
@@ -296,6 +332,41 @@ function computeChangePercent(before: string | null, after: string) {
   return ((afterAmount - beforeAmount) / beforeAmount) * 100;
 }
 
+function logPause(slug: string) {
+  return (ms: number, attempt: number) =>
+    console.info(`[${slug}] ApiCallLimit : pause de ${ms / 1000} s avant la tentative ${attempt + 1} (pas une disparition).`);
+}
+
+// Every variant of one listing (SKU API). A listing the SKU API does not
+// know (15/405) is checked with productdetail.get: it does not cover every
+// listing productdetail.get reads.
+async function readListingSkus(
+  client: ReturnType<typeof createAliExpressClient>,
+  productId: string,
+  market: NonNullable<ReturnType<typeof parseMarketCountryCode>>,
+  slug: string,
+): Promise<ListingSkuRead> {
+  try {
+    const { result } = await withAliExpressCallLimitRetry(
+      () => client.getProductSkusForMarket({ productId, marketContext: { countryCode: market } }),
+      { onPause: logPause(slug) },
+    );
+    return { status: "found", listing: result };
+  } catch (error) {
+    if (!isAliExpressMissingSkuError(error)) return { status: "error" };
+  }
+  await sleep(RATE_LIMIT_DELAY_MS);
+  try {
+    await withAliExpressCallLimitRetry(
+      () => client.getProductDetailRecord({ productId, targetCurrency: getMarketCurrencyCode(market), shipToCountry: market }),
+      { onPause: logPause(slug) },
+    );
+    return { status: "unknown-to-sku-api", productDetail: "found" };
+  } catch (error) {
+    return { status: "unknown-to-sku-api", productDetail: isAliExpressMissingProductError(error) ? "missing" : "error" };
+  }
+}
+
 async function main() {
   loadLocalEnvironment();
   const cli = parseCliArgs(process.argv.slice(2));
@@ -324,9 +395,13 @@ async function main() {
   };
 
   try {
-    const offers = await loadOffers(sql);
+    const allOffers = await loadOffers(sql);
+    // Variant offers are priced from their own variant (SKU API), never from
+    // productdetail.get's cheapest price: they have their own pass below.
+    const offers = cli.scope === "variant" ? [] : allOffers.filter((offer) => offer.offerScope === "listing");
+    const variantOffers = cli.scope === "listing" ? [] : allOffers.filter((offer) => offer.offerScope === "variant");
 
-    console.info(`Offres à vérifier : ${offers.length}`);
+    console.info(`Offres à vérifier : ${offers.length} au niveau de l'annonce, ${variantOffers.length} au niveau de la variante`);
 
     for (const offer of offers) {
       if (checkedCount > 0) {
@@ -344,11 +419,15 @@ async function main() {
       }
 
       try {
-        const record = await client.getProductDetailRecord({
-          productId: offer.externalProductId,
-          targetCurrency: getMarketCurrencyCode(market),
-          shipToCountry: market,
-        });
+        const record = await withAliExpressCallLimitRetry(
+          () =>
+            client.getProductDetailRecord({
+              productId: offer.externalProductId,
+              targetCurrency: getMarketCurrencyCode(market),
+              shipToCountry: market,
+            }),
+          { onPause: logPause(offer.slug) },
+        );
 
         if (record.normalized.externalId !== offer.externalProductId) {
           errorCount += 1;
@@ -396,10 +475,14 @@ async function main() {
           await sleep(RATE_LIMIT_DELAY_MS);
 
           try {
-            const links = await client.generateAffiliateLinks({
-              sourceUrls: [freshProductUrl],
-              shipToCountry: market,
-            });
+            const links = await withAliExpressCallLimitRetry(
+              () =>
+                client.generateAffiliateLinks({
+                  sourceUrls: [freshProductUrl],
+                  shipToCountry: market,
+                }),
+              { onPause: logPause(offer.slug) },
+            );
 
             if (links[0]) {
               affiliateUrl = links[0].affiliateUrl;
@@ -459,6 +542,82 @@ async function main() {
             error instanceof AliExpressError ? error.message : "erreur inconnue"
           }`,
         );
+      }
+    }
+
+    // One SKU call per listing serves every variant offer on it.
+    const byListing = new Map<string, OfferRow[]>();
+    for (const offer of variantOffers) {
+      const key = `${offer.externalProductId}|${offer.countryCode}`;
+      byListing.set(key, [...(byListing.get(key) ?? []), offer]);
+    }
+    for (const group of byListing.values()) {
+      const first = group[0]!;
+      const market = parseMarketCountryCode(first.countryCode);
+      if (!market) {
+        errorCount += group.length;
+        console.error(`[${first.slug}] ERREUR : marché ${first.countryCode} invalide.`);
+        continue;
+      }
+      if (checkedCount > 0) await sleep(RATE_LIMIT_DELAY_MS);
+      checkedCount += group.length;
+      const read = await readListingSkus(client, first.externalProductId, market, first.slug);
+      for (const offer of group) {
+        if (!offer.skuId || !offer.providerVariantId) {
+          errorCount += 1;
+          console.error(`[${offer.slug}] ERREUR : offre de variante sans variante enregistrée.`);
+          continue;
+        }
+        const decision = decideVariantOfferRefresh({ skuId: offer.skuId, read, expectedCurrency: getMarketCurrencyCode(market) });
+        if (decision.outcome === "product-missing") console.info(`[${offer.slug}] ${decision.note}`);
+        countChange(await recordRefreshOutcome(sql, offer, decision.outcome, cli.execute));
+        if (decision.outcome !== "product-found") {
+          if (decision.outcome === "inconclusive") {
+            errorCount += 1;
+            console.error(`[${offer.slug}] ERREUR : ${decision.note} (offre de variante non relue).`);
+          }
+          continue;
+        }
+        if (!decision.price) {
+          errorCount += 1;
+          console.error(`[${offer.slug}] ERREUR : ${decision.note}.`);
+          continue;
+        }
+        // The variant link (link.generate on ?sku_id=) does not depend on the
+        // price: generated only when the offer has none.
+        let affiliateUrl = offer.affiliateUrl;
+        if (!affiliateUrl) {
+          await sleep(RATE_LIMIT_DELAY_MS);
+          try {
+            const links = await withAliExpressCallLimitRetry(
+              () => client.generateAffiliateLinks({ sourceUrls: [variantSourceUrl(offer.externalProductId, offer.skuId!)], shipToCountry: market }),
+              { onPause: logPause(offer.slug) },
+            );
+            affiliateUrl = links[0]?.affiliateUrl ?? null;
+          } catch {
+            console.error(`[${offer.slug}] AVERTISSEMENT : lien affilié de la variante impossible à générer.`);
+          }
+        }
+        const changed = decision.price.amount !== offer.priceAmount || decision.price.currency !== offer.priceCurrency || affiliateUrl !== offer.affiliateUrl;
+        console.info(
+          `[${offer.slug}] ${decision.note} : ${formatPrice(offer.priceAmount, offer.priceCurrency)}` +
+            (changed ? ` -> ${formatPrice(decision.price.amount, decision.price.currency)}` : " (inchangé)"),
+        );
+        if (changed) updatedCount += 1;
+        if (!cli.execute) continue;
+        const table = offer.kind === "component" ? sql`public.component_market_offers` : sql`public.component_bundle_market_offers`;
+        await sql`
+          update ${table}
+          set price_amount = ${decision.price.amount}, price_currency = ${decision.price.currency},
+              affiliate_url = ${affiliateUrl}, current_observed_at = now()
+          where id = ${offer.id}
+        `;
+        await sql`
+          update private.provider_product_variants
+          set price_amount = ${decision.price.amount}, price_currency = ${decision.price.currency},
+              affiliate_url = coalesce(${affiliateUrl}, affiliate_url), observed_at = now(), updated_at = now()
+          where id = ${offer.providerVariantId}
+        `;
       }
     }
   } finally {

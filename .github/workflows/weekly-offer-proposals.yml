@@ -30,6 +30,14 @@ permissions:
   contents: read
   issues: write
 
+# Same group as the other AliExpress workflow (refresh-prices.yml /
+# weekly-offer-proposals.yml): the two never run at the same time on the
+# shared API quota — a scheduled run waits for the other to finish
+# (GitHub often starts the 05:00 UTC refresh hours late, into Monday 07:00).
+concurrency:
+  group: aliexpress-api
+  cancel-in-progress: false
+
 jobs:
   propose-offers:
     name: Propositions d'offres

@@ -55,7 +55,7 @@
   "CatalogComponentCard": {
     "viewDetails": "View details",
     "imageComingSoon": "Image coming soon",
-    "listingPrice": "Listing price"
+    "listingPrice": "From (listing price)"
   },
   "Components": {
     "backToHome": "Back to home",
@@ -496,7 +496,7 @@
       "offer": {
         "noOfferForMarket": "No offer available for this market.",
         "indicativePriceNoLink": "Indicative price, no merchant link.",
-        "priceListing": "Listing price",
+        "priceListing": "From (listing price)",
         "priceVariant": "Variant price",
         "price": "Price",
         "shipping": "Shipping",
@@ -511,7 +511,7 @@
         "updatedAt": "Updated",
         "observedAt": "Price read on",
         "viewOffer": "View offer",
-        "listingNotice": "This offer is for the provider's global listing. Its price isn't an exact price for this variant."
+        "listingNotice": "This offer is for the whole listing: its price is its cheapest variant's, this item's variant may cost more."
       },
       "compareOffers": {
         "title": "Compare prices",

@@ -35,6 +35,7 @@
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import postgres from "postgres";
+import { withAliExpressCallLimitRetry } from "../src/server/aliexpress/aliexpress-retry";
 import { createAliExpressClient } from "../src/server/aliexpress/aliexpress-client";
 import { loadAliExpressConfig } from "../src/server/aliexpress/aliexpress-config";
 import {
@@ -69,8 +70,14 @@ function cloudGet() {
 
 function aliExpressSearch(): OfferProposalSearch {
   const client = createAliExpressClient({ config: loadAliExpressConfig(process.env) });
+  // ApiCallLimit: pause and retry (never an empty result).
   return async (keywords, operation) =>
-    (await client.searchProductRecordsForMarket({ keywords, page: 1, pageSize: PAGE_SIZE, marketContext: { countryCode: OFFER_PROPOSAL_COUNTRY } }, operation)).result;
+    (
+      await withAliExpressCallLimitRetry(
+        () => client.searchProductRecordsForMarket({ keywords, page: 1, pageSize: PAGE_SIZE, marketContext: { countryCode: OFFER_PROPOSAL_COUNTRY } }, operation),
+        { onPause: (ms) => console.log(`  … ApiCallLimit : pause de ${ms / 1000} s`) },
+      )
+    ).result;
 }
 
 /** Weekly mode: cloud read → proposals file. No database, no cloud write. */

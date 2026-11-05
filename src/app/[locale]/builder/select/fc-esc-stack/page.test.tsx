@@ -310,7 +310,7 @@ describe("prix des cartes de la page de sélection FC + ESC Stack", () => {
       />,
     );
 
-    expect(html).not.toContain("Prix de l’annonce");
+    expect(html).not.toContain("prix de l’annonce");
   });
 
   it("n'échoue pas quand marketOffers n'est pas fourni du tout (repli try/catch)", async () => {
@@ -343,6 +343,6 @@ describe("prix des cartes de la page de sélection FC + ESC Stack", () => {
         currency: "EUR",
       }).format(28.99),
     );
-    expect(html).toContain("Prix de l’annonce");
+    expect(html).toContain("À partir de (prix de l’annonce)");
   });
 });
