@@ -126,6 +126,7 @@ const AliExpressTopLevelErrorResponseSchema = z
       .object({
         type: optionalString,
         code: z.union([z.string(), z.number()]),
+        sub_code: optionalStringOrNumber,
         msg: optionalString,
         request_id: optionalString,
         _trace_id_: optionalStringOrNumber,
@@ -252,7 +253,7 @@ function hasTopLevelAliExpressErrorResponse(response: unknown): boolean {
   );
 }
 
-function throwIfAliExpressTopLevelErrorResponse(
+export function throwIfAliExpressTopLevelErrorResponse(
   response: unknown,
   operation: string,
 ) {
@@ -274,6 +275,7 @@ function throwIfAliExpressTopLevelErrorResponse(
     category: "remote-api",
     operation,
     remoteCode: String(parsed.data.error_response.code),
+    remoteSubCode: normalizeStringOrNumber(parsed.data.error_response.sub_code) ?? undefined,
     remoteMessage: normalizeOptionalString(parsed.data.error_response.msg) ?? undefined,
     requestId: parsed.data.error_response.request_id,
     message: "Erreur API AliExpress distante.",

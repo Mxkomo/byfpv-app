@@ -27,6 +27,7 @@ import {
   type AliExpressProductRecord,
   type AliExpressProductSummary,
 } from "./aliexpress-schemas";
+import { parseAliExpressProductSkus, type AliExpressSkuListing } from "./aliexpress-sku";
 import {
   createAliExpressHttpTransport,
   type AliExpressHttpTransport,
@@ -56,6 +57,13 @@ export type GetAliExpressProductDetailInput = {
 export type GenerateAliExpressAffiliateLinksInput = {
   sourceUrls: string[];
   shipToCountry?: string;
+};
+
+export type GetAliExpressProductSkusForMarketInput = {
+  productId: string;
+  /** Only these variants (sku_id as text); every variant when omitted. */
+  skuIds?: readonly string[];
+  marketContext: AliExpressMarketRequestContext;
 };
 
 export type SearchAliExpressProductsForMarketInput = Omit<
@@ -463,6 +471,33 @@ export function createAliExpressClient({
         requestedMarket: marketContext.countryCode,
         requestedCurrency: null,
         result: links,
+      });
+    },
+
+    // Every variant of one listing for a market (target_language EN: the
+    // axes are read from the English property names).
+    async getProductSkusForMarket(
+      input: GetAliExpressProductSkusForMarketInput,
+    ): Promise<MarketScopedAliExpressResult<AliExpressSkuListing>> {
+      const operation = ALIEXPRESS_OPERATIONS.getProductSkus;
+      const marketContext = getRequiredMarketContext(input.marketContext, operation);
+      const productId = input.productId.trim();
+      const skuIds = (input.skuIds ?? []).map((id) => id.trim());
+      if (!/^\d+$/.test(productId) || skuIds.some((id) => !/^\d+$/.test(id))) {
+        throw createAliExpressError({ category: "configuration", operation, message: "Entrée SKU AliExpress invalide." });
+      }
+      const parameters: AliExpressBusinessParameters = {
+        product_id: productId,
+        target_language: "EN",
+        ...createAliExpressMarketRequestParameters({ operation, context: marketContext }),
+      };
+      if (skuIds.length) parameters.sku_ids = skuIds.join(",");
+      const response = await transport.request({ operation, parameters, config, clock });
+
+      return createMarketScopedAliExpressResult({
+        requestedMarket: marketContext.countryCode,
+        requestedCurrency: getAliExpressMarketRequestedCurrency(marketContext),
+        result: parseAliExpressProductSkus(response),
       });
     },
   };

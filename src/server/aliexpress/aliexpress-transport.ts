@@ -14,6 +14,13 @@ export type AliExpressHttpTransport = {
 };
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+
+// A sku_id is a 17-digit JSON number (12000046065600385), beyond what a
+// JavaScript number holds exactly: it is read as text before parsing.
+export function parseAliExpressJson(text: string): unknown {
+  return JSON.parse(text.replace(/("sku_id"\s*:\s*)(\d{16,})/g, '$1"$2"'));
+}
+
 const MAX_ERROR_BODY_CHARS = 500;
 
 async function readTruncatedBody(response: Response): Promise<string> {
@@ -58,7 +65,7 @@ export function createAliExpressHttpTransport({
         }
 
         try {
-          return await response.json();
+          return parseAliExpressJson(await response.text());
         } catch {
           throw createAliExpressError({
             category: "invalid-response",

@@ -1,0 +1,220 @@
+// Does one AliExpress VARIANT (its seller-written properties, from the SKU
+// API: "RHCP MMCX 85mm", "4pcs 2400KV", "2 pcs anti-slip") match a catalog
+// item? Read conservatively:
+//   - an axis the item knows (connector, polarization, antenna length, KV,
+//     stator, capacity, cells, battery plug, receiver band, ESC current, MCU,
+//     VTX power, frame size) and the variant states with another value only →
+//     "other" (another item of the family, or another product);
+//   - a word that makes it another product or edition (angled, Y, Stubby,
+//     Pro, Lite…) or an accessory (anti-slip, cable, mount…) the item's own
+//     name does not carry → "excluded";
+//   - otherwise "match": an axis the variant does not state never counts
+//     against it (a colour-only variant matches).
+// The axes come from the item's specifications AND its model name (a stack
+// "F7 V3 50A" has no current in its bundle row). Lot size is not an axis
+// here: offer-pack-unit-count.ts reads it, the caller compares.
+
+import { normalizeQuote } from "../spec-quote-parsing/spec-quote-parsers";
+
+export type VariantItem = Readonly<{
+  category: string;
+  brand: string;
+  model: string;
+  specifications: Readonly<Record<string, unknown>>;
+}>;
+
+export type VariantJudgement = Readonly<{
+  verdict: "match" | "other" | "excluded";
+  reasons: readonly string[];
+}>;
+
+type Axis = Readonly<{
+  name: string;
+  categories: readonly string[] | "all";
+  /** Values stated in a text (variant label, or the item's model). */
+  read: (text: string) => string[];
+  /** Values the item's specifications give. */
+  fromSpecs?: (specs: Readonly<Record<string, unknown>>) => string[];
+  /** Two values are the same (default: equal). */
+  same?: (a: string, b: string) => boolean;
+}>;
+
+function text(value: unknown) {
+  return typeof value === "string" ? value : typeof value === "number" ? String(value) : "";
+}
+
+// Sellers glue words ("AngleMMCX", "MMCX90", "RPSMA"): the words the axes
+// and editions read are set apart first.
+function norm(value: string) {
+  return normalizeQuote(value)
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/(angle[ds]?|rp-?sma|sma|mmcx|u\.?fl|ipex|ipx|lhcp|rhcp|stubby)/g, " $1 ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function all(text: string, pattern: RegExp, map: (match: RegExpMatchArray) => string | null = (match) => match[1]!) {
+  return [...new Set([...norm(text).matchAll(pattern)].map(map).filter((value): value is string => value !== null))];
+}
+
+function connectors(raw: string) {
+  const value = norm(raw);
+  const found = new Set<string>();
+  if (/\brp[\s-]?sma\b/.test(value)) found.add("rp-sma");
+  if (/(?<!rp[\s-]?)\bsma\b/.test(value)) found.add("sma");
+  if (/\bmmcx\b/.test(value)) found.add("mmcx");
+  if (/\bu\.?\s?fl\b|\bipex\b|\bipx\b/.test(value)) found.add("u.fl");
+  return [...found];
+}
+
+function powersMw(raw: string) {
+  return all(raw, /\b(\d+(?:\.\d+)?)\s*(mw|w)\b/g, (match) => String(Math.round(Number(match[1]) * (match[2] === "w" ? 1000 : 1))));
+}
+
+const AXES: readonly Axis[] = [
+  {
+    name: "connecteur",
+    categories: ["video-antenna"],
+    read: connectors,
+    fromSpecs: (specs) => connectors(text(specs.connector_type)),
+  },
+  {
+    name: "polarisation",
+    categories: ["video-antenna"],
+    read: (raw) => all(raw, /\b(lhcp|rhcp)\b/g),
+    // "LHCP/RHCP": a fiche covering both.
+    fromSpecs: (specs) => all(text(specs.polarization), /\b(lhcp|rhcp)\b/g),
+  },
+  {
+    name: "longueur",
+    categories: ["video-antenna"],
+    read: (raw) => all(raw, /\b(\d{2,3})\s*mm\b/g),
+    fromSpecs: (specs) => (typeof specs.antenna_length_mm === "number" ? [String(specs.antenna_length_mm)] : []),
+    same: (a, b) => Math.abs(Number(a) - Number(b)) <= 1,
+  },
+  {
+    name: "KV",
+    categories: ["motor"],
+    read: (raw) => all(raw, /\b(\d{3,5})\s*kv\b/g),
+    fromSpecs: (specs) => (typeof specs.kv === "number" ? [String(specs.kv)] : []),
+  },
+  {
+    name: "stator",
+    categories: ["motor"],
+    read: (raw) => all(raw, /\b((?:0[5-9]|1\d|2\d|3\d)(?:0\d|1\d|2\d))\b(?!\s*(?:kv|mah|mm))/g),
+    fromSpecs: (specs) =>
+      typeof specs.stator_width_mm === "number" && typeof specs.stator_height_mm === "number"
+        ? [`${String(specs.stator_width_mm).padStart(2, "0")}${String(specs.stator_height_mm).padStart(2, "0")}`]
+        : [],
+  },
+  {
+    name: "capacité",
+    categories: ["battery"],
+    read: (raw) => all(raw, /\b(\d{3,5})\s*mah\b/g),
+    fromSpecs: (specs) => (typeof specs.capacity_mah === "number" ? [String(specs.capacity_mah)] : []),
+  },
+  {
+    name: "cellules",
+    categories: ["battery"],
+    read: (raw) => all(raw, /\b([1-8])\s*s\b/g),
+    fromSpecs: (specs) => (typeof specs.cell_count === "number" ? [String(specs.cell_count)] : []),
+  },
+  {
+    name: "prise",
+    categories: ["battery"],
+    read: (raw) => all(raw, /\b(xt30|xt60|xt90|bt2\.0|ph2\.0|a30|gnb27)\b/g),
+    fromSpecs: (specs) => all(text(specs.connector_type), /\b(xt30|xt60|xt90|bt2\.0|ph2\.0|a30|gnb27)\b/g),
+  },
+  {
+    name: "bande",
+    categories: ["radio-receiver"],
+    read: (raw) =>
+      all(raw, /\b(2\.4|900|915|868)\s*(?:g|ghz|m|mhz)?(?![\d.])/g, (match) => (match[1] === "2.4" ? "2.4" : "900")),
+    fromSpecs: (specs) => all(text(specs.frequency_band), /\b(2\.4|900|915|868)\b/g, (match) => (match[1] === "2.4" ? "2.4" : "900")),
+  },
+  {
+    name: "courant",
+    categories: ["esc", "fc-esc-stack"],
+    read: (raw) => all(raw, /\b(\d{2,3})\s*a\b/g),
+    fromSpecs: (specs) => (typeof specs.continuous_current_amps === "number" ? [String(specs.continuous_current_amps)] : []),
+  },
+  {
+    name: "MCU",
+    categories: ["flight-controller", "fc-esc-stack"],
+    read: (raw) => all(raw, /\b(f4(?:05|11)|f7(?:22|45)|h7(?:43)?|g473|at32f435)\b/g),
+    fromSpecs: (specs) => all(text(specs.mcu), /\b(f4(?:05|11)|f7(?:22|45)|h7(?:43)?|g473|at32f435)\b/g),
+  },
+  {
+    name: "puissance",
+    categories: ["video-transmitter"],
+    read: powersMw,
+    fromSpecs: (specs) => (typeof specs.max_output_power_mw === "number" ? [String(specs.max_output_power_mw)] : []),
+  },
+  {
+    name: "taille",
+    categories: ["frame", "propeller"],
+    read: (raw) => all(raw, /\b(\d{1,2}(?:\.\d)?)\s*(?:inch|inches|in|")(?![a-z])/g, (match) => String(Number(match[1]))),
+    fromSpecs: (specs) =>
+      typeof specs.max_prop_size_inches === "number"
+        ? [String(specs.max_prop_size_inches)]
+        : typeof specs.diameter_inches === "number"
+          ? [String(specs.diameter_inches)]
+          : [],
+    same: (a, b) => Math.floor(Number(a)) === Math.floor(Number(b)),
+  },
+];
+
+// Another product or edition, unless the item's own name says it.
+const EDITION_WORDS: ReadonlyArray<readonly [string, RegExp]> = [
+  // "Straight Angle" is the straight one; "MMCX90" a 90° plug.
+  ["coudée", /^(?!.*\bstraight\b).*(?:\bangle[ds]?\b|\b90\s*(?:°|deg|degree)|\b(?:mmcx|sma|u\.?fl|ipex) 90\b)/],
+  ["Y", /(?:^|[\s-])y(?=[\s-]|\d|type\b|$)/],
+  ["Stubby", /\bstubby\b/],
+  ["Pro", /\bpro\b/],
+  ["Lite", /\blite\b/],
+  ["Mini", /\bmini\b/],
+  ["Nano", /\bnano\b/],
+  ["Long", /\blong\b/],
+  ["HD", /\bhd\b/],
+];
+// Sold alongside, not the item.
+const ACCESSORY =
+  /\b(?:anti[\s-]?slip|silicone|sleeves?|cables?|adapters?|extension|screws?|nuts?|mounts?|holders?|brackets?|case|bag|protectors?|covers?|stickers?|spare|replacement|accessor(?:y|ies)|tools?|charger|straps?|antenna only)\b/;
+
+export function itemAxisValues(item: VariantItem) {
+  const values = new Map<string, string[]>();
+  for (const axis of AXES) {
+    if (axis.categories !== "all" && !axis.categories.includes(item.category)) continue;
+    const found = [...new Set([...(axis.fromSpecs?.(item.specifications) ?? []), ...axis.read(item.model)])];
+    if (found.length) values.set(axis.name, found);
+  }
+  return values;
+}
+
+export function judgeVariantForItem(item: VariantItem, label: string): VariantJudgement {
+  const variant = norm(label);
+  const name = norm(`${item.brand} ${item.model}`);
+  const reasons: string[] = [];
+
+  for (const [word, pattern] of EDITION_WORDS) {
+    if (pattern.test(variant) && !pattern.test(name)) reasons.push(`« ${word} »`);
+  }
+  const accessory = variant.match(ACCESSORY);
+  if (accessory && !ACCESSORY.test(name)) reasons.push(`accessoire (« ${accessory[0]} »)`);
+  if (reasons.length) return { verdict: "excluded", reasons };
+
+  const itemValues = itemAxisValues(item);
+  for (const axis of AXES) {
+    const expected = itemValues.get(axis.name);
+    if (!expected) continue;
+    const stated = axis.read(label);
+    if (!stated.length) continue;
+    const same = axis.same ?? ((a: string, b: string) => a === b);
+    if (!stated.some((value) => expected.some((wanted) => same(value, wanted)))) {
+      reasons.push(`${axis.name} ${stated.join("/")} ≠ ${expected.join("/")}`);
+    }
+  }
+  return reasons.length ? { verdict: "other", reasons } : { verdict: "match", reasons: [] };
+}

@@ -56,6 +56,8 @@ export function createAliExpressMarketRequestParameters({
   switch (operation) {
     case ALIEXPRESS_OPERATIONS.searchProducts:
     case ALIEXPRESS_OPERATIONS.searchHotProducts:
+    // Both mandatory for the SKU API ("country" is refused there).
+    case ALIEXPRESS_OPERATIONS.getProductSkus:
       return {
         ship_to_country: context.countryCode,
         target_currency: getAliExpressMarketRequestedCurrency(context),

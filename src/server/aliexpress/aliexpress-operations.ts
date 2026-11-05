@@ -4,6 +4,9 @@ export const ALIEXPRESS_OPERATIONS = {
   searchHotProducts: "aliexpress.affiliate.hotproduct.query",
   getProductDetail: "aliexpress.affiliate.productdetail.get",
   generateAffiliateLinks: "aliexpress.affiliate.link.generate",
+  // SKU Dimension API: every variant of one listing, with its own price,
+  // properties and image (docs/aliexpress-sku-api-test-2026-11-05.md).
+  getProductSkus: "aliexpress.affiliate.product.sku.detail.get",
 } as const;
 
 export type AliExpressOperation =

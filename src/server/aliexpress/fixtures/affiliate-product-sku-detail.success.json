@@ -1,0 +1,78 @@
+{
+  "aliexpress_affiliate_product_sku_detail_get_response": {
+    "result": {
+      "result": {
+        "ae_item_info": {
+          "additional_image_links": {
+            "string": []
+          },
+          "display_category_id_l1": 26,
+          "display_category_id_l3": 201936502,
+          "image_link": "https://ae-pic-a1.aliexpress-media.com/kf/Sda22ae045d77402bb2f33bfc2d9f32280.jpg",
+          "display_category_id_l2": 200001385,
+          "original_link": "https://www.aliexpress.com/item/1005012267713083.html",
+          "age_group": "14+y",
+          "order_number": "6",
+          "image_white": "https://ae-pic-a1.aliexpress-media.com/kf/S6ec9c920ac5a4acd919cce558d33bf8do.jpg",
+          "title": "NEW RUSHFPV Cherry 2 II 5.8G 1.8Dbi Antena FPV SMA MMCX UFL LHCP RHCP 230mm 150mm Do Dron\u00f3w RC FPV Dalekiego Zasi\u0119gu Analogo",
+          "display_category_id_l4": 201945901,
+          "display_category_name_l1": "Toys & Hobbies",
+          "display_category_name_l2": "Remote Control Toys",
+          "display_category_name_l3": "FPV System",
+          "en_title": "NEW RUSHFPV Cherry 2 II 5.8G 1.8Dbi Antena FPV SMA MMCX UFL LHCP RHCP 230mm 150mm Do Dron\u00f3w RC FPV Dalekiego Zasi\u0119gu Analogo",
+          "product_id": "1005012267713083",
+          "product_score": "5.0",
+          "store_name": "PoweRelax Drone Store",
+          "display_category_name_l4": "VTX / VRX Accessories",
+          "review_number": "1",
+          "brand": "NONE",
+          "product_category": "Toys & Hobbies,Remote Control Toys,FPV System"
+        },
+        "ae_item_sku_info": {
+          "traffic_sku_info_list": [
+            {
+              "color": "MMCX RHCP85mm",
+              "link": "https://www.aliexpress.com/item/1005012267713083.html?src=skuApiChannel",
+              "price_with_tax": "49.54",
+              "sku_id": 12000057943668210,
+              "discount_rate": "53",
+              "tax_rate": "0.200000",
+              "sku_image_link": "https://ae-pic-a1.aliexpress-media.com/kf/Sa45c3d0ad8a3413492c7e5c370c22e28l.jpg",
+              "sale_price_with_tax": "22.79",
+              "sku_properties": "[{\"Color\":\"MMCX RHCP85mm\"}]",
+              "currency": "EUR"
+            },
+            {
+              "color": "UFL LHCP82mm",
+              "link": "https://www.aliexpress.com/item/1005012267713083.html?src=skuApiChannel",
+              "price_with_tax": "49.54",
+              "sku_id": 12000057943668213,
+              "discount_rate": "53",
+              "tax_rate": "0.200000",
+              "sku_image_link": "https://ae-pic-a1.aliexpress-media.com/kf/S8eca9d64c196498496f8aa5bf531bc84L.jpg",
+              "sale_price_with_tax": "22.79",
+              "sku_properties": "[{\"Color\":\"UFL LHCP82mm\"}]",
+              "currency": "EUR"
+            },
+            {
+              "color": "2 pcs anti-slip",
+              "link": "https://www.aliexpress.com/item/1005012267713083.html?src=skuApiChannel",
+              "price_with_tax": "15.51",
+              "sku_id": 12000057943668222,
+              "discount_rate": "52",
+              "tax_rate": "0.200000",
+              "sku_image_link": "https://ae-pic-a1.aliexpress-media.com/kf/Sd6fc7598905646428e848d925d682417l.jpg",
+              "sale_price_with_tax": "7.29",
+              "sku_properties": "[{\"Color\":\"2 pcs anti-slip\"}]",
+              "currency": "EUR"
+            }
+          ]
+        }
+      },
+      "code": 200,
+      "success": true
+    },
+    "request_id": "0baf053b17938906405531012",
+    "_trace_id_": "2140f88817938906405521598e0e52"
+  }
+}
