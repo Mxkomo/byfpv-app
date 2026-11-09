@@ -54,7 +54,7 @@ export default async function ComponentsPage() {
           <p className="text-sm text-[var(--byfpv-muted)]">{t("suggestBanner.text")}</p>
           <Link
             href="/suggest"
-            className="shrink-0 text-sm font-semibold !text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline"
+            className="shrink-0 text-sm font-semibold text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline"
           >
             {t("suggestBanner.cta")}
           </Link>

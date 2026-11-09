@@ -25,7 +25,7 @@ export function GuideLink({
   return (
     <Link
       href={getGuidePath(guide, isGuideLocale(locale) ? locale : "fr")}
-      className={`inline-flex items-center gap-1.5 text-sm font-semibold !text-[var(--byfpv-accent-text)] underline-offset-4 hover:!underline ${className}`}
+      className={`inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline ${className}`}
     >
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true" className="shrink-0">
         <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />

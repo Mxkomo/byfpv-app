@@ -6,7 +6,7 @@ import { signOutAction } from "./[locale]/auth/actions";
 import { AccountMenu } from "./account-menu";
 
 const MOBILE_LINK_CLASSNAME =
-  "rounded-[8px] border border-white/30 px-3 py-2 text-sm font-medium !text-white transition-colors hover:border-white/70";
+  "rounded-[8px] border border-white/30 px-3 py-2 text-sm font-medium text-white transition-colors hover:border-white/70";
 
 export async function HeaderAuthStatus({
   variant = "desktop",
@@ -46,7 +46,7 @@ export async function HeaderAuthStatus({
   // flat under its own heading.
   return (
     <div role="group" aria-labelledby="byfpv-mobile-account-heading" className="flex flex-col gap-3">
-      <p id="byfpv-mobile-account-heading" className="text-xs font-bold uppercase tracking-wide !text-[var(--byfpv-muted)]">
+      <p id="byfpv-mobile-account-heading" className="text-xs font-bold uppercase tracking-wide text-[var(--byfpv-muted)]">
         {t("account")}
         {displayName !== null ? (
           <span className="ml-2 break-all normal-case tracking-normal font-medium">· {displayName}</span>

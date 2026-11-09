@@ -96,7 +96,7 @@ export default async function GuideRoute({ params }: { params: Params }) {
       <article className="byfpv-builder-container flex flex-col">
         <header className="max-w-3xl">
           <p className="text-sm font-semibold text-[var(--byfpv-muted)]">
-            <Link href={GUIDES_INDEX_PATH} className="hover:!underline">
+            <Link href={GUIDES_INDEX_PATH} className="hover:underline">
               {t("eyebrow")}
             </Link>
           </p>
@@ -124,7 +124,7 @@ export default async function GuideRoute({ params }: { params: Params }) {
                 <li key={link.key}>
                   <Link
                     href={link.href}
-                    className="inline-flex min-h-11 items-center rounded-full border border-[var(--byfpv-border)] px-4 text-sm font-semibold !text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent-text)]"
+                    className="inline-flex min-h-11 items-center rounded-full border border-[var(--byfpv-border)] px-4 text-sm font-semibold text-[var(--byfpv-text)] hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)]"
                   >
                     {tGuide(`related.${link.key}`)}
                   </Link>
@@ -135,7 +135,7 @@ export default async function GuideRoute({ params }: { params: Params }) {
         ) : null}
 
         <p className="mt-10">
-          <Link href={GUIDES_INDEX_PATH} className="text-sm font-semibold !text-[var(--byfpv-accent-text)] hover:!underline">
+          <Link href={GUIDES_INDEX_PATH} className="text-sm font-semibold text-[var(--byfpv-accent-text)] hover:underline">
             {t("allGuides")}
           </Link>
         </p>

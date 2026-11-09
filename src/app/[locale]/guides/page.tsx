@@ -46,7 +46,7 @@ export default async function GuidesIndexRoute({
           {GUIDES.map((guide) => (
             <li key={guide.id} className="byfpv-builder-panel flex flex-col p-5">
               <h2 className="text-xl font-bold tracking-normal text-[var(--byfpv-text)]">
-                <Link href={getGuidePath(guide, guideLocale)} className="hover:!underline">
+                <Link href={getGuidePath(guide, guideLocale)} className="hover:underline">
                   {t(`guides.${guide.id}.h1`)}
                 </Link>
               </h2>
@@ -57,7 +57,7 @@ export default async function GuidesIndexRoute({
                 href={getGuidePath(guide, guideLocale)}
                 aria-hidden="true"
                 tabIndex={-1}
-                className="mt-4 text-sm font-semibold !text-[var(--byfpv-accent-text)] hover:!underline"
+                className="mt-4 text-sm font-semibold text-[var(--byfpv-accent-text)] hover:underline"
               >
                 {t("index.readGuide")}
               </Link>

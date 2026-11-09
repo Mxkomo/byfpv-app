@@ -17,9 +17,9 @@ const MAX_PHOTOS = 10;
 const ACCEPTED_PHOTO_TYPES = "image/jpeg,image/png,image/webp";
 
 const SECONDARY_BUTTON_CLASSNAME =
-  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent-text)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
+  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)] disabled:cursor-not-allowed disabled:text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:text-[var(--byfpv-muted)]";
 const DESTRUCTIVE_BUTTON_CLASSNAME =
-  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-danger)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-danger)] transition-colors hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-danger)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-danger)] transition-colors hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50";
 const INPUT_CLASSNAME =
   "w-full rounded-md !border-[var(--byfpv-border)] !bg-[var(--byfpv-surface-raised)] !text-[var(--byfpv-text)] px-3 py-2 outline-none focus:border-[var(--byfpv-accent)]";
 

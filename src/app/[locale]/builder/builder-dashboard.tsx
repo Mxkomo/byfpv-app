@@ -211,13 +211,13 @@ export function BuilderDashboard({
             </button>
             <Link
               href="/components"
-              className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-muted)] hover:text-[var(--byfpv-text)]"
+              className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)]"
             >
               {t("dashboard.catalog")}
             </Link>
             <Link
               href="/builder/compare"
-              className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-muted)] hover:text-[var(--byfpv-text)]"
+              className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-[var(--byfpv-border)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)]"
             >
               {t("dashboard.compare")}
             </Link>

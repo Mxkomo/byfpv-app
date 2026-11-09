@@ -47,9 +47,13 @@ body {
     "Segoe UI", sans-serif;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+/* In the base layer, like Tailwind's preflight: a link's own utilities
+   (text-…, underline, hover:…) must win over this default. */
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 .byfpv-site-header {

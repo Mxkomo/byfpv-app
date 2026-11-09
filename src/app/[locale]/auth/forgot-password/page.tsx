@@ -114,7 +114,7 @@ export default function ForgotPasswordPage() {
 
         <Link
           href="/auth"
-          className="text-center text-sm font-semibold !text-[var(--byfpv-muted)] underline-offset-4 hover:!text-[var(--byfpv-text)] hover:underline"
+          className="text-center text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline"
         >
           {t("backToSignIn")}
         </Link>

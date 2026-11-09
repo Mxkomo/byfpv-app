@@ -7,7 +7,7 @@ import { HeaderDisclosure } from "./header-disclosure";
 const USERNAME_TRUNCATE_LENGTH = 12;
 
 const ITEM_CLASSNAME =
-  "block rounded-[8px] px-3 py-2 text-sm font-medium !text-[var(--byfpv-text)] transition-colors hover:bg-[#333333] focus-visible:bg-[#333333] focus-visible:outline-none";
+  "block rounded-[8px] px-3 py-2 text-sm font-medium text-[var(--byfpv-text)] transition-colors hover:bg-[#333333] focus-visible:bg-[#333333] focus-visible:outline-none";
 
 function truncateDisplayName(value: string) {
   if (value.length <= USERNAME_TRUNCATE_LENGTH) {
@@ -77,14 +77,14 @@ export function AccountMenu({
           </span>
         </>
       }
-      buttonClassName="flex items-center gap-2 rounded-[10px] border border-[var(--byfpv-border)] px-3 py-2 text-sm font-medium !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)]"
+      buttonClassName="flex items-center gap-2 rounded-[10px] border border-[var(--byfpv-border)] px-3 py-2 text-sm font-medium text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)]"
       panelClassName="absolute right-0 top-full z-30 mt-2 w-64 rounded-[12px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-2 shadow-lg shadow-black/40"
     >
       {profile ? (
         <div className="px-3 py-2">
-          <p className="truncate text-sm font-semibold !text-[var(--byfpv-text)]">{profile.displayName}</p>
+          <p className="truncate text-sm font-semibold text-[var(--byfpv-text)]">{profile.displayName}</p>
           {profile.email ? (
-            <p className="truncate text-xs !text-[var(--byfpv-muted)]">{profile.email}</p>
+            <p className="truncate text-xs text-[var(--byfpv-muted)]">{profile.email}</p>
           ) : null}
         </div>
       ) : null}
@@ -107,7 +107,7 @@ export function AccountMenu({
           <form action={signOutAction}>
             <button
               type="submit"
-              className="block w-full rounded-[8px] px-3 py-2 text-left text-sm font-medium !text-[#ef4444] transition-colors hover:bg-[#333333] focus-visible:bg-[#333333] focus-visible:outline-none"
+              className="block w-full rounded-[8px] px-3 py-2 text-left text-sm font-medium text-[#ef4444] transition-colors hover:bg-[#333333] focus-visible:bg-[#333333] focus-visible:outline-none"
             >
               {logoutLabel}
             </button>

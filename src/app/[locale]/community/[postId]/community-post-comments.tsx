@@ -9,7 +9,7 @@ import { createComment, deleteComment } from "../community-actions";
 const MAX_COMMENT_LENGTH = 1000;
 
 const SECONDARY_BUTTON_CLASSNAME =
-  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent-text)] disabled:cursor-not-allowed disabled:!text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:!text-[var(--byfpv-muted)]";
+  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)] disabled:cursor-not-allowed disabled:text-[var(--byfpv-muted)] disabled:opacity-50 disabled:hover:border-[var(--byfpv-border)] disabled:hover:text-[var(--byfpv-muted)]";
 const GHOST_DESTRUCTIVE_BUTTON_CLASSNAME =
   "inline-flex min-h-8 items-center justify-center rounded-md px-2 text-xs font-semibold text-[var(--byfpv-muted)] transition-colors hover:text-[var(--byfpv-danger)] disabled:cursor-not-allowed disabled:opacity-50";
 const INPUT_CLASSNAME =

@@ -169,7 +169,7 @@ function StackCard({
           </button>
           <Link
             href={detailPath}
-            className="flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-muted)] sm:flex-none outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
+            className="flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-lg border border-[var(--byfpv-border)] px-3 text-sm font-semibold text-[var(--byfpv-text)] sm:flex-none outline-none transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)] focus:ring-2 focus:ring-[var(--byfpv-accent)]"
           >
             {t("viewSheet")}
           </Link>

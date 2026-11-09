@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 const BUTTON_CLASSNAME =
   "byfpv-accent-button inline-flex min-h-10 items-center justify-center px-4 text-sm";
 const SECONDARY_BUTTON_CLASSNAME =
-  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:!text-[var(--byfpv-accent-text)]";
+  "inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] px-4 py-2 text-sm font-semibold text-[var(--byfpv-text)] transition-colors hover:border-[var(--byfpv-accent)] hover:text-[var(--byfpv-accent-text)]";
 
 function toAbsoluteUrl(path: string) {
   return new URL(path, window.location.origin).toString();

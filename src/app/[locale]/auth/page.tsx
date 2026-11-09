@@ -374,7 +374,7 @@ function AuthPageContent() {
           {mode === "sign-in" ? (
             <Link
               href="/auth/forgot-password"
-              className="self-end text-sm font-semibold !text-[var(--byfpv-muted)] underline-offset-4 hover:!text-[var(--byfpv-text)] hover:underline"
+              className="self-end text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline"
             >
               {t("forgotPasswordLink")}
             </Link>
@@ -447,7 +447,7 @@ function AuthPageContent() {
 
         <Link
           href="/builder"
-          className="text-center text-sm font-semibold !text-[var(--byfpv-muted)] underline-offset-4 hover:!text-[var(--byfpv-text)] hover:underline"
+          className="text-center text-sm font-semibold text-[var(--byfpv-muted)] underline-offset-4 hover:text-[var(--byfpv-text)] hover:underline"
         >
           {t("continueWithoutAccount")}
         </Link>

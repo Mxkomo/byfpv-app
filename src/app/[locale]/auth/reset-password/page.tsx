@@ -187,7 +187,7 @@ export default function ResetPasswordPage() {
         {hasSession === false ? (
           <Link
             href="/auth/forgot-password"
-            className="text-center text-sm font-semibold !text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline"
+            className="text-center text-sm font-semibold text-[var(--byfpv-accent-text)] underline-offset-4 hover:underline"
           >
             {t("resetPassword.requestNewLink")}
           </Link>

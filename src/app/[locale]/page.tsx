@@ -242,7 +242,7 @@ async function RecentComponentsSection({
         </h2>
         <Link
           href="/components"
-          className="byfpv-home-more-link inline-flex items-center gap-1.5 text-sm font-semibold !text-[var(--byfpv-accent-text)]"
+          className="byfpv-home-more-link inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--byfpv-accent-text)]"
         >
           <span className="byfpv-home-more-link-underline">{t("viewAll")}</span>
           <span className="byfpv-home-more-link-arrow" aria-hidden="true">
@@ -363,7 +363,7 @@ export default async function Home() {
               </Link>
               <Link
                 href="/components"
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--byfpv-text)] px-6 py-3 text-sm font-semibold !text-[var(--byfpv-text)] transition-colors hover:bg-[var(--byfpv-surface-raised)]"
+                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--byfpv-text)] px-6 py-3 text-sm font-semibold text-[var(--byfpv-text)] transition-colors hover:bg-[var(--byfpv-surface-raised)]"
               >
                 {t("browseCta")}
               </Link>

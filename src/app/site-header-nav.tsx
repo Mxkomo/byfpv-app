@@ -8,10 +8,10 @@ import { HeaderDisclosure } from "./header-disclosure";
 export type SiteHeaderLink = { href: string; label: string };
 
 const NAV_LINK_CLASSNAME =
-  "whitespace-nowrap rounded-[10px] bg-[var(--byfpv-surface-raised)] px-3 py-2.5 text-sm font-semibold !text-[var(--byfpv-text)]";
+  "whitespace-nowrap rounded-[10px] bg-[var(--byfpv-surface-raised)] px-3 py-2.5 text-sm font-semibold text-[var(--byfpv-text)]";
 
 const RESOURCE_ITEM_CLASSNAME =
-  "block whitespace-nowrap rounded-[8px] px-3 py-2 text-sm font-medium !text-[var(--byfpv-text)] transition-colors hover:bg-[#333333] focus-visible:bg-[#333333] focus-visible:outline-none";
+  "block whitespace-nowrap rounded-[8px] px-3 py-2 text-sm font-medium text-[var(--byfpv-text)] transition-colors hover:bg-[#333333] focus-visible:bg-[#333333] focus-visible:outline-none";
 
 /** Header navigation: the main links, a "Resources" drop-down, then
  * language, comparison badge and account. The mobile menu shows the same
@@ -156,7 +156,7 @@ export function SiteHeaderNav({
             >
               <p
                 id="byfpv-mobile-resources-heading"
-                className="text-xs font-bold uppercase tracking-wide !text-[var(--byfpv-muted)]"
+                className="text-xs font-bold uppercase tracking-wide text-[var(--byfpv-muted)]"
               >
                 {resourcesLabel}
               </p>

@@ -2,7 +2,7 @@ import type { MDXComponents } from "mdx/types";
 import type { ComponentPropsWithoutRef } from "react";
 import { Link } from "../../../i18n/navigation";
 
-const LINK_CLASSNAME = "font-semibold !text-[var(--byfpv-accent-text)] !underline underline-offset-4 hover:!no-underline";
+const LINK_CLASSNAME = "font-semibold text-[var(--byfpv-accent-text)] underline underline-offset-4 hover:no-underline";
 
 /** Internal links are written unprefixed in the MDX (/builder) and localized
  * here by next-intl's Link (/en/builder in English); anything else stays a
