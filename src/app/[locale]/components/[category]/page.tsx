@@ -12,6 +12,8 @@ import {
 } from "../catalog-categories";
 import { loadCatalogCategoryFamilies, loadCatalogCategoryItems } from "../load-catalog-category";
 import { CatalogCategoryListing } from "./catalog-category-listing";
+import { GuideLink } from "../../guides/guide-link";
+import { ANTENNA_CONNECTORS_GUIDE_ID } from "@/features/guides/guides";
 
 export const dynamicParams = false;
 
@@ -50,9 +52,11 @@ export default async function CatalogCategoryPage({
   if (!isCatalogCategorySlug(category)) notFound();
 
   const market = await getActiveMarketCountryCode();
-  const [t, tCategories, items, families, marketOffers] = await Promise.all([
+  const [t, tCategories, tGuides, locale, items, families, marketOffers] = await Promise.all([
     getTranslations("Components"),
     getTranslations("Builder.categories.plural"),
+    getTranslations("Guides"),
+    getLocale(),
     loadCatalogCategoryItems(category),
     loadCatalogCategoryFamilies(category),
     loadBestMarketOffersSafely(market),
@@ -72,6 +76,11 @@ export default async function CatalogCategoryPage({
           </nav>
           <h1 className="mt-5 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">{tCategories(category)}</h1>
           <p className="mt-4 text-lg leading-8 text-zinc-700">{t(`sections.${category}.description`)}</p>
+          {category === "video-antenna" ? (
+            <p className="mt-3">
+              <GuideLink guideId={ANTENNA_CONNECTORS_GUIDE_ID} locale={locale} label={tGuides("antennaConnectorsLink")} />
+            </p>
+          ) : null}
         </header>
 
         <nav aria-label={t("categoryPage.categoriesNav")} className="-mx-5 overflow-x-auto px-5 [scrollbar-width:none] sm:-mx-8 sm:px-8">

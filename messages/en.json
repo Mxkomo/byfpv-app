@@ -904,14 +904,18 @@
     "closeMenu": "Close menu",
     "nav": {
       "builder": "Builder",
-      "referenceBuilds": "Builds",
       "components": "Components",
-      "savedConfigurations": "My builds",
-      "community": "Community"
+      "community": "Community",
+      "resources": "Resources",
+      "guides": "Guides",
+      "referenceBuilds": "Reference builds",
+      "comparatorMethod": "How the price comparison works"
     },
     "comparisonBadgeAriaLabel": "{count, plural, one {Comparison, one component} other {Comparison, # components}}"
   },
   "AccountMenu": {
+    "account": "Account",
+    "myBuilds": "My builds",
     "login": "Log in",
     "connectedFallback": "Signed in",
     "profile": "My profile",
@@ -923,7 +927,8 @@
     "learnMore": "Learn more",
     "legalNotice": "Legal notice",
     "privacyPolicy": "Privacy policy",
-    "comparatorMethod": "How the price comparison works"
+    "comparatorMethod": "How the price comparison works",
+    "guides": "Guides"
   },
   "Auth": {
     "signIn": {
@@ -1458,6 +1463,36 @@
     "prerequisite": {
       "title": "Compatibility shown after the previous step",
       "goTo": "Choose {target}"
+    }
+  },
+  "Guides": {
+    "index": {
+      "metaTitle": "FPV guides: choosing the right parts | ByFPV",
+      "metaDescription": "Practical guides to choosing the parts of your FPV drone: connectors, compatibility and the traps to avoid before you order.",
+      "title": "Guides",
+      "intro": "Practical guides to choosing the right parts and avoiding ordering mistakes, linked directly to the Builder and the catalog.",
+      "readGuide": "Read the guide"
+    },
+    "page": {
+      "eyebrow": "Guides",
+      "updatedOn": "Updated on <date></date>",
+      "allGuides": "All guides",
+      "ogSubtitle": "ByFPV guide"
+    },
+    "antennaConnectorsLink": "Which connector should I choose?",
+    "guides": {
+      "antenna-connectors": {
+        "metaTitle": "MMCX, SMA or U.FL: which FPV antenna connector? | ByFPV",
+        "h1": "MMCX, SMA or U.FL: which antenna connector for your FPV drone?",
+        "cardTitle": "MMCX, SMA or U.FL: which FPV antenna connector?",
+        "description": "U.FL, MMCX, SMA or RP-SMA: which connector fits your VTX, the SMA / RP-SMA trap, adapters, and the antenna’s frequency band and polarization.",
+        "relatedTitle": "Antennas by connector",
+        "related": {
+          "mmcx": "MMCX antennas",
+          "sma": "SMA antennas",
+          "ufl": "U.FL antennas"
+        }
+      }
     }
   }
 }

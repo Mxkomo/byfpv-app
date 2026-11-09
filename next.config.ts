@@ -1,8 +1,15 @@
 import type { NextConfig } from "next";
+import createMDX from "@next/mdx";
 import createNextIntlPlugin from "next-intl/plugin";
 import { CATALOG_IMAGE_HOSTS } from "./src/lib/catalog-image-hosts.ts";
 
 const withNextIntl = createNextIntlPlugin();
+
+// Editorial guides (src/content/guides/*.mdx), imported by their page — never
+// routes themselves. Plugins by name: Turbopack can't take JS functions.
+const withMDX = createMDX({
+  options: { remarkPlugins: ["remark-gfm"] },
+});
 
 const isDevelopment = process.env.NODE_ENV === "development";
 
@@ -68,4 +75,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withNextIntl(nextConfig);
+export default withNextIntl(withMDX(nextConfig));

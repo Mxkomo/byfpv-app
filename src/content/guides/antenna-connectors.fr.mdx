@@ -1,0 +1,62 @@
+Ton émetteur vidéo (VTX) et ton antenne doivent se brancher l'un sur l'autre. Ça paraît évident, mais c'est l'une des erreurs les plus fréquentes au moment de commander ses pièces : un VTX en MMCX, une antenne en SMA, et le drone ne peut pas voler le jour où le colis arrive.
+
+Ce guide présente les connecteurs que tu croiseras en FPV, le piège SMA / RP-SMA, les adaptateurs, et les deux autres critères qui comptent autant que le connecteur : la bande de fréquence et la polarisation.
+
+## Les connecteurs courants en FPV
+
+| Connecteur | Fixation | Robustesse | Où on le trouve |
+| --- | --- | --- | --- |
+| **U.FL** (aussi appelé IPEX ou IPEX-1) | Se clipse, minuscule | Fragile, prévu pour peu de branchements | Micro VTX, tinywhoops, petits drones où chaque gramme compte |
+| **MMCX** | Se clipse et peut tourner sur lui-même | Bon compromis taille / solidité | Beaucoup de VTX de 5 pouces (par exemple le SpeedyBee TX800) |
+| **SMA** | Se visse | Très solide, mais plus lourd | Lunettes, gros drones, long range, antennes montées à l'arrière du frame |
+| **RP-SMA** | Se visse, comme le SMA | Très solide | Certaines antennes et certains équipements, voir le piège ci-dessous |
+
+Pour s'y retrouver : plus le drone est petit, plus le connecteur est petit. Sur un tinywhoop, le U.FL s'impose pour le poids ; sur un 5 pouces de freestyle, le MMCX est le plus courant ; le SMA domine dès que la robustesse compte plus que les grammes.
+
+Attention aussi au **MHF4**, un connecteur encore plus petit que le U.FL qu'on trouve sur certains équipements : il n'est **pas** compatible avec le U.FL, malgré leur ressemblance.
+
+## Le piège SMA / RP-SMA
+
+Le SMA et le RP-SMA ont exactement le même filetage : ils se vissent l'un sur l'autre sans forcer. Pourtant, ils ne fonctionnent pas ensemble. La différence est au centre du connecteur : sur l'un, la broche centrale est côté mâle, sur l'autre, elle est inversée (« Reverse Polarity »). Une antenne SMA vissée sur un VTX RP-SMA n'établit aucun contact central, donc aucun signal.
+
+Avant de commander, vérifie la mention exacte sur les deux pièces : « SMA » et « RP-SMA » ne sont pas interchangeables, même si le pas de vis est identique.
+
+## Adaptateurs et pigtails
+
+Si ton VTX et ton antenne n'ont pas le même connecteur, tout n'est pas perdu : un câble adaptateur, souvent appelé **pigtail**, fait la jonction, par exemple de MMCX vers SMA. C'est même une pratique courante pour fixer une antenne SMA solide à l'arrière du frame, alors que le VTX est en MMCX.
+
+Un adaptateur a quand même trois inconvénients :
+
+- **du poids en plus**, qui compte sur un petit drone ;
+- **une légère perte de signal** à chaque raccord ;
+- **un point fragile de plus**, qui peut se desserrer ou casser en cas de crash.
+
+Quand tu as le choix, une antenne directement au bon connecteur reste la meilleure solution. Sinon, l'adaptateur est une option tout à fait valable.
+
+## Au-delà du connecteur : bande et polarisation
+
+Un connecteur compatible ne suffit pas. Deux autres critères décident si ton image passe.
+
+**La bande de fréquence.** L'antenne doit couvrir la fréquence de ton VTX. La grande majorité des systèmes vidéo FPV utilisent la bande 5,8 GHz, mais il existe aussi des antennes et VTX en 1,3 GHz ou en 4,9 GHz. Une antenne prévue pour une autre bande donnera une image très dégradée, voire aucune image. Beaucoup d'antennes 5,8 GHz couvrent en réalité une plage plus large, par exemple 5,5 à 6,0 GHz : c'est normal et compatible.
+
+**La polarisation.** Les antennes FPV à polarisation circulaire tournent dans un sens : **RHCP** (droite) ou **LHCP** (gauche). L'antenne du drone et celle de tes lunettes doivent tourner dans le **même** sens. Mélanger RHCP et LHCP entraîne une perte de signal importante, et ta portée chute fortement. Il existe aussi des antennes à polarisation linéaire, plus simples, mais moins tolérantes aux reflets.
+
+## Règle d'or : l'antenne d'abord
+
+Ne branche **jamais** la batterie de ton drone si l'antenne vidéo n'est pas connectée. Un VTX qui émet sans antenne peut chauffer et griller en quelques secondes. Le réflexe à prendre : antenne vissée ou clipsée, puis seulement la batterie. Et vérifie aussi que chaque câble est branché au bon endroit : sur les petites cartes, les connecteurs de l'antenne radio et de l'antenne vidéo se ressemblent beaucoup.
+
+## Comment ByFPV vérifie pour toi
+
+Quand tu choisis ton VTX dans le Builder, ByFPV compare automatiquement chaque antenne du catalogue sur trois critères :
+
+- **le connecteur** : compatible directement, compatible avec un adaptateur (le site te dit lequel, par exemple « adaptateur MMCX vers SMA »), ou incompatible ;
+- **la bande de fréquence** : les plages se recouvrent-elles ?
+- **la polarisation** : affichée sur chaque fiche, pour que tu la fasses correspondre à tes lunettes.
+
+Les antennes compatibles s'affichent en premier, celles qui demandent un adaptateur ensuite, et les incompatibles en fin de liste avec la raison.
+
+**Pour aller plus loin :**
+
+- [Choisir une antenne dans le Builder](/builder)
+- [Toutes les antennes, filtrables par connecteur et polarisation](/components/video-antenna)
+- [Builds de référence](/builds)

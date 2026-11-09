@@ -34,6 +34,8 @@ import { useCatalogFilterUrlState } from "@/features/catalog-filters/ui/use-cata
 import { useFamilyVariantLabel } from "@/features/catalog-filters/ui/use-family-variant-label";
 import type { CompatibilityStatus } from "../builder-compatibility-status";
 import { createBuilderComponentDetailPath } from "../builder-component-detail";
+import { GuideLink } from "../../guides/guide-link";
+import { ANTENNA_CONNECTORS_GUIDE_ID } from "@/features/guides/guides";
 import {
   applyBuilderSelectionChange,
   getSelectionPageState,
@@ -321,6 +323,7 @@ function ComponentSelectionPageContent({
   const t = useTranslations("Builder.selectionPage");
   const tFilters = useTranslations("CatalogFilters");
   const tRoot = useTranslations();
+  const tGuides = useTranslations("Guides");
   const locale = useLocale();
   const router = useRouter();
   const { setSelection, resetSelection } = useBuilderSelection();
@@ -414,6 +417,11 @@ function ComponentSelectionPageContent({
           </Link>
           <h1 className="mt-6 text-4xl font-bold tracking-normal text-zinc-950 sm:text-5xl">{t(`title.${componentType}`)}</h1>
           <p className="mt-4 text-lg leading-8 text-zinc-700">{t("description")}</p>
+          {componentType === "video-antenna" ? (
+            <p className="mt-3">
+              <GuideLink guideId={ANTENNA_CONNECTORS_GUIDE_ID} locale={locale} label={tGuides("antennaConnectorsLink")} />
+            </p>
+          ) : null}
         </header>
 
         <SelectionNotice pageState={pageState} />

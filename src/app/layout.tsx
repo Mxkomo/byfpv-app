@@ -14,6 +14,9 @@ import { ComparisonCartBadge } from "./comparison-cart-badge";
 import { BuilderComparisonSelectionProvider } from "./[locale]/builder/builder-comparison-selection-provider";
 import { BUILDER_COMPARISON_MAX_PRODUCTS } from "./[locale]/builder/builder-comparison-selection";
 import { SITE_URL } from "../lib/site-url";
+import { GUIDES_INDEX_PATH } from "../features/guides/guides";
+import { REFERENCE_BUILDS_INDEX_PATH } from "../features/reference-builds/reference-builds";
+import { COMPARATOR_METHOD_PATH } from "./comparator-method-link";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -37,9 +40,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   themeColor: "#e8520a",
 };
-
-const NAV_LINK_CLASSNAME =
-  "rounded-[10px] bg-[var(--byfpv-surface-raised)] px-3 py-2.5 text-sm font-semibold !text-[var(--byfpv-text)]";
 
 export default async function RootLayout({
   children,
@@ -96,40 +96,23 @@ export default async function RootLayout({
                 openMenuLabel={t("openMenu")}
                 closeMenuLabel={t("closeMenu")}
                 comparisonBadge={comparisonBadge}
-                navLinks={
-                  <>
-                    <Link
-                      href={getLocalizedPathname(locale, "/builder")}
-                      className={NAV_LINK_CLASSNAME}
-                    >
-                      {t("nav.builder")}
-                    </Link>
-                    <Link
-                      href={getLocalizedPathname(locale, "/builds")}
-                      className={NAV_LINK_CLASSNAME}
-                    >
-                      {t("nav.referenceBuilds")}
-                    </Link>
-                    <Link
-                      href={getLocalizedPathname(locale, "/components")}
-                      className={NAV_LINK_CLASSNAME}
-                    >
-                      {t("nav.components")}
-                    </Link>
-                    <Link
-                      href={getLocalizedPathname(locale, "/builder/saved")}
-                      className={NAV_LINK_CLASSNAME}
-                    >
-                      {t("nav.savedConfigurations")}
-                    </Link>
-                    <Link
-                      href={getLocalizedPathname(locale, "/community")}
-                      className={NAV_LINK_CLASSNAME}
-                    >
-                      {t("nav.community")}
-                    </Link>
-                  </>
-                }
+                primaryLinks={[
+                  { href: getLocalizedPathname(locale, "/builder"), label: t("nav.builder") },
+                  { href: getLocalizedPathname(locale, "/components"), label: t("nav.components") },
+                  { href: getLocalizedPathname(locale, "/community"), label: t("nav.community") },
+                ]}
+                resourcesLabel={t("nav.resources")}
+                resourceLinks={[
+                  { href: getLocalizedPathname(locale, GUIDES_INDEX_PATH), label: t("nav.guides") },
+                  {
+                    href: getLocalizedPathname(locale, REFERENCE_BUILDS_INDEX_PATH),
+                    label: t("nav.referenceBuilds"),
+                  },
+                  {
+                    href: getLocalizedPathname(locale, COMPARATOR_METHOD_PATH),
+                    label: t("nav.comparatorMethod"),
+                  },
+                ]}
                 desktopAuthStatus={
                   <HeaderAuthStatus variant="desktop" locale={locale} />
                 }

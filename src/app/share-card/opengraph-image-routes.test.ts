@@ -85,6 +85,11 @@ describe("opengraph-image routes", () => {
       { locale: "fr", slug: "drone-fpv-5-pouces-freestyle-analogique-budget" },
     ],
     [
+      "guide",
+      () => import("../[locale]/guides/[slug]/opengraph-image"),
+      { locale: "en", slug: "fpv-antenna-connector-mmcx-sma-ufl" },
+    ],
+    [
       "fiche composant",
       () => import("../[locale]/builder/components/[category]/[slug]/opengraph-image"),
       { locale: "fr", category: "frame", slug: "speedybee-master-5-v2" },

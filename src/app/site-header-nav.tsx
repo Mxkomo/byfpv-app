@@ -1,10 +1,25 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { HeaderDisclosure } from "./header-disclosure";
 
+export type SiteHeaderLink = { href: string; label: string };
+
+const NAV_LINK_CLASSNAME =
+  "whitespace-nowrap rounded-[10px] bg-[var(--byfpv-surface-raised)] px-3 py-2.5 text-sm font-semibold !text-[var(--byfpv-text)]";
+
+const RESOURCE_ITEM_CLASSNAME =
+  "block whitespace-nowrap rounded-[8px] px-3 py-2 text-sm font-medium !text-[var(--byfpv-text)] transition-colors hover:bg-[#333333] focus-visible:bg-[#333333] focus-visible:outline-none";
+
+/** Header navigation: the main links, a "Resources" drop-down, then
+ * language, comparison badge and account. The mobile menu shows the same
+ * links in the same groups. */
 export function SiteHeaderNav({
-  navLinks,
+  primaryLinks,
+  resourcesLabel,
+  resourceLinks,
   comparisonBadge,
   desktopAuthStatus,
   mobileAuthStatus,
@@ -13,7 +28,9 @@ export function SiteHeaderNav({
   openMenuLabel,
   closeMenuLabel,
 }: {
-  navLinks: ReactNode;
+  primaryLinks: readonly SiteHeaderLink[];
+  resourcesLabel: string;
+  resourceLinks: readonly SiteHeaderLink[];
   comparisonBadge: ReactNode;
   desktopAuthStatus: ReactNode;
   mobileAuthStatus: ReactNode;
@@ -54,8 +71,31 @@ export function SiteHeaderNav({
 
   return (
     <nav aria-label={mainNavLabel} className="flex min-w-0 flex-1 items-center justify-end">
-      <div className="hidden min-w-0 items-center gap-6 lg:flex">
-        {navLinks}
+      {/* Measured from 1024 to 1920 px, FR and EN, comparison badge shown:
+          tighter gaps below xl (the account button is icon-only there). */}
+      <div className="hidden min-w-0 items-center gap-4 lg:flex xl:gap-6">
+        <div className="flex items-center gap-2 xl:gap-4">
+          {primaryLinks.map((link) => (
+            <Link key={link.href} href={link.href} className={NAV_LINK_CLASSNAME}>
+              {link.label}
+            </Link>
+          ))}
+          <HeaderDisclosure
+            buttonContent={<span>{resourcesLabel}</span>}
+            buttonClassName={`${NAV_LINK_CLASSNAME} flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--byfpv-accent)]`}
+            panelClassName="absolute left-0 top-full z-30 mt-2 min-w-56 rounded-[12px] border border-[var(--byfpv-border)] bg-[var(--byfpv-surface-raised)] p-2 shadow-lg shadow-black/40"
+          >
+            <ul>
+              {resourceLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className={RESOURCE_ITEM_CLASSNAME}>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </HeaderDisclosure>
+        </div>
         {languageSelector}
         {comparisonBadge}
         {desktopAuthStatus}
@@ -102,13 +142,36 @@ export function SiteHeaderNav({
             id="byfpv-mobile-nav"
             className="absolute inset-x-4 top-full z-20 mt-2 flex flex-col gap-4 rounded-md border border-[var(--byfpv-border)] bg-[var(--byfpv-surface)] p-4 lg:hidden"
           >
-            <div className="flex flex-col items-start gap-4">{navLinks}</div>
+            <div className="flex flex-col items-start gap-4">
+              {primaryLinks.map((link) => (
+                <Link key={link.href} href={link.href} className={NAV_LINK_CLASSNAME}>
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+            <div
+              role="group"
+              aria-labelledby="byfpv-mobile-resources-heading"
+              className="flex flex-col items-start gap-3 border-t border-[var(--byfpv-border)] pt-4"
+            >
+              <p
+                id="byfpv-mobile-resources-heading"
+                className="text-xs font-bold uppercase tracking-wide !text-[var(--byfpv-muted)]"
+              >
+                {resourcesLabel}
+              </p>
+              {resourceLinks.map((link) => (
+                <Link key={link.href} href={link.href} className={NAV_LINK_CLASSNAME}>
+                  {link.label}
+                </Link>
+              ))}
+            </div>
             <div className="border-t border-[var(--byfpv-border)] pt-4">{languageSelector}</div>
-            {comparisonBadge ? (
-              <div className="border-t border-[var(--byfpv-border)] pt-4">
-                {comparisonBadge}
-              </div>
-            ) : null}
+            {/* The badge renders nothing while the comparison is empty:
+                hide its section rather than leave an empty band. */}
+            <div className="border-t border-[var(--byfpv-border)] pt-4 empty:hidden">
+              {comparisonBadge}
+            </div>
             <div className="border-t border-[var(--byfpv-border)] pt-4">{mobileAuthStatus}</div>
           </div>
         </>
