@@ -17,6 +17,7 @@ export const DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG: GenericPublicationCategoryCo
   specificationFields: [
     "system_brand",
     "system_generation",
+    "video_ecosystem",
     "includes_air_unit",
     "includes_goggles",
     "includes_antenna",
@@ -29,6 +30,7 @@ export const DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG: GenericPublicationCategoryCo
   fieldMeta: {
     system_brand: { label: "Marque du système" },
     system_generation: { label: "Génération" },
+    video_ecosystem: { label: "Écosystème vidéo (dji, walksnail, hdzero)" },
     includes_air_unit: { label: "Module air unit inclus" },
     includes_goggles: { label: "Lunettes incluses" },
     includes_antenna: { label: "Antenne incluse" },

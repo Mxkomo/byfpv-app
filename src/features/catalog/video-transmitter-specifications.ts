@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  VIDEO_ECOSYSTEM_CONSISTENCY_MESSAGE,
+  videoEcosystemField,
+  videoEcosystemMatchesVideoSystem,
+} from "./video-ecosystem";
 
 const positiveNumber = (fieldName: string) =>
   z
@@ -36,6 +41,10 @@ export const VideoTransmitterSpecificationsSchema = z
     includes_camera: booleanValue("includes_camera").nullable().optional(),
     transmitter_type: nonEmptyText("transmitter_type"),
     video_system: nonEmptyText("video_system"),
+    // Optionnel et nullable (voir video-ecosystem.ts) : analog, dji,
+    // walksnail ou hdzero, cohérent avec video_system. Consommé par
+    // checkVideoTransmitterFpvCameraCompatibility.
+    video_ecosystem: videoEcosystemField,
     frequency_band: nonEmptyText("frequency_band"),
     // Nullable : les VTX numériques (HDZero, DJI...) ne publient pas de
     // nombre de canaux RF discret comparable aux VTX analogiques (bandes
@@ -97,6 +106,11 @@ export const VideoTransmitterSpecificationsSchema = z
     vtx_weight_grams: positiveNumber("vtx_weight_grams").nullable(),
   })
   .strict()
+  .refine(
+    (specifications) =>
+      videoEcosystemMatchesVideoSystem(specifications.video_ecosystem, specifications.video_system),
+    { message: VIDEO_ECOSYSTEM_CONSISTENCY_MESSAGE, path: ["video_ecosystem"] },
+  )
   .refine(
     (specifications) =>
       specifications.min_battery_cells === null ||

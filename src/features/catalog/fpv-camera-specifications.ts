@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  VIDEO_ECOSYSTEM_CONSISTENCY_MESSAGE,
+  videoEcosystemField,
+  videoEcosystemMatchesVideoSystem,
+} from "./video-ecosystem";
 
 const positiveNumber = (fieldName: string) =>
   z
@@ -35,6 +40,10 @@ export const FpvCameraSpecificationsSchema = z
     // Non consommé par une vérification de compatibilité.
     camera_type: nonEmptyText("camera_type").nullable(),
     video_system: nonEmptyText("video_system"),
+    // Optionnel et nullable (voir video-ecosystem.ts) : analog, dji,
+    // walksnail ou hdzero, cohérent avec video_system. Consommé par
+    // checkVideoTransmitterFpvCameraCompatibility.
+    video_ecosystem: videoEcosystemField,
     // Nullable : non publié de façon fiable par fiche produit — plusieurs
     // annonces Foxeer Razer Mini V3 réelles omettent tout libellé de type de
     // capteur (voir docs/fpv-camera-import-blocked-missing-specs.md). Non
@@ -71,6 +80,11 @@ export const FpvCameraSpecificationsSchema = z
     camera_weight_grams: positiveNumber("camera_weight_grams").nullable(),
   })
   .strict()
+  .refine(
+    (specifications) =>
+      videoEcosystemMatchesVideoSystem(specifications.video_ecosystem, specifications.video_system),
+    { message: VIDEO_ECOSYSTEM_CONSISTENCY_MESSAGE, path: ["video_ecosystem"] },
+  )
   .refine(
     (specifications) =>
       specifications.max_input_voltage_volts >=

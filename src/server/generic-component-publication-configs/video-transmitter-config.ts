@@ -32,6 +32,7 @@ export const VIDEO_TRANSMITTER_PUBLICATION_CONFIG: GenericPublicationCategoryCon
   specificationFields: [
     "transmitter_type",
     "video_system",
+    "video_ecosystem",
     "frequency_band",
     "channel_count",
     "min_battery_cells",
@@ -49,6 +50,7 @@ export const VIDEO_TRANSMITTER_PUBLICATION_CONFIG: GenericPublicationCategoryCon
   fieldMeta: {
     transmitter_type: { label: "Type d’émetteur" },
     video_system: { label: "Système vidéo" },
+    video_ecosystem: { label: "Écosystème vidéo (analog, dji, walksnail, hdzero)" },
     frequency_band: { label: "Bande de fréquence" },
     channel_count: { label: "Nombre de canaux" },
     min_battery_cells: { label: "Cellules batterie minimales", unit: "S" },

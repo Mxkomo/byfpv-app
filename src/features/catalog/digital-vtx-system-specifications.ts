@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { digitalVideoEcosystemField } from "./video-ecosystem";
 
 const positiveNumber = (fieldName: string) =>
   z
@@ -32,6 +33,11 @@ export const DigitalVtxSystemSpecificationsSchema = z
   .object({
     system_brand: nonEmptyText("system_brand"),
     system_generation: nonEmptyText("system_generation"),
+    // Optionnel et nullable (voir video-ecosystem.ts) : dji, walksnail ou
+    // hdzero — un kit numérique n'est jamais analogique. Affichage et
+    // cohérence pour l'instant : aucune règle ne le lit encore (la caméra
+    // n'est pas vérifiée face au kit, voir builder-result.ts).
+    video_ecosystem: digitalVideoEcosystemField,
     includes_air_unit: booleanValue("includes_air_unit"),
     includes_goggles: booleanValue("includes_goggles"),
     includes_antenna: booleanValue("includes_antenna"),

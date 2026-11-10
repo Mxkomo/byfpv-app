@@ -450,3 +450,86 @@ describe("checkVideoTransmitterFpvCameraCompatibility", () => {
     });
   });
 });
+
+describe("écosystème vidéo (analog, dji, walksnail, hdzero)", () => {
+  const digitalVtx = (video_ecosystem: VideoTransmitterSpecifications["video_ecosystem"]) =>
+    createVideoTransmitterSpecifications({ video_system: "Digital", video_ecosystem });
+  const digitalCamera = (video_ecosystem: FpvCameraSpecifications["video_ecosystem"]) =>
+    createFpvCameraSpecifications({ video_system: "Digital", video_ecosystem });
+
+  it("refuse une caméra DJI sur un VTX Walksnail, même si les deux sont « Digital »", () => {
+    const result = checkVideoTransmitterFpvCameraCompatibility(digitalVtx("walksnail"), digitalCamera("dji"));
+
+    expect(result).toMatchObject({
+      verdict: "incompatible",
+      compatible: false,
+      code: VIDEO_TRANSMITTER_FPV_CAMERA_COMPATIBILITY_CODES.videoEcosystemDiffers,
+      videoTransmitterVideoEcosystem: "walksnail",
+      fpvCameraVideoEcosystem: "dji",
+    });
+    expect(result.message).toBe(
+      "Le VTX est du système Walksnail, la caméra FPV du système DJI : les deux ne communiquent pas entre eux.",
+    );
+  });
+
+  it.each([
+    ["dji", "hdzero"],
+    ["hdzero", "walksnail"],
+    ["walksnail", "dji"],
+  ] as const)("refuse un VTX %s avec une caméra %s", (vtx, camera) => {
+    expect(checkVideoTransmitterFpvCameraCompatibility(digitalVtx(vtx), digitalCamera(camera)).verdict).toBe(
+      "incompatible",
+    );
+  });
+
+  it("accepte deux fiches du même écosystème", () => {
+    const result = checkVideoTransmitterFpvCameraCompatibility(digitalVtx("hdzero"), digitalCamera("hdzero"));
+
+    expect(result).toMatchObject({
+      verdict: "compatible",
+      code: VIDEO_TRANSMITTER_FPV_CAMERA_COMPATIBILITY_CODES.videoEcosystemMatches,
+    });
+  });
+
+  it("l'écosystème tranche quand les libellés video_system diffèrent (« Digital » / « Walksnail Avatar »)", () => {
+    const vtx = createVideoTransmitterSpecifications({ video_system: "Walksnail Avatar", video_ecosystem: "walksnail" });
+
+    expect(checkVideoTransmitterFpvCameraCompatibility(vtx, digitalCamera("walksnail")).verdict).toBe("compatible");
+    expect(
+      checkVideoTransmitterFpvCameraCompatibility(vtx, createFpvCameraSpecifications({ video_system: "Digital" })).code,
+    ).toBe(VIDEO_TRANSMITTER_FPV_CAMERA_COMPATIBILITY_CODES.videoSystemDiffers);
+  });
+
+  it.each([
+    ["le VTX", null, "dji"],
+    ["la caméra", "walksnail", null],
+    ["les deux", null, null],
+    ["le VTX (champ absent)", undefined, "dji"],
+  ] as const)("se tait quand %s n'a pas d'écosystème : seul video_system compte", (_, vtx, camera) => {
+    const result = checkVideoTransmitterFpvCameraCompatibility(digitalVtx(vtx), digitalCamera(camera));
+
+    expect(result).toMatchObject({
+      verdict: "compatible",
+      code: VIDEO_TRANSMITTER_FPV_CAMERA_COMPATIBILITY_CODES.videoSystemMatches,
+    });
+    expect(result).not.toHaveProperty("videoTransmitterVideoEcosystem");
+  });
+
+  it("un écosystème manquant n'efface pas l'incompatibilité analogique / numérique", () => {
+    const result = checkVideoTransmitterFpvCameraCompatibility(
+      createVideoTransmitterSpecifications({ video_system: "PAL", video_ecosystem: null }),
+      digitalCamera("dji"),
+    );
+
+    expect(result.code).toBe(VIDEO_TRANSMITTER_FPV_CAMERA_COMPATIBILITY_CODES.videoSystemDiffers);
+  });
+
+  it("une donnée video_system manquante reste « missing-data », écosystèmes ou non", () => {
+    const result = checkVideoTransmitterFpvCameraCompatibility(
+      createVideoTransmitterSpecifications({ video_system: null, video_ecosystem: "dji" }),
+      digitalCamera("walksnail"),
+    );
+
+    expect(result.verdict).toBe("missing-data");
+  });
+});

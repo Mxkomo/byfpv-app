@@ -87,6 +87,7 @@ export function createIntegratedVideoTransmitter(
       includes_camera: null,
       transmitter_type: "integrated",
       video_system: integrated.video_system,
+      video_ecosystem: integrated.video_ecosystem ?? null,
       frequency_band: integrated.frequency_band,
       channel_count: null,
       min_battery_cells: null,

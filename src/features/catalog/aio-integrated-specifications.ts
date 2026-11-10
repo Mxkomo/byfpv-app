@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  VIDEO_ECOSYSTEM_CONSISTENCY_MESSAGE,
+  videoEcosystemField,
+  videoEcosystemMatchesVideoSystem,
+} from "./video-ecosystem";
 
 // Elements soldered onto a whoop AIO board (component_bundles with
 // integration_mode 'aio', optional item roles 'radio-receiver' and
@@ -42,6 +47,9 @@ export type IntegratedRadioReceiverSpecifications = z.infer<
 export const IntegratedVideoTransmitterSpecificationsSchema = z
   .object({
     video_system: nonEmptyText("video_system"),
+    // Same field as the standalone VTX (video-ecosystem.ts): compared with
+    // the camera's by checkVideoTransmitterFpvCameraCompatibility.
+    video_ecosystem: videoEcosystemField,
     frequency_band: nonEmptyText("frequency_band"),
     max_output_power_mw: positiveNumber("max_output_power_mw"),
     // Connector of the board's antenna socket (U.FL…), or null when the
@@ -51,7 +59,12 @@ export const IntegratedVideoTransmitterSpecificationsSchema = z
     // antenna step is then covered by the AIO.
     includes_antenna: booleanValue("includes_antenna"),
   })
-  .strict();
+  .strict()
+  .refine(
+    (specifications) =>
+      videoEcosystemMatchesVideoSystem(specifications.video_ecosystem, specifications.video_system),
+    { message: VIDEO_ECOSYSTEM_CONSISTENCY_MESSAGE, path: ["video_ecosystem"] },
+  );
 
 export type IntegratedVideoTransmitterSpecifications = z.infer<
   typeof IntegratedVideoTransmitterSpecificationsSchema

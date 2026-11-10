@@ -81,3 +81,38 @@ describe("champ liste (entraxes de fixation du système vidéo numérique)", () 
     expect(parse("").data?.mount_patterns_mm).toBeNull();
   });
 });
+
+describe("écosystème vidéo (video_ecosystem) dans les formulaires VTX et kit numérique", () => {
+  it("apparaît comme texte facultatif, vide = null", async () => {
+    const { VIDEO_TRANSMITTER_PUBLICATION_CONFIG } = await import(
+      "../generic-component-publication-configs/video-transmitter-config"
+    );
+    const { DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG } = await import(
+      "../generic-component-publication-configs/digital-vtx-system-config"
+    );
+    const { buildGenericPublicationFormSchemas } = await import("./generic-component-publication-form");
+    for (const [category, fields, { FormSchema }] of [
+      [
+        "video-transmitter",
+        buildFieldDefinitions(VIDEO_TRANSMITTER_PUBLICATION_CONFIG),
+        buildGenericPublicationFormSchemas(VIDEO_TRANSMITTER_PUBLICATION_CONFIG),
+      ],
+      [
+        "digital-vtx-system",
+        buildFieldDefinitions(DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG),
+        buildGenericPublicationFormSchemas(DIGITAL_VTX_SYSTEM_PUBLICATION_CONFIG),
+      ],
+    ] as const) {
+      const field = fields.find((definition) => definition.name === "video_ecosystem");
+      expect(field, category).toMatchObject({ inputType: "text", nullable: true });
+      const parse = (text: string) =>
+        (FormSchema as unknown as z.ZodType<{ video_ecosystem?: string | null }>).safeParse({
+          description: "",
+          imageUrl: "",
+          video_ecosystem: text,
+          qualityWarningAcknowledgement: [],
+        });
+      expect(parse("").data?.video_ecosystem ?? null).toBeNull();
+    }
+  });
+});

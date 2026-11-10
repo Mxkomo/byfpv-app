@@ -1,4 +1,9 @@
 import type { FpvCameraSpecifications } from "@/features/catalog/fpv-camera-specifications";
+import {
+  ANALOG_BROADCAST_FORMAT_PATTERN,
+  DIGITAL_VIDEO_SYSTEM_PATTERN,
+  type VideoEcosystem,
+} from "@/features/catalog/video-ecosystem";
 import type { VideoTransmitterSpecifications } from "@/features/catalog/video-transmitter-specifications";
 import { findMissingCompatibilityFields } from "./compatibility-missing-data";
 import { normalizeCompatibilityString } from "./normalize-compatibility-string";
@@ -9,6 +14,10 @@ export const VIDEO_TRANSMITTER_FPV_CAMERA_COMPATIBILITY_CODES = {
     "VIDEO_TRANSMITTER_VIDEO_SYSTEM_MATCHES_FPV_CAMERA_VIDEO_SYSTEM",
   videoSystemDiffers:
     "VIDEO_TRANSMITTER_VIDEO_SYSTEM_DIFFERS_FROM_FPV_CAMERA_VIDEO_SYSTEM",
+  videoEcosystemMatches:
+    "VIDEO_TRANSMITTER_VIDEO_ECOSYSTEM_MATCHES_FPV_CAMERA_VIDEO_ECOSYSTEM",
+  videoEcosystemDiffers:
+    "VIDEO_TRANSMITTER_VIDEO_ECOSYSTEM_DIFFERS_FROM_FPV_CAMERA_VIDEO_ECOSYSTEM",
   missingData: "VIDEO_TRANSMITTER_FPV_CAMERA_COMPATIBILITY_MISSING_DATA",
 } as const;
 
@@ -39,13 +48,20 @@ type VideoTransmitterFpvCameraCompatibilityContext = {
   code: VideoTransmitterFpvCameraCompatibilityCode;
   videoTransmitterVideoSystem: string | null;
   fpvCameraVideoSystem: string | null;
+  /** Set only when both sides have one and the verdict rests on them. */
+  videoTransmitterVideoEcosystem?: VideoEcosystem;
+  fpvCameraVideoEcosystem?: VideoEcosystem;
 };
 
 export type VideoTransmitterFpvCameraCompatibilityResult =
   CompatibilityCheckOutcome<VideoTransmitterFpvCameraCompatibilityContext>;
 
-const DIGITAL_VIDEO_SYSTEM_PATTERN = /digital|num[ée]rique/i;
-const ANALOG_BROADCAST_FORMAT_PATTERN = /\b(pal|ntsc|secam)\b/i;
+const VIDEO_ECOSYSTEM_LABELS: Readonly<Record<VideoEcosystem, string>> = {
+  analog: "analogique",
+  dji: "DJI",
+  walksnail: "Walksnail",
+  hdzero: "HDZero",
+};
 
 /**
  * PAL/NTSC/SECAM sont des standards de diffusion analogique (une
@@ -69,15 +85,20 @@ export function canonicalizeVideoSystem(value: string): string {
   return ANALOG_BROADCAST_FORMAT_PATTERN.test(value) ? "Analog" : value;
 }
 
-// Vérifie l'égalité du système vidéo (analogique/numérique) entre le VTX
-// et la caméra FPV, après avoir replié les standards de diffusion
-// analogique (PAL/NTSC/SECAM) sur "Analog" — voir canonicalizeVideoSystem.
+// Vérifie que le VTX et la caméra FPV parlent le même système vidéo.
+// Quand les deux ont un écosystème (video_ecosystem : analog, dji,
+// walksnail, hdzero), c'est lui qui tranche : une caméra DJI sur un VTX
+// Walksnail est incompatible, même si les deux sont « Digital ». Si l'un
+// des deux manque, cette règle se tait et l'égalité du système vidéo
+// (analogique/numérique) s'applique comme avant, après avoir replié les
+// standards de diffusion analogique (PAL/NTSC/SECAM) sur "Analog" — voir
+// canonicalizeVideoSystem.
 // La fréquence, la puissance, la résolution, le frame rate, le ratio d'image,
 // les tensions, le format mécanique et la largeur de caméra sont ignorés.
 // Les entrées doivent déjà avoir été validées avec les schémas Zod du catalogue.
 export function checkVideoTransmitterFpvCameraCompatibility(
-  videoTransmitter: VideoTransmitterWithNullableVideoSystem,
-  fpvCamera: FpvCameraWithNullableVideoSystem,
+  videoTransmitter: Pick<VideoTransmitterWithNullableVideoSystem, "video_system" | "video_ecosystem">,
+  fpvCamera: Pick<FpvCameraWithNullableVideoSystem, "video_system" | "video_ecosystem">,
 ): VideoTransmitterFpvCameraCompatibilityResult {
   const videoTransmitterVideoSystem = videoTransmitter.video_system;
   const fpvCameraVideoSystem = fpvCamera.video_system;
@@ -111,6 +132,41 @@ export function checkVideoTransmitterFpvCameraCompatibility(
 
   const confirmedVideoTransmitterVideoSystem = videoTransmitterVideoSystem as string;
   const confirmedFpvCameraVideoSystem = fpvCameraVideoSystem as string;
+  const videoTransmitterVideoEcosystem = videoTransmitter.video_ecosystem ?? null;
+  const fpvCameraVideoEcosystem = fpvCamera.video_ecosystem ?? null;
+
+  if (videoTransmitterVideoEcosystem !== null && fpvCameraVideoEcosystem !== null) {
+    const context = {
+      videoTransmitterVideoSystem: confirmedVideoTransmitterVideoSystem,
+      fpvCameraVideoSystem: confirmedFpvCameraVideoSystem,
+      videoTransmitterVideoEcosystem,
+      fpvCameraVideoEcosystem,
+    };
+
+    if (videoTransmitterVideoEcosystem === fpvCameraVideoEcosystem) {
+      return {
+        verdict: "compatible",
+        compatible: true,
+        code: VIDEO_TRANSMITTER_FPV_CAMERA_COMPATIBILITY_CODES.videoEcosystemMatches,
+        message: `Le VTX et la caméra FPV sont tous les deux du système ${VIDEO_ECOSYSTEM_LABELS[videoTransmitterVideoEcosystem]}.`,
+        ...context,
+      };
+    }
+
+    const message =
+      `Le VTX est du système ${VIDEO_ECOSYSTEM_LABELS[videoTransmitterVideoEcosystem]}, la caméra FPV du système ` +
+      `${VIDEO_ECOSYSTEM_LABELS[fpvCameraVideoEcosystem]} : les deux ne communiquent pas entre eux.`;
+
+    return {
+      verdict: "incompatible",
+      compatible: false,
+      code: VIDEO_TRANSMITTER_FPV_CAMERA_COMPATIBILITY_CODES.videoEcosystemDiffers,
+      message,
+      incompatibilityMessages: [message],
+      ...context,
+    };
+  }
+
   const videoTransmitterVideoSystemFamily = canonicalizeVideoSystem(
     confirmedVideoTransmitterVideoSystem,
   );
