@@ -1490,8 +1490,7 @@
         "relatedTitle": "Video components in the catalog",
         "related": {
           "videoTransmitters": "Video transmitters",
-          "fpvCameras": "FPV cameras",
-          "digitalVtxSystems": "Digital video systems"
+          "fpvCameras": "FPV cameras"
         }
       },
       "antenna-connectors": {

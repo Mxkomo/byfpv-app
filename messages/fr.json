@@ -1490,8 +1490,7 @@
         "relatedTitle": "Composants vidéo du catalogue",
         "related": {
           "videoTransmitters": "Émetteurs vidéo",
-          "fpvCameras": "Caméras FPV",
-          "digitalVtxSystems": "Systèmes vidéo numériques"
+          "fpvCameras": "Caméras FPV"
         }
       },
       "antenna-connectors": {

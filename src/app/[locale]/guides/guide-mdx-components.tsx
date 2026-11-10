@@ -39,9 +39,10 @@ export const GUIDE_MDX_COMPONENTS: MDXComponents = {
   ),
   strong: (props) => <strong {...props} className="font-bold text-[var(--byfpv-text)]" />,
   // A wide table scrolls inside its own box: the page never scrolls sideways
-  // on a phone.
+  // on a phone. Its scrollbar takes the theme colours (a classic scrollbar
+  // was a white bar on the dark page).
   table: (props) => (
-    <div className="mt-6 overflow-x-auto rounded-xl border border-[var(--byfpv-border)]">
+    <div className="mt-6 overflow-x-auto rounded-xl border border-[var(--byfpv-border)] [scrollbar-color:var(--byfpv-muted)_var(--byfpv-surface)] [scrollbar-width:thin]">
       <table {...props} className="w-full min-w-[640px] border-collapse text-left text-sm leading-6" />
     </div>
   ),

@@ -40,7 +40,6 @@ export const GUIDES: readonly Guide[] = [
     related: [
       { key: "videoTransmitters", href: createCatalogCategoryPath("video-transmitter") },
       { key: "fpvCameras", href: createCatalogCategoryPath("fpv-camera") },
-      { key: "digitalVtxSystems", href: createCatalogCategoryPath("digital-vtx-system") },
     ],
   },
   {
