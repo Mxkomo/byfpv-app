@@ -35,7 +35,7 @@ import { useFamilyVariantLabel } from "@/features/catalog-filters/ui/use-family-
 import type { CompatibilityStatus } from "../builder-compatibility-status";
 import { createBuilderComponentDetailPath } from "../builder-component-detail";
 import { GuideLink } from "../../guides/guide-link";
-import { ANTENNA_CONNECTORS_GUIDE_ID } from "@/features/guides/guides";
+import { ANTENNA_CONNECTORS_GUIDE_ID, VIDEO_SYSTEMS_GUIDE_ID } from "@/features/guides/guides";
 import {
   applyBuilderSelectionChange,
   getSelectionPageState,
@@ -420,6 +420,10 @@ function ComponentSelectionPageContent({
           {componentType === "video-antenna" ? (
             <p className="mt-3">
               <GuideLink guideId={ANTENNA_CONNECTORS_GUIDE_ID} locale={locale} label={tGuides("antennaConnectorsLink")} />
+            </p>
+          ) : componentType === "video-transmitter" || componentType === "digital-vtx-system" ? (
+            <p className="mt-3">
+              <GuideLink guideId={VIDEO_SYSTEMS_GUIDE_ID} locale={locale} label={tGuides("videoSystemLink")} />
             </p>
           ) : null}
         </header>

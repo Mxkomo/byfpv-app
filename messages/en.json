@@ -1480,7 +1480,20 @@
       "ogSubtitle": "ByFPV guide"
     },
     "antennaConnectorsLink": "Which connector should I choose?",
+    "videoSystemLink": "Which video system should I choose?",
     "guides": {
+      "video-systems": {
+        "metaTitle": "Analog, DJI, Walksnail or HDZero: which FPV system? | ByFPV",
+        "h1": "Analog, DJI, Walksnail or HDZero: which FPV video system should you choose?",
+        "cardTitle": "Analog, DJI, Walksnail or HDZero: which FPV video system?",
+        "description": "Latency, image, goggles, voltage, mounting: the four FPV video systems compared, and what each one requires of your build.",
+        "relatedTitle": "Video components in the catalog",
+        "related": {
+          "videoTransmitters": "Video transmitters",
+          "fpvCameras": "FPV cameras",
+          "digitalVtxSystems": "Digital video systems"
+        }
+      },
       "antenna-connectors": {
         "metaTitle": "MMCX, SMA or U.FL: which FPV antenna connector? | ByFPV",
         "h1": "MMCX, SMA or U.FL: which antenna connector for your FPV drone?",

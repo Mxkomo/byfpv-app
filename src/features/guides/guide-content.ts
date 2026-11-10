@@ -8,6 +8,10 @@ const GUIDE_CONTENT: Readonly<Record<string, Record<GuideLocale, () => Promise<{
     fr: () => import("../../content/guides/antenna-connectors.fr.mdx"),
     en: () => import("../../content/guides/antenna-connectors.en.mdx"),
   },
+  "video-systems": {
+    fr: () => import("../../content/guides/video-systems.fr.mdx"),
+    en: () => import("../../content/guides/video-systems.en.mdx"),
+  },
 };
 
 export async function loadGuideContent(id: string, locale: GuideLocale): Promise<MDXContent | null> {

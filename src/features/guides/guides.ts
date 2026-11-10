@@ -25,8 +25,24 @@ export type Guide = Readonly<{
 const ANTENNAS_PATH = createCatalogCategoryPath("video-antenna");
 
 export const ANTENNA_CONNECTORS_GUIDE_ID = "antenna-connectors";
+export const VIDEO_SYSTEMS_GUIDE_ID = "video-systems";
 
+// Listed on /guides in this order.
 export const GUIDES: readonly Guide[] = [
+  {
+    id: VIDEO_SYSTEMS_GUIDE_ID,
+    slugs: {
+      fr: "analogique-dji-walksnail-hdzero-systeme-video-fpv",
+      en: "fpv-video-system-analog-dji-walksnail-hdzero",
+    },
+    publishedAt: "2026-11-10",
+    updatedAt: "2026-11-10",
+    related: [
+      { key: "videoTransmitters", href: createCatalogCategoryPath("video-transmitter") },
+      { key: "fpvCameras", href: createCatalogCategoryPath("fpv-camera") },
+      { key: "digitalVtxSystems", href: createCatalogCategoryPath("digital-vtx-system") },
+    ],
+  },
   {
     id: ANTENNA_CONNECTORS_GUIDE_ID,
     slugs: {
@@ -34,7 +50,7 @@ export const GUIDES: readonly Guide[] = [
       en: "fpv-antenna-connector-mmcx-sma-ufl",
     },
     publishedAt: "2026-11-09",
-    updatedAt: "2026-11-09",
+    updatedAt: "2026-11-10",
     // Catalog filter tokens (catalog-filter-url.ts): the connector value,
     // lower-cased.
     related: [

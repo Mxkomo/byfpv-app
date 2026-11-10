@@ -1,0 +1,98 @@
+The video system is the first thing to choose, before the frame and the motors. It decides the goggles, the camera, the VTX, the supply voltage and a good share of the budget.
+
+The four systems don't talk to each other. A DJI VTX only shows up in DJI goggles, an HDZero VTX only in HDZero goggles, a Walksnail VTX only in Walksnail goggles. Switching systems later means buying new goggles **and** the video side of every drone.
+
+The only bridge: HDZero and Walksnail goggles also accept analog. DJI goggles don't.
+
+## The four systems at a glance
+
+| System | Image in the goggles | Claimed latency | Goggles | Strength | Limitation |
+| --- | --- | --- | --- | --- | --- |
+| Analog | 480p maximum | ≤ 19 ms | all analog goggles, plus HDZero and Walksnail | the cheapest, hardware interchangeable between brands | blurry, noisy image, weaker penetration through obstacles |
+| DJI (O4) | 1080p up to 100 fps | 15 ms (Goggles 3), 19 ms (Goggles N3), in Racing mode | DJI only | the best image, 4K onboard recording | no way back to analog, DJI camera required |
+| Walksnail (Avatar) | 1080p up to 100 fps, 720p up to 120 fps | 22 ms on average | Walksnail only | sharp image, goggles that accept analog | latency varies with the environment |
+| HDZero | 1080p at 30 fps, 720p at 60 fps or 540p at 90 fps | fixed latency, the lowest of the digital systems | HDZero only | fixed latency, gradual signal loss like analog | less detailed image than DJI and Walksnail |
+
+Latencies aren't measured the same way from one manufacturer to the next: compare them as orders of magnitude, not to the millisecond. Walksnail's rises to around 30 ms in urban areas ([Unmanned Tech](https://www.unmannedtechshop.co.uk/blogs/knowledge-base/digital-fpv-system-comparison-walksnail-vs-openipc-vs-hdzero)). HDZero's is given as 14 to 18 ms by the same source.
+
+In Europe, the CE standard limits transmit power to 14 dBm (25 mW) on 5.8 GHz, for every system. The 10 or 15 km ranges DJI advertises are FCC (United States) figures: under CE, DJI states 8 km for the O4 Pro.
+
+## Each system in detail
+
+### Analog: the cheapest and the most open
+
+Analog transmits an image of about 480 lines, with very low latency. Any analog camera works with any analog VTX, and any analog goggles receive the image. According to [FPV24](https://www.fpv24.com/en/blog/118/hd-fpv-comparison), goggles, VTX, camera and antenna cost less than €150 in total.
+
+The trade-off: the image turns blurry and full of noise as soon as the signal weakens. It also gets through buildings less well than the digital systems.
+
+### DJI O4: the best image
+
+The O4 comes in two versions:
+
+- **O4 Air Unit Pro**: about 32 g with the camera, 1/1.3-inch sensor, onboard 4K recording up to 120 fps, two antennas ([FPV Faster product page](https://fpvfaster.com.au/products/dji-o4-air-unit-pro)).
+- **O4 Air Unit** (known as the "Lite"): 8.2 g with the camera, a single antenna, designed for frames of 2 inches and under ([Rotor Village product page](https://rotorvillage.ca/dji-o4-air-unit-lite/)).
+
+Both only work with DJI goggles: Goggles 3, Goggles N3, Goggles 2 or Goggles Integra. The lowest latency comes with the Goggles 3. With the Goggles 2 or Integra, it goes above 30 ms. The camera has to be DJI's.
+
+### Walksnail Avatar: HD image with a door to analog
+
+Walksnail delivers a 1080p image close to DJI's, with an average latency of 22 ms that varies with the environment. The Avatar HD Pro Kit V2 weighs 27 g (9.5 g camera and 17.6 g VTX, [KiwiQuads product page](https://www.kiwiquads.co.nz/product/walksnail-avatar-hd-pro-kit-v2/)). For tinywhoops, the Mini 1S Lite kit weighs 7.8 g ([NextFPV product page](https://www.nextfpv.com/products/walksnail-avatar-hd-mini-1s-lite-kit)).
+
+A practical plus: the Goggles L and Goggles X accept an analog input ([Unmanned Tech](https://www.unmannedtechshop.co.uk/blogs/knowledge-base/digital-fpv-system-comparison-walksnail-vs-openipc-vs-hdzero)). So you can keep your analog drones when you move to digital.
+
+### HDZero: latency first
+
+HDZero aims for the lowest latency, and above all the most consistent. When the signal weakens, the image breaks up into small blocks of colour, a bit like analog noise: you see the signal loss coming. That's why many racing pilots use it.
+
+The image is less detailed than DJI or Walksnail: 720p at 60 fps, 540p at 90 fps or 1080p at 30 fps. The VTXs are very light, 5.5 g for the Race V3 ([NextFPV product page](https://www.nextfpv.com/products/hdzero-race-v3-vtx)). The HDZero Goggles 2 have a built-in analog receiver and an HDMI input ([KiwiQuads product page](https://kiwiquads.co.nz/product/hdzero-fpv-goggle-2/)).
+
+## What this choice imposes on the rest of the build
+
+Once the system is chosen, four constraints follow from it: the camera, the supply voltage, how the VTX mounts on the frame, and the antenna connector.
+
+| Module | Weight | Power | Mounting | For |
+| --- | --- | --- | --- | --- |
+| [DJI O4 Air Unit Pro](https://fpvfaster.com.au/products/dji-o4-air-unit-pro) | ~32 g with camera | 7.4 – 26.4 V (2S – 6S) | 20 × 20 and 25.5 × 25.5 mm | freestyle, cinematic |
+| [DJI O4 Air Unit](https://rotorvillage.ca/dji-o4-air-unit-lite/) | ~8.2 g with camera | 3.7 – 13.2 V | 25.5 × 25.5 mm | 2 inches and under |
+| [Walksnail Avatar HD Pro Kit V2](https://www.kiwiquads.co.nz/product/walksnail-avatar-hd-pro-kit-v2/) | 27.1 g (camera + VTX) | 6 – 25.2 V (up to 6S) | 20 × 20 and 25.5 × 25.5 mm | freestyle, long range |
+| [Walksnail Avatar HD Mini 1S Lite](https://www.nextfpv.com/products/walksnail-avatar-hd-mini-1s-lite-kit) | 7.8 g (kit) | 3.1 – 13 V | 25.5 × 25.5 mm | tinywhoop |
+| [HDZero Race V3](https://www.nextfpv.com/products/hdzero-race-v3-vtx) | 5.5 g (VTX only) | 4 – 12 V, from the FC's 5 V BEC | 20 × 20 mm | racing |
+| [HDZero Whoop V2](https://www.nextfpv.com/es/products/hdzero-whoop-v2-vtx) | 5.4 g (VTX only) | 3 – 12.6 V (1S – 3S) | 25.5 × 25.5 mm | 80 mm whoops up to 4-inch |
+
+**The camera.** With digital, the camera has to come from the same system as the VTX: a DJI camera with an O4, an HDZero camera with an HDZero VTX. With analog, any analog camera will do.
+
+**The power.** The O4 Pro, powered directly from the battery, starts at 7.4 V: so it won't run on 1S. Conversely, a module designed for whoops such as the O4 Air Unit (13.2 V maximum) can't take a 4S battery, which reaches 16.8 V when charged.
+
+**The mounting.** The VTX screws onto the frame or into the stack. A 20 × 20 VTX on its own won't fit on 25.5 × 25.5 standoffs.
+
+**The antenna.** Walksnail VTXs use an IPEX connector, HDZero's Race V3 a U.FL connector. The [MMCX, SMA or U.FL](/guides/fpv-antenna-connector-mmcx-sma-ufl) guide explains how to choose an antenna that plugs in without an adapter.
+
+## Which one to choose for your profile
+
+- **You're starting out on a small budget**: analog is still the cheapest way in. If you think you'll move to digital later, get HDZero or Walksnail goggles that accept analog: they'll come along with you.
+- **You want the best footage** (freestyle, cinematic, videos to share): DJI O4 Pro. It records 4K onboard, no GoPro needed.
+- **You race**: HDZero or analog. Fixed latency and gradual signal loss matter more than image detail.
+- **You fly tinywhoops**: DJI O4 Air Unit, Walksnail Mini 1S Lite or HDZero Whoop V2, all around 5 to 8 g. Check that your battery stays within the module's voltage range.
+- **You already have an analog fleet**: Walksnail or HDZero, whose goggles work with your current drones. With DJI, you'd need two pairs of goggles.
+
+Either way, the choice applies to all your drones: the goggles are often the most expensive purchase, and they set the system for every build that follows.
+
+## How ByFPV checks your build
+
+In the [Builder](/builder), you choose the video system through the camera and the VTX, or all at once with a digital system sold as a kit. With a separate camera and VTX, ByFPV flags an analog camera paired with a digital VTX (or the other way round), a battery whose cell count is outside the VTX's range, and an antenna whose connector doesn't match the VTX's. With a kit, ByFPV checks that its mounting patterns match the frame's.
+
+For a complete example to start from, look at the [reference builds](/builds): every part is checked and shown with its price.
+
+## Sources
+
+Figures checked on 10 November 2026.
+
+- [FPV24 — HD FPV comparison](https://www.fpv24.com/en/blog/118/hd-fpv-comparison) (analog, overview)
+- [Unmanned Tech — Walksnail vs HDZero vs OpenIPC](https://www.unmannedtechshop.co.uk/blogs/knowledge-base/digital-fpv-system-comparison-walksnail-vs-openipc-vs-hdzero) (measured latencies, goggles)
+- [FPV Faster — DJI O4 Air Unit Pro](https://fpvfaster.com.au/products/dji-o4-air-unit-pro)
+- [Rotor Village — DJI O4 Air Unit](https://rotorvillage.ca/dji-o4-air-unit-lite/)
+- [KiwiQuads — Walksnail Avatar HD Pro Kit V2](https://www.kiwiquads.co.nz/product/walksnail-avatar-hd-pro-kit-v2/)
+- [NextFPV — Walksnail Avatar HD Mini 1S Lite](https://www.nextfpv.com/products/walksnail-avatar-hd-mini-1s-lite-kit)
+- [NextFPV — HDZero Race V3](https://www.nextfpv.com/products/hdzero-race-v3-vtx)
+- [NextFPV — HDZero Whoop V2](https://www.nextfpv.com/es/products/hdzero-whoop-v2-vtx)
+- [KiwiQuads — HDZero Goggles 2](https://kiwiquads.co.nz/product/hdzero-fpv-goggle-2/)

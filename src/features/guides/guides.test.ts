@@ -4,7 +4,16 @@ import { describe, expect, it } from "vitest";
 import en from "../../../messages/en.json";
 import fr from "../../../messages/fr.json";
 import { CATALOG_CATEGORY_SLUGS } from "../../app/[locale]/components/catalog-categories";
-import { findGuideById, findGuideBySlug, GUIDE_LOCALES, GUIDES } from "./guides";
+import {
+  ANTENNA_CONNECTORS_GUIDE_ID,
+  findGuideById,
+  findGuideBySlug,
+  getGuidePath,
+  GUIDE_LOCALES,
+  GUIDES,
+  VIDEO_SYSTEMS_GUIDE_ID,
+  type GuideLocale,
+} from "./guides";
 
 const MESSAGES = { fr, en } as const;
 const GUIDE_MESSAGE_KEYS = ["metaTitle", "h1", "cardTitle", "description", "relatedTitle"];
@@ -62,17 +71,33 @@ describe("GUIDES", () => {
       ...CATALOG_CATEGORY_SLUGS.map((category) => `/components/${category}`),
     ];
     for (const guide of GUIDES) {
-      const hrefs = [...guide.related.map((link) => link.href)];
+      const hrefs = guide.related.map((link) => ({ href: link.href, locale: null as GuideLocale | null }));
       for (const locale of GUIDE_LOCALES) {
         const mdx = readFileSync(join(CONTENT_DIR, `${guide.id}.${locale}.mdx`), "utf8");
         expect(mdx, "pas d'URL absolue du site : le lien ne serait pas localisé").not.toMatch(/byfpv\.app/);
-        hrefs.push(...[...mdx.matchAll(/\]\((\/[^)]*)\)/g)].map((match) => match[1]!));
+        hrefs.push(...[...mdx.matchAll(/\]\((\/[^)]*)\)/g)].map((match) => ({ href: match[1]!, locale })));
       }
       expect(hrefs.length).toBeGreaterThan(0);
-      for (const href of hrefs) {
+      for (const { href, locale } of hrefs) {
         const path = href.split("?")[0]!;
         expect(path, href).not.toMatch(/^\/en(\/|$)/);
-        expect(knownPrefixes.some((prefix) => path === prefix), href).toBe(true);
+        // A link to another guide uses that guide's slug in the text's own
+        // language: the other language's slug would cost a redirect.
+        const guideSlugs = GUIDES.map((other) => `/guides/${other.slugs[locale ?? "fr"]}`);
+        expect([...knownPrefixes, ...guideSlugs].includes(path), `${locale} ${href}`).toBe(true);
+      }
+    }
+  });
+
+  it("les deux guides se citent l'un l'autre dans chaque langue", () => {
+    const pairs = [
+      [ANTENNA_CONNECTORS_GUIDE_ID, VIDEO_SYSTEMS_GUIDE_ID],
+      [VIDEO_SYSTEMS_GUIDE_ID, ANTENNA_CONNECTORS_GUIDE_ID],
+    ] as const;
+    for (const [from, to] of pairs) {
+      for (const locale of GUIDE_LOCALES) {
+        const mdx = readFileSync(join(CONTENT_DIR, `${from}.${locale}.mdx`), "utf8");
+        expect(mdx, `${from}.${locale} → ${to}`).toContain(`](${getGuidePath(findGuideById(to)!, locale)})`);
       }
     }
   });
