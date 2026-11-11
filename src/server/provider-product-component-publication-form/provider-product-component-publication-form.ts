@@ -199,6 +199,7 @@ const FPV_CAMERA_FORM_FIELDS = new Set([
   "camera_width_mm",
   "low_light_supported",
   "camera_weight_grams",
+  "video_ecosystem",
   "qualityWarningAcknowledgement",
 ]);
 
@@ -374,6 +375,7 @@ function fpvCameraRawFields(formData: FormData) {
     camera_width_mm: formData.get("camera_width_mm"),
     low_light_supported: formData.get("low_light_supported"),
     camera_weight_grams: formData.get("camera_weight_grams"),
+    video_ecosystem: formData.get("video_ecosystem"),
     qualityWarningAcknowledgement: formData.getAll(
       "qualityWarningAcknowledgement",
     ),
@@ -587,6 +589,9 @@ function fpvCameraOverrides(fields: ParsedFpvCameraPublicationFormFields) {
   }
   if (fields.camera_weight_grams !== undefined) {
     specifications.camera_weight_grams = fields.camera_weight_grams;
+  }
+  if (fields.video_ecosystem !== undefined) {
+    specifications.video_ecosystem = fields.video_ecosystem;
   }
   if (Object.keys(specifications).length > 0) {
     overrides.specifications = specifications;

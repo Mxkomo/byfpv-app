@@ -3,6 +3,11 @@ import {
   FpvCameraSpecificationsSchema,
   type FpvCameraSpecifications,
 } from "../../features/catalog/fpv-camera-specifications";
+import {
+  VIDEO_ECOSYSTEM_CONSISTENCY_MESSAGE,
+  videoEcosystemMatchesVideoSystem,
+  type VideoEcosystem,
+} from "../../features/catalog/video-ecosystem";
 import type {
   FpvProductCategory,
   ProductClassificationConfidence,
@@ -41,7 +46,14 @@ const FPV_CAMERA_SPECIFICATION_FIELDS = [
   "camera_weight_grams",
 ] as const;
 
-type FpvCameraSpecificationField = (typeof FPV_CAMERA_SPECIFICATION_FIELDS)[number];
+// Optional fields: a reviewer may set them (or leave them empty), but an
+// empty one never blocks the publication — video_ecosystem was added after
+// cameras were published (see video-ecosystem.ts).
+const FPV_CAMERA_OPTIONAL_SPECIFICATION_FIELDS = ["video_ecosystem"] as const;
+
+type FpvCameraSpecificationField =
+  | (typeof FPV_CAMERA_SPECIFICATION_FIELDS)[number]
+  | (typeof FPV_CAMERA_OPTIONAL_SPECIFICATION_FIELDS)[number];
 
 export type FpvCameraPublicationSpecificationOverrides =
   Partial<FpvCameraSpecifications>;
@@ -105,6 +117,8 @@ export type FpvCameraProviderProductPublicationDraft = {
     camera_width_mm: DraftField<number | null>;
     low_light_supported: DraftField<boolean | null>;
     camera_weight_grams: DraftField<number | null>;
+    // Optional: "missing" when the reviewer left it empty, never blocking.
+    video_ecosystem: DraftField<VideoEcosystem | null>;
   };
   price: {
     priceCents: null;
@@ -259,9 +273,10 @@ function validateOverrideKeys(
     return;
   }
 
-  const allowedSpecificationFields = new Set<string>(
-    FPV_CAMERA_SPECIFICATION_FIELDS,
-  );
+  const allowedSpecificationFields = new Set<string>([
+    ...FPV_CAMERA_SPECIFICATION_FIELDS,
+    ...FPV_CAMERA_OPTIONAL_SPECIFICATION_FIELDS,
+  ]);
 
   if (
     Object.keys(overrides.specifications).some(
@@ -291,6 +306,24 @@ function validateFpvCameraSpecificationOverride<
   }
 
   return parsed.data as FpvCameraSpecifications[TField];
+}
+
+/** Same consistency rule as the catalog schema: analog ⇔ an analog
+ * video_system, dji / walksnail / hdzero ⇔ a digital one. Checked against
+ * whatever video_system the draft holds (confirmed or extracted). */
+function validateFpvCameraVideoEcosystem(
+  specifications: Pick<FpvCameraProviderProductPublicationDraft["specifications"], "video_system" | "video_ecosystem">,
+) {
+  const ecosystem = specifications.video_ecosystem;
+  const videoSystem = specifications.video_system;
+
+  if (
+    ecosystem.status !== "missing" &&
+    videoSystem.status !== "missing" &&
+    !videoEcosystemMatchesVideoSystem(ecosystem.value, videoSystem.value)
+  ) {
+    throw new ProviderPublicationDraftError("invalid-input", VIDEO_ECOSYSTEM_CONSISTENCY_MESSAGE);
+  }
 }
 
 function validateFpvCameraVoltageRangeOverrides(
@@ -411,7 +444,7 @@ function buildSpecifications(
   const specificationOverrides = overrides?.specifications;
   validateFpvCameraVoltageRangeOverrides(specificationOverrides);
 
-  return {
+  const specifications: FpvCameraProviderProductPublicationDraft["specifications"] = {
     // Jamais peuplés par l'extraction automatique — soit le reviewer
     // confirme explicitement une valeur (ou null, "non communiqué"), soit
     // le champ reste "missing".
@@ -521,7 +554,20 @@ function buildSpecifications(
           ),
         )
       : missingField(),
+    // Never extracted: only a reviewer's value, null meaning "unknown".
+    video_ecosystem:
+      hasOwn(specificationOverrides, "video_ecosystem") && specificationOverrides.video_ecosystem != null
+        ? humanField(
+            validateFpvCameraSpecificationOverride(
+              "video_ecosystem",
+              specificationOverrides.video_ecosystem,
+            ) ?? null,
+          )
+        : missingField(),
   };
+  validateFpvCameraVideoEcosystem(specifications);
+
+  return specifications;
 }
 
 function collectReadiness(
@@ -610,6 +656,14 @@ export function validateReadyFpvCameraDraftSpecifications(
     }
 
     candidate[fieldName] = field.value as never;
+  }
+
+  for (const fieldName of FPV_CAMERA_OPTIONAL_SPECIFICATION_FIELDS) {
+    const field = draft.specifications[fieldName];
+
+    if (field.status === "confirmed") {
+      candidate[fieldName] = field.value as never;
+    }
   }
 
   const parsed = FpvCameraSpecificationsSchema.safeParse(candidate);

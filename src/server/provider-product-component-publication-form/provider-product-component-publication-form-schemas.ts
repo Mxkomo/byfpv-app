@@ -1,5 +1,10 @@
 import { z } from "zod";
 import {
+  VIDEO_ECOSYSTEM_CONSISTENCY_MESSAGE,
+  VIDEO_ECOSYSTEMS,
+  videoEcosystemMatchesVideoSystem,
+} from "../../features/catalog/video-ecosystem";
+import {
   BatterySpecificationsSchema,
 } from "../../features/catalog/battery-specifications";
 import {
@@ -369,6 +374,19 @@ const fpvCameraShape = {
   camera_weight_grams: optionalNullableNumericText(
     FpvCameraSpecificationsSchema.shape.camera_weight_grams,
   ),
+  // Optional (added after cameras were published): empty = null, "unknown";
+  // never required to publish.
+  video_ecosystem: z.preprocess(
+    (value) =>
+      value === null
+        ? undefined
+        : typeof value === "string" && value.trim().length === 0
+          ? null
+          : typeof value === "string"
+            ? value.trim()
+            : value,
+    z.union([z.null(), z.enum(VIDEO_ECOSYSTEMS)]).optional(),
+  ),
   qualityWarningAcknowledgement: z.array(FpvCameraAcknowledgementSchema),
 };
 
@@ -646,13 +664,18 @@ export const FpvCameraPublicationFormPublishSchema =
     camera_width_mm: true,
     low_light_supported: true,
     camera_weight_grams: true,
-  }).refine(
+  })
+  .refine(
     (value) =>
       value.max_input_voltage_volts >= value.min_input_voltage_volts,
     {
       path: ["max_input_voltage_volts"],
       message: "Plage de tension caméra FPV invalide.",
     },
+  )
+  .refine(
+    (value) => videoEcosystemMatchesVideoSystem(value.video_ecosystem, value.video_system),
+    { path: ["video_ecosystem"], message: VIDEO_ECOSYSTEM_CONSISTENCY_MESSAGE },
   );
 
 export const EscPublicationFormSchema = z.object(escShape).strict();

@@ -105,6 +105,7 @@ export type FpvCameraPublicationPrefillValues = Readonly<{
   camera_width_mm: string;
   low_light_supported: string;
   camera_weight_grams: string;
+  video_ecosystem: string;
 }>;
 
 export type EscPublicationPrefillValues = Readonly<{
@@ -364,6 +365,7 @@ export function createFpvCameraPublicationDraftPrefill(
     camera_weight_grams: draftFieldInitialValue(
       draft.specifications.camera_weight_grams,
     ),
+    video_ecosystem: draftFieldInitialValue(draft.specifications.video_ecosystem),
   };
 }
 
@@ -423,6 +425,7 @@ export function createFpvCameraPublicationParsedFormPrefill(
       specifications.camera_weight_grams === null
         ? ""
         : String(specifications.camera_weight_grams),
+    video_ecosystem: specifications?.video_ecosystem ?? "",
   };
 }
 

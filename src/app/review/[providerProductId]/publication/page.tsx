@@ -233,6 +233,7 @@ function resolveFpvCameraStructuredSpecDraftFromEvaluation(
       draftFieldValue(specifications.low_light_supported) ?? null,
     camera_weight_grams:
       draftFieldValue(specifications.camera_weight_grams) ?? null,
+    video_ecosystem: draftFieldValue(specifications.video_ecosystem) ?? null,
   });
 
   return parsed.success ? parsed.data : null;

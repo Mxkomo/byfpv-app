@@ -148,6 +148,7 @@ function fpvCameraDraft(): FpvCameraProviderProductPublicationDraft {
       camera_width_mm: missingField(),
       low_light_supported: missingField(),
       camera_weight_grams: missingField(),
+      video_ecosystem: missingField(),
     },
     price: {
       priceCents: null,

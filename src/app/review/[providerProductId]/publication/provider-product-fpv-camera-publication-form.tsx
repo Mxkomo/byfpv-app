@@ -99,6 +99,7 @@ const EMPTY_VALUES: FpvCameraPublicationPrefillValues = {
   camera_width_mm: "",
   low_light_supported: "",
   camera_weight_grams: "",
+  video_ecosystem: "",
 };
 
 const IDENTITY_FIELDS = [
@@ -185,6 +186,7 @@ const FPV_CAMERA_FIELD_LABELS: Readonly<Record<string, string>> = {
   "specifications.camera_width_mm": "Largeur du boîtier",
   "specifications.low_light_supported": "Basse lumière",
   "specifications.camera_weight_grams": "Poids",
+  "specifications.video_ecosystem": "Écosystème vidéo",
 };
 
 const FPV_CAMERA_WARNING_LABELS = {
@@ -427,6 +429,49 @@ function LowLightField({
           Suggestion : {String(sourceField.value ?? "")}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/** Optional: empty = unknown, never blocks the publication. Must agree with
+ * the video system (analog ⇔ analog, DJI / Walksnail / HDZero ⇔ digital):
+ * the publish schema refuses a mismatch. */
+function VideoEcosystemField({
+  draft,
+  value,
+  onChange,
+}: Readonly<{
+  draft: FpvCameraProviderProductPublicationDraft;
+  value: string;
+  onChange: (value: string) => void;
+}>) {
+  const sourceField = draft.specifications.video_ecosystem;
+  const id = "fpv-camera-publication-video_ecosystem";
+
+  return (
+    <div className="rounded-md border border-zinc-200 bg-white p-4">
+      <label htmlFor={id} className="text-sm font-semibold text-zinc-800">
+        Écosystème vidéo
+      </label>
+      <select
+        id={id}
+        name="video_ecosystem"
+        value={value}
+        onChange={(event) => onChange(event.currentTarget.value)}
+        className="mt-2 min-h-10 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:ring-2 focus:ring-zinc-300"
+      >
+        <option value="">Non communiqué</option>
+        <option value="analog">Analogique</option>
+        <option value="dji">DJI</option>
+        <option value="walksnail">Walksnail</option>
+        <option value="hdzero">HDZero</option>
+      </select>
+      <p className="mt-2 text-xs font-semibold text-zinc-600">
+        {draftFieldPrefillLabel(sourceField)}
+      </p>
+      <p className="mt-1 text-xs text-zinc-600">
+        Facultatif. Doit correspondre au système vidéo : analogique pour une caméra analogique, DJI, Walksnail ou HDZero pour une caméra numérique.
+      </p>
     </div>
   );
 }
@@ -828,6 +873,17 @@ export function ProviderProductFpvCameraPublicationForm({
               setValues((current) => ({
                 ...current,
                 low_light_supported: value,
+              }));
+            }}
+          />
+          <VideoEcosystemField
+            draft={evaluation.draft}
+            value={values.video_ecosystem}
+            onChange={(value) => {
+              setPreviewIsCurrent(false);
+              setValues((current) => ({
+                ...current,
+                video_ecosystem: value,
               }));
             }}
           />
