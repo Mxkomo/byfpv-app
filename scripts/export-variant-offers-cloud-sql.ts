@@ -4,10 +4,11 @@
 // is still served AND its variant is on it, at the price and label of that
 // read; a dead listing or variant is left out and listed in the file header.
 // --exclude a,b: listings (external_product_id) kept out on purpose.
+// --only a,b: only these listings (a small export of one decided offer).
 // Reads the LOCAL database and the AliExpress API; writes only the file.
 //
 //   node --env-file=.env.local --import tsx scripts/export-variant-offers-cloud-sql.ts \
-//     --out scripts/cloud/variant-offers-YYYY-MM-DD.sql [--exclude 1005…,1005…]
+//     --out scripts/cloud/variant-offers-YYYY-MM-DD.sql [--exclude 1005…,1005…] [--only 1005…]
 
 import { writeFile } from "node:fs/promises";
 import postgres from "postgres";
@@ -33,7 +34,9 @@ type ListingRead = { status: "found"; listing: AliExpressSkuListing; readAt: Dat
 async function main() {
   const out = arg("out");
   if (!out) throw new Error("--out <fichier.sql> requis");
-  const excluded = new Set((arg("exclude") ?? "").split(",").map((id) => id.trim()).filter(Boolean));
+  const ids = (name: string) => new Set((arg(name) ?? "").split(",").map((id) => id.trim()).filter(Boolean));
+  const excluded = ids("exclude");
+  const only = ids("only");
   const dbConfig = loadProductIngestionDatabaseConfig(process.env);
   if (!isLocalProductIngestionDatabase(dbConfig)) throw new Error("local database expected");
   const sql = postgres(dbConfig.databaseUrl, { max: 1 });
@@ -50,8 +53,9 @@ async function main() {
       const kept = latest.get(pair);
       if (!kept || (proposal.decided_at?.getTime() ?? 0) > (kept.decided_at?.getTime() ?? 0)) latest.set(pair, proposal);
     }
-    const accepted = [...latest.values()];
-    const superseded = all.filter((proposal) => !accepted.includes(proposal));
+    const accepted = [...latest.values()].filter((proposal) => only.size === 0 || only.has(proposal.external_product_id));
+    const latestIds = new Set([...latest.values()].map((proposal) => proposal.id));
+    const superseded = all.filter((proposal) => !latestIds.has(proposal.id) && (only.size === 0 || only.has(proposal.external_product_id)));
     const reads = new Map<string, ListingRead>();
     const offers: ExportedVariantOffer[] = [];
     const leftOut: string[] = superseded.map(
@@ -114,7 +118,7 @@ async function main() {
       `-- PREPARED, NOT APPLIED. Accepted variant-level offers (section 4 of the`,
       `-- catalog export) as ONE statement for the Supabase SQL Editor, generated`,
       `-- ${new Date().toISOString()} by scripts/export-variant-offers-cloud-sql.ts.`,
-      `-- ${all.length} accepted proposals locally: ${offers.length} exported, each`,
+      `-- ${only.size ? `Only listing(s) ${[...only].join(", ")}` : `${all.length} accepted proposals locally`}: ${offers.length} exported, each`,
       `-- listing read again with the SKU API (price, label and date of that read);`,
       `-- ${leftOut.length} left out:`,
       ...leftOut.map((line) => `--   ${line}`),
