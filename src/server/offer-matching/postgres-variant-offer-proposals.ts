@@ -60,6 +60,7 @@ export type VariantOfferProposalRow = {
   sku_snapshot: Record<string, unknown>;
   fetched_at: Date;
   status: "pending" | "accepted" | "rejected";
+  decided_at: Date | null;
   /** The item's current offer on this listing, if any. */
   current_offer_scope: "listing" | "variant" | null;
   current_offer_price: string | null;
