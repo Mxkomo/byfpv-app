@@ -274,11 +274,19 @@ export function pickItemVariant(item: VariantItem, variants: readonly AliExpress
   // "Speedybee F7 V3" beside "Speedybee Stack V3" can be the FC alone. Only a
   // variant that says FC + ESC is the stack there.
   const saysStack = (variant: AliExpressSkuVariant) => item.category !== "fc-esc-stack" || variants.length < 2 || STACK_BOTH.test(norm(variant.label));
-  const candidates = variants
+  let candidates = variants
     .filter((variant) => variant.salePrice !== null && Number(variant.salePrice) > 0)
     .filter(saysStack)
     .filter((variant) => judgeVariantForOffer(item, variant.label, packUnitCount).verdict === "match")
     .sort((a, b) => Number(a.salePrice) - Number(b.salePrice));
+  // "O4 Air Unit" beside "O4 Air Unit Pro" on one listing: for the Pro, the
+  // variant that doesn't write « Pro » is the other edition, not the item.
+  const name = norm(`${item.brand} ${item.model}`);
+  for (const [, pattern] of EDITION_WORDS) {
+    if (!pattern.test(name)) continue;
+    const stating = candidates.filter((variant) => pattern.test(norm(variant.label)));
+    if (stating.length) candidates = stating;
+  }
   return candidates[0] ?? null;
 }
 

@@ -96,6 +96,16 @@ describe("variante à proposer", () => {
     expect(pickItemVariant(cherryMmcx, [variant("2 pcs anti-slip", "7.29")], null)).toBeNull();
   });
 
+  it("DJI O4 Air Unit Pro : la variante « O4 Air Unit » à côté de « O4 Air Unit Pro » est l'autre édition (2026-11-17)", () => {
+    const o4Pro: VariantItem = { category: "digital-vtx-system", brand: "DJI", model: "O4 Air Unit Pro", specifications: {} };
+    const o4: VariantItem = { ...o4Pro, model: "O4 Air Unit" };
+    const variants = [variant("O4 Air Unit", "174.39"), variant("O4 Air Unit Pro", "363.39")];
+    expect(pickItemVariant(o4Pro, variants, null)?.label).toBe("O4 Air Unit Pro");
+    expect(pickItemVariant(o4, variants, null)?.label).toBe("O4 Air Unit");
+    // Alone on its listing, a variant that names no edition stays the item's.
+    expect(pickItemVariant(o4Pro, [variant("Standard", "363.39")], null)?.label).toBe("Standard");
+  });
+
   it("le lot : celui de l'offre pour hélices et moteurs, une unité ailleurs", () => {
     expect(judgeVariantForOffer(ecoII, "4pcs 2400KV", 4).verdict).toBe("match");
     expect(judgeVariantForOffer(ecoII, "4pcs 2400KV", 1).verdict).toBe("other");

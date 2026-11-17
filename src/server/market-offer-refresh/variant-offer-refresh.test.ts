@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { AliExpressError } from "../aliexpress/aliexpress-errors";
 import { withAliExpressCallLimitRetry } from "../aliexpress/aliexpress-retry";
 import type { AliExpressSkuListing } from "../aliexpress/aliexpress-sku";
-import { decideVariantOfferRefresh } from "./variant-offer-refresh";
+import type { VariantItem } from "../offer-matching/variant-axes";
+import { decideListingOfferMissingDetail, decideVariantOfferRefresh } from "./variant-offer-refresh";
 
 // The Cherry II listing of 2026-11-05: the accessory is the cheapest variant.
 const listing: AliExpressSkuListing = {
@@ -43,6 +44,43 @@ describe("rafraîchissement d'une offre de variante", () => {
       outcome: "product-found",
       price: null,
     });
+  });
+});
+
+describe("offre d'annonce dont le détail produit répond « sans produit »", () => {
+  // The Cherry II MMCX listing above, as an offer at the listing level.
+  const cherryMmcx: VariantItem = {
+    category: "video-antenna",
+    brand: "RushFPV",
+    model: "Cherry II MMCX",
+    specifications: { connector_type: "MMCX", polarization: "LHCP/RHCP", antenna_length_mm: 85 },
+  };
+  const decide = (read: Parameters<typeof decideListingOfferMissingDetail>[0]["read"], expectedCurrency = "EUR") =>
+    decideListingOfferMissingDetail({ read, item: cherryMmcx, packUnitCount: null, expectedCurrency });
+
+  it("encore servie par l'API SKU : l'offre reste vivante, au prix de la variante de la fiche, pas de la moins chère", () => {
+    expect(decide({ status: "found", listing })).toEqual({
+      outcome: "product-found",
+      price: { amount: "22.79", currency: "EUR" },
+      note: "servie par l'API SKU, variante « MMCX RHCP85mm »",
+    });
+  });
+
+  it("servie mais sans variante identifiée comme la fiche : vivante, sans prix (la date ne bouge pas)", () => {
+    const accessoryOnly = { ...listing, variants: listing.variants.filter((variant) => variant.label === "2 pcs anti-slip") };
+    expect(decide({ status: "found", listing: accessoryOnly })).toMatchObject({ outcome: "product-found", price: null });
+  });
+
+  it("servie, variante dans une autre devise : vivante, sans prix", () => {
+    expect(decide({ status: "found", listing }, "USD")).toMatchObject({ outcome: "product-found", price: null });
+  });
+
+  it("inconnue de l'API SKU aussi (15/405) : c'est une absence", () => {
+    expect(decide({ status: "missing" }).outcome).toBe("product-missing");
+  });
+
+  it("API SKU en erreur : rien n'est conclu, le compteur ne bouge pas", () => {
+    expect(decide({ status: "error" })).toMatchObject({ outcome: "inconclusive", price: null });
   });
 });
 

@@ -8,7 +8,13 @@ import {
 } from "../src/server/aliexpress/aliexpress-errors";
 import { withAliExpressCallLimitRetry } from "../src/server/aliexpress/aliexpress-retry";
 import { variantSourceUrl } from "../src/server/aliexpress/aliexpress-sku";
-import { decideVariantOfferRefresh, type ListingSkuRead } from "../src/server/market-offer-refresh/variant-offer-refresh";
+import {
+  decideListingOfferMissingDetail,
+  decideVariantOfferRefresh,
+  type ListingSkuFallbackRead,
+  type ListingSkuRead,
+} from "../src/server/market-offer-refresh/variant-offer-refresh";
+import type { VariantItem } from "../src/server/offer-matching/variant-axes";
 import {
   MISSING_PRODUCT_STREAK_THRESHOLD,
   nextOfferRefreshState,
@@ -50,6 +56,9 @@ type OfferRow = {
   providerVariantId: string | null;
   /** The variant's sku_id (private.provider_product_variants.external_variant_id). */
   skuId: string | null;
+  /** The catalog item, to tell its variant on a listing the SKU API still serves. */
+  item: VariantItem;
+  packUnitCount: number | null;
 };
 
 type CliArgs = {
@@ -127,12 +136,19 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
       offer.missing_product_streak,
       offer.offer_scope,
       offer.provider_variant_id,
-      variant.external_variant_id as sku_id
+      variant.external_variant_id as sku_id,
+      category.slug as category,
+      component.brand,
+      component.model,
+      component.specifications,
+      offer.pack_unit_count
     from public.component_market_offers offer
     left join private.provider_product_variants variant
       on variant.id = offer.provider_variant_id
     join public.components component
       on component.id = offer.public_component_id
+    join public.component_categories category
+      on category.id = component.category_id
     where offer.provider = 'aliexpress'
     order by component.slug, offer.country_code
   `) as Array<{
@@ -151,6 +167,11 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
     offer_scope: "listing" | "variant";
     provider_variant_id: string | null;
     sku_id: string | null;
+    category: string;
+    brand: string;
+    model: string;
+    specifications: Record<string, unknown>;
+    pack_unit_count: number | null;
   }>;
 
   const bundleRows = (await sql`
@@ -169,7 +190,12 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
       offer.missing_product_streak,
       offer.offer_scope,
       offer.provider_variant_id,
-      variant.external_variant_id as sku_id
+      variant.external_variant_id as sku_id,
+      'fc-esc-stack' as category,
+      bundle.brand,
+      bundle.model,
+      '{}'::jsonb as specifications,
+      null::integer as pack_unit_count
     from public.component_bundle_market_offers offer
     left join private.provider_product_variants variant
       on variant.id = offer.provider_variant_id
@@ -193,6 +219,11 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
     offer_scope: "listing" | "variant";
     provider_variant_id: string | null;
     sku_id: string | null;
+    category: string;
+    brand: string;
+    model: string;
+    specifications: Record<string, unknown>;
+    pack_unit_count: number | null;
   }>;
 
   const toOffer = (kind: OfferKind) => (row: (typeof componentRows)[number]): OfferRow => ({
@@ -212,6 +243,8 @@ async function loadOffers(sql: Sql): Promise<OfferRow[]> {
     offerScope: row.offer_scope,
     providerVariantId: row.provider_variant_id,
     skuId: row.sku_id,
+    item: { category: row.category, brand: row.brand, model: row.model, specifications: row.specifications ?? {} },
+    packUnitCount: row.pack_unit_count,
   });
 
   return [...componentRows.map(toOffer("component")), ...bundleRows.map(toOffer("bundle"))];
@@ -364,6 +397,25 @@ async function readListingSkus(
     return { status: "unknown-to-sku-api", productDetail: "found" };
   } catch (error) {
     return { status: "unknown-to-sku-api", productDetail: isAliExpressMissingProductError(error) ? "missing" : "error" };
+  }
+}
+
+// A listing productdetail.get calls gone, asked to the SKU API before the
+// absence counts (decideListingOfferMissingDetail).
+async function readListingSkusAfterMissingDetail(
+  client: ReturnType<typeof createAliExpressClient>,
+  productId: string,
+  market: NonNullable<ReturnType<typeof parseMarketCountryCode>>,
+  slug: string,
+): Promise<ListingSkuFallbackRead> {
+  try {
+    const { result } = await withAliExpressCallLimitRetry(
+      () => client.getProductSkusForMarket({ productId, marketContext: { countryCode: market } }),
+      { onPause: logPause(slug) },
+    );
+    return { status: "found", listing: result };
+  } catch (error) {
+    return { status: isAliExpressMissingSkuError(error) ? "missing" : "error" };
   }
 }
 
@@ -533,7 +585,41 @@ async function main() {
         }
       } catch (error) {
         if (isAliExpressMissingProductError(error)) {
-          countChange(await recordRefreshOutcome(sql, offer, "product-missing", cli.execute));
+          await sleep(RATE_LIMIT_DELAY_MS);
+          const fallback = decideListingOfferMissingDetail({
+            read: await readListingSkusAfterMissingDetail(client, offer.externalProductId, market, offer.slug),
+            item: offer.item,
+            packUnitCount: offer.packUnitCount,
+            expectedCurrency: getMarketCurrencyCode(market),
+          });
+
+          if (fallback.outcome === "product-found") {
+            // Still served: alive, its streak back to 0. Its price and date
+            // move only when the item's own variant was read.
+            countChange(await recordRefreshOutcome(sql, offer, "product-found", cli.execute));
+            const price = fallback.price;
+            const changed = price !== null && (price.amount !== offer.priceAmount || price.currency !== offer.priceCurrency);
+            console.info(
+              `[${offer.slug}] détail produit sans produit, ${fallback.note}` +
+                (price ? ` : ${formatPrice(offer.priceAmount, offer.priceCurrency)}${changed ? ` -> ${formatPrice(price.amount, price.currency)}` : " (inchangé)"}` : ""),
+            );
+            if (changed) updatedCount += 1;
+            if (price && cli.execute) {
+              const table = offer.kind === "component" ? sql`public.component_market_offers` : sql`public.component_bundle_market_offers`;
+              await sql`
+                update ${table}
+                set price_amount = ${price.amount}, price_currency = ${price.currency}, current_observed_at = now()
+                where id = ${offer.id}
+              `;
+            }
+            continue;
+          }
+
+          if (fallback.outcome === "product-missing") {
+            countChange(await recordRefreshOutcome(sql, offer, "product-missing", cli.execute));
+          } else {
+            console.info(`[${offer.slug}] ${fallback.note} : absence non comptée`);
+          }
         }
 
         errorCount += 1;
