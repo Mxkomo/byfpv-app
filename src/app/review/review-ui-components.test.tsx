@@ -17,8 +17,51 @@ const schemaStatus = vi.hoisted(() => ({ current: null as null | { ok: false; mi
 vi.mock("@/server/provider-product-review/local-schema-check", () => ({
   checkLocalReviewSchema: async () => schemaStatus.current,
 }));
+const driftStatus = vi.hoisted(() => ({ current: null as unknown }));
+vi.mock("@/server/offer-matching/offer-cloud-drift-check", () => ({
+  checkReviewOfferCloudDrift: async () => driftStatus.current,
+}));
 
 describe("interface visuelle Review", () => {
+  it("liste au-dessus des outils les offres acceptées en local qui manquent au cloud depuis plus de 2 jours, sans les fermer", async () => {
+    driftStatus.current = {
+      ok: true,
+      report: {
+        recentCount: 0,
+        drift: [
+          {
+            kind: "component",
+            slug: "foxeer-lollipop-4-v4-mmcx",
+            externalProductId: "1005011766931671",
+            countryCode: "FR",
+            offerScope: "variant",
+            acceptedAt: new Date("2026-11-06T09:00:00Z"),
+            publishedAt: new Date("2026-11-06T09:00:00Z"),
+            problem: "absent",
+            since: new Date("2026-11-06T09:00:00Z"),
+          },
+        ],
+      },
+    };
+    const html = renderToStaticMarkup(await ReviewLayout({ children: <main>Valider cette variante</main> }));
+    driftStatus.current = null;
+
+    expect(html).toContain("1 offre acceptée en local manque au cloud depuis plus de 2 jours.");
+    expect(html).toContain("foxeer-lollipop-4-v4-mmcx");
+    expect(html).toContain("2026-11-06");
+    expect(html).toContain("absente du cloud");
+    expect(html).toContain("npm run offers:cloud-drift");
+    expect(html).toContain("Valider cette variante");
+  });
+
+  it("dit quand le contrôle local ↔ cloud est impossible", async () => {
+    driftStatus.current = { ok: false, error: "HTTP 503" };
+    const html = renderToStaticMarkup(await ReviewLayout({ children: <main>outils</main> }));
+    driftStatus.current = null;
+    expect(html).toContain("Contrôle local ↔ cloud des offres impossible (HTTP 503)");
+    expect(html).toContain("outils");
+  });
+
   it("ferme les outils de revue et nomme les migrations manquantes quand la base locale est en retard", async () => {
     schemaStatus.current = { ok: false, missing: ["20260925130000_add_market_offer_missing_product_streak.sql"] };
     const html = renderToStaticMarkup(await ReviewLayout({ children: <main>Valider cette variante</main> }));

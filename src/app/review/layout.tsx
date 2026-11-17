@@ -1,17 +1,29 @@
 import type { ReactNode } from "react";
+import { checkReviewOfferCloudDrift } from "@/server/offer-matching/offer-cloud-drift-check";
 import { checkLocalReviewSchema } from "@/server/provider-product-review/local-schema-check";
+import { OfferCloudDriftBanner } from "./offer-cloud-drift-banner";
 
 // The review tools write to the local database: when its schema is behind the
 // repository's migrations, say so here instead of failing in the middle of a
 // validation (src/server/provider-product-review/local-schema-check.ts).
+// Offers accepted here and still missing from the cloud are listed above the
+// tools (src/server/offer-matching/offer-cloud-drift.ts).
 export default async function ReviewLayout({ children }: { children: ReactNode }) {
   const schema = await checkLocalReviewSchema();
+  const drift = schema && !schema.ok ? null : await checkReviewOfferCloudDrift();
   return (
     <div
       data-testid="review-layout-surface"
       className="byfpv-builder-page min-h-screen overflow-x-clip bg-[var(--byfpv-bg)]"
     >
-      {schema && !schema.ok ? <LocalSchemaBehind missing={schema.missing} error={schema.error} /> : children}
+      {schema && !schema.ok ? (
+        <LocalSchemaBehind missing={schema.missing} error={schema.error} />
+      ) : (
+        <>
+          <OfferCloudDriftBanner status={drift} />
+          {children}
+        </>
+      )}
     </div>
   );
 }
