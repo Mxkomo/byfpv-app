@@ -68,6 +68,11 @@ function connectors(raw: string) {
   if (/(?<!rp[\s-]?)\bsma\b/.test(value)) found.add("sma");
   if (/\bmmcx\b/.test(value)) found.add("mmcx");
   if (/\bu\.?\s?fl\b|\bipex\b|\bipx\b/.test(value)) found.add("u.fl");
+  // Sellers name the SMA family by its centre: "Stubby-LHCP hole" (a hole in
+  // the middle: RP-SMA male) beside "Stubby-RHCP pin" / "Inner Needle" (SMA
+  // male), 2026-11-18. Read only when no connector is written.
+  if (found.size === 0 && /\bhole\b/.test(value)) found.add("rp-sma");
+  if (found.size === 0 && /\b(?:pin|inner needle|needle)\b/.test(value)) found.add("sma");
   return [...found];
 }
 

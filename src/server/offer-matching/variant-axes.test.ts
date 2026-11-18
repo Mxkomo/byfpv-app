@@ -261,3 +261,14 @@ describe("une variante qui nomme une autre pièce ou un accessoire n'est jamais 
     expect(pickItemVariant(manta, variants, null)?.label).toBe("SE V2 Frame");
   });
 });
+
+describe("Cherry Stubby : « hole » est un RP-SMA, « pin » / « Inner Needle » un SMA (2026-11-18)", () => {
+  const stubbySma: VariantItem = { category: "video-antenna", brand: "RushFPV", model: "Cherry Stubby 5.8GHz LHCP SMA", specifications: { connector_type: "SMA", polarization: "LHCP" } };
+  it("la variante « hole » n'est pas la fiche SMA ; « pin » et « Inner Needle » le sont", () => {
+    expect(judgeVariantForItem(stubbySma, "Stubby-LHCP hole W").verdict).toBe("other");
+    expect(judgeVariantForItem(stubbySma, "Stubby-LHCP hole B").verdict).toBe("other");
+    expect(judgeVariantForItem(stubbySma, "Stubby-LHCP pin").verdict).toBe("match");
+    expect(judgeVariantForItem(stubbySma, "LHCP(Inner Needle)").verdict).toBe("match");
+    expect(judgeVariantForItem(stubbySma, "Stubby-RHCP pin").verdict).toBe("other");
+  });
+});
