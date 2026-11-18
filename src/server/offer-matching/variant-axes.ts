@@ -133,8 +133,13 @@ const AXES: readonly Axis[] = [
   {
     name: "bande",
     categories: ["radio-receiver"],
-    read: (raw) =>
-      all(raw, /\b(2\.4|900|915|868)\s*(?:g|ghz|m|mhz)?(?![\d.])/g, (match) => (match[1] === "2.4" ? "2.4" : "900")),
+    // Any band a seller writes, not only the item's two: an ELRS listing sells
+    // 360 to 915 MHz receivers beside the 2.4 GHz one ("ELRS 530Mhz RX" is
+    // not an RP1 V2, 2026-11-18).
+    read: (raw) => [
+      ...all(raw, /\b(2\.4|900|915|868)\s*(?:g|ghz|m|mhz)?(?![\d.])/g, (match) => (match[1] === "2.4" ? "2.4" : "900")),
+      ...all(raw, /\b(2400|\d{3})\s*mhz\b/g, (match) => (match[1] === "2400" ? "2.4" : ["900", "915", "868"].includes(match[1]!) ? "900" : match[1]!)),
+    ],
     fromSpecs: (specs) => all(text(specs.frequency_band), /\b(2\.4|900|915|868)\b/g, (match) => (match[1] === "2.4" ? "2.4" : "900")),
   },
   {
@@ -196,7 +201,7 @@ const EDITION_WORDS: ReadonlyArray<readonly [string, RegExp]> = [
 // an adapter, however it's spelled ("Adpater").
 const CONNECTOR = "(?:mmcx|rp-?sma|sma|u\\.?fl|ipex)";
 const ACCESSORY = new RegExp(
-  `\\b(?:${CONNECTOR}\\s*to\\s*${CONNECTOR}|anti[\\s-]?slip|silicone|sleeves?|cables?|adapters?|adpaters?|extension|screws?|nuts?|mounts?|holders?|brackets?|case|bag|protectors?|covers?|stickers?|spare|replacement|accessor(?:y|ies)|tools?|charger|straps?|antenna only)\\b`,
+  `\\b(?:${CONNECTOR}\\s*to\\s*${CONNECTOR}|anti[\\s-]?slip|silicone|sleeves?|cables?|adapters?|adpaters?|extension|screws?|nuts?|mounts?|holders?|brackets?|stands?|supports?|spacers?|standoffs?|pads?|case|bag|protectors?|covers?|stickers?|spare|replacement|accessor(?:y|ies)|tools?|charger|straps?|antenna only)\\b`,
 );
 
 export function itemAxisValues(item: VariantItem) {
@@ -222,13 +227,34 @@ export function judgeVariantForItem(item: VariantItem, label: string): VariantJu
   }
   const accessory = variant.match(ACCESSORY);
   if (accessory && !ACCESSORY.test(name)) reasons.push(`accessoire (« ${accessory[0]} »)`);
+  // A lens with no focal length is the lens alone ("Single Ratel Lens");
+  // "2.1mm Lens" chooses the camera's focal length.
+  if (/\blens(?:es)?\b/.test(variant) && !/\d(?:\.\d+)?\s*mm\b/.test(variant) && !/\blens/.test(name)) reasons.push("objectif seul");
+  // A frame listing also sells its spare parts ("SE V2 Arm", "Top Plate",
+  // "Front Lip", "Printed Component"): only a variant that says frame or kit,
+  // or names no part, is the frame.
+  if (
+    item.category === "frame" &&
+    /\b(?:arms?|plates?|lip|printed|mou?lded|parts?|power system|canopy)\b/.test(variant) &&
+    !/\b(?:frame|kit)\b/.test(variant)
+  ) {
+    reasons.push("pièce du châssis");
+  }
+  // A VTX variant naming only an antenna sells the antenna.
+  if (
+    (item.category === "video-transmitter" || item.category === "digital-vtx-system") &&
+    /\bantenn?as?\b/.test(variant) &&
+    !/\b(?:vtx|transmitter|air unit|with|kit|set|combo)\b|\+/.test(variant)
+  ) {
+    reasons.push("antenne seule");
+  }
   // A stack is FC + ESC: a variant selling one of them alone is not it.
   if (item.category === "fc-esc-stack") {
     // "Singleflight control": glued, as sellers write it.
     const fc = /\bfc\b|flight\s*control/.test(variant);
     const esc = /\besc\b|\b\d{2,3}\s*a\b|\bbls\b/.test(variant);
     const both = STACK_BOTH.test(variant);
-    if (/\bonly\b/.test(variant) || (!both && fc !== esc && (fc || esc))) reasons.push(`pièce seule (${fc ? "FC" : "ESC"})`);
+    if (/\b(?:only|alone|single)\b|\bfc board\b/.test(variant) || (!both && fc !== esc && (fc || esc))) reasons.push(`pièce seule (${fc ? "FC" : "ESC"})`);
   }
   if (reasons.length) return { verdict: "excluded", reasons };
 

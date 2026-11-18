@@ -201,3 +201,63 @@ describe("titres d'annonce", () => {
     expect(verdict(cherryLhcp, "left-handed")).toBe("match");
   });
 });
+
+describe("une variante qui nomme une autre pièce ou un accessoire n'est jamais la fiche (audit des prix, 2026-11-18)", () => {
+  const manta: VariantItem = { category: "frame", brand: "Axisflying", model: "Manta 5 SE V2 Squashed X", specifications: {} };
+  const ratel: VariantItem = { category: "fpv-camera", brand: "Caddx", model: "Ratel 2", specifications: {} };
+  const rp1: VariantItem = { category: "radio-receiver", brand: "RadioMaster", model: "RP1 V2 ELRS 2.4GHz Nano", specifications: { frequency_band: "2.4GHz" } };
+  const tx800: VariantItem = { category: "video-transmitter", brand: "SpeedyBee", model: "TX800", specifications: {} };
+  const f7Stack: VariantItem = { category: "fc-esc-stack", brand: "SpeedyBee", model: "F7 V3 BL32 50A Stack", specifications: {} };
+  const verdict = (item: VariantItem, label: string) => judgeVariantForItem(item, label).verdict;
+
+  it("entretoise, patin, support, vis, câble : accessoires", () => {
+    expect(verdict(manta, "Camera Spacer")).toBe("excluded");
+    expect(verdict(manta, "Anti-Slip Pad")).toBe("excluded");
+    expect(verdict(manta, "SE V2 O4 Screw Kit")).toBe("excluded");
+    expect(verdict(ratel, "Camera Mount")).toBe("excluded");
+    expect(verdict(ratel, "Camera Bracket Support")).toBe("excluded");
+    expect(verdict(tx800, "MMCX to SMA Cable")).toBe("excluded");
+    expect(verdict(manta, "SE V2 Frame")).toBe("match");
+  });
+
+  it("l'objectif seul n'est pas la caméra ; une focale écrite reste un choix de la caméra", () => {
+    expect(verdict(ratel, "Single Ratel Lens")).toBe("excluded");
+    expect(verdict(ratel, "Spare Lens")).toBe("excluded");
+    expect(verdict(ratel, "2.1mm Lens")).toBe("match");
+    expect(verdict(ratel, "Ratel 2 Black")).toBe("match");
+  });
+
+  it("une autre bande que celle du récepteur : ELRS 530 MHz, 915 MHz, 868 MHz ne sont pas un 2.4 GHz", () => {
+    expect(verdict(rp1, "ELRS 530Mhz RX")).toBe("other");
+    expect(verdict(rp1, "ELRS 433Mhz RX")).toBe("other");
+    expect(verdict(rp1, "ELRS 915Mhz RX")).toBe("other");
+    expect(verdict(rp1, "ELRS 868Mhz RX")).toBe("other");
+    expect(verdict(rp1, "ELRS 2.4G RX")).toBe("match");
+    expect(verdict(rp1, "2400MHz")).toBe("match");
+  });
+
+  it("l'antenne seule n'est pas le VTX ; « VTX + antenna » l'est", () => {
+    expect(verdict(tx800, "Antenna")).toBe("excluded");
+    expect(verdict(tx800, "RHCP Antenna")).toBe("excluded");
+    expect(verdict(tx800, "TX800 With Antenna")).toBe("match");
+    expect(verdict(tx800, "VTX + Antenna")).toBe("match");
+  });
+
+  it("une stack : FC seul ou ESC seul n'est pas la stack", () => {
+    expect(verdict(f7Stack, "FC only")).toBe("excluded");
+    expect(verdict(f7Stack, "ESC only")).toBe("excluded");
+    expect(verdict(f7Stack, "Speedybee 50A ESC")).toBe("excluded");
+    expect(verdict(f7Stack, "F7 FC alone")).toBe("excluded");
+    expect(verdict(f7Stack, "Speedybee Stack V3")).toBe("match");
+  });
+
+  it("pickItemVariant : la variante la moins chère de l'annonce Manta est l'entretoise, jamais retenue", () => {
+    // The listing 1005007661182924 as the SKU API served it on 2026-11-18.
+    const variants = [
+      ["SE V2 Frame", "59.69"], ["Camera Spacer", "7.29"], ["Anti-Slip Pad", "7.29"], ["SE V2 O4 Screw Kit", "7.29"], ["O3 Screw Kit", "7.99"],
+      ["Printed Component", "8.69"], ["Injection Moulded", "12.49"], ["Front Lip", "7.29"], ["Aluminum parts", "13.69"], ["analog O4 LITE Screw", "9.49"],
+      ["SE V2 Power System", "222.99"], ["Top Plate", "13.69"], ["SE V2 Arm", "8.49"], ["Bottom Plate", "12.49"], ["Middle Plate", "12.19"],
+    ].map(([label, price]) => variant(label!, price!));
+    expect(pickItemVariant(manta, variants, null)?.label).toBe("SE V2 Frame");
+  });
+});
