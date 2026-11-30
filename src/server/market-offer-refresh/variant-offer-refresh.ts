@@ -14,7 +14,8 @@
 //   anything else (network, ApiCallLimit after its retries…) → inconclusive
 
 import type { AliExpressSkuListing } from "../aliexpress/aliexpress-sku";
-import { pickItemVariant, type VariantItem } from "../offer-matching/variant-axes";
+import { PACK_UNIT_COUNT_CATEGORIES } from "../offer-matching/offer-pack-unit-count";
+import { judgeVariantForOffer, pickItemVariant, variantLotSize, type VariantItem } from "../offer-matching/variant-axes";
 import type { OfferRefreshOutcome } from "./missing-product-streak";
 
 export type ListingSkuRead =
@@ -85,4 +86,44 @@ export function decideListingOfferMissingDetail(input: {
     return { outcome: "product-found", price: null, note: `servie par l'API SKU, prix de la variante illisible (${variant.salePrice ?? "—"} ${variant.currency ?? ""})` };
   }
   return { outcome: "product-found", price: { amount, currency: variant.currency }, note: `servie par l'API SKU, variante « ${variant.label} »` };
+}
+
+// A LISTING-level offer whose listing sells ONE variant (SKU API) is as
+// reliable as a variant offer: its price is that variant's, never another
+// item's (decision 2026-11-30 — the SpeedyBee F405 V4 stack at 81.39 € on a
+// one-variant listing lost to a 125.99 € variant offer, a variant offer
+// always outranking a listing one). The daily job then converts it to the
+// variant level (provider_variant_id, the variant's price), so that among
+// equally reliable offers the cheapest wins. Kept at the listing level: a
+// listing with several variants, an unread one, or a single variant the
+// rules do not judge the item (an accessory, another part).
+export type SingleVariantListingDecision =
+  | {
+      status: "convert";
+      variant: AliExpressSkuListing["variants"][number];
+      price: { amount: string; currency: string };
+      /** The offer's lot, else the one the variant writes (propellers, motors). */
+      packUnitCount: number | null;
+    }
+  | { status: "keep"; note: string };
+
+export function decideSingleVariantListingOffer(input: {
+  read: ListingSkuFallbackRead;
+  item: VariantItem;
+  packUnitCount: number | null;
+  expectedCurrency: string;
+}): SingleVariantListingDecision {
+  const { read } = input;
+  if (read.status !== "found") return { status: "keep", note: read.status === "missing" ? "annonce inconnue de l'API SKU" : "API SKU en erreur" };
+  if (read.listing.variants.length !== 1) return { status: "keep", note: `${read.listing.variants.length} variantes` };
+  const variant = read.listing.variants[0]!;
+  const judgement = judgeVariantForOffer(input.item, variant.label, input.packUnitCount);
+  if (judgement.verdict !== "match") return { status: "keep", note: `variante unique « ${variant.label} » refusée : ${judgement.reasons.join(", ")}` };
+  const amount = money(variant.salePrice);
+  if (!amount || variant.currency !== input.expectedCurrency) {
+    return { status: "keep", note: `prix de la variante illisible (${variant.salePrice ?? "—"} ${variant.currency ?? ""})` };
+  }
+  const packUnitCount =
+    input.packUnitCount ?? (PACK_UNIT_COUNT_CATEGORIES.has(input.item.category) ? variantLotSize(input.item.category, variant.label) : null);
+  return { status: "convert", variant, price: { amount, currency: variant.currency }, packUnitCount };
 }

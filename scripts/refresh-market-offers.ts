@@ -10,11 +10,13 @@ import { withAliExpressCallLimitRetry } from "../src/server/aliexpress/aliexpres
 import { variantSourceUrl } from "../src/server/aliexpress/aliexpress-sku";
 import {
   decideListingOfferMissingDetail,
+  decideSingleVariantListingOffer,
   decideVariantOfferRefresh,
   type ListingSkuFallbackRead,
   type ListingSkuRead,
 } from "../src/server/market-offer-refresh/variant-offer-refresh";
 import type { VariantItem } from "../src/server/offer-matching/variant-axes";
+import { variantOffersCloudStatement } from "../src/server/offer-matching/variant-offer-cloud-sql";
 import {
   MISSING_PRODUCT_STREAK_THRESHOLD,
   nextOfferRefreshState,
@@ -400,9 +402,11 @@ async function readListingSkus(
   }
 }
 
-// A listing productdetail.get calls gone, asked to the SKU API before the
-// absence counts (decideListingOfferMissingDetail).
-async function readListingSkusAfterMissingDetail(
+// Every listing offer is read once by the SKU API: a listing with ONE variant
+// that is the item converts the offer to the variant level
+// (decideSingleVariantListingOffer); otherwise the same read answers when
+// productdetail.get calls the listing gone (decideListingOfferMissingDetail).
+async function readListingSkuOnce(
   client: ReturnType<typeof createAliExpressClient>,
   productId: string,
   market: NonNullable<ReturnType<typeof parseMarketCountryCode>>,
@@ -441,6 +445,7 @@ async function main() {
   let errorCount = 0;
   let becameUnavailableCount = 0;
   let revivedCount = 0;
+  let convertedCount = 0;
   const countChange = (change: RefreshStateChange) => {
     if (change === "became-unavailable") becameUnavailableCount += 1;
     if (change === "revived") revivedCount += 1;
@@ -469,6 +474,52 @@ async function main() {
         console.error(`[${offer.slug}] ERREUR : marché ${offer.countryCode} invalide.`);
         continue;
       }
+
+      const skuRead = await readListingSkuOnce(client, offer.externalProductId, market, offer.slug);
+      const single = decideSingleVariantListingOffer({
+        read: skuRead,
+        item: offer.item,
+        packUnitCount: offer.packUnitCount,
+        expectedCurrency: getMarketCurrencyCode(market),
+      });
+      if (single.status === "convert" && skuRead.status === "found") {
+        // As reliable as a variant offer: converted, priced by its one variant,
+        // so that the cheapest of equally reliable offers wins in the Builder.
+        convertedCount += 1;
+        console.info(
+          `[${offer.slug}] annonce à une seule variante « ${single.variant.label} » : ${formatPrice(offer.priceAmount, offer.priceCurrency)} -> ` +
+            `${formatPrice(single.price.amount, single.price.currency)}, ${executeLabel(cli.execute)}passée au niveau de la variante`,
+        );
+        if (cli.execute) {
+          await sql.unsafe(
+            variantOffersCloudStatement(
+              [
+                {
+                  proposalId: offer.id,
+                  kind: offer.kind,
+                  slug: offer.slug,
+                  category: offer.item.category,
+                  externalProductId: offer.externalProductId,
+                  skuId: single.variant.skuId,
+                  countryCode: offer.countryCode,
+                  listingTitle: skuRead.listing.title,
+                  variantLabel: single.variant.label,
+                  variantProperties: single.variant.properties,
+                  priceAmount: single.price.amount,
+                  priceCurrency: single.price.currency,
+                  affiliateUrl: offer.affiliateUrl,
+                  packUnitCount: single.packUnitCount,
+                  snapshot: { source: "aliexpress.affiliate.product.sku.detail.get", ship_to_country: offer.countryCode, target_language: "EN", ...skuRead.listing },
+                  readAt: new Date(),
+                },
+              ],
+              `daily refresh: single-variant listing ${offer.externalProductId}`,
+            ),
+          );
+        }
+        continue;
+      }
+      await sleep(RATE_LIMIT_DELAY_MS);
 
       try {
         const record = await withAliExpressCallLimitRetry(
@@ -585,9 +636,8 @@ async function main() {
         }
       } catch (error) {
         if (isAliExpressMissingProductError(error)) {
-          await sleep(RATE_LIMIT_DELAY_MS);
           const fallback = decideListingOfferMissingDetail({
-            read: await readListingSkusAfterMissingDetail(client, offer.externalProductId, market, offer.slug),
+            read: skuRead,
             item: offer.item,
             packUnitCount: offer.packUnitCount,
             expectedCurrency: getMarketCurrencyCode(market),
@@ -722,6 +772,9 @@ async function main() {
   );
   console.info(
     `Offres ${cli.execute ? "redevenues" : "qui redeviendraient"} proposables : ${revivedCount}`,
+  );
+  console.info(
+    `Offres d'annonce à une seule variante ${cli.execute ? "passées" : "qui passeraient"} au niveau de la variante : ${convertedCount}`,
   );
 }
 

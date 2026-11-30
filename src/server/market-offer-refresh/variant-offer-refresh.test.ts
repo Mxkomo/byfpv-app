@@ -3,7 +3,7 @@ import { AliExpressError } from "../aliexpress/aliexpress-errors";
 import { withAliExpressCallLimitRetry } from "../aliexpress/aliexpress-retry";
 import type { AliExpressSkuListing } from "../aliexpress/aliexpress-sku";
 import type { VariantItem } from "../offer-matching/variant-axes";
-import { decideListingOfferMissingDetail, decideVariantOfferRefresh } from "./variant-offer-refresh";
+import { decideListingOfferMissingDetail, decideSingleVariantListingOffer, decideVariantOfferRefresh } from "./variant-offer-refresh";
 
 // The Cherry II listing of 2026-11-05: the accessory is the cheapest variant.
 const listing: AliExpressSkuListing = {
@@ -81,6 +81,40 @@ describe("offre d'annonce dont le détail produit répond « sans produit »", (
 
   it("API SKU en erreur : rien n'est conclu, le compteur ne bouge pas", () => {
     expect(decide({ status: "error" })).toMatchObject({ outcome: "inconclusive", price: null });
+  });
+});
+
+describe("offre d'annonce sur une annonce à une seule variante : aussi fiable qu'une offre de variante (2026-11-30)", () => {
+  const f405: VariantItem = { category: "fc-esc-stack", brand: "SpeedyBee", model: "F405 V4 BLS 55A Stack", specifications: {} };
+  const one = (label: string, salePrice: string, currency = "EUR"): AliExpressSkuListing => ({
+    productId: "1005013124053696", title: "For Speedybee F405 V4 Stack BLS 55A", imageUrl: null, storeName: null,
+    variants: [{ skuId: "12000063000000001", properties: { Color: label }, label, salePrice, originalPrice: null, currency, taxRate: null, imageUrl: null }],
+  });
+  const decide = (read: Parameters<typeof decideSingleVariantListingOffer>[0]["read"]) =>
+    decideSingleVariantListingOffer({ read, item: f405, packUnitCount: null, expectedCurrency: "EUR" });
+
+  it("une seule variante, jugée la fiche : convertie au niveau de la variante, à son prix", () => {
+    expect(decide({ status: "found", listing: one("FC and ESC", "81.39") })).toMatchObject({ status: "convert", price: { amount: "81.39", currency: "EUR" }, variant: { skuId: "12000063000000001" } });
+  });
+
+  it("plusieurs variantes : reste au niveau de l'annonce", () => {
+    expect(decide({ status: "found", listing })).toMatchObject({ status: "keep" });
+  });
+
+  it("une seule variante qui n'est pas la fiche (ESC seul) : reste au niveau de l'annonce", () => {
+    expect(decide({ status: "found", listing: one("Speedybee 50A ESC", "52.00") })).toMatchObject({ status: "keep" });
+  });
+
+  it("hélices : le lot écrit dans la variante unique est repris (« 2Pairs » = 4 hélices)", () => {
+    const props: VariantItem = { category: "propeller", brand: "HQProp", model: "Ethix S5", specifications: {} };
+    const read = { status: "found" as const, listing: one("2Pairs", "2.99") };
+    expect(decideSingleVariantListingOffer({ read, item: props, packUnitCount: null, expectedCurrency: "EUR" })).toMatchObject({ status: "convert", packUnitCount: 4 });
+  });
+
+  it("annonce inconnue de l'API SKU, erreur, autre devise : rien n'est converti", () => {
+    expect(decide({ status: "missing" }).status).toBe("keep");
+    expect(decide({ status: "error" }).status).toBe("keep");
+    expect(decide({ status: "found", listing: one("FC and ESC", "81.39", "USD") }).status).toBe("keep");
   });
 });
 
