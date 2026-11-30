@@ -272,3 +272,12 @@ describe("Cherry Stubby : « hole » est un RP-SMA, « pin » / « Inner Needle 
     expect(judgeVariantForItem(stubbySma, "Stubby-RHCP pin").verdict).toBe("other");
   });
 });
+
+describe("une antenne patch ou un lot diversity n'est pas l'omni de la fiche (2026-11-30)", () => {
+  const axiiMmcx: VariantItem = { category: "video-antenna", brand: "Lumenier", model: "AXII 2 5.8GHz RHCP MMCX", specifications: { connector_type: "MMCX", polarization: "RHCP" } };
+  it("« Patch Antenna », « Long Diversity RHCP » : exclues", () => {
+    expect(judgeVariantForItem(axiiMmcx, "Patch Antenna").verdict).toBe("excluded");
+    expect(judgeVariantForItem(axiiMmcx, "Long Diversity RHCP").verdict).toBe("excluded");
+    expect(judgeVariantForItem(axiiMmcx, "RHCP MMCX").verdict).toBe("match");
+  });
+});

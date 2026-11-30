@@ -199,6 +199,10 @@ const EDITION_WORDS: ReadonlyArray<readonly [string, RegExp]> = [
   ["Nano", /\bnano\b/],
   ["Micro", /\bmicro\b/],
   ["Double", /\bdouble\b/],
+  // A patch (directional, flat) or a diversity set is another antenna than an
+  // omni of the same family ("Lumenier AXII Patch Antenna", 2026-11-30).
+  ["Patch", /\bpatch\b/],
+  ["Diversity", /\bdiversity\b/],
   ["Long", /\blong\b/],
   ["HD", /\bhd\b/],
 ];
