@@ -65,14 +65,14 @@ export const REFERENCE_BUILDS: readonly ReferenceBuild[] = [
       radioReceiverId: "radiomaster-rp1-v2-elrs-2-4ghz-nano",
       videoTransmitterId: "rushfpv-rush-tank-solo-1-6w",
       fpvCameraId: "runcam-phoenix-2-sp",
-      videoAntennaId: "lumenier-axii-2-5-8ghz-rhcp-mmcx",
+      videoAntennaId: "foxeer-lollipop-4-v4-mmcx",
       gpsModuleId: "bzgnss-bz-251-m10-compass",
       buzzerId: "vifly-finder-2",
     },
     // The GPS is an upgrade (GPS Rescue), not part of the build's price.
     optionalCategories: ["gps-module"],
     titlePriceCeilingCents: null,
-    reviewedAt: "2026-10-26",
+    reviewedAt: "2026-11-30",
   },
 ];
 
