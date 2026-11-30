@@ -96,6 +96,12 @@ describe("export des offres de variante en une seule instruction (SQL Editor)", 
     expect(sql).toContain("'variant offers export 2026-11-17', 2, 'succeeded'");
   });
 
+  it("plus de 50 annonces : requested_limit plafonné à 50 (contrainte de la table), les compteurs gardent le vrai nombre", () => {
+    const many = Array.from({ length: 118 }, (_, index) => ({ ...cherry, proposalId: String(index), externalProductId: String(1005000000000000 + index) }));
+    expect(variantOffersCloudStatement(many, "x")).toContain("'x', 50, 'succeeded'");
+    expect(variantOffersCloudStatement(many, "x")).toMatch(/, 118, 118\)\n/);
+  });
+
   it("refuse une liste vide", () => {
     expect(() => variantOffersCloudStatement([], "x")).toThrow();
   });

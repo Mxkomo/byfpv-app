@@ -122,6 +122,10 @@ export type ExportedVariantOffer = Readonly<{
   readAt: Date;
 }>;
 
+// provider_ingestion_runs_requested_limit_check: 1 to 50. An export of more
+// listings records 50 there; fetched_count / stored_count keep the real count.
+const INGESTION_RUN_REQUESTED_LIMIT_MAX = 50;
+
 export function variantOffersCloudStatement(offers: readonly ExportedVariantOffer[], sourceQuery: string): string {
   if (offers.length === 0) throw new Error("aucune offre de variante à exporter");
   // One offer per (item, listing): two rows would make the upsert touch the
@@ -165,7 +169,7 @@ export function variantOffersCloudStatement(offers: readonly ExportedVariantOffe
 run as (
   insert into private.provider_ingestion_runs
     (provider, source_query, requested_limit, status, started_at, finished_at, fetched_count, stored_count)
-  values ('aliexpress', ${literal(sourceQuery)}, ${listingCount}, 'succeeded',
+  values ('aliexpress', ${literal(sourceQuery)}, ${Math.min(listingCount, INGESTION_RUN_REQUESTED_LIMIT_MAX)}, 'succeeded',
           timestamptz ${literal(first.toISOString())}, timestamptz ${literal(last.toISOString())}, ${listingCount}, ${listingCount})
   returning id
 ),
