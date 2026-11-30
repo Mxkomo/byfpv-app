@@ -6,6 +6,7 @@
 //
 //   npm run reference-builds:check              # local Supabase (.env.local NEXT_PUBLIC_*)
 //   REFERENCE_BUILDS_TARGET=cloud npm run reference-builds:check   # CLOUD_SUPABASE_* (.env.local)
+//   REFERENCE_BUILDS_LINES=1 …   # also prints every line: part, state, offer id, unit price, lot
 
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { expect, it, vi } from "vitest";
@@ -62,6 +63,16 @@ it(`builds de référence sains (${target})`, async () => {
           ? `total ${evaluation.totalCents / 100} €`
           : `sous-total ${evaluation.partialSubtotal.cents / 100} € (${evaluation.partialSubtotal.pricedCount}/${evaluation.partialSubtotal.requiredCount})`),
     );
+    if (process.env.REFERENCE_BUILDS_LINES === "1") {
+      for (const entry of evaluation.lines) {
+        const offer = entry.offer;
+        console.info(
+          `  ${entry.line.slug.padEnd(18)} ${String(entry.line.componentSlug).padEnd(40)} ${entry.state.padEnd(15)}` +
+            ` offre ${offer?.id ?? "—"} ${offer?.priceCents != null ? `${offer.priceCents / 100} €` : "—"}` +
+            ` lot ${offer?.packUnitCount ?? "—"} requis ${offer?.requiredUnitCount ?? "—"}${entry.optional ? " (option)" : ""}`,
+        );
+      }
+    }
     if (evaluation.status === "healthy") continue;
     for (const slot of evaluation.missingComponents) problems.push(`${build.id}: ${slot} retiré du catalogue`);
     for (const check of evaluation.result.compatibilityChecks) {

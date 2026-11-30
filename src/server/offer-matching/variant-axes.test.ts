@@ -294,3 +294,12 @@ describe("une stack AIO est une seule carte : « 40A » y nomme le courant de so
     expect(judgeVariantForItem(f7Stack, "Speedybee 50A ESC").verdict).toBe("excluded");
   });
 });
+
+describe("le KV écrit avant le nombre (« KV1750 ») compte comme « 1750KV » (2026-11-30)", () => {
+  const velox: VariantItem = { category: "motor", brand: "T-Motor", model: "Velox V2207 V2 1750KV", specifications: { kv: 1750 } };
+  it("« 1PCS KV2550 Blue » n'est pas un 1750KV ; « 1PCS KV1750 Green » l'est", () => {
+    expect(judgeVariantForItem(velox, "1PCS KV2550 Blue").verdict).toBe("other");
+    expect(judgeVariantForItem(velox, "1PCS KV1750 Green").verdict).toBe("match");
+    expect(pickItemVariant(velox, [variant("1PCS KV2550 Blue", "19.19"), variant("1PCS KV1750 Green", "19.19")], null)?.label).toBe("1PCS KV1750 Green");
+  });
+});

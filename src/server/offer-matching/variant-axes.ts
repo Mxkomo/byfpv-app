@@ -105,7 +105,8 @@ const AXES: readonly Axis[] = [
   {
     name: "KV",
     categories: ["motor"],
-    read: (raw) => all(raw, /\b(\d{3,5})\s*kv\b/g),
+    // "1750KV" or "KV1750" (« 1PCS KV1750 Green », 2026-11-30).
+    read: (raw) => [...all(raw, /\b(\d{3,5})\s*kv\b/g), ...all(raw, /\bkv\s*(\d{3,5})\b/g)],
     fromSpecs: (specs) => (typeof specs.kv === "number" ? [String(specs.kv)] : []),
   },
   {
