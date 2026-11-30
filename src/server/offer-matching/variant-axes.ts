@@ -258,7 +258,9 @@ export function judgeVariantForItem(item: VariantItem, label: string): VariantJu
     reasons.push("antenne seule");
   }
   // A stack is FC + ESC: a variant selling one of them alone is not it.
-  if (item.category === "fc-esc-stack") {
+  // An AIO is one board, FC and ESC together: "GHF405AIO-HD 40A" names its
+  // ESC current, not an ESC sold alone (2026-11-30).
+  if (item.category === "fc-esc-stack" && !/\baio\b|aio\b/.test(name)) {
     // "Singleflight control": glued, as sellers write it.
     const fc = /\bfc\b|flight\s*control/.test(variant);
     const esc = /\besc\b|\b\d{2,3}\s*a\b|\bbls\b/.test(variant);

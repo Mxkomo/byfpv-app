@@ -281,3 +281,16 @@ describe("une antenne patch ou un lot diversity n'est pas l'omni de la fiche (20
     expect(judgeVariantForItem(axiiMmcx, "RHCP MMCX").verdict).toBe("match");
   });
 });
+
+describe("une stack AIO est une seule carte : « 40A » y nomme le courant de son ESC (2026-11-30)", () => {
+  const ghf: VariantItem = { category: "fc-esc-stack", brand: "JHEMCU", model: "GHF405AIO-HD", specifications: {} };
+  const f7Stack: VariantItem = { category: "fc-esc-stack", brand: "SpeedyBee", model: "F7 V3 BL32 50A Stack", specifications: {} };
+  it("les variantes des annonces GHF405AIO-HD sont la fiche", () => {
+    for (const label of ["GHF405AIO-HD 40A", "1PC F405 40A AIO", "F405AIO-HD 40A", "GHF405AIO", "GHF405AI0-HD"]) {
+      expect(judgeVariantForItem(ghf, label).verdict).toBe("match");
+    }
+  });
+  it("une stack à deux cartes refuse toujours l'ESC seul", () => {
+    expect(judgeVariantForItem(f7Stack, "Speedybee 50A ESC").verdict).toBe("excluded");
+  });
+});
