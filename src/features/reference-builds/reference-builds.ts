@@ -35,9 +35,9 @@ export const REFERENCE_BUILDS: readonly ReferenceBuild[] = [
       en: "5-inch-fpv-freestyle-analog-budget-build",
     },
     components: {
-      frameId: "speedybee-master-5-v2",
+      frameId: "axisflying-manta-5-se-v2-squashed-x",
       fcEscStackId: "speedybee-f405-v4-bls-55a-stack",
-      motorId: "t-motor-velox-v2207-v3-1750kv",
+      motorId: "t-motor-velox-v2306-v3-1950kv",
       propellerId: "hqprop-ethix-s5",
       batteryId: "tattu-r-line-3-0-6s-1300mah-120c",
       radioReceiverId: "radiomaster-rp1-v2-elrs-2-4ghz-nano",
@@ -47,8 +47,8 @@ export const REFERENCE_BUILDS: readonly ReferenceBuild[] = [
       buzzerId: "vifly-finder-2",
     },
     optionalCategories: [],
-    titlePriceCeilingCents: 35_000,
-    reviewedAt: "2026-11-05",
+    titlePriceCeilingCents: 40_000,
+    reviewedAt: "2026-11-30",
   },
   {
     id: "five-inch-freestyle-analog-intermediate",
