@@ -1,0 +1,18 @@
+# Local Supabase stack (`npx supabase start`). Every setting not written here
+# keeps the CLI default: API on 127.0.0.1:54321, Postgres on 54322, Studio on
+# 54323, Mailpit on 54324.
+#
+# project_id names the local Docker containers and volumes. It equals the
+# cloud project reference for historical reasons; changing it would start an
+# empty local database next to the existing one. No secret here.
+project_id = "xosulbwabucimueulnee"
+
+[auth]
+# Sans wildcard ici, GoTrue rejette tout redirect_to qui n'est pas une
+# correspondance EXACTE avec site_url et retombe silencieusement sur la
+# racine — cassant /auth/callback (confirmation d'inscription et lien de
+# réinitialisation de mot de passe). Nécessite `supabase stop && supabase
+# start` pour être pris en compte (les conteneurs ne relisent pas ce
+# fichier à chaud).
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["http://127.0.0.1:3000/**"]

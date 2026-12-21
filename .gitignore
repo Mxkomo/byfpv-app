@@ -153,9 +153,6 @@ supabase/snippets/
 # migration up --local` and similar commands)
 supabase/.branches/
 
-# Local Supabase CLI project link (contains the cloud project reference in
-# plaintext) — see .env.example for the value, run `supabase link` locally.
-supabase/config.toml
 
 # Local dev server launch config (Claude Code preview tooling)
 .claude/launch.json
@@ -163,3 +160,7 @@ supabase/config.toml
 .env*
 AGENTS.md
 CLAUDE.md
+
+# graphify knowledge-graph output (local tool)
+graphify-out/
+src/graphify-out/
