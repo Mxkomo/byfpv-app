@@ -139,35 +139,37 @@ Mesuré le 2026-12-21.
 | Fiches publiées | 159, dans 13 catégories, plus 10 stacks FC + ESC et 17 familles |
 | Offres proposées | 275 |
 | Code applicatif (`src/`, hors tests) | ~130 000 lignes de TypeScript |
-| Tests | 5 949 tests Vitest dans 363 fichiers (~113 000 lignes), 12 s en local |
+| Tests | 5 946 tests Vitest dans 363 fichiers (~113 000 lignes), 12 s en local |
 | Base de données | 70 migrations SQL |
 
 ## Démarrer en local
 
-Prérequis : Node.js 24 (20.9 au minimum), npm et Docker (pour Supabase en
-local).
+Prérequis : Node.js 24 (20.9 au minimum), npm, et Docker en marche (pour
+Supabase en local). Les ports 54321 à 54324 et 3000 doivent être libres.
 
 ```bash
 git clone <url-du-dépôt> byfpv && cd byfpv
 npm ci
 
-# Supabase local : Postgres, Auth, Storage. Applique les 70 migrations et
-# supabase/seed.sql (instantané du catalogue) au premier démarrage.
+# Supabase local : Postgres, Auth, Storage. Au premier démarrage, la
+# commande applique les 70 migrations et supabase/seed.sql (instantané du
+# catalogue). Compter 2 à 3 minutes, plus le téléchargement des images
+# Docker s'il n'a jamais été fait.
 npx supabase start
 
-# Variables d'environnement : URL locale et clé publique de `supabase status`
-cp .env.example .env.local
-npx supabase status
-# Dans .env.local :
-#   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
-#   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<Publishable key affichée ci-dessus>
+# .env.local avec l'URL et la clé publique de la stack locale
+npx supabase status -o env | sed -n 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/p; s/^PUBLISHABLE_KEY=/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/p' > .env.local
 
 npm run dev   # http://localhost:3000
 ```
 
 Les autres variables de `.env.example` (clés AliExpress, `DATABASE_URL`,
 outil `/review`) ne servent qu'aux imports et au rafraîchissement des prix.
-Le site fonctionne sans elles.
+Le site fonctionne sans elles. Pour arrêter la base : `npx supabase stop`.
+
+Avec npm 12, `npm ci` signale quatre scripts d'installation bloqués
+(`esbuild`, `@swc/core`, `unrs-resolver`, `@parcel/watcher`). C'est sans
+effet : le site, le typage, le lint et les tests fonctionnent sans eux.
 
 Vérifications :
 

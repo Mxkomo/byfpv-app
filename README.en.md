@@ -136,35 +136,36 @@ Measured on 2026-12-21.
 | Published parts | 159 in 13 categories, plus 10 FC + ESC stacks and 17 families |
 | Offers shown | 275 |
 | Application code (`src/`, excluding tests) | ~130,000 lines of TypeScript |
-| Tests | 5,949 Vitest tests in 363 files (~113,000 lines), 12 s locally |
+| Tests | 5,946 Vitest tests in 363 files (~113,000 lines), 12 s locally |
 | Database | 70 SQL migrations |
 
 ## Running locally
 
-Requirements: Node.js 24 (20.9 at least), npm, and Docker (for local
-Supabase).
+Requirements: Node.js 24 (20.9 at least), npm, and a running Docker (for
+local Supabase). Ports 54321 to 54324 and 3000 must be free.
 
 ```bash
 git clone <repository-url> byfpv && cd byfpv
 npm ci
 
-# Local Supabase: Postgres, Auth, Storage. Applies the 70 migrations and
-# supabase/seed.sql (a catalog snapshot) on first start.
+# Local Supabase: Postgres, Auth, Storage. On first start, this applies the
+# 70 migrations and supabase/seed.sql (a catalog snapshot). Allow 2 to 3
+# minutes, plus the Docker image download if it never happened.
 npx supabase start
 
-# Environment: the local URL and the publishable key from `supabase status`
-cp .env.example .env.local
-npx supabase status
-# In .env.local:
-#   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
-#   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<Publishable key shown above>
+# .env.local with the local stack's URL and publishable key
+npx supabase status -o env | sed -n 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/p; s/^PUBLISHABLE_KEY=/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/p' > .env.local
 
 npm run dev   # http://localhost:3000
 ```
 
 The other variables in `.env.example` (AliExpress keys, `DATABASE_URL`, the
 `/review` tool) are only needed for imports and price refreshes. The site
-runs without them.
+runs without them. To stop the database: `npx supabase stop`.
+
+With npm 12, `npm ci` reports four blocked install scripts (`esbuild`,
+`@swc/core`, `unrs-resolver`, `@parcel/watcher`). This is harmless: the
+site, type checking, lint and tests all work without them.
 
 Checks:
 
