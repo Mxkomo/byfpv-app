@@ -6,7 +6,12 @@ rapports écrits pendant le projet. Chacun est daté et décrit l'état du momen
 
 Les scripts de données ponctuels (`scripts/cloud/`, `scripts/session-*.sql`)
 et les check-lists de déploiement datées ne sont pas publiés. Certains
-rapports les citent par leur nom.
+rapports les citent par leur nom. Le jeu d'évaluation de l'extraction
+(`experiments/densification-extraction/dataset.json`, `results/`) n'est pas
+publié non plus : une partie vient de pages dont les conditions d'utilisation
+interdisent la collecte automatique. Les rapports donnent les mesures. Leurs
+exemples tirés de ces pages sont remplacés par la seule forme de la ligne
+(`<poids>`, `<a>`…).
 
 ## Conception
 
@@ -29,14 +34,13 @@ rapports les citent par leur nom.
 
 - [Fiches en désaccord avec leur source](catalog-source-discrepancies-audit-2026-10-04.md)
 - [Valeurs sourcées uniquement par des domaines exclus](sources-exclues-a-ressourcer-2026-11-04.md)
-- [Paires frame × FC devenues incompatibles](frame-fc-mount-audit-2026-10-28.md)
 - [Lot antennes MMCX](review-lot-antennes-mmcx-2026-10.md), [segment tinywhoop 1S](review-lot-tinywhoop-1s-2026-11.md)
 - [Test de charge du catalogue](catalog-load-test-2026-09-27.md)
 
 ## Offres et API AliExpress
 
 - [Test de l'Advanced API](aliexpress-advanced-api-test-2026-10-12.md), [test de l'API SKU](aliexpress-sku-api-test-2026-11-05.md)
-- [Offres manquantes du catalogue](offer-matching-catalog-2026-10-08.md), [corrections](offer-matching-corrections-2026-10-13.md), [suite](offer-matching-followup-2026-10-13.md)
+- [Offres manquantes du catalogue](offer-matching-catalog-2026-10-08.md), [corrections](offer-matching-corrections-2026-10-13.md)
 
 ## Imports bloqués faute de source fiable
 
