@@ -95,7 +95,7 @@ ${offer}`;
 }
 
 // Every exported variant offer in ONE statement, as the Supabase SQL Editor
-// needs (CLAUDE.md): it drops what a statement leaves between statements.
+// needs: it drops what a statement leaves between statements.
 // Each offer comes with the SKU API read that proved its variant still served
 // (price, label and snapshot of that read, not of the proposal). One run for
 // the export, one snapshot per listing, the provider product and variant

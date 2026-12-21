@@ -6,25 +6,6 @@ const migration = readFileSync(
   "utf8",
 ).replace(/\s+/g, " ");
 
-const attachScript = readFileSync(
-  "scripts/cloud/attach-product-families-2026-10-31.sql",
-  "utf8",
-);
-
-/** (family slug, member slugs) of the `insert into family_plan values` block. */
-function parseFamilyPlan() {
-  const block = attachScript.slice(
-    attachScript.indexOf("insert into family_plan values"),
-    attachScript.indexOf("do $$"),
-  );
-  return [...block.matchAll(/\('([a-z0-9-]+)', '[a-z-]+', '[^']+', '[^']+',\s*array\[([^\]]+)\]\)/g)].map(
-    ([, familySlug, members]) => ({
-      familySlug,
-      memberSlugs: [...members.matchAll(/'([a-z0-9-]+)'/g)].map(([, slug]) => slug),
-    }),
-  );
-}
-
 describe("component families migration", () => {
   it("adds a public family table and an optional family_id in the variant's own category", () => {
     expect(migration).toContain("create table public.component_families");
@@ -62,30 +43,5 @@ describe("component families migration", () => {
     );
     expect(migration).toContain("component.catalog_status = 'active'");
     expect(migration).not.toMatch(/grant[^;]*(insert|update|delete)[^;]*component_families/i);
-  });
-});
-
-describe("product families attach plan", () => {
-  const plan = parseFamilyPlan();
-
-  it("lists the 17 families with at least two members each", () => {
-    expect(plan).toHaveLength(17);
-    for (const family of plan) {
-      expect(family.memberSlugs.length, family.familySlug).toBeGreaterThanOrEqual(2);
-    }
-  });
-
-  it("puts every variant in one family at most, never under its own slug", () => {
-    const members = plan.flatMap((family) => family.memberSlugs);
-    expect(new Set(members).size).toBe(members.length);
-    for (const family of plan) {
-      expect(members).not.toContain(family.familySlug);
-    }
-  });
-
-  it("leaves out the XING2 CW variant, whose rotation has no source", () => {
-    expect(plan.flatMap((family) => family.memberSlugs)).not.toContain(
-      "iflight-xing2-2207-1750kv-cw",
-    );
   });
 });

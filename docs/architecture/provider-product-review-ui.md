@@ -212,5 +212,5 @@ Après revue du code, lancer manuellement un serveur local avec :
 PROVIDER_PRODUCT_REVIEW_UI_ENABLED=1 npm run dev
 ```
 
-La base configurée par `DATABASE_URL` doit être locale. Codex ne lance pas ce
-serveur dans cette tranche.
+La base configurée par `DATABASE_URL` doit être locale. Cette tranche ne lance
+pas de serveur.

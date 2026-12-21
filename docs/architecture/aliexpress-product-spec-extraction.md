@@ -208,8 +208,8 @@ ALIEXPRESS_SPEC_EXTRACT_ALLOW_DB_WRITE=1 npm run aliexpress:spec-extract:smoke
 ```
 
 Une base distante est refusée sauf si
-`ALIEXPRESS_SPEC_EXTRACT_ALLOW_REMOTE_DB=1` est explicitement présent. Codex ne
-doit pas lancer ce smoke live.
+`ALIEXPRESS_SPEC_EXTRACT_ALLOW_REMOTE_DB=1` est explicitement présent. Ce smoke
+live ne se lance qu'à la main, jamais en CI.
 
 Le smoke affiche uniquement un résumé agrégé.
 

@@ -582,7 +582,7 @@ GPS 40, buzzers 30.
 
 ## 7. Coût estimé de l'API Claude
 
-Tarifs au 2026-06 (skill claude-api) :
+Tarifs publics de l'API au 2026-06 :
 
 | Modèle | Entrée | Sortie |
 |---|---|---|

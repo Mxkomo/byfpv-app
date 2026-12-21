@@ -30,7 +30,7 @@ remplir chaque section, garder les étapes **obligatoires** telles quelles.
       s'affiche en bandeau en haut de `/review`. Une offre acceptée en local
       et jamais exportée n'existe pas pour le site (2026-11-17 : 51 offres de
       variante acceptées les 5 et 6 novembre manquaient au cloud, l'export de
-      l'étape 4 de `deploy-checklist-2026-11-05.md` n'ayant jamais été lancé).
+      l'étape 4 de la check-list du 2026-11-05 n'ayant jamais été lancé).
 - [ ] …
 
 ## Retour arrière

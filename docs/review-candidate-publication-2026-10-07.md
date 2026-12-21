@@ -70,7 +70,8 @@ SQL à appliquer à la main, après la migration publique qu'il liste.
 - **SQL cloud** : remplacé le 2026-10-08 par
   `scripts/cloud/catalog-2026-10-08.sql` (`scripts/export-catalog-cloud-sql.ts`),
   qui reprend les noms finis, les 2 antennes publiées sans polarisation et les
-  offres validées. Ordre et vérifications : `docs/deploy-checklist-2026-10-08.md`.
+  offres validées. Ordre et vérifications : check-list de déploiement du
+  2026-10-08 (modèle : `docs/deploy-checklist-template.md`).
 
 **Suite du 2026-10-08** :
 - polarisation nullable : Peano 90° et 4.9G Circular publiées sans

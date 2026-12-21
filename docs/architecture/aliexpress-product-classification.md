@@ -145,8 +145,8 @@ ALIEXPRESS_CLASSIFY_ALLOW_DB_WRITE=1 npm run aliexpress:classify:smoke
 ```
 
 Une base non locale est refusée sauf si
-`ALIEXPRESS_CLASSIFY_ALLOW_REMOTE_DB=1` est explicitement présent. Codex ne doit
-pas lancer ce smoke live.
+`ALIEXPRESS_CLASSIFY_ALLOW_REMOTE_DB=1` est explicitement présent. Ce smoke live ne
+se lance qu'à la main, jamais en CI.
 
 Le smoke affiche uniquement un résumé agrégé.
 
@@ -160,5 +160,5 @@ Le smoke affiche uniquement un résumé agrégé.
 ## Prochaine Étape
 
 L’extraction déterministe des spécifications techniques est documentée dans
-`docs/aliexpress-product-spec-extraction.md`. Elle reste en staging privé et
+`docs/architecture/aliexpress-product-spec-extraction.md`. Elle reste en staging privé et
 ne publie aucun produit sans revue humaine.

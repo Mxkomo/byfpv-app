@@ -1,5 +1,6 @@
 // Section 4 of the catalog export (the ACCEPTED variant-level offers) as ONE
-// statement for the Supabase SQL Editor (CLAUDE.md). Every listing is read
+// statement for the Supabase SQL Editor, which keeps nothing between
+// statements. Every listing is read
 // again with the SKU API first: an offer is exported only when its listing
 // is still served AND its variant is on it, at the price and label of that
 // read; a dead listing or variant is left out and listed in the file header.

@@ -103,8 +103,8 @@ npm run aliexpress:ingest:smoke
 ```
 
 La limite du smoke est 1 à 10 produits. Une base non locale est refusée sauf si
-`ALIEXPRESS_INGEST_ALLOW_REMOTE_DB=1` est explicitement présent. Codex ne doit
-pas lancer ce smoke live.
+`ALIEXPRESS_INGEST_ALLOW_REMOTE_DB=1` est explicitement présent. Ce smoke live ne
+se lance qu'à la main, jamais en CI.
 
 Le résumé autorisé contient uniquement :
 
@@ -127,6 +127,6 @@ Le résumé autorisé contient uniquement :
 ## Prochaine Étape
 
 La classification FPV déterministe est documentée dans
-`docs/aliexpress-product-classification.md`. La suite logique après cette
+`docs/architecture/aliexpress-product-classification.md`. La suite logique après cette
 classification est l’extraction des spécifications techniques, toujours avec
 revue humaine avant publication.
