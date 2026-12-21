@@ -1,5 +1,5 @@
 import { defineConfig, configDefaults } from "vitest/config";
-import { appSourceAlias } from "./vitest.alias";
+import { appSourceAlias } from "./config/vitest/alias";
 
 export default defineConfig({
   resolve: {
@@ -7,7 +7,7 @@ export default defineConfig({
   },
   test: {
     // No test ever follows a real AliExpress affiliate link (src/lib/affiliate-link-guard.ts).
-    setupFiles: ["./vitest.setup.affiliate-guard.ts"],
+    setupFiles: ["./config/vitest/setup.affiliate-guard.ts"],
     // next-intl's middleware bundle does a bare `import ... from "next/server"`
     // (no extension). Next.js has no "exports" map for that subpath, so
     // Node's native ESM loader (what Vitest uses for externalized deps)

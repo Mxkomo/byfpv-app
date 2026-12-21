@@ -5,5 +5,8 @@ import { fileURLToPath } from "node:url";
  * that a test happened to vi.mock by that exact string. */
 export const appSourceAlias = {
   find: /^@\//,
-  replacement: fileURLToPath(new URL("./src/", import.meta.url)),
+  replacement: fileURLToPath(new URL("../../src/", import.meta.url)),
 };
+
+/** The repository root: the configs of this folder run from it. */
+export const repoRoot = fileURLToPath(new URL("../../", import.meta.url));

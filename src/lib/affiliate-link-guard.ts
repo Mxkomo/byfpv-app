@@ -7,7 +7,7 @@
 //   - /out/offer/[offerId] only redirects to the merchant in production
 //     (areAffiliateRedirectsEnabled); elsewhere it answers with a stub page
 //     naming the destination's host, never the link itself;
-//   - every Vitest config loads vitest.setup.affiliate-guard.ts, which makes
+//   - every Vitest config loads config/vitest/setup.affiliate-guard.ts, which makes
 //     any fetch() to a shopper-facing AliExpress host throw (the affiliate API
 //     gateway, api-sg.aliexpress.com, stays reachable for the smoke tests).
 

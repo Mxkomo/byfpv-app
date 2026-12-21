@@ -79,11 +79,16 @@ describe("garde-fou fetch des tests", () => {
   });
 
   it("est chargé par chaque configuration Vitest du dépôt", () => {
-    const configs = readdirSync(ROOT).filter((name) => /^vitest(\..+)?\.config\.ts$/.test(name));
+    const configs = [
+      ...readdirSync(ROOT).filter((name) => /^vitest(\..+)?\.config\.ts$/.test(name)),
+      ...readdirSync(path.join(ROOT, "config/vitest"))
+        .filter((name) => name.endsWith(".config.ts"))
+        .map((name) => path.join("config/vitest", name)),
+    ];
     expect(configs.length).toBeGreaterThan(1);
     for (const name of configs) {
       expect(readFileSync(path.join(ROOT, name), "utf8"), name).toContain(
-        "./vitest.setup.affiliate-guard.ts",
+        "./config/vitest/setup.affiliate-guard.ts",
       );
     }
   });

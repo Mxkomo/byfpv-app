@@ -19,7 +19,7 @@ const now = new Date("2026-11-01T12:00:00.000Z");
 const fresh = "2026-10-31T05:00:00.000Z";
 const stale = "2026-10-20T05:00:00.000Z";
 
-// A fake affiliate link: the global guard (vitest.setup.affiliate-guard.ts)
+// A fake affiliate link: the global guard (config/vitest/setup.affiliate-guard.ts)
 // throws if anything tries to follow it, and the test spies on fetch too.
 const AFFILIATE = "https://s.click.aliexpress.com/e/_fake";
 
