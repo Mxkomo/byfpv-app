@@ -1,5 +1,7 @@
 # ByFPV
 
+[![CI](https://github.com/Mxkomo/byfpv-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mxkomo/byfpv-app/actions/workflows/ci.yml)
+
 *[English version](README.en.md)*
 
 ByFPV aide à assembler un drone FPV pièce par pièce. Le site vérifie que les

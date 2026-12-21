@@ -1,5 +1,7 @@
 # ByFPV
 
+[![CI](https://github.com/Mxkomo/byfpv-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mxkomo/byfpv-app/actions/workflows/ci.yml)
+
 *[Version française](README.md)*
 
 ByFPV helps you build an FPV drone part by part. The site checks that the
