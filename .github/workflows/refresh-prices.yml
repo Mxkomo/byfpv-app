@@ -32,7 +32,10 @@ jobs:
   refresh-prices:
     name: Rafraîchissement des prix AliExpress
     runs-on: ubuntu-latest
-    # ApiCallLimit pauses (10–80 s, retried) on top of ~400 offers.
+    # The script stops starting new work at 30 min (--deadline-minutes) or
+    # 500 API calls (--max-calls) and reads the oldest observations first, so
+    # what a throttled day (ApiCallLimit pauses of 10–80 s) leaves is read
+    # first the next day — never a cancelled run (src/server/market-offer-refresh/refresh-plan.ts).
     timeout-minutes: 45
     steps:
       - name: Récupération du code
@@ -55,7 +58,7 @@ jobs:
         run: npm ci
 
       - name: Rafraîchissement des prix
-        run: npm run market-offers:refresh -- --execute --allow-remote --confirm-local-write REFRESH-MARKET-OFFERS
+        run: npm run market-offers:refresh -- --execute --allow-remote --confirm-local-write REFRESH-MARKET-OFFERS --max-calls 500 --deadline-minutes 30
         env:
           ALIEXPRESS_APP_KEY: ${{ secrets.ALIEXPRESS_APP_KEY }}
           ALIEXPRESS_APP_SECRET: ${{ secrets.ALIEXPRESS_APP_SECRET }}
