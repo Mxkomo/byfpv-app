@@ -1,145 +1,207 @@
 # ByFPV
 
-ByFPV est une application web pour construire une configuration de drone FPV,
-vérifier la compatibilité des composants et comparer des offres de marchands.
+*[English version](README.en.md)*
 
-## Prérequis
+ByFPV aide à assembler un drone FPV pièce par pièce. Le site vérifie que les
+composants choisis fonctionnent ensemble, puis compare les offres des
+marchands au prix exact de chaque pièce.
 
-- Node.js 22 ou plus récent
-- npm
+**Site : [byfpv.app](https://www.byfpv.app)** (bêta, en français et en anglais)
 
-## Installation
+## Le problème
 
-```bash
-npm install
-```
+Un drone FPV « fait maison » assemble une dizaine de pièces de marques
+différentes :
 
-## Configuration Supabase
+- frame, moteurs, hélices et batterie ;
+- contrôleur de vol, ESC (ou stack qui réunit les deux) ;
+- récepteur radio, VTX, caméra et antenne ;
+- parfois un GPS et un buzzer.
 
-Le projet utilise les dépendances officielles suivantes :
+Chaque paire a ses contraintes : entraxe de fixation, plage de tension, axe
+des hélices, nombre de ports série, connecteur d'antenne, système vidéo… Les
+fiches produit sont incomplètes ou fausses. Et sur les places de marché, une
+même annonce vend souvent plusieurs variantes à des prix très différents. Le
+prix affiché peut être celui d'un accessoire.
 
-- `@supabase/supabase-js`
-- `@supabase/ssr`
+ByFPV prend ces deux difficultés au sérieux. Une compatibilité n'est
+affirmée que sur des données sourcées. Un prix n'est présenté comme exact que
+s'il est celui de la pièce elle-même.
 
-Crée un fichier `.env.local` à la racine du projet en partant de l'exemple :
+## Aperçu
 
-```bash
-cp .env.example .env.local
-```
-
-Puis remplace les valeurs fictives par les valeurs publiques de ton projet :
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your-key
-```
-
-Ne publie jamais `.env.local`. N'utilise jamais la clé `service_role` dans
-l'application Next.js et ne l'ajoute jamais au dépôt Git.
-
-Les clients Supabase sont centralisés ici :
-
-- `src/lib/supabase/env.ts` : validation des variables d'environnement.
-- `src/lib/supabase/server.ts` : client Supabase pour les Server Components et
-  traitements serveur.
-- `src/lib/supabase/client.ts` : client navigateur pour les futurs Client
-  Components.
-
-## Développement
-
-```bash
-npm run dev
-```
-
-L'application est ensuite disponible sur [http://localhost:3000](http://localhost:3000).
-
-La route [http://localhost:3000/health](http://localhost:3000/health) permet de
-vérifier que Next.js fonctionne et que les variables Supabase sont présentes,
-sans afficher de secret ni d'URL complète.
-
-## Scripts npm
-
-- `npm run dev` : lance le serveur de developpement Next.js.
-- `npm run build` : genere une version de production.
-- `npm run start` : lance la version de production apres un build.
-- `npm run lint` : execute ESLint.
-- `npm run typecheck` : verifie le typage TypeScript sans generer de fichiers.
-- `npm test` : execute la suite Vitest.
-- `npm run market-offers:refresh` : rafraîchit `price_amount`/`affiliate_url`
-  dans `public.component_market_offers` et `component_bundle_market_offers`
-  depuis l'API AliExpress. `--dry-run` par défaut ; `--execute
-  --confirm-local-write REFRESH-MARKET-OFFERS` pour appliquer (base locale
-  uniquement, sauf `--allow-remote` explicite — voir la section GitHub
-  Actions ci-dessous).
-
-## GitHub Actions — rafraîchissement des prix
-
-Le workflow [`refresh-prices.yml`](.github/workflows/refresh-prices.yml)
-exécute `market-offers:refresh --execute --allow-remote` contre la base
-cloud tous les lundis à 6h UTC (déclenchement manuel possible via
-`workflow_dispatch`). Il faut configurer 4 secrets dans **Settings > Secrets
-and variables > Actions** du dépôt GitHub :
-
-| Secret | Où le trouver |
+| Builder : choisir une antenne compatible avec son VTX | Refonte des filtres (maquette) |
 |---|---|
-| `ALIEXPRESS_APP_KEY` | Console développeur AliExpress Affiliate, même valeur que `.env.local`. |
-| `ALIEXPRESS_APP_SECRET` | Idem. |
-| `ALIEXPRESS_TRACKING_ID` | Idem. |
-| `DATABASE_URL` | Dashboard Supabase du projet cloud > **Project Settings > Database > Connection string** (onglet **URI**). Copier la chaîne `postgresql://postgres:[YOUR-PASSWORD]@...` et remplacer `[YOUR-PASSWORD]` par le mot de passe de la base, visible (ou régénérable) sur la même page, section **Database password**. |
+| ![Page de choix d'une antenne vidéo dans le Builder](docs/design/filters-2026-11-02/captures/existant-antenna-desktop.png) | ![Maquette du choix d'antenne : produits regroupés par famille, verdicts et meilleure offre](docs/design/filters-2026-11-02/captures/maquette-builder-antenne-desktop.png) |
 
-`DATABASE_URL` doit être une connexion Postgres directe avec les droits
-d'écriture — **pas** `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` :
-la clé publique n'a qu'un accès `SELECT` (RLS) sur les tables d'offres, elle
-ne peut pas écrire les prix rafraîchis.
+<p align="center"><img src="docs/design/filters-2026-11-02/captures/maquette-catalogue-mobile.png" alt="Maquette du catalogue sur mobile" width="320"></p>
 
-## Tests
+Les captures datent du 2026-11-02. Les maquettes viennent de
+[`docs/filters-redesign-2026-11-02.md`](docs/filters-redesign-2026-11-02.md).
 
-`npm test` exécute la suite Vitest complète, y compris les tests unitaires et
-la plupart des tests d'intégration. Deux suites de concurrence PostgreSQL
-sont volontairement exclues de cette exécution par défaut :
+## Fonctionnalités
 
-- `src/server/frame-republication/frame-republication-concurrency.integration.test.ts`
-- `src/server/public-component-slug-repair/public-component-slug-namespace-concurrency.integration.test.ts`
+- **Builder pas à pas.** À chaque étape, les options sont classées selon leur
+  compatibilité avec les pièces déjà choisies. Chaque vérification affiche
+  son verdict et l'explique.
+- **Catalogue** de 159 fiches dans 13 catégories, plus 10 stacks FC + ESC.
+  Les variantes d'un même produit (connecteur, KV, polarisation) sont
+  regroupées en familles.
+- **Offres marchandes** (AliExpress) relues chaque jour. L'offre la plus
+  fiable passe en premier, puis la moins chère.
+- **Builds de référence** avec un plafond de prix. Leur cohérence (chaque
+  pièce compatible et au prix annoncé) se vérifie avec
+  `npm run reference-builds:check`.
+- **Comptes et communauté** : builds sauvegardés et partagés, posts, photos,
+  commentaires.
 
-Ces tests vérifient les verrous avisory PostgreSQL (`pg_advisory_xact_lock`,
-`for update`) sous accès concurrent réel : ils ont besoin d'une base
-PostgreSQL locale (typiquement `supabase start`) et sont sautés par défaut
-(`describe.skip`) pour ne pas dépendre d'une base disponible dans tous les
-environnements. Pour les lancer manuellement :
+## Architecture
+
+```mermaid
+flowchart LR
+  Site["Site Next.js 16<br/>(Vercel, FR/EN)"] -- "clé publique, RLS" --> DB[("Supabase<br/>Postgres, Auth, Storage")]
+  Jobs["GitHub Actions<br/>prix quotidiens,<br/>propositions hebdo"] --> DB
+  Jobs --> Ali["API AliExpress<br/>Affiliate"]
+  Local["Poste local :<br/>import, extraction,<br/>revue humaine"] --> Ali
+  Local -- "export SQL relu" --> DB
+```
+
+Le site ne fait que lire le catalogue. Toutes les données du catalogue sont
+préparées et relues en local, puis appliquées au cloud par un script SQL
+relu. Le détail est dans [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+**Stack technique** : TypeScript, Next.js 16 (App Router, Server Components et
+Server Actions), React 19, next-intl, Tailwind CSS 4, Zod 4, Supabase
+(PostgreSQL, RLS, Auth, Storage), Vitest, GitHub Actions, Vercel.
+
+## Le moteur de compatibilité
+
+Vingt modules de règles, dans `src/features/compatibility/`, couvrent les
+paires qui comptent. Quelques exemples :
+
+- montage moteur ↔ frame ;
+- taille des hélices ↔ frame et axe moteur ;
+- cellules batterie ↔ moteurs, ESC et VTX ;
+- prise batterie ;
+- fixation de la carte ↔ frame ;
+- ports série du contrôleur de vol ↔ récepteur, VTX et GPS ;
+- bande et connecteur VTX ↔ antenne ;
+- système et écosystème vidéo caméra ↔ VTX.
+
+Chaque règle rend l'un de ces verdicts :
+
+- `compatible` ;
+- `warning` (ça fonctionne avec une réserve, un adaptateur par exemple) ;
+- `incompatible` ;
+- `missing-data`, avec la liste des champs absents.
+
+Un trou dans les données n'est jamais transformé en verdict : la règle dit
+ce qui manque. Le choix est expliqué dans la
+[décision 0001](docs/decisions/0001-verdicts-du-moteur-de-compatibilite.md).
+Les écosystèmes vidéo (analogique, DJI, Walksnail, HDZero) font l'objet de la
+[décision 0004](docs/decisions/0004-ecosystemes-video.md).
+
+## Le pipeline de données
+
+1. **Import.** Les annonces AliExpress sont lues par l'API Affiliate,
+   classées par catégorie, puis leurs caractéristiques sont extraites dans
+   un espace privé.
+2. **Provenance.** Un modèle de langage peut proposer une valeur, mais
+   toujours avec une citation de la source. Un vérificateur déterministe
+   retrouve la citation dans la page, puis recalcule la valeur à partir
+   d'elle seule. Sans preuve, la valeur reste vide. Chaque valeur publiée
+   garde sa provenance (`proved`, `confirmed`, `erratum`, `unsourced`), et
+   une valeur non sourcée compte comme manquante pour le moteur. Mesuré sur
+   100 composants, avec 99 % de précision. Voir la
+   [décision 0002](docs/decisions/0002-provenance-obligatoire-des-valeurs.md).
+3. **Revue.** Rien n'est publié sans relecture humaine, dans `/review`, un
+   outil interne qui ne tourne que sur une base locale.
+4. **Offres par variante.** Le prix d'une offre est celui de **la** variante
+   qui correspond à la fiche, lu par l'API SKU. Ce n'est pas le prix le plus
+   bas de l'annonce : un audit avait trouvé 40 offres qui affichaient le prix
+   d'un accessoire ou d'une autre pièce. Voir la
+   [décision 0003](docs/decisions/0003-offres-par-variante.md).
+5. **Rafraîchissement.** Une Action GitHub quotidienne relit les prix avec un
+   budget d'appels et une échéance. Elle commence par les observations les
+   plus anciennes. Trois réponses « produit introuvable » d'affilée retirent
+   une offre. Une offre qui n'a pas été relue depuis 7 jours n'est plus
+   affichée.
+6. **Contrôle de dérive.** `npm run offers:cloud-drift` signale toute offre
+   validée en local mais absente du cloud. Le contrôle fait partie de chaque
+   check-list de déploiement.
+
+## En chiffres
+
+Mesuré le 2026-12-21.
+
+| | |
+|---|---|
+| Fiches publiées | 159, dans 13 catégories, plus 10 stacks FC + ESC et 17 familles |
+| Offres proposées | 275 |
+| Code applicatif (`src/`, hors tests) | ~130 000 lignes de TypeScript |
+| Tests | 5 949 tests Vitest dans 363 fichiers (~113 000 lignes), 12 s en local |
+| Base de données | 70 migrations SQL |
+
+## Démarrer en local
+
+Prérequis : Node.js 24 (20.9 au minimum), npm et Docker (pour Supabase en
+local).
 
 ```bash
-supabase start
-RUN_POSTGRES_INTEGRATION_TESTS=1 npm test -- concurrency.integration
+git clone <url-du-dépôt> byfpv && cd byfpv
+npm ci
+
+# Supabase local : Postgres, Auth, Storage. Applique les 70 migrations et
+# supabase/seed.sql (instantané du catalogue) au premier démarrage.
+npx supabase start
+
+# Variables d'environnement : URL locale et clé publique de `supabase status`
+cp .env.example .env.local
+npx supabase status
+# Dans .env.local :
+#   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+#   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<Publishable key affichée ci-dessus>
+
+npm run dev   # http://localhost:3000
 ```
 
-Ces suites ne font pas encore partie d'une CI automatisée — ce sujet sera
-traité avec la mise en place de la CI/production. En attendant, il est
-recommandé de les exécuter manuellement après toute modification touchant
-la republication de frame ou la réparation d'alias de slug de composant.
+Les autres variables de `.env.example` (clés AliExpress, `DATABASE_URL`,
+outil `/review`) ne servent qu'aux imports et au rafraîchissement des prix.
+Le site fonctionne sans elles.
 
-## Structure générale
+Vérifications :
 
-```text
-src/
-  app/
-    builder/
-      page.tsx
-    components/
-      page.tsx
-    health/
-      page.tsx
-    globals.css
-    layout.tsx
-    page.tsx
-  lib/
-    supabase/
-      client.ts
-      env.ts
-      server.ts
+```bash
+npm run typecheck
+npm run lint
+npm test
 ```
 
-- `src/app/page.tsx` : page d'accueil.
-- `src/app/builder/page.tsx` : route temporaire du configurateur.
-- `src/app/components/page.tsx` : route temporaire du catalogue.
-- `src/app/health/page.tsx` : diagnostic public de l'application.
-- `src/app/globals.css` : styles globaux Tailwind CSS.
+## Limites
+
+- **Un seul marchand.** Les offres viennent d'AliExpress, sur le marché
+  français. Le stock n'est pas lu, seulement la présence de l'annonce.
+- **Un catalogue encore petit** (159 fiches). La publication reste manuelle,
+  parce que l'extraction automatique accepte encore 1 à 2 valeurs fausses
+  sur 208 sur un jeu tenu à l'écart.
+- **Des données manquantes** : certaines fiches n'ont pas toutes leurs
+  caractéristiques, faute de source fiable. Le Builder les signale
+  (`missing-data`) au lieu de trancher.
+- **Le quota de l'API.** Quand AliExpress limite les appels, une partie des
+  offres est relue le lendemain. Elle n'est plus affichée si elle n'a pas
+  été relue pendant 7 jours.
+- **Tests.** La couverture n'est pas mesurée. Les tests de concurrence
+  PostgreSQL demandent une base locale et ne tournent pas en CI.
+- **Règles de compatibilité.** Elles couvrent les contraintes électriques,
+  mécaniques et vidéo listées plus haut. Le Builder additionne le poids,
+  mais ne juge ni le rapport poussée/poids ni l'autonomie.
+
+## Comment j'ai travaillé avec l'IA
+
+<!-- À rédiger par Lucien. -->
+
+## Licence
+
+Le code est publié sous [licence MIT](LICENSE). **La marque ByFPV, le logo
+et les données du catalogue** (fiches, caractéristiques relues, offres) ne
+sont pas couverts par cette licence.
