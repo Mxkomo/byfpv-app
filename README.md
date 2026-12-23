@@ -32,6 +32,14 @@ s'il est celui de la pièce elle-même.
 
 ## Aperçu
 
+<p align="center">
+  <img src="docs/design/build-reference-b-2026-12-23-desktop.png" alt="Page du build de référence intermédiaire sur ordinateur : total indicatif de 490,07 €, 15 contrôles de compatibilité sur 15 dépliés sous « Voir les contrôles », puis les composants avec le prix de leur meilleure offre" width="680">
+  <img src="docs/design/build-reference-b-2026-12-23-mobile.png" alt="La même page sur mobile : total indicatif et liste des 15 contrôles de compatibilité dépliée" width="190">
+</p>
+
+Build de référence B (intermédiaire), avec les contrôles de compatibilité
+dépliés. Prix lus en direct sur le cloud, capture du 2026-12-23.
+
 | Builder : choisir une antenne compatible avec son VTX | Refonte des filtres (maquette) |
 |---|---|
 | ![Page de choix d'une antenne vidéo dans le Builder](docs/design/filters-2026-11-02/captures/existant-antenna-desktop.png) | ![Maquette du choix d'antenne : produits regroupés par famille, verdicts et meilleure offre](docs/design/filters-2026-11-02/captures/maquette-builder-antenne-desktop.png) |
@@ -141,7 +149,7 @@ Mesuré le 2026-12-21.
 | Fiches publiées | 159, dans 13 catégories, plus 10 stacks FC + ESC et 17 familles |
 | Offres proposées | 275 |
 | Code applicatif (`src/`, hors tests) | ~130 000 lignes de TypeScript |
-| Tests | 5 946 tests Vitest dans 363 fichiers (~113 000 lignes), 12 s en local |
+| Tests | 5 951 tests Vitest dans 364 fichiers (~113 000 lignes), 12 s en local |
 | Base de données | 70 migrations SQL |
 
 ## Démarrer en local

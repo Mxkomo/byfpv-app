@@ -31,6 +31,15 @@ exact when it is the price of the part itself.
 
 ## Preview
 
+<p align="center">
+  <img src="docs/design/build-reference-b-2026-12-23-desktop.png" alt="Intermediate reference build page on desktop (in French): indicative total of €490.07, 15 of 15 compatibility checks expanded under « Voir les contrôles », then the parts with the price of their best offer" width="680">
+  <img src="docs/design/build-reference-b-2026-12-23-mobile.png" alt="The same page on mobile (in French): indicative total and the expanded list of the 15 compatibility checks" width="190">
+</p>
+
+Reference build B (intermediate), with the compatibility checks expanded.
+Prices read live from the cloud, screenshot from 2026-12-23 (French
+interface).
+
 | Builder: choosing an antenna that fits your VTX | Filters redesign (mock-up) |
 |---|---|
 | ![Video antenna step of the Builder](docs/design/filters-2026-11-02/captures/existant-antenna-desktop.png) | ![Mock-up of the antenna step: products grouped by family, verdicts and best offer](docs/design/filters-2026-11-02/captures/maquette-builder-antenne-desktop.png) |
@@ -138,7 +147,7 @@ Measured on 2026-12-21.
 | Published parts | 159 in 13 categories, plus 10 FC + ESC stacks and 17 families |
 | Offers shown | 275 |
 | Application code (`src/`, excluding tests) | ~130,000 lines of TypeScript |
-| Tests | 5,946 Vitest tests in 363 files (~113,000 lines), 12 s locally |
+| Tests | 5,951 Vitest tests in 364 files (~113,000 lines), 12 s locally |
 | Database | 70 SQL migrations |
 
 ## Running locally
