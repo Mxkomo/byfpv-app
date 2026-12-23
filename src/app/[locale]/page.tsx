@@ -5,21 +5,18 @@ import { getLocalizedAlternates } from "../../i18n/alternates";
 import Image from "next/image";
 import { Link } from "../../i18n/navigation";
 import byfpvIcon from "../logos/ByFPV_logo_white2.png";
+import { getRecentComponents } from "@/features/catalog/get-recent-components";
 import {
-  getRecentComponents,
-  type RecentCatalogComponent,
-} from "@/features/catalog/get-recent-components";
+  RECENT_COMPONENT_CANDIDATE_COUNT,
+  selectRecentComponentsWithOffer,
+  type PricedRecentComponent,
+} from "@/features/catalog/recent-components-with-offer";
 import { getCatalogStats } from "@/features/catalog/get-catalog-stats";
 import {
   getRecentCommunityPosts,
   type RecentCommunityPost,
 } from "@/features/community/get-recent-community-posts";
 import { getActiveMarketCountryCode } from "@/lib/market/market-server";
-import {
-  createBuilderPublicMarketOfferTargetKey,
-  getBestKnownBuilderPublicMarketOfferPriceCents,
-  type BuilderPublicMarketOffer,
-} from "@/features/builder/builder-public-market-offer";
 import { loadBestMarketOffersSafely } from "@/server/builder-public-market-offers";
 import { createBuilderComponentDetailPath } from "./builder/builder-component-detail";
 import { CatalogComponentCard } from "./components/catalog-component-card";
@@ -201,30 +198,10 @@ async function CommunityBuildsSection({
   );
 }
 
-function resolveRecentComponentPrice({
-  marketOffers,
-  component,
-}: {
-  marketOffers: Record<string, BuilderPublicMarketOffer>;
-  component: RecentCatalogComponent;
-}) {
-  const offer =
-    marketOffers[createBuilderPublicMarketOfferTargetKey("component", component.id)] ??
-    null;
-  const offerPriceCents = getBestKnownBuilderPublicMarketOfferPriceCents(offer);
-
-  return {
-    priceCents: offerPriceCents ?? component.priceCents,
-    isListingPrice: offerPriceCents !== null && offer?.scope === "listing",
-  };
-}
-
 async function RecentComponentsSection({
   components,
-  marketOffers,
 }: {
-  components: Awaited<ReturnType<typeof getRecentComponents>>;
-  marketOffers: Record<string, BuilderPublicMarketOffer>;
+  components: PricedRecentComponent[];
 }) {
   if (components.length === 0) {
     return null;
@@ -251,9 +228,7 @@ async function RecentComponentsSection({
         </Link>
       </div>
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {components.map((component) => {
-          const price = resolveRecentComponentPrice({ marketOffers, component });
-
+        {components.map(({ component, priceCents, isListingPrice }) => {
           return (
             <CatalogComponentCard
               key={component.id}
@@ -265,8 +240,8 @@ async function RecentComponentsSection({
                 brand: component.brand,
                 model: component.model,
               })}
-              priceCents={price.priceCents}
-              isListingPrice={price.isListingPrice}
+              priceCents={priceCents}
+              isListingPrice={isListingPrice}
               specs={[]}
               detailHref={createBuilderComponentDetailPath(
                 component.categorySlug,
@@ -325,7 +300,7 @@ export default async function Home() {
   const t = await getTranslations("Home");
   const activeMarket = await getActiveMarketCountryCode();
   const [recentComponents, recentCommunityPostsResult, stats, marketOffers] = await Promise.all([
-    getRecentComponents(6),
+    getRecentComponents(RECENT_COMPONENT_CANDIDATE_COUNT),
     getRecentCommunityPosts(3),
     getCatalogStats(),
     loadBestMarketOffersSafely(activeMarket),
@@ -386,8 +361,10 @@ export default async function Home() {
       </ScrollReveal>
       <ScrollReveal delayMs={200}>
         <RecentComponentsSection
-          components={recentComponents}
-          marketOffers={marketOffers}
+          components={selectRecentComponentsWithOffer({
+            components: recentComponents,
+            marketOffers,
+          })}
         />
       </ScrollReveal>
       <ScrollReveal delayMs={300}>
