@@ -210,7 +210,15 @@ npm test
 
 ## Comment j'ai travaillé avec l'IA
 
-<!-- À rédiger par Lucien. -->
+J'ai utilisé des agents de code tout au long du projet, et ma façon de travailler avec eux a évolué.
+
+Dans la première phase, en juillet 2026, j'ai mis en place les premières couches du moteur de compatibilité entre composants et une grande partie des requêtes à l'API AliExpress, en m'aidant de Codex. Cette base a posé un cadre stable pour la suite.
+
+À partir d'août, j'ai confié une plus grande part du développement à Claude Code, en particulier la base de données des comptes utilisateurs et la correction des erreurs de la première phase. Une partie des commits porte sa cosignature, mais pas tous : ceux d'octobre et de novembre ont aussi été réalisés avec lui.
+
+Ce changement m'a permis d'avancer beaucoup plus vite et de me concentrer sur les choix du projet : les règles de compatibilité, les priorités et ce qui part en production.
+
+Pour garder la maîtrise, j'ai fixé des règles : aucune caractéristique publiée sans source, et aucune fiche, migration ou version du site mise en production sans ma validation. Seul le rafraîchissement quotidien des offres est automatique. Des audits réguliers complètent ma relecture. Ils ont rattrapé des erreurs, y compris dans des offres que j'avais moi-même validées : une antenne SMA sur une fiche MMCX, ou un contrôleur de vol vendu seul à la place de la stack complète.
 
 ## Licence
 

@@ -206,7 +206,15 @@ npm test
 
 ## How I worked with AI
 
-<!-- To be written by Lucien. -->
+I used coding agents throughout the project, and the way I worked with them changed over time.
+
+In the first phase, in July 2026, I set up the first layers of the compatibility engine between parts and a large share of the AliExpress API requests, with help from Codex. This base set a stable framework for what followed.
+
+From August on, I handed a larger share of the development to Claude Code, in particular the user-account database and the fixes for the errors of the first phase. Some of the commits carry its co-signature, but not all of them: the October and November commits were also made with it.
+
+This change let me move much faster and focus on the project's decisions: the compatibility rules, the priorities and what goes to production.
+
+To stay in control, I set rules: no published specification without a source, and no catalog entry, migration or site release put into production without my approval. Only the daily offer refresh is automatic. Regular audits complement my review. They caught errors, including in offers I had approved myself: an SMA antenna on an MMCX catalog entry, or a flight controller sold alone instead of the full stack.
 
 ## License
 
